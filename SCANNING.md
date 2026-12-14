@@ -1,4 +1,8 @@
-# Scanning the exams
+<p><img src="docs/logo.svg" alt="GradeLoop" width="64"></p>
+
+# Scanning
+
+**Scanning the exams.**
 
 Any way of grading paper exams from scans, GradeLoop, Gradescope or any other, depends on the same step: turning a pile of handwritten booklets into files. That step is the slowest, and it is where most things go wrong, whatever software comes after it. Counting, cutting and scanning a class of 200 takes one person about two hours. With GradeLoop, what comes after is fast: Sort and match took 9 to 40 minutes of computer time and a few minutes of a person's time on our largest exams. This page says how to scan reliably and how long to plan for. It comes from scanning the Fall 2026 exams at UC Davis on a Ricoh fi-8170; the steps hold for any sheet-fed scanner.
 

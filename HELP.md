@@ -1,4 +1,6 @@
-# GradeLoop help
+# Help
+
+**Using GradeLoop, step by step.**
 
 GradeLoop takes a paper exam from the exam you write to the graded exams your students get back, in six steps. Everything runs in Google Chrome or Microsoft Edge on your own computer; the files stay on that computer, except the cut-out answers you yourself send, after confirming, to an AI service in step 4. Each GradeLoop page has a **Help** link that opens this page at its own step.
 

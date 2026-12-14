@@ -1,4 +1,8 @@
-# Third-party software
+<p><img src="docs/logo.svg" alt="GradeLoop" width="64"></p>
+
+# Third-party notices
+
+**The outside software GradeLoop uses, and its licences.**
 
 **This repository contains no third-party code.** Every program file in it was written for GradeLoop and is under the MIT License in [`LICENSE`](LICENSE).
 

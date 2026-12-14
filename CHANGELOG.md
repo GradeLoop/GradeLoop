@@ -1,4 +1,8 @@
+<p><img src="docs/logo.svg" alt="GradeLoop" width="64"></p>
+
 # Changelog
+
+**What changed in each release.**
 
 ## 1.0.0, December 2026
 

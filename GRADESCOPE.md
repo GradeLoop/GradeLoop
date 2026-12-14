@@ -1,4 +1,6 @@
-# Grading in Gradescope: good practice
+# Gradescope
+
+**Grading in Gradescope: good practice.**
 
 GradeLoop can hand an exam to Gradescope instead of grading the exam itself: at the end of Sort and match, choose **In Gradescope**, then **Make the Gradescope files**. This page is for an instructor who already knows how to set up an exam in Gradescope and upload scans. The page lists the checks that catch the mistakes that are easy to make, before a student sees a wrong grade.
 

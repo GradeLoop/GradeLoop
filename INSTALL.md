@@ -1,4 +1,8 @@
-# Installing GradeLoop
+<p><img src="docs/logo.svg" alt="GradeLoop" width="64"></p>
+
+# Installation
+
+**Installing GradeLoop on your computer.**
 
 About 10 minutes, once. Do the three parts in order. After that, starting GradeLoop is one double-click.
 

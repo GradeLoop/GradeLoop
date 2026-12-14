@@ -1,4 +1,8 @@
-# Verifying GradeLoop's privacy claims
+<p><img src="docs/logo.svg" alt="GradeLoop" width="64"></p>
+
+# Verification
+
+**Verifying GradeLoop's privacy claims.**
 
 For IT and security reviewers: what GradeLoop claims about student data, why each claim holds, how to check each claim yourself (from a two-minute read of the source to an automated browser run), and what GradeLoop does not control.
 

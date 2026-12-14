@@ -1,3 +1,5 @@
+<p><img src="docs/logo.svg" alt="GradeLoop" width="72"></p>
+
 # GradeLoop
 
 **Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy: names and IDs stay on your computer, and the online AI service gets only cut-out answers, with no name, ID or booklet number, screened first on your computer for names written inside.
@@ -5,6 +7,18 @@
 GradeLoop is free software from the University of California, developed at UC Davis, for instructors who examine on paper. It runs in your own web browser, on your own computer: there is no server to set up, no account to create, and no student file leaves your computer unless you send it.
 
 **[Watch the videos](https://gradeloop.github.io/)**: what GradeLoop is in five minutes, then each step.
+
+**Start here:**
+
+| You are | Start with |
+|---|---|
+| An instructor | [Watch the videos](https://gradeloop.github.io/), then [INSTALL.md](INSTALL.md) and the demo exam |
+| A teaching assistant or reader with a grader package | [GRADING_FOR_OTHERS.md](GRADING_FOR_OTHERS.md) |
+| Staff scanning exams | [SCANNING.md](SCANNING.md) |
+| Reviewing GradeLoop for your institution | [VERIFYING.md](VERIFYING.md) |
+| Wanting to contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+The principles GradeLoop is built on: [PRINCIPLES.md](PRINCIPLES.md). Who GradeLoop is for, and how requests and releases are handled: [GOVERNANCE.md](GOVERNANCE.md).
 
 ![GradeLoop in six steps: 1 Author and Print, 2 Sort and match, 3 Check for names (on this computer), 4 AI reader, 5 Grade, 6 Return, and back to the students; or, after Sort and match, grade in Gradescope](docs/gradeloop_stages.svg)
 
@@ -196,7 +210,7 @@ Named for information only, not as an endorsement; anything that does the same j
 
 ## Support, licence and credits
 
-**GradeLoop is provided as is, without support or warranty.** Fixes and suggestions are welcome and will be considered as time allows. The instructor who runs GradeLoop is responsible for the student records it handles, and for the terms of any online AI service used with student work. **Security reports:** privately through GitHub or to aknoesen@ucdavis.edu, as [SECURITY.md](SECURITY.md) describes; reports are answered even though support is not offered.
+**GradeLoop is provided as is, without support or warranty.** Fixes and suggestions are welcome and will be considered as time allows. The instructor who runs GradeLoop is responsible for the student records it handles, and for the terms of any online AI service used with student work. **Security reports:** privately through GitHub or by email to the lead maintainer, as [SECURITY.md](SECURITY.md) describes; reports are answered even though support is not offered.
 
 MIT License. Copyright © 2026 The Regents of the University of California, Davis campus. See [LICENSE](LICENSE). The outside libraries GradeLoop's pages run on are downloaded from their own projects at first start and keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
