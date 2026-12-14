@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: http://127.0.0.1:11434; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeLoop Check for names</title>
+<style>
+  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; --warn:#8a5a00; --sel:#FFF2CC; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; --warn:#ffcf66; --sel:#3a3420; } }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1100px; margin:24px auto; padding:0 16px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:18px 0 8px; } h3 { font-size:16px; margin:14px 0 6px; }
+  a { color:var(--accent); } .muted { color:var(--muted); } .err { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
+  .hide { display:none !important; }
+  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.quiet { background:transparent; color:var(--accent); } button.small { padding:3px 10px; font-size:14px; }
+  button:disabled { opacity:.45; cursor:default; }
+  @media (prefers-color-scheme: dark) { button:not(.quiet) { color:#022851; } }
+  input[type=text], input[type=password], select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0; }
+  .grid2 { display:grid; grid-template-columns:180px 1fr; gap:8px 12px; align-items:center; }
+  @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
+  table { border-collapse:collapse; width:100%; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { font-size:13px; color:var(--muted); font-weight:600; }
+  pre.prompt { white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px; font:13px/1.45 Consolas, Menlo, monospace; overflow:auto; }
+  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; } .bar > div { height:100%; width:0; background:var(--accent); }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+  .thumb { border:2px solid var(--line); border-radius:6px; padding:4px; background:var(--bg); cursor:pointer; }
+  .thumb img { width:100%; display:block; } .thumb.out { border-color:var(--bad); opacity:.55; }
+  .thumb .lab { font-size:13px; display:flex; justify-content:space-between; }
+  #log { font:12px/1.4 Consolas, Menlo, monospace; white-space:pre-wrap; max-height:200px; overflow:auto; color:var(--muted); }
+  code { font-size:90%; }
+  .seq { margin:0 0 8px 20px; padding:0; } .seq li { margin:4px 0; }
+  .nexttodo { color:#C10230; font-weight:600; } .nextdone { color:var(--ok); font-weight:600; }
+  .gatebox { border-width:2px; } .gatebox.off { border-color:#b26b00; background:#fff4e0; } @media (prefers-color-scheme: dark) { .gatebox.off { background:#3a2e17; } }
+  .gaterow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; }
+  .tog { display:inline-flex; align-items:center; gap:8px; cursor:pointer; } .tog input { position:absolute; opacity:0; width:1px; height:1px; }
+  .tog-t { width:52px; height:28px; border-radius:14px; background:#b26b00; position:relative; transition:background .15s; flex:none; }
+  .tog-t::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:left .15s; }
+  .tog input:checked + .tog-t { background:#022851; } @media (prefers-color-scheme: dark) { .tog input:checked + .tog-t { background:#5b7fa6; } } .tog input:checked + .tog-t::after { left:27px; }
+  .tog input:focus-visible + .tog-t { outline:3px solid #FFBF00; outline-offset:2px; } .tog input:disabled + .tog-t { opacity:.5; }
+  .tog-w { font-weight:800; font-size:18px; min-width:2.5em; }
+  @media (prefers-color-scheme: dark) { .nexttodo { color:#ff8a80; } }
+</style>
+</head>
+<body>
+<header><h1>GradeLoop Check for names</h1><span class="muted">checks every answer for a name, ID number or email, with the AI on this computer; nothing is sent · <a href="help.html#3-check-for-names">Help</a></span></header>
+<style>
+  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
+  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
+  .glsteps a:hover { background:#e8edf3; }
+  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
+  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
+</style>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_names.html" aria-current="step" title="Start this page over">3 Check for names</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+
+<!-- 1 the grading folder -->
+<section id="v1">
+  <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to the online AI service (4 AI reader), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
+  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
+</section>
+<div id="wsBar"></div> <p id="err1" class="err"></p>
+
+<section id="v2" class="hide">
+  <p id="examLine"></p>
+  <div class="box gatebox" id="gateBox">
+    <div class="gaterow"><b style="font-size:18px">Check for names before anything is sent</b>
+      <label class="tog"><input type="checkbox" id="gate" role="switch" aria-describedby="gateText"><span class="tog-t" aria-hidden="true"></span><span class="tog-w" id="gateWord"></span></label></div>
+    <div id="gateText" style="margin:8px 0 0"></div>
+  </div>
+
+  <h2>Check every answer</h2>
+  <div class="box" id="localBox">
+    <p style="margin:0 0 6px">It needs Ollama, with the model <code id="localModel"></code>, installed on this computer (<a href="help.html#3-check-for-names">Help</a>). On a computer with an NVIDIA graphics card it takes about a second an answer; on a laptop without one, about 40 seconds.</p>
+    <p style="margin:0"><button id="goLocal">Check every answer on this computer…</button> <button class="small quiet hide" id="stopLocal">Stop after this answer</button></p>
+    <p style="margin:6px 0 0"><label class="muted" style="font-size:13px"><input type="checkbox" id="localAgain"> also check again the answers already checked</label></p>
+    <p style="margin:8px 0 0"><span id="localMsg" class="muted"></span></p>
+    <div class="bar hide" id="localBar" style="margin-top:8px"><div id="localFill"></div></div>
+  </div>
+  <p id="sumLine"></p>
+
+  <h2>Answers held back</h2>
+  <div class="box" id="held"></div>
+  <p id="nextLine" style="margin-top:14px"></p>
+</section>
+
+<h3>Log</h3>
+<div id="log"></div>
+<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version 1.0.0, December 2026.</footer>
+
+<script src="gl_workspace.js"></script>
+<script src="lib/pdfjs/pdf.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const log = s => { const t = new Date().toLocaleTimeString(); $("log").textContent += `${t}  ${s}\n`; $("log").scrollTop = 1e9; };
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");
+const P = new URLSearchParams(location.search);
+const PX = 7.87;            // pixels per mm: the scan's own 200 dpi
+const LONG = 1568;          // longest side of an answer image, as the AI reader cuts it
+const qid = i => "q" + String(i).padStart(2, "0");
+const isRead = a => a && typeof a.reading === "string";
+let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
+let AI = {}, CLASS = null, localRun = false;
+
+// ---------------------------------------------------------------- files
+async function readJSON(dir, name) { try { return JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text()); } catch (e) { return null; } }
+async function writeFile(dir, name, data) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); }
+async function sha256(data) { const b = typeof data === "string" ? new TextEncoder().encode(data) : data; return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); }
+const aiDir = () => root.getDirectoryHandle("ai", { create: true });
+async function saveAI(i) { AI[i].updated = new Date().toISOString(); await writeFile(await aiDir(), qid(i) + ".json", JSON.stringify(AI[i], null, 1)); }
+
+// ---------------------------------------------------------------- the grading folder
+GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => !localRun, onOpen: openFolder });
+async function openFolder(h, kind) {
+  $("err1").textContent = "";
+  if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
+  else root = h;
+  AI = {};
+  try {
+    examDirH = await root.getDirectoryHandle("exam");
+    exam = await readJSON(examDirH, "exam.json"); if (!exam) throw new Error("no exam.json");
+    exams = []; bodyFiles = {}; cropDir = null;
+    if (exam.crops) { cropDir = await root.getDirectoryHandle(exam.crops); for await (const [n, h] of cropDir.entries()) if (h.kind === "directory") exams.push(n); }
+    else { const bodies = await root.getDirectoryHandle("bodies"); for await (const [n, h] of bodies.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) { const ex = n.replace(/\.pdf$/i, ""); bodyFiles[ex] = h; exams.push(ex); } }
+    exams.sort(); if (!exams.length) throw new Error("no answers");
+  } catch (e) { $("err1").textContent = "The grading folder is incomplete (it needs exam\\exam.json and the answers): run Sort and match again and choose In GradeLoop."; log("STOP: " + e.message); return; }
+  Q = exam.boxes.map((b, i) => ({ ...b, i }));
+  for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
+  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions, ${exams.length * Q.length} answers.`;
+  log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
+  await gateLoad(); heldBox(); summary(); $("v2").classList.remove("hide");
+}
+
+// ---------------------------------------------------------------- the switch: on unless the instructor turns it off; kept in the exam folder
+// grading\ai\name_check.json: { required, changed_at }. The AI reader reads it: while it is on, Read opens only for answers checked here.
+let GATEJ = null;
+async function gateLoad() { GATEJ = await readJSON(await aiDir(), "name_check.json"); $("gate").checked = !(GATEJ && GATEJ.required === false); gateDraw(); }
+function gateDraw() {
+  const on = $("gate").checked, when = GATEJ && GATEJ.changed_at ? new Date(GATEJ.changed_at).toLocaleString() : "";
+  $("gateWord").textContent = on ? "On" : "Off"; $("gateWord").className = "tog-w " + (on ? "" : "warn"); $("gateWord").style.color = on ? "var(--accent)" : ""; $("gateBox").classList.toggle("off", !on);
+  $("gateText").innerHTML = on
+    ? `<p style="margin:0"><b>On (recommended):</b> every answer is checked on this computer before the AI reader sends it.</p>
+       <p class="muted" style="margin:6px 0 0;font-size:14px"><b>To skip this check, switch it Off.</b> Do this only if you decide that answers may go to the online AI service without it, for example when your institution allows that, or this computer cannot run the check. Your choice is recorded in the exam folder.</p>`
+    : `<p style="margin:0"><b class="warn">Off:</b> answers will go to the online AI service without this check.${when ? ` Switched off by you on ${esc(when)}.` : ""} Switch it On again at any time.</p>`;
+}
+$("gate").onchange = async () => {
+  const on = $("gate").checked;
+  GATEJ = { required: on, changed_at: new Date().toISOString() };
+  await writeFile(await aiDir(), "name_check.json", JSON.stringify(GATEJ, null, 1));
+  log(`check for names before anything is sent: ${on ? "on" : "turned off by the instructor"}`); gateDraw(); summary();
+};
+
+// ---------------------------------------------------------------- where this step stands
+function summary() {
+  let tot = 0, chk = 0, held = 0;
+  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
+  const done = !$("gate").checked || chk === tot;
+  // the band follows the check: may hold names until every answer is checked and none is held back
+  if ($("gate").checked && tot && chk === tot && !held) GLW.dataBand("nonames", "Checked: no names found", "every answer checked on this computer; none held back");
+  else GLW.dataBand("names", "This page may hold names", !$("gate").checked ? "the check is switched off: answers have not been checked for a name a student wrote inside one"
+    : held ? `${held} answer(s) held back for a possible name: student records until you decide` : "answers by booklet number, not yet all checked for a name, ID or email a student wrote inside one: student records until checked");
+  $("sumLine").innerHTML = `<span class="${chk === tot ? "ok" : ""}">${chk} of ${tot} answers checked</span>${held ? `, <span class="warn">${held} held back</span> (below)` : ""}.`;
+  $("nextLine").innerHTML = done
+    ? `<span class="ok">${!$("gate").checked ? "The check is off." : "Every answer is checked."}</span> Next: <a href="GradeLoop_reader.html">4 AI reader</a>${held ? "; a held answer is not sent until you clear it" : ""}.`
+    : `Next: check the ${tot - chk} answer(s) not yet checked, above. Until then the AI reader does not send them.`;
+}
+
+const QIMG = {};
+function questionImage(i) {   // one promise per question, so answers sent at the same time share it
+  if (!(i in QIMG)) QIMG[i] = (async () => {
+    try { const f = await (await (await examDirH.getDirectoryHandle("questions")).getFileHandle((Q[i].region_id || qid(i)).toLowerCase() + ".png")).getFile(); return await toJPEG(await createImageBitmap(f)); }
+    catch (e) { return null; } })();
+  return QIMG[i];
+}
+async function toJPEG(src) {   // an image or canvas, scaled so its longest side is at most LONG, as JPEG bytes
+  const w = src.width, h = src.height, s = Math.min(1, LONG / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+// the answer images, cut exactly as the AI reader and the grading page cut them
+// pdf.js is used by one answer at a time: opening a PDF while another is being closed fails in pdf.js
+let pdfQueue = Promise.resolve();
+function answerImage(i, ex) { const r = pdfQueue.then(() => cutAnswer(i, ex)); pdfQueue = r.catch(() => {}); return r; }
+async function cutAnswer(i, ex) {
+  const b = Q[i];
+  if (cropDir) {
+    try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle((b.region_id || qid(i)).toLowerCase() + ".png")).getFile(); return await toJPEG(await createImageBitmap(f)); } catch (e) { return null; }
+  }
+  const order = []; for (let k = 1; k <= exam.pages; k++) if (!exam.identity.includes(k)) order.push(k);
+  const pageNo = 1 + order.indexOf(b.page) + 1;          // the cover is page 1 of each answer-page PDF
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) }).promise;
+  try {
+    const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const [x0, y0, x1, y1] = b.rect_mm, pad = 2;
+    const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
+    cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
+    return await toJPEG(cc);
+  } finally { await doc.destroy(); }
+}
+const b64 = u8 => { let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
+
+// ---------------------------------------------------------------- holding an answer back: the same rule as the AI reader's
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, IDNUM = /(?<![\d.,])\d{8,10}(?![\d.,])/, MARK = /\[(NAME|ID|EMAIL)\]/;
+function nameCheck(i, ex) {
+  const a = AI[i].answers[ex]; if (!a) return;
+  const why = (a.local && a.local.found || []).map(f => `the check on this computer saw ${f}`);
+  if (isRead(a)) {
+  const t = a.reading.replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
+  if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the reader marked a name, ID or email");
+  if (EMAIL.test(t)) why.push("an email address");
+  if (IDNUM.test(t)) why.push("a number shaped like a student ID");
+  if (CLASS) { const words = t.toLowerCase().match(/[a-zÀ-ɏ'-]{3,}/g) || [], hit = words.find(w => CLASS.names.has(w)); if (hit) why.push(`the word "${hit}", a name in the class list`);
+    const nums = t.match(/\d{6,}/g) || []; if (nums.some(n => CLASS.ids.has(n))) why.push("a student ID from the class list"); }
+  }
+  if (why.length && !a.cleared) { a.held = true; a.held_reason = why.join("; "); }
+  else if (!why.length) { delete a.held; delete a.held_reason; }
+}
+function heldBox() {
+  const rows = [];
+  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex]; if (a && (a.held || a.kept_out)) rows.push({ b, ex, a }); }
+  if (!rows.length) { $("held").innerHTML = '<span class="muted">No answer is held back.</span>'; return; }
+  // a class-list word that is also an ordinary word (a surname such as Power or Field) can hold many answers: cleared in one go
+  const words = {}; for (const { a } of rows) for (const m of (a.held_reason || "").matchAll(/the word "([^"]+)"/g)) words[m[1]] = (words[m[1]] || 0) + 1;
+  const wordBtns = Object.entries(words).filter(([, n]) => n > 1).map(([w, n]) => `<button class="small quiet" data-word="${esc(w)}">"${esc(w)}" is not a name here (${n} answers)</button>`).join(" ");
+  $("held").innerHTML = (wordBtns ? `<p style="margin:0 0 8px">${wordBtns}</p>` : "") + `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
+    <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}</td>
+    <td>${a.kept_out ? `<button class="small quiet" data-un="${b.i}|${ex}">Let it be sent</button>` : a.cleared ? "" : `<button class="small quiet" data-clear="${b.i}|${ex}">Clear: a false alarm</button> <button class="small quiet" data-out="${b.i}|${ex}">Keep it out</button>`}</td></tr>`).join("")}</tbody></table>
+    <p class="muted" style="font-size:14px;margin:8px 0 0">Check each against the handwriting (on the grading page, 5 Grade). A held answer is not sent, to read or to suggest; it is graded from the handwriting. Anything known about it stays on this computer.</p>`;
+  const act = (sel, f) => document.querySelectorAll(sel).forEach(btn => btn.onclick = async () => { const [i, ex] = btn.dataset[Object.keys(btn.dataset)[0]].split("|"); f(AI[+i].answers[ex]); await saveAI(+i); heldBox(); summary(); });
+  document.querySelectorAll("[data-word]").forEach(btn => btn.onclick = async () => {
+    const w = btn.dataset.word; if (CLASS) CLASS.names.delete(w);
+    for (const b of Q) { let ch = false; for (const ex of exams) { const a = AI[b.i].answers[ex]; if (!a || !a.held) continue;
+      const left = (a.held_reason || "").split("; ").filter(r => r !== `the word "${w}", a name in the class list`);
+      if (left.length !== (a.held_reason || "").split("; ").length) { ch = true; if (left.length) a.held_reason = left.join("; "); else { delete a.held; delete a.held_reason; } } }
+      if (ch) await saveAI(b.i); }
+    log(`"${w}" cleared as not a name`); heldBox(); summary(); });
+  act("[data-clear]", a => { a.cleared = true; delete a.held; });
+  act("[data-out]", a => { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); delete a.held; });
+  act("[data-un]", a => { delete a.kept_out; delete a.kept_out_reason; });
+}
+
+// ---------------------------------------------------------------- the check, with the AI on this computer (Ollama)
+const OLLAMA = "http://127.0.0.1:11434", LOCAL_MODEL = "qwen2.5vl:7b";   // fixed: a model Ollama runs on this computer, never one of its cloud models
+const LOCAL_ASK = "This image is one answer box cut from a scanned university exam. Look only at the HANDWRITING. " +
+  "Report anything handwritten that could identify a person: (1) a person's name, in any order or case; " +
+  "(2) a number of 7 or more digits, even if written at an angle, rotated or slanted; (3) an email address. " +
+  "Read rotated writing too. Ordinary words, 'True'/'False' and physics or math are not names. " +
+  'Reply with JSON only: {"handwriting": "<the handwriting you can read>", "names": [], "numbers": [], "emails": []}';
+$("localModel").textContent = LOCAL_MODEL;
+// a number shaped like a student ID: 9 digits, possibly grouped by single spaces, dashes or one line break; not part of a
+// longer number or a decimal; not ending in 00000 (the speed of light written out in full is not an ID)
+function idNumbers(text) {
+  const out = [];
+  for (const m of String(text || "").matchAll(/(?<![\d.])(\d[\d \t\n\-]{7,16}\d)(?![\d.])/g))
+    for (const part of m[1].split(/\s{2,}/)) { const d = part.replace(/\D/g, ""); if (d.length === 9 && !d.endsWith("00000")) out.push(d); }
+  return out;
+}
+function localFound(j) {   // what kind of thing the model saw; never the thing itself
+  if (!j || typeof j !== "object") return ["something it could not report (no usable reply)"];
+  const list = k => Array.isArray(j[k]) ? j[k] : [], found = [];
+  if (list("names").some(n => String(n).trim())) found.push("a name");
+  if (idNumbers(String(j.handwriting || "") + "  " + list("numbers").map(String).join("  ")).length) found.push("a number shaped like a student ID");
+  if (list("emails").some(e => String(e).includes("@"))) found.push("an email address");
+  return found;
+}
+async function localImage(i, ex) {   // the answer at half the scan's 200 dpi: 100 dpi, as tested
+  const u8 = await answerImage(i, ex); if (!u8) return null;
+  const bm = await createImageBitmap(new Blob([u8], { type: "image/jpeg" }));
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bm.width / 2)); c.height = Math.max(1, Math.round(bm.height / 2));
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
+  return b64(new Uint8Array(await (await new Promise(res => c.toBlob(res, "image/png"))).arrayBuffer()));
+}
+async function localReady() {   // "" when ready, else what to do
+  let tags;
+  try { const r = await fetch(OLLAMA + "/api/tags"); tags = ((await r.json()).models || []).map(m => m.name); }
+  catch (e) { return "Ollama is not running on this computer (or is not installed). Start it, or see Help."; }
+  if (!tags.includes(LOCAL_MODEL)) return `Ollama is running, but the model ${LOCAL_MODEL} is not installed. In a terminal: ollama pull ${LOCAL_MODEL}`;
+  return "";
+}
+async function localOne(img) {
+  const r = await fetch(OLLAMA + "/api/chat", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ model: LOCAL_MODEL, stream: false, format: "json", keep_alive: "30m", options: { temperature: 0 },
+      messages: [{ role: "user", content: LOCAL_ASK, images: [img] }] }) });
+  if (!r.ok) throw new Error(`Ollama answered ${r.status}`);
+  try { return JSON.parse((await r.json()).message.content); } catch (e) { return null; }
+}
+let localStop = false;
+$("goLocal").onclick = async () => {
+  $("localMsg").className = "muted";
+  const qs = Q.map(b => b.i), again = $("localAgain").checked, work = [];
+  for (const i of qs) for (const ex of exams) { const a = AI[i].answers[ex] || {};
+    if (a.kept_out || a.cleared) continue;                                       // a person has already decided
+    if (a.local && a.local.model === LOCAL_MODEL && !again) continue;
+    work.push({ i, ex }); }
+  if (!work.length) { $("localMsg").textContent = "Every answer has been checked on this computer; tick 'check again' to check them again."; return; }
+  $("localMsg").textContent = "Looking for Ollama on this computer…";
+  const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; return; }
+  localRun = true; localStop = false; let done = 0, held = 0, failed = 0, t1 = 0; const dirty = new Set();   // t1: when the first answer, which also loads the model, finished
+  $("goLocal").disabled = true; $("gate").disabled = true; $("stopLocal").classList.remove("hide");
+  $("localFill").style.width = "0%"; $("localBar").classList.remove("hide");
+  log(`check on this computer: ${work.length} answers, ${LOCAL_MODEL}`);
+  for (const { i, ex } of work) {
+    if (localStop) break;
+    // time left from the answers after the first, so that loading the model does not skew the rate
+    const left = done >= 2 ? Math.ceil((Date.now() - t1) / (done - 1) * (work.length - done) / 60000) : null;
+    $("localMsg").textContent = `Checking on this computer: ${done + 1} of ${work.length}${left !== null ? `, about ${left} min left` : done ? " (timing the answers, to say how long is left)" : " (the first answer also loads the model)"}. Nothing is sent.`;
+    try {
+      const img = await localImage(i, ex); if (!img) throw new Error("no answer image");
+      const found = localFound(await localOne(img));
+      const a = AI[i].answers[ex] = AI[i].answers[ex] || {};
+      a.local = { model: LOCAL_MODEL, at: new Date().toISOString(), found };
+      nameCheck(i, ex); if (a.held && !a.cleared) held++;   // every answer held at the end of this run, newly or again
+      if (found.length) log(`${Q[i].name} ${ex}: held, the check on this computer saw ${found.join(" and ")}`);
+      dirty.add(i);
+    } catch (e) { failed++; log(`${Q[i].name} ${ex}: not checked on this computer (${e.message})`); }
+    done++; if (done === 1) t1 = Date.now(); $("localFill").style.width = (100 * done / work.length) + "%"; summary();   // the count below follows each answer
+    if (done % 5 === 0) for (const k of [...dirty]) { dirty.delete(k); await saveAI(k); }
+  }
+  for (const k of dirty) await saveAI(k);
+  localRun = false; $("goLocal").disabled = false; $("gate").disabled = false; $("stopLocal").classList.add("hide"); $("localBar").classList.add("hide");
+  const msg = `Checked ${done - failed} of ${work.length} answers on this computer${localStop ? " (stopped by you)" : ""}: ${held} held back${failed ? `; ${failed} could not be checked (see the log)` : ""}. Nothing was sent.`;
+  $("localMsg").className = failed ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary();
+};
+$("stopLocal").onclick = () => { localStop = true; };
+window.addEventListener("beforeunload", e => { if (localRun) { e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>

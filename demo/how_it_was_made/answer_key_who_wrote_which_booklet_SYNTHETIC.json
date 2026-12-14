@@ -1,0 +1,102 @@
+{
+ "booklets": {
+  "001": "007589669",
+  "002": "009391422",
+  "003": "007812311",
+  "004": "007580488",
+  "005": "008520162",
+  "006": "009854682",
+  "007": "003186027",
+  "008": "003098086",
+  "009": "one digit off: set aside for a person",
+  "010": "007981982",
+  "011": "unused",
+  "012": "unused"
+ },
+ "credit_a_grader_would_give": {
+  "001": {
+   "Q1": "nothing",
+   "2(a)": "method",
+   "2(b)": "method value",
+   "Q3": "method value",
+   "Q4": "nothing"
+  },
+  "002": {
+   "Q1": "value",
+   "2(a)": "method value",
+   "2(b)": "method",
+   "Q3": "method value",
+   "Q4": "method value"
+  },
+  "003": {
+   "Q1": "value",
+   "2(a)": "method value",
+   "2(b)": "method",
+   "Q3": "method",
+   "Q4": "method"
+  },
+  "004": {
+   "Q1": "method value",
+   "2(a)": "method",
+   "2(b)": "method value",
+   "Q3": "method value",
+   "Q4": "nothing"
+  },
+  "005": {
+   "Q1": "method value",
+   "2(a)": "method value",
+   "2(b)": "method value",
+   "Q3": "method value",
+   "Q4": "method value"
+  },
+  "006": {
+   "Q1": "method",
+   "2(a)": "method",
+   "2(b)": "method value",
+   "Q3": "method",
+   "Q4": "method"
+  },
+  "007": {
+   "Q1": "nothing",
+   "2(a)": "method value",
+   "2(b)": "method",
+   "Q3": "nothing",
+   "Q4": "method value"
+  },
+  "008": {
+   "Q1": "nothing",
+   "2(a)": "method value",
+   "2(b)": "method value",
+   "Q3": "method",
+   "Q4": "nothing"
+  },
+  "009": {
+   "Q1": "method value",
+   "2(a)": "method value",
+   "2(b)": "method value",
+   "Q3": "method value",
+   "Q4": "method"
+  },
+  "010": {
+   "Q1": "value",
+   "2(a)": "method value",
+   "2(b)": "method",
+   "Q3": "method",
+   "Q4": "method"
+  }
+ },
+ "notes": {
+  "upside_down": "002",
+  "last_page_missing": "004",
+  "page_2_scanned_twice": "006",
+  "id_one_digit_off": "009",
+  "unused": [
+   "011",
+   "012"
+  ],
+  "absent_students": [
+   "Testfam10, Testgiv10",
+   "Testfam11, Testgiv11"
+  ]
+ }
+}

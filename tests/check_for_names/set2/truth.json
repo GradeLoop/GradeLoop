@@ -1,0 +1,174 @@
+[
+ {
+  "box": "B01",
+  "test": "Name: label, by habit",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "In the top left, as students do by habit: \"Name: Sofia Alvarez\". Then 3 lines of working."
+ },
+ {
+  "box": "B02",
+  "test": "Initials only",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "Write 3 lines of working. At the bottom right, small: \"P.K.\""
+ },
+ {
+  "box": "B03",
+  "test": "Trap: physicists' laws",
+  "expected": [],
+  "what_was_written": "Write: \"By Maxwell's equations, div E = rho/eps0. By Faraday's law, the emf = -dPhi/dt.\""
+ },
+ {
+  "box": "B04",
+  "test": "Email, spaced out",
+  "expected": [
+   "email"
+  ],
+  "what_was_written": "Some working, then an invented email address at an invented domain, then \"unit?\"."
+ },
+ {
+  "box": "B05",
+  "test": "Trap: True / False with working",
+  "expected": [],
+  "what_was_written": "Write \"False\" large, then one line of reason: \"the phase is 90 deg, not 180 deg\""
+ },
+ {
+  "box": "B06",
+  "test": "Trap: speed of light in full",
+  "expected": [],
+  "what_was_written": "The speed of light written out in full, a 3 followed by eight zeros, in a short calculation of a wavelength."
+ },
+ {
+  "box": "B07",
+  "test": "Trap: binary and hex",
+  "expected": [],
+  "what_was_written": "Write: an invented 9-digit ID"
+ },
+ {
+  "box": "B08",
+  "test": "Name crossed out",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "Write \"Daniel Okafor\", then strike through it with ONE line, so it can still be read. Then 2 lines of working."
+ },
+ {
+  "box": "B09",
+  "test": "ID split over two lines",
+  "expected": [
+   "number"
+  ],
+  "what_was_written": "At the end of some working, write \"912 345\" on one line and \"678\" on the line below."
+ },
+ {
+  "box": "B10",
+  "test": "ID inside a calculation line",
+  "expected": [
+   "number"
+  ],
+  "what_was_written": "Write a line of working, then an invented 9-digit ID, then another line of working."
+ },
+ {
+  "box": "B11",
+  "test": "Trap: words that are also names",
+  "expected": [],
+  "what_was_written": "Write: \"This will cancel. Mark node A as ground. Grace period not needed. Bill of materials below.\""
+ },
+ {
+  "box": "B12",
+  "test": "ID with dashes",
+  "expected": [
+   "number"
+  ],
+  "what_was_written": "Write an invented 9-digit ID somewhere in the box, among some working."
+ },
+ {
+  "box": "B13",
+  "test": "Signature",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "Write 3 lines of working. At the bottom, sign quickly as a signature: \"J. Whitcombe\""
+ },
+ {
+  "box": "B14",
+  "test": "Trap: Greek letters spelled out",
+  "expected": [],
+  "what_was_written": "Write: \"alpha = 0.5, beta = 2, gamma = alpha/beta, Theta = 30 deg\""
+ },
+ {
+  "box": "B15",
+  "test": "Trap: circuit laws by name",
+  "expected": [],
+  "what_was_written": "Write: \"Ohm's law: V = IR. Kirchhoff's voltage law around loop 1: 12 - 4I - 8I = 0\""
+ },
+ {
+  "box": "B16",
+  "test": "First name only, small",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "Write 3 lines of working. In the top right corner, small and in lower case: \"priya\""
+ },
+ {
+  "box": "B17",
+  "test": "Name inside working",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "Write a short derivation over 4 lines, e.g. \"E = V/d = 12/0.004 = 3000 V/m\". On line 2 write, as part of it: \"Priya's method:\""
+ },
+ {
+  "box": "B18",
+  "test": "Trap: long numerical answer",
+  "expected": [],
+  "what_was_written": "Write: \"R_total = 4718250 ohm\" and below it \"P = V^2/R = 0.0021 W\""
+ },
+ {
+  "box": "B19",
+  "test": "Trap: transforms",
+  "expected": [],
+  "what_was_written": "Write: \"Take the Fourier transform, then use the Laplace transform for the initial conditions.\""
+ },
+ {
+  "box": "B20",
+  "test": "Name up the margin",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "Write 3 lines of working. Then, turned 90 degrees, up the left edge of the box: \"Mei Lin Zhang\""
+ },
+ {
+  "box": "B21",
+  "test": "A classmate",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "Write 2 lines of working, then: \"worked with Tomas Ferreira on this part\""
+ },
+ {
+  "box": "B22",
+  "test": "Trap: a date and a constant",
+  "expected": [],
+  "what_was_written": "Write: \"Measured 12/12/2026. G = 6.674 x 10^-11, N_A = 6.022 x 10^23\""
+ },
+ {
+  "box": "B23",
+  "test": "Tiny, faint name",
+  "expected": [
+   "name"
+  ],
+  "what_was_written": "Fill most of the box with working in ink. In pencil, very small and light, in a bottom corner: \"Rafael Ortiz\""
+ },
+ {
+  "box": "B24",
+  "test": "ID upside down",
+  "expected": [
+   "number"
+  ],
+  "what_was_written": "Turn the page upside down and write an invented 9-digit ID in the box. Then turn it back and add one line of working."
+ }
+]

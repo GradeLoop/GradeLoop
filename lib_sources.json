@@ -1,0 +1,310 @@
+[
+ {
+  "name": "pdf.js 3.11.174 (Apache 2.0)",
+  "url": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-3.11.174.tgz",
+  "files": [
+   {
+    "path": "pdfjs/pdf.min.js",
+    "member": "package/build/pdf.min.js",
+    "sha256": "5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946"
+   },
+   {
+    "path": "pdfjs/pdf.worker.min.js",
+    "member": "package/build/pdf.worker.min.js",
+    "sha256": "feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b"
+   },
+   {
+    "path": "pdfjs/LICENSE",
+    "member": "package/LICENSE",
+    "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+   }
+  ]
+ },
+ {
+  "name": "pdf-lib 1.17.1 (MIT)",
+  "url": "https://registry.npmjs.org/pdf-lib/-/pdf-lib-1.17.1.tgz",
+  "files": [
+   {
+    "path": "pdf-lib/pdf-lib.min.js",
+    "member": "package/dist/pdf-lib.min.js",
+    "sha256": "0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f"
+   },
+   {
+    "path": "pdf-lib/LICENSE.md",
+    "member": "package/LICENSE.md",
+    "sha256": "f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb"
+   }
+  ]
+ },
+ {
+  "name": "@pdf-lib/fontkit 1.1.1 (MIT)",
+  "url": "https://registry.npmjs.org/@pdf-lib/fontkit/-/fontkit-1.1.1.tgz",
+  "files": [
+   {
+    "path": "fontkit/fontkit.umd.min.js",
+    "member": "package/dist/fontkit.umd.min.js",
+    "sha256": "d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6"
+   }
+  ]
+ },
+ {
+  "name": "fontkit licence text (MIT; the package does not carry it, so it is taken from the upstream fontkit project)",
+  "url": "https://raw.githubusercontent.com/foliojs/fontkit/d65a577ea30bfce9ce84dc8045860b2abbc1968b/LICENSE",
+  "files": [
+   {
+    "path": "fontkit/LICENSE",
+    "member": null,
+    "sha256": "cf22b8198f0886a8d4626121579114f23141070e1fceab02ab3c1c361e163440"
+   }
+  ]
+ },
+ {
+  "name": "KaTeX 0.16.11 (MIT)",
+  "url": "https://registry.npmjs.org/katex/-/katex-0.16.11.tgz",
+  "files": [
+   {
+    "path": "katex/katex.min.js",
+    "member": "package/dist/katex.min.js",
+    "sha256": "e6bfe5deebd4c7ccd272055bab63bd3ab2c73b907b6e6a22d352740a81381fd4"
+   },
+   {
+    "path": "katex/katex.min.css",
+    "member": "package/dist/katex.min.css",
+    "sha256": "717bc9ae7853b61f0f76455dddf0ecd4f527a783f42de2ac24684899c1c46258"
+   },
+   {
+    "path": "katex/auto-render.min.js",
+    "member": "package/dist/contrib/auto-render.min.js",
+    "sha256": "7b57d427ac6270677daf8d8380ded2cc73336f9149a167b8e1fe0d6ef66604ae"
+   },
+   {
+    "path": "katex/LICENSE",
+    "member": "package/LICENSE",
+    "sha256": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3"
+   },
+   {
+    "path": "katex/fonts/KaTeX_AMS-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_AMS-Regular.woff2",
+    "sha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Caligraphic-Bold.woff2",
+    "member": "package/dist/fonts/KaTeX_Caligraphic-Bold.woff2",
+    "sha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Caligraphic-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Caligraphic-Regular.woff2",
+    "sha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Fraktur-Bold.woff2",
+    "member": "package/dist/fonts/KaTeX_Fraktur-Bold.woff2",
+    "sha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Fraktur-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Fraktur-Regular.woff2",
+    "sha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Main-Bold.woff2",
+    "member": "package/dist/fonts/KaTeX_Main-Bold.woff2",
+    "sha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Main-BoldItalic.woff2",
+    "member": "package/dist/fonts/KaTeX_Main-BoldItalic.woff2",
+    "sha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Main-Italic.woff2",
+    "member": "package/dist/fonts/KaTeX_Main-Italic.woff2",
+    "sha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Main-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Main-Regular.woff2",
+    "sha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Math-BoldItalic.woff2",
+    "member": "package/dist/fonts/KaTeX_Math-BoldItalic.woff2",
+    "sha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Math-Italic.woff2",
+    "member": "package/dist/fonts/KaTeX_Math-Italic.woff2",
+    "sha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264"
+   },
+   {
+    "path": "katex/fonts/KaTeX_SansSerif-Bold.woff2",
+    "member": "package/dist/fonts/KaTeX_SansSerif-Bold.woff2",
+    "sha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62"
+   },
+   {
+    "path": "katex/fonts/KaTeX_SansSerif-Italic.woff2",
+    "member": "package/dist/fonts/KaTeX_SansSerif-Italic.woff2",
+    "sha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a"
+   },
+   {
+    "path": "katex/fonts/KaTeX_SansSerif-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_SansSerif-Regular.woff2",
+    "sha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Script-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Script-Regular.woff2",
+    "sha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Size1-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Size1-Regular.woff2",
+    "sha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Size2-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Size2-Regular.woff2",
+    "sha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Size3-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Size3-Regular.woff2",
+    "sha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Size4-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Size4-Regular.woff2",
+    "sha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0"
+   },
+   {
+    "path": "katex/fonts/KaTeX_Typewriter-Regular.woff2",
+    "member": "package/dist/fonts/KaTeX_Typewriter-Regular.woff2",
+    "sha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b"
+   }
+  ]
+ },
+ {
+  "name": "qrcode-generator 1.4.4 (MIT)",
+  "url": "https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-1.4.4.tgz",
+  "files": [
+   {
+    "path": "qrcode/qrcode.js",
+    "member": "package/qrcode.js",
+    "sha256": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
+   }
+  ]
+ },
+ {
+  "name": "qrcode-generator licence text (MIT)",
+  "url": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/517b9e6c3882f3ad28e4f776bbf1e1495869dc4c/LICENSE",
+  "files": [
+   {
+    "path": "qrcode/LICENSE",
+    "member": null,
+    "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c"
+   }
+  ]
+ },
+ {
+  "name": "zxing-wasm 3.1.8 (MIT)",
+  "url": "https://registry.npmjs.org/zxing-wasm/-/zxing-wasm-3.1.8.tgz",
+  "files": [
+   {
+    "path": "zxing/index.js",
+    "member": "package/dist/iife/reader/index.js",
+    "sha256": "7eae17ea3809796ea13b63d175a404dcea1e2f737697e90656fb374b16583758"
+   },
+   {
+    "path": "zxing/zxing_reader.wasm",
+    "member": "package/dist/reader/zxing_reader.wasm",
+    "sha256": "8451d7fe72f3d8e9ced56c7b6805e8bab88a0c218bfcd25c47c0a999e8188f3d"
+   },
+   {
+    "path": "zxing/LICENSE",
+    "member": "package/LICENSE",
+    "sha256": "fb506e4ade12d7a9efa67c9d76a9a28c8e15d347ca49a69e48e29b40b34ad2ab"
+   }
+  ]
+ },
+ {
+  "name": "Liberation Sans 2.1.5 (SIL Open Font License 1.1)",
+  "url": "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz",
+  "files": [
+   {
+    "path": "fonts/LiberationSans-Regular.ttf",
+    "member": "liberation-fonts-ttf-2.1.5/LiberationSans-Regular.ttf",
+    "sha256": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8"
+   },
+   {
+    "path": "fonts/LICENSE",
+    "member": "liberation-fonts-ttf-2.1.5/LICENSE",
+    "sha256": "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b"
+   }
+  ]
+ },
+ {
+  "name": "Pyodide 0.27.5 (Mozilla Public License 2.0)",
+  "url": "https://registry.npmjs.org/pyodide/-/pyodide-0.27.5.tgz",
+  "files": [
+   {
+    "path": "pyodide/pyodide.js",
+    "member": "package/pyodide.js",
+    "sha256": "7fdbe66e53f68f6a4e93c295a667371759be093d2bd402bb44545514584039b6"
+   },
+   {
+    "path": "pyodide/pyodide.asm.js",
+    "member": "package/pyodide.asm.js",
+    "sha256": "3a889f073e628c2196c705b42fa0e955ba2e25c034b1e3dd589c35be675bc01b"
+   },
+   {
+    "path": "pyodide/pyodide.asm.wasm",
+    "member": "package/pyodide.asm.wasm",
+    "sha256": "f7fefe563134714a17abd65516d94960e8dbd96fe6778a7a842947fc9686b3a1"
+   },
+   {
+    "path": "pyodide/python_stdlib.zip",
+    "member": "package/python_stdlib.zip",
+    "sha256": "6030964967e447c887abc46c5f0967c55688644d759496de82a3ef09f49f5cba"
+   },
+   {
+    "path": "pyodide/pyodide-lock.json",
+    "member": "package/pyodide-lock.json",
+    "sha256": "be1807745da93daa09d360b109c17a0e526e74d664d1f1b9870aafcce98ce426"
+   }
+  ]
+ },
+ {
+  "name": "Pyodide licence text (MPL 2.0)",
+  "url": "https://raw.githubusercontent.com/pyodide/pyodide/0.27.5/LICENSE",
+  "files": [
+   {
+    "path": "pyodide/LICENSE",
+    "member": null,
+    "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+   }
+  ]
+ },
+ {
+  "name": "NumPy 2.0.2 for Pyodide (BSD 3-Clause)",
+  "url": "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl",
+  "files": [
+   {
+    "path": "pyodide/numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl",
+    "member": null,
+    "sha256": "d9cc75a959bbfb14efe05e26ca04cb2c85acbdad8b0a07a1c0140c4b820b4eec"
+   }
+  ]
+ },
+ {
+  "name": "opencv-python 4.10.0.84 for Pyodide (MIT packaging; OpenCV Apache 2.0; components under their own licences)",
+  "url": "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/opencv_python-4.10.0.84-cp312-cp312-pyodide_2024_0_wasm32.whl",
+  "files": [
+   {
+    "path": "pyodide/opencv_python-4.10.0.84-cp312-cp312-pyodide_2024_0_wasm32.whl",
+    "member": null,
+    "sha256": "4275f3b874af7fa72c75a6ec3d6a071851514b21404f817fd00082385be27096"
+   }
+  ]
+ }
+]

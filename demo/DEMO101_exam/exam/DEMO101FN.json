@@ -1,0 +1,48 @@
+{
+ "record_format": "exam-record-1",
+ "comment": "Written by GradeLoop Print from exam_pages.pdf, 2026-12-11. 4 exam pages, 0 reference-sheet pages, 2 scratch page(s). The QR total (6) counts the pages with qr true.",
+ "exam": "DEMO101FN",
+ "pages_per_booklet": 8,
+ "pages": [
+  {
+   "page": 1,
+   "role": "front",
+   "qr": true
+  },
+  {
+   "page": 2,
+   "role": "front",
+   "qr": true
+  },
+  {
+   "page": 3,
+   "role": "content",
+   "qr": true
+  },
+  {
+   "page": 4,
+   "role": "content",
+   "qr": true
+  },
+  {
+   "page": 5,
+   "role": "content",
+   "qr": true
+  },
+  {
+   "page": 6,
+   "role": "content",
+   "qr": true
+  },
+  {
+   "page": 7,
+   "role": "notes",
+   "qr": false
+  },
+  {
+   "page": 8,
+   "role": "notes",
+   "qr": false
+  }
+ ]
+}

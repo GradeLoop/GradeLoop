@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeLoop: match kept exams</title>
+<style>
+  :root { --bg:#fff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; } }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--fg); font:15px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1000px; margin:24px auto; padding:0 16px; }
+  h1 { font-size:22px; margin:0; } header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .muted { color:var(--muted); } .ok { color:var(--ok); } .bad { color:var(--bad); } .hide { display:none !important; }
+  button { font:inherit; padding:8px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.quiet { background:transparent; color:var(--accent); } button:disabled { opacity:.45; cursor:default; }
+  input[type=text] { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); width:180px; font-variant-numeric:tabular-nums; }
+  .warn { padding:10px 12px; border-radius:6px; background:var(--card); border-left:4px solid var(--bad); margin:14px 0; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:14px; margin:16px 0; }
+  .front { width:100%; border:1px solid var(--line); border-radius:4px; background:#fff; cursor:zoom-in; }
+  .front.full { width:auto; max-width:none; cursor:zoom-out; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
+  .near button { margin:4px 6px 0 0; }
+
+  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
+  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
+  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
+</style>
+</head>
+<body>
+<header><h1>Name kept exams</h1><span class="muted">runs on this computer; the files never leave this computer · <a href="help.html#2b-name-kept-exams">Help</a></span></header>
+<style>
+  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
+  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
+  .glsteps a:hover { background:#e8edf3; }
+  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
+  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
+</style>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html" style="background:#FFBF00;border-color:#FFBF00;color:#022851;font-weight:600">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<p class="muted">Sort and match keeps an exam when it cannot tell whose it is. Here you look at its front page and name the student. Until you do, the exam is graded with the others but not returned.</p>
+<div class="warn"><b>This page shows students' names, numbers and front pages: student records.</b> Do not take a screenshot of it, share it, or paste it into a chat assistant. When you ask anyone for help (a colleague, IT support or a chat assistant), describe the problem in words, without names or numbers.</div>
+<div id="wsBar"></div>
+<p id="status" class="muted"></p>
+<div id="list"></div>
+
+<script src="gl_workspace.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const q = s => /[",\n]/.test(s) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+function csv(text) {                        // a small RFC 4180 reader: quoted fields, commas and quotes inside them
+  const rows = []; let row = [], f = "", inq = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inq) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else inq = false; } else f += c; }
+    else if (c === '"') inq = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1 || r[0]);
+}
+let root, idDir, rows, roster = [];
+
+GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
+  root = h;
+  try { await load(); } catch (e) { $("status").innerHTML = `<span class="bad">${esc(e.message || e)}</span>`; }
+} });
+
+async function load() {
+  idDir = await root.getDirectoryHandle("identity").catch(() => { throw new Error("no identity folder here: run Sort and match on this folder first"); });
+  rows = csv(await (await (await idDir.getFileHandle("matches.csv")).getFile()).text());
+  const cl = await root.getDirectoryHandle("classlist");
+  let clText = null;
+  for await (const [n, h] of cl.entries()) if (h.kind === "file" && n.toLowerCase() === "classlist.csv") { clText = await (await h.getFile()).text(); break; }
+  if (!clText) throw new Error("no classlist\\classlist.csv: Sort and match makes it, from your learning system's export if need be");
+  const c = csv(clText), head = c[0].map(h => h.trim().toLowerCase()), iName = head.indexOf("name"), iSid = head.indexOf("student_id");
+  if (iName < 0 || iSid < 0) throw new Error("classlist\\classlist.csv has no student_id or name column");
+  roster = c.slice(1).filter(r => /^\d+$/.test((r[iSid] || "").trim())).map(r => ({ sid: r[iSid].trim(), name: r[iName] }));
+  render();
+}
+
+function taken() { return new Set(rows.slice(1).filter(r => r[3] === "matched" || r[3] === "for the instructor: not on the class list").map(r => r[1])); }
+function nearest(partial, n = 5) {               // by digits agreeing in place; "?" or blank digits count for nothing
+  const used = taken();
+  return roster.filter(s => !used.has(s.sid)).map(s => {
+    let a = 0; for (let k = 0; k < Math.min(partial.length, s.sid.length); k++) if (partial[k] === s.sid[k]) a++;
+    return [a, s];
+  }).filter(([a]) => a >= Math.max(1, partial.replace(/\D/g, "").length - 2)).sort((x, y) => y[0] - x[0]).slice(0, n).map(([, s]) => s);
+}
+
+async function render() {
+  const open = rows.slice(1).map((r, j) => [j + 1, r]).filter(([, r]) => /NEEDS INSTRUCTOR REVIEW/.test(r[3] || ""));
+  $("status").innerHTML = open.length ? `${open.length} exam${open.length === 1 ? "" : "s"} to match.` : `<span class="ok">Every kept exam is matched. Nothing left to do here.</span> Next: <a href="GradeLoop_names.html">3 Check for names</a>, then <a href="GradeLoop_reader.html">4 AI reader</a> or <a href="GradeLoop_grade.html">5 Grade</a>.`;
+  let html = "";
+  for (const [j, r] of open) {
+    const ex = r[0], partial = r[1] || "";
+    html += `<div class="card" id="c${j}"><b>${esc(ex)}</b> <span class="muted">bubbled number as read: ${esc(partial || "(none)")}</span>
+      <div class="youdo" data-auto id="yd${j}">Read the handwritten name and number on the front page below (click it to see it at full size). Then <b>click the student it matches</b>, or type part of the name or number, and press <b>Confirm</b>.</div>
+      <div class="near" id="near${j}"></div>
+      <div class="row"><input type="text" id="sid${j}" placeholder="part of the name or number" autocomplete="off"> <span id="who${j}" class="muted"></span></div>
+      <div class="near" id="hits${j}"></div>
+      <div class="row"><button id="ok${j}" disabled>Confirm</button><button class="quiet" id="later${j}">Leave for later</button><button class="quiet" id="offbtn${j}">Not on the class list</button></div>
+      <div id="off${j}" class="hide" style="margin:8px 0">
+        <div class="muted">For a student who is not on this quarter's class list (for example, finishing an incomplete). Type the name and student ID as written on the front page. The exam stays with you, the instructor: it is not graded or returned with the others.</div>
+        <div class="row">Name: <input type="text" id="offn${j}" autocomplete="off"> Student ID: <input type="text" id="offs${j}" autocomplete="off" inputmode="numeric"></div>
+        <div class="row"><button id="offok${j}">Confirm: this student, not on the class list</button> <span id="offmsg${j}"></span></div>
+      </div>
+      <img class="front" id="img${j}" alt="front page of ${esc(ex)}">
+      </div>`;
+  }
+  $("list").innerHTML = html;
+  for (const [j, r] of open) {
+    const ex = r[0];
+    try {
+      const fh = await (await idDir.getDirectoryHandle("fronts")).getFileHandle(ex + ".png");
+      $("img" + j).src = URL.createObjectURL(await fh.getFile());
+    } catch (e) { $("img" + j).replaceWith(Object.assign(document.createElement("p"), { className: "bad", textContent: "No saved front page for this exam: look at the paper booklet." })); }
+    if ($("img" + j)) $("img" + j).onclick = e => e.target.classList.toggle("full");
+    const near = nearest(r[1] || "");
+    $("near" + j).innerHTML = near.length ? `<span class="muted">Closest on the class list, not yet matched: click to choose</span><br>` + near.map(s => `<button class="quiet" data-sid="${esc(s.sid)}">${esc(s.sid)} ${esc(s.name)}</button>`).join("") : "";
+    $("near" + j).querySelectorAll("[data-sid]").forEach(b => b.onclick = () => { $("sid" + j).value = b.dataset.sid; check(j); });
+    $("sid" + j).oninput = () => check(j);
+    $("ok" + j).onclick = () => confirm_(j);
+    $("later" + j).onclick = () => { $("c" + j).style.opacity = .5; };
+    $("offbtn" + j).onclick = () => $("off" + j).classList.toggle("hide");
+    $("offok" + j).onclick = () => confirmOff(j);
+  }
+}
+
+function check(j) {
+  const v = $("sid" + j).value.trim(), s = roster.find(x => x.sid === v), used = taken();
+  $("hits" + j).innerHTML = ""; $("ok" + j).textContent = "Confirm";
+  if (!v) { $("who" + j).textContent = ""; $("ok" + j).disabled = true; return; }
+  if (!s) {
+    const words = v.toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const hits = roster.filter(x => !used.has(x.sid) && words.every(w => /^\d+$/.test(w) ? x.sid.includes(w) : x.name.toLowerCase().includes(w))).slice(0, 8);
+    $("who" + j).innerHTML = hits.length ? "" : `<span class="bad">no student on the class list matches</span> <span class="muted">If the student is not on the class list, use <b>Not on the class list</b>.</span>`;
+    $("hits" + j).innerHTML = hits.map(x => `<button class="quiet" data-sid="${esc(x.sid)}">${esc(x.sid)} ${esc(x.name)}</button>`).join("");
+    $("hits" + j).querySelectorAll("[data-sid]").forEach(b => b.onclick = () => { $("sid" + j).value = b.dataset.sid; check(j); });
+    $("ok" + j).disabled = true; return;
+  }
+  if (used.has(v)) { $("who" + j).innerHTML = `<span class="bad">${esc(s.name)}: already matched to another exam</span>`; $("ok" + j).disabled = true; return; }
+  $("who" + j).innerHTML = `<span class="ok">${esc(s.name)}</span>`; $("ok" + j).disabled = false;
+  $("ok" + j).textContent = "Confirm: this is " + s.name;
+}
+
+async function writeMatch(j, sid, name, how, outcome = "matched") {
+  rows[j] = [rows[j][0], sid, name, outcome];
+  const w = await (await idDir.getFileHandle("matches.csv")).createWritable();
+  await w.write(rows.map(r => r.map(q).join(",")).join("\n") + "\n"); await w.close();
+  const lh = await idDir.getFileHandle("match_log.csv", { create: true }), old = await (await lh.getFile()).text();
+  const lw = await lh.createWritable({ keepExistingData: true }); await lw.seek((await lh.getFile()).size);
+  await lw.write((old ? "" : "time,exam_number,student_number,how\n") + [new Date().toISOString(), rows[j][0], sid, how].join(",") + "\n"); await lw.close();
+}
+async function confirmOff(j) {                   // a student not on the class list: name and ID typed from the front page
+  const nm = $("offn" + j).value.trim().replace(/\s+/g, " "), sid = $("offs" + j).value.trim(), say = t => { $("offmsg" + j).innerHTML = `<span class="bad">${t}</span>`; };
+  if (!nm) return say("Type the student's name.");
+  if (!/^\d{9}$/.test(sid)) return say("The student ID must be 9 digits.");
+  const on = roster.find(x => x.sid === sid); if (on) return say(`${esc(on.name)} is on the class list with that ID: use the box above.`);
+  if (taken().has(sid)) return say("That student ID is already matched to another exam.");
+  await writeMatch(j, sid, nm, "named by the instructor from the front page; not on the class list", "for the instructor: not on the class list");
+  await render();
+  $("status").innerHTML += ` <span class="ok">${esc(rows[j][0])} named: not on the class list.</span> It stays with you, the instructor: it is not graded or returned with the others.`;
+}
+async function confirm_(j) {
+  const v = $("sid" + j).value.trim(), s = roster.find(x => x.sid === v);
+  if (!s) return;
+  await writeMatch(j, s.sid, s.name, "named by the instructor from the front page");
+  render();
+}
+</script>
+<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version 1.0.0, December 2026.</footer>
+</body>
+</html>

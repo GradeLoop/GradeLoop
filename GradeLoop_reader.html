@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://api.anthropic.com https://bedrock-runtime.us-west-2.amazonaws.com https://bedrock-runtime.us-east-1.amazonaws.com https://bedrock-runtime.us-east-2.amazonaws.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeLoop AI reader</title>
+<style>
+  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; --warn:#8a5a00; --sel:#FFF2CC; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; --warn:#ffcf66; --sel:#3a3420; } }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1100px; margin:24px auto; padding:0 16px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:18px 0 8px; } h3 { font-size:16px; margin:14px 0 6px; }
+  a { color:var(--accent); } .muted { color:var(--muted); } .err { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
+  .hide { display:none !important; }
+  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.quiet { background:transparent; color:var(--accent); } button.small { padding:3px 10px; font-size:14px; }
+  button:disabled { opacity:.45; cursor:default; }
+  @media (prefers-color-scheme: dark) { button:not(.quiet) { color:#022851; } }
+  input[type=text], input[type=password], select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0; }
+  .grid2 { display:grid; grid-template-columns:180px 1fr; gap:8px 12px; align-items:center; }
+  @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
+  table { border-collapse:collapse; width:100%; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { font-size:13px; color:var(--muted); font-weight:600; }
+  pre.prompt { white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px; font:13px/1.45 Consolas, Menlo, monospace; overflow:auto; }
+  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; } .bar > div { height:100%; width:0; background:var(--accent); }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill, minmax(440px, 1fr)); gap:10px; }
+  .thumb { border:2px solid var(--line); border-radius:6px; padding:4px; background:var(--bg); cursor:pointer; }
+  .thumb img { width:100%; display:block; } .thumb.out { border-color:var(--bad); opacity:.55; }
+  .thumb .lab { font-size:13px; display:flex; justify-content:space-between; }
+  #log { font:12px/1.4 Consolas, Menlo, monospace; white-space:pre-wrap; max-height:200px; overflow:auto; color:var(--muted); }
+  code { font-size:90%; }
+  .seq { margin:0 0 8px 20px; padding:0; } .seq li { margin:4px 0; }
+  .nexttodo { color:#C10230; font-weight:600; } .nextdone { color:var(--ok); font-weight:600; }
+  @media (prefers-color-scheme: dark) { .nexttodo { color:#ff8a80; } }
+</style>
+</head>
+<body>
+<header><h1>GradeLoop AI reader</h1><span class="muted">sends cut-out answers, checked for names first, by your choice, to the online AI service you name · <a href="help.html#4-ai-reader">Help</a></span></header>
+<style>
+  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
+  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
+  .glsteps a:hover { background:#e8edf3; }
+  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
+  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
+</style>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_names.html">3 Check for names</a><a href="GradeLoop_reader.html" aria-current="step" title="Start this page over">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+
+<!-- 1 the grading folder -->
+<section id="v1">
+  <p><b>The online AI service</b> you name reads each handwritten answer (a typed reading, mathematics in LaTeX) and suggests which rubric items apply. Both appear on the grading page beside the handwriting; a person decides every score.</p>
+  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only; no names, no class list. The online AI service gets one cut-out answer at a time, with the question it answers, and nothing else.</p>
+</section>
+<div id="wsBar"></div> <p id="err1" class="err"></p>
+
+<!-- 2 the service and the questions -->
+<section id="v2" class="hide">
+  <p id="examLine"></p>
+  <div class="box" id="nameBox"></div>
+
+  <h2>The online AI service</h2>
+  <div class="youdo" data-auto id="youdoKey">Choose the online AI service and paste your own API key for it below. GradeLoop comes with none.</div>
+  <div class="box">
+    <div class="grid2">
+      <label for="prov">Service</label>
+      <select id="prov">
+        <option value="anthropic">Anthropic API (an API key from console.anthropic.com)</option>
+        <option value="bedrock">Amazon Bedrock (a Bedrock API key from your institution's AWS account)</option>
+      </select>
+      <label for="region" class="bedrockOnly">AWS region</label>
+      <select id="region" class="bedrockOnly">
+        <option value="us-west-2">us-west-2 (Oregon)</option>
+        <option value="us-east-1">us-east-1 (N. Virginia)</option>
+        <option value="us-east-2">us-east-2 (Ohio)</option>
+      </select>
+      <label for="model">Model ID</label>
+      <input type="text" id="model" style="width:100%">
+      <label for="key">API key</label>
+      <input type="password" id="key" autocomplete="off" spellcheck="false" style="width:100%" placeholder="paste your key; it is kept in this page only">
+    </div>
+    <p class="muted" style="font-size:14px;margin:10px 0 0">GradeLoop comes with no key. The key you paste is held in this page's memory only: it is never written to a file or to the browser's storage, and it is sent only to the service chosen above. Close or reload the page and it is gone. Use a service your institution approves for this kind of student work; what the service keeps is set by the service and the institution's agreement with it. Model IDs change; the one you use is written with every reading.</p>
+    <p style="margin:10px 0 0"><button class="small quiet" id="test">Test the connection</button> <span id="testMsg" class="muted">(sends one short line of text, no student work)</span></p>
+  </div>
+
+  <h2>The questions</h2>
+  <ol class="seq">
+    <li><b>Check for names</b>, in <a href="GradeLoop_names.html">3 Check for names</a>: the AI on this computer holds back any answer that shows a name, ID or email. Nothing is sent. Required unless you switch it off there.</li>
+    <li><b>Read</b> the handwriting (OCR): the online AI service types out every answer, mathematics included. Needs no rubric.</li>
+    <li><b>Write and approve the rubric</b> for the question, in <a href="GradeLoop_grade.html">5 Grade</a> (if not done yet).</li>
+    <li><b>Suggest</b> rubric items (AI grading): the online AI service says which rubric items apply to each answer, using the reading and the rubric. Each answer is sent twice.</li>
+    <li><b>Grade</b> in <a href="GradeLoop_grade.html">5 Grade</a>: the typed reading and the suggested score are beside each handwritten answer; you accept (key <b>A</b>) or change each one.</li>
+  </ol>
+  <p class="muted">The <b>Next</b> column says what each question needs. Tick the questions to work on, then press the button for that step.</p>
+  <table><thead><tr><th></th><th>Question</th><th>Read</th><th>Suggested</th><th>Rubric</th><th>Next</th></tr></thead><tbody id="qrows"></tbody></table>
+  <p style="margin-top:12px">
+    <button id="goRead">Read the handwriting (OCR) of the ticked questions…</button>
+    <button id="goSuggest">Suggest rubric items (AI grading) for the ticked questions…</button>
+    <label class="muted" style="margin-left:8px"><input type="checkbox" id="again"> read or suggest again answers already done</label>
+  </p>
+  <p id="err2" class="err"></p>
+
+  <h2>Names written inside answers</h2>
+  <div class="box" id="held"></div>
+  <p class="muted" style="font-size:14px">Answers held back by the check for names (3) are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the reader's own [NAME], [ID] or [EMAIL] mark, and, if you add it, any name in the class list. A flagged answer is held back: nothing about it is sent, to read or to suggest, until you clear it. <button class="small quiet" id="addList">Check against the class list too…</button> <span id="listMsg" class="muted"></span></p>
+</section>
+
+<!-- 3 before sending: the prompt in full, what is sent, a look at the answers -->
+<section id="v3" class="hide">
+  <h2 id="cTitle"></h2>
+  <div class="box" id="cWhat"></div>
+  <h3>The prompt, in full <span class="muted" id="cSha"></span></h3>
+  <pre class="prompt" id="cPrompt"></pre>
+  <h3>What each call adds to it</h3>
+  <pre class="prompt" id="cUser"></pre>
+  <div class="box" id="ydLook"><b>If you wish, look at the answers before they are sent:</b> open the list below and click out any answer you want kept on this computer. Blank space below the writing is not shown in the list; each answer is sent whole.
+  <details id="lookBox" style="margin-top:6px"><summary><b>Look at the answers before they are sent</b> (optional; click an answer to keep it out)</summary>
+    <p class="muted">A name, ID or email written inside an answer goes wherever the answer goes. Click any answer that shows one: it stays on this computer and is graded from the handwriting alone.</p>
+    <div id="looks"></div>
+  </details></div>
+  <div class="youdo" data-auto id="ydOk"><label><input type="checkbox" id="cOk"> I have read the prompt and what will be sent, and the service above is one my institution allows for student work.</label></div>
+  <p><button id="send" disabled>Send</button> <button class="quiet" id="cBack">Back</button> <span class="muted" id="sendWhy">Send opens once you tick the box.</span></p>
+</section>
+
+<!-- 4 running -->
+<section id="v4" class="hide">
+  <h2 id="rTitle"></h2>
+  <div class="bar"><div id="fill"></div></div>
+  <p id="rText" class="muted"></p>
+  <p><button class="quiet" id="stop">Stop after the calls in flight</button> <button id="rDone" class="hide">Back to the questions</button></p>
+  <div id="rErr" class="err"></div>
+</section>
+
+<h3>Log</h3>
+<div id="log"></div>
+<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version 1.0.0, December 2026.</footer>
+
+<script src="gl_workspace.js"></script>
+<script src="lib/pdfjs/pdf.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const log = s => { const t = new Date().toLocaleTimeString(); $("log").textContent += `${t}  ${s}\n`; $("log").scrollTop = 1e9; };
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, shared
+const P = new URLSearchParams(location.search);
+const PX = 7.87;            // pixels per mm, as on the grading page: the scan's own 200 dpi
+const LONG = 1568;          // longest side of an image sent; larger images are scaled down by the service anyway
+const PARALLEL = +(P.get("parallel") || 4);
+const qid = i => "q" + String(i).padStart(2, "0");
+const show = n => [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n));
+
+let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
+let AI = {}, RUB = {}, PROMPT = {}, CLASS = null, job = null, stopping = false;
+
+// ---------------------------------------------------------------- files
+async function readJSON(dir, name) { try { return JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text()); } catch (e) { return null; } }
+async function writeFile(dir, name, data) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); }
+async function sha256(data) { const b = typeof data === "string" ? new TextEncoder().encode(data) : data; return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); }
+const aiDir = () => root.getDirectoryHandle("ai", { create: true });
+async function saveAI(i) { AI[i].updated = new Date().toISOString(); await writeFile(await aiDir(), qid(i) + ".json", JSON.stringify(AI[i], null, 1)); }
+let logLines = [], logName = "";
+async function callLog(entry) {     // ai\log\<run>.jsonl: one line per call, what was sent and what came back (no key)
+  logLines.push(JSON.stringify(entry));
+  try { const d = await (await aiDir()).getDirectoryHandle("log", { create: true }); await writeFile(d, logName, logLines.join("\n") + "\n"); } catch (e) { log("could not write the call log: " + e.message); }
+}
+
+// ---------------------------------------------------------------- 1 the grading folder
+GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => $("v4").classList.contains("hide") && $("v3").classList.contains("hide"), onOpen: openFolder });
+async function openFolder(h, kind) {
+  $("err1").textContent = "";
+  if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
+  else root = h;
+  for (const k in QIMG) delete QIMG[k]; AI = {}; RUB = {};
+  try {
+    examDirH = await root.getDirectoryHandle("exam");
+    exam = await readJSON(examDirH, "exam.json"); if (!exam) throw new Error("no exam.json");
+    exams = []; bodyFiles = {}; cropDir = null;
+    if (exam.crops) { cropDir = await root.getDirectoryHandle(exam.crops); for await (const [n, h] of cropDir.entries()) if (h.kind === "directory") exams.push(n); }
+    else { const bodies = await root.getDirectoryHandle("bodies"); for await (const [n, h] of bodies.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) { const ex = n.replace(/\.pdf$/i, ""); bodyFiles[ex] = h; exams.push(ex); } }
+    exams.sort(); if (!exams.length) throw new Error("no answers");
+  } catch (e) { $("err1").textContent = "The grading folder is incomplete (it needs exam\\exam.json and the answers): run Sort and match again and choose In GradeLoop."; log("STOP: " + e.message); return; }
+  Q = exam.boxes.map((b, i) => ({ ...b, i }));
+  for (const b of Q) {
+    AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} };
+    AI[b.i].answers = AI[b.i].answers || {};
+    try { RUB[b.i] = await readJSON(await root.getDirectoryHandle("rubric"), qid(b.i) + ".json"); } catch (e) { RUB[b.i] = null; }
+  }
+  for (const k of ["read", "suggest"]) {
+    const t = await (await fetch(`prompts/${k}.md`, { cache: "no-store" })).text();
+    PROMPT[k] = { text: t, sha: await sha256(t) };
+  }
+  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions.`;
+  log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
+  await gateLoad(); settings(); table(); heldBox(); show(2);
+}
+
+// ---------------------------------------------------------------- 2 the service
+// Two services: the Anthropic API, and Amazon Bedrock in the institution's own AWS account (a Bedrock API key; the
+// model ID a US cross-region inference profile, "us." first, so the call is processed in the United States).
+// Each service's address is in this page's Content-Security-Policy; the browser refuses any other.
+const DEFAULT_MODEL = { anthropic: "claude-opus-5-5", bedrock: "us.anthropic.claude-opus-4-8" };
+const MODEL_EXAMPLE = { anthropic: "for example claude-opus-5-5", bedrock: "for example us.anthropic.claude-opus-4-8" };
+const REGIONS = ["us-west-2", "us-east-1", "us-east-2"];
+function settings() {
+  try { const s = JSON.parse(localStorage.getItem("gl-reader") || "{}"); if (s.prov && s.prov in DEFAULT_MODEL) { $("prov").value = s.prov; if (s.model) $("model").value = s.model; }
+    if (REGIONS.includes(s.region)) $("region").value = s.region; } catch (e) {}
+  provChanged(false);
+}
+function remember() { try { localStorage.setItem("gl-reader", JSON.stringify({ prov: $("prov").value, model: $("model").value.trim(), region: $("region").value })); } catch (e) {} }   // never the key
+function provChanged(reset = true) {
+  if (reset || !$("model").value) $("model").value = DEFAULT_MODEL[$("prov").value];
+  $("model").placeholder = MODEL_EXAMPLE[$("prov").value];
+  document.querySelectorAll(".bedrockOnly").forEach(e => e.style.display = $("prov").value === "bedrock" ? "" : "none");
+}
+$("prov").onchange = () => { provChanged(); remember(); };
+$("region").onchange = remember;
+$("key").oninput = () => GLW.done($("youdoKey"), $("key").value.trim().length > 0);   // green once a key is pasted
+$("model").onchange = remember;
+
+function service() {
+  const prov = $("prov").value, model = $("model").value.trim(), key = $("key").value.trim();
+  if (!model) throw new Error("Type the model ID first.");
+  if (!key) throw new Error("Paste your API key first.");
+  if (prov === "bedrock") {
+    const region = $("region").value;
+    if (!REGIONS.includes(region)) throw new Error("Choose the AWS region.");
+    if (!/^us\./.test(model)) throw new Error("On Amazon Bedrock, use a US inference profile as the model ID: it starts with \"us.\", for example us.anthropic.claude-opus-4-8.");
+    return { prov, model, region, label: `Amazon Bedrock (${region}), ${model}`,
+      url: `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(model)}/invoke`,
+      headers: { "content-type": "application/json", "accept": "application/json", "authorization": "Bearer " + key },
+      body: (system, content, max) => ({ anthropic_version: "bedrock-2023-05-31", max_tokens: max, system, messages: [{ role: "user", content }] }) };
+  }
+  return { prov, model, label: `Anthropic API, ${model}`, url: "https://api.anthropic.com/v1/messages",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+    body: (system, content, max) => ({ model, max_tokens: max, system, messages: [{ role: "user", content }] }) };
+}
+// one call; retried on rate limits and service errors, never on a refusal or a bad request
+async function call(svc, system, content, max) {
+  let wait = 2000;
+  for (let attempt = 1; ; attempt++) {
+    let r, txt = "";
+    try { r = await fetch(svc.url, { method: "POST", headers: svc.headers, body: JSON.stringify(svc.body(system, content, max)) }); txt = await r.text(); }
+    catch (e) { if (attempt >= 5) throw new Error("the service could not be reached (" + e.message + "). Check the connection and that the service allows calls from a browser."); await new Promise(res => setTimeout(res, wait)); wait *= 2; continue; }
+    if (r.ok) { const j = JSON.parse(txt); return { text: (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""), usage: j.usage || {}, status: r.status, stop: j.stop_reason }; }
+    if ((r.status === 429 || r.status >= 500) && attempt < 6) { const ra = +r.headers.get("retry-after"); await new Promise(res => setTimeout(res, ra > 0 && ra < 120 ? ra * 1000 : wait)); wait *= 2; continue; }
+    let why = txt.slice(0, 300); try { const j = JSON.parse(txt); why = (j.error && j.error.message) || j.message || j.Message || why; } catch (e) {}
+    const err = new Error(`the service answered ${r.status}: ${why}`); err.status = r.status; throw err;
+  }
+}
+$("test").onclick = async () => {
+  $("testMsg").className = "muted"; $("testMsg").textContent = "testing…";
+  try { const svc = service(); const r = await call(svc, "Reply with the single word: ready", [{ type: "text", text: "Are you there?" }], 1000);
+    $("testMsg").className = "ok"; $("testMsg").textContent = `Connected: ${svc.label} answered "${r.text.trim().slice(0, 40)}".`; log("connection test passed: " + svc.label); }
+  catch (e) { $("testMsg").className = "err"; $("testMsg").textContent = e.message; log("connection test failed: " + e.message); }
+};
+
+// ---------------------------------------------------------------- the questions
+const isRead = a => a && typeof a.reading === "string";
+const isSugg = a => a && Array.isArray(a.met);
+const rubOk = i => GLW.rubricReady(RUB[i]);   // the grading page's rule: approved, with the final answer (gl_workspace.js)
+const rubWord = i => { const r = RUB[i]; if (!r) return '<span class="muted">none yet</span>'; if (rubOk(i)) return '<span class="ok">approved</span>';
+  return r.status === "approved" && !String(r.answer || "").trim() ? '<span class="warn">no final answer</span>' : r.status === "approved" ? '<span class="warn">draft again (5 Grade)</span>' : '<span class="warn">draft</span>'; };
+const rubStamp = r => r ? (r.edited_at || r.approved_at || "") : "";
+// what this question needs next, in words: red while something is to do, green when done
+function nextStep(i, nr, ns, old) {
+  const A = AI[i].answers, live = exams.filter(ex => !(A[ex] && A[ex].kept_out)), n = live.length;   // an answer kept out is not counted
+  nr = live.filter(ex => isRead(A[ex])).length; ns = live.filter(ex => isSugg(A[ex]) || (A[ex] && A[ex].held && !A[ex].cleared)).length;
+  const held = live.filter(ex => { const a = A[ex]; return a && a.held && !a.cleared; }).length;
+  const todo = t => `<span class="nexttodo">${t}</span>`;
+  if (nr < n) return todo(nr ? "Read the rest" : "Read it");
+  if (!rubOk(i)) return todo(RUB[i] && RUB[i].status === "approved" ? `Add the final answer first (<a href="GradeLoop_grade.html">5 Grade</a>)` : `Write the rubric first (<a href="GradeLoop_grade.html">5 Grade</a>)`);
+  if (held) return todo(`Clear the ${held} answer(s) held back, below`);
+  if (ns < n || old) return todo(old ? "Suggest again" : "Suggest");
+  return '<span class="nextdone">Done ✓</span>';
+}
+function table() {
+  $("qrows").innerHTML = Q.map(b => {
+    const A = AI[b.i].answers, nr = exams.filter(ex => isRead(A[ex])).length, ns = exams.filter(ex => isSugg(A[ex])).length;
+    const old = ns && AI[b.i].suggest && AI[b.i].suggest.rubric !== rubStamp(RUB[b.i]);
+    return `<tr><td><input type="checkbox" data-q="${b.i}"></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
+      <td class="${nr === exams.length ? "ok" : ""}">${nr}/${exams.length}</td>
+      <td class="${ns === exams.length && !old ? "ok" : ""}">${ns}/${exams.length}${old ? ' <span class="warn">(rubric changed since; suggest again)</span>' : ""}</td>
+      <td>${rubWord(b.i)}</td>
+      <td>${nextStep(b.i, nr, ns, old)}</td></tr>`;
+  }).join("");
+}
+const ticked = () => [...document.querySelectorAll("[data-q]:checked")].map(c => +c.dataset.q);
+
+// ---------------------------------------------------------------- the answer images, cut exactly as the grading page cuts them
+const QIMG = {};
+function questionImage(i) {   // one promise per question, so answers sent at the same time share it
+  if (!(i in QIMG)) QIMG[i] = (async () => {
+    try { const f = await (await (await examDirH.getDirectoryHandle("questions")).getFileHandle((Q[i].region_id || qid(i)).toLowerCase() + ".png")).getFile(); return await toJPEG(await createImageBitmap(f)); }
+    catch (e) { return null; } })();
+  return QIMG[i];
+}
+async function toJPEG(src) {   // an image or canvas, scaled so its longest side is at most LONG, as JPEG bytes
+  const w = src.width, h = src.height, s = Math.min(1, LONG / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+  const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+// pdf.js is used by one answer at a time: opening a PDF while another is being closed fails in pdf.js
+let pdfQueue = Promise.resolve();
+const queued = job => { const r = pdfQueue.then(job); pdfQueue = r.catch(() => {}); return r; };
+// What is sent: the whole cut-out answer, as JPEG bytes.
+function answerImage(i, ex) { return queued(async () => { const c = await cutAnswer(i, ex); return c ? await toJPEG(c) : null; }); }
+// What the list before sending shows: the same answer, with blank space below the writing cut off by the grading page's rule
+// (GLW.trimBlank, gl_workspace.js), at the cut-out's own scale. For viewing only; the answer sent is never trimmed.
+function answerView(i, ex) { return queued(async () => { const c = await cutAnswer(i, ex); if (!c) return null;
+  const t = GLW.trimBlank(c, PX); return { url: t.canvas.toDataURL("image/jpeg", 0.9), cut: t.cut }; }); }
+// One answer, cut out of the scan at PX pixels per mm (as on the grading page), as a canvas or image; null if not found.
+async function cutAnswer(i, ex) {
+  const b = Q[i];
+  if (cropDir) {
+    try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle((b.region_id || qid(i)).toLowerCase() + ".png")).getFile(); return await createImageBitmap(f); } catch (e) { return null; }
+  }
+  const order = []; for (let k = 1; k <= exam.pages; k++) if (!exam.identity.includes(k)) order.push(k);
+  const pageNo = 1 + order.indexOf(b.page) + 1;          // the cover is page 1 of each answer-page PDF
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) }).promise;
+  try {
+    const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const [x0, y0, x1, y1] = b.rect_mm, pad = 2;
+    const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
+    cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
+    return cc;
+  } finally { await doc.destroy(); }
+}
+const b64 = u8 => { let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
+const imgPart = u8 => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64(u8) } });
+
+// ---------------------------------------------------------------- what each call carries, beside the prompt
+function rubricText(r) {
+  return `Rubric (${r.mode === "subtract" ? "starts from full marks; an item that is met is a deduction" : "starts from zero; an item that is met adds its points"}; the question is worth ${r.points} points):\n` +
+    r.items.map((it, k) => `- item ${k + 1}: ${it.text} (${+it.pts > 0 ? "+" : ""}${it.pts} points)`).join("\n");
+}
+function userText(step, b, reading, hasQ = true) {
+  const head = `Question: ${b.name} (${b.points} points). ` + (hasQ ? "The first image is the question as printed; the second is the student's answer." : "The question as printed is not available; the one image is the student's answer.");
+  if (step === "read") return head;
+  const key = RUB[b.i].answer ? `\n\nThe correct answer, written by the instructor:\n<<<\n${RUB[b.i].answer}\n>>>` : "";
+  return `${head}\n\n${rubricText(RUB[b.i])}${key}\n\nThe typed reading of the answer, made earlier:\n<<<\n${reading}\n>>>`;
+}
+
+// ---------------------------------------------------------------- 3 before sending
+let plan = null;
+async function prepare(step) {
+  $("err2").textContent = "";
+  const qs = ticked();
+  for (const b of Q) { try { RUB[b.i] = await readJSON(await root.getDirectoryHandle("rubric"), qid(b.i) + ".json"); } catch (e) {} }   // a rubric approved in step 5 since this page opened
+  table(); document.querySelectorAll("[data-q]").forEach(c => c.checked = qs.includes(+c.dataset.q));
+  if (!qs.length) { $("err2").textContent = "Tick at least one question."; return; }
+  let svc; try { svc = service(); } catch (e) { $("err2").textContent = e.message; return; }
+  const again = $("again").checked, work = [], skipped = [];
+  for (const i of qs) {
+    const A = AI[i].answers;
+    if (step === "suggest" && !rubOk(i)) { skipped.push(`${Q[i].name}: the rubric is not ready (approved, with its final answer): finish it on the grading page`); continue; }
+    for (const ex of exams) {
+      const a = A[ex];
+      if (a && a.kept_out) continue;
+      if (a && a.held && !a.cleared) continue;   // held for a possible name: nothing about it is sent again, to Read or Suggest, until a person decides
+      if (step === "read" && isRead(a) && !again) continue;
+      if (step === "suggest") {
+        if (!isRead(a)) continue;
+        if (isSugg(a) && !again && AI[i].suggest && AI[i].suggest.rubric === rubStamp(RUB[i])) continue;
+      }
+      work.push({ i, ex });
+    }
+    { const nh = exams.filter(ex => A[ex] && A[ex].held && !A[ex].cleared).length;
+      if (nh) skipped.push(`${Q[i].name}: ${nh} answer(s) held back for a possible name; clear them below to include them`); }
+    if (step === "suggest") { const nu = exams.filter(ex => !isRead(A[ex])).length;
+      if (nu) skipped.push(`${Q[i].name}: ${nu} answer(s) not read yet`); }
+  }
+  if (!work.length) { $("err2").innerHTML = "Nothing to send." + (skipped.length ? "<br>" + skipped.map(esc).join("<br>") : "") + (step === "read" ? " Every ticked answer is read; tick <i>again</i> to read them again." : ""); return; }
+  const runs = step === "suggest" ? 2 : 1;
+  await gateLoad();
+  const unchecked = work.filter(w => { const a = AI[w.i].answers[w.ex] || {}; return !a.local && !a.cleared; }).length;   // a person clearing an answer decides for it
+  if (step === "read" && GATE && unchecked) { $("err2").innerHTML = `${unchecked} of the answers to read have not been checked for names. Check them first in <a href="GradeLoop_names.html">3 Check for names</a>, or switch the check off there if you decide to send without it.`; return; }
+  if (unchecked) skipped.push(`${unchecked} of these answers have not been checked for names on this computer: the check for names was turned off`);
+  plan = { step, svc, work, qs: [...new Set(work.map(w => w.i))], runs };
+  $("cTitle").textContent = step === "read" ? "Read: before anything is sent" : "Suggest: before anything is sent";
+  const perQ = plan.qs.map(i => `${esc(Q[i].name)}: ${work.filter(w => w.i === i).length} answers`).join("; ");
+  $("cWhat").innerHTML = `<p style="margin:0 0 6px"><b>${work.length * runs} API calls</b> to <b>${esc(svc.label)}</b>${runs > 1 ? ` (each answer twice: where the two disagree, the answer is marked Unsure for the grader)` : ""}.</p>
+    <p style="margin:0 0 6px">Each call sends: the prompt below; the question as printed (an image cut from the blank exam); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? "; its typed reading; the rubric" : ""}. No names, no ID numbers, no class list, no booklet numbers, no other answers.</p>
+    <p style="margin:0">${perQ}.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
+  $("cPrompt").textContent = PROMPT[step].text; $("cSha").textContent = `(prompts\\${step}.md, SHA-256 ${PROMPT[step].sha.slice(0, 12)}…)`;
+  const b = Q[plan.qs[0]];
+  $("cUser").textContent = userText(step, b, "(the typed reading of this answer)") + "\n\n[image: the question as printed]\n[image: one student's answer]";
+  $("looks").innerHTML = ""; $("lookBox").open = false; looked = false;
+  $("cOk").checked = false; $("send").disabled = true; delete $("send").dataset.wait; GLW.done($("ydOk"), false); sendWhy(); show(3);
+}
+$("goRead").onclick = () => prepare("read");
+$("goSuggest").onclick = () => prepare("suggest");
+$("cBack").onclick = () => { const keep = ticked(); plan = null; table(); document.querySelectorAll("[data-q]").forEach(c => c.checked = keep.includes(+c.dataset.q)); show(2); };
+$("cOk").onchange = () => { $("send").disabled = !$("cOk").checked || !!$("send").dataset.wait; GLW.done($("ydOk"), $("cOk").checked); sendWhy(); };
+let looked = false;
+$("lookBox").ontoggle = async () => {
+  if (!$("lookBox").open || looked || !plan) return; looked = true;
+  const pl = plan, total = pl.work.length; let k = 0;
+  $("send").dataset.wait = "1"; $("send").disabled = true;
+  const st = document.createElement("p"); st.className = "muted"; $("looks").appendChild(st);
+  for (const i of pl.qs) {
+    const h = document.createElement("div"); h.innerHTML = `<h3>${esc(Q[i].name)}</h3><div class="thumbs" id="th${i}"></div>`; $("looks").appendChild(h);
+    for (const w of pl.work.filter(w => w.i === i)) {
+      if (plan !== pl) return;
+      st.textContent = `Loading the answers: ${++k} of ${total}. Send waits until all are shown, so that a click to keep one out counts.`;
+      const tv = await answerView(i, w.ex); if (!tv) continue;
+      const d = document.createElement("div"); d.className = "thumb"; d.dataset.q = i; d.dataset.ex = w.ex;
+      d.innerHTML = `<img src="${tv.url}" alt="answer ${esc(w.ex)}"><div class="lab"><span>${esc(w.ex)}${tv.cut ? ` <span class="muted">${tv.cut === "blank" ? "(blank)" : "(trimmed)"}</span>` : ""}</span><span class="st">will be sent</span></div>`;
+      d.onclick = () => { d.classList.toggle("out"); d.querySelector(".st").textContent = d.classList.contains("out") ? "kept out" : "will be sent"; };
+      $("th" + i).appendChild(d);
+    }
+  }
+  st.textContent = `All ${total} answers shown. Click any that shows a name, ID or email to keep it out.`;
+  delete $("send").dataset.wait; $("send").disabled = !$("cOk").checked; sendWhy();
+};
+function sendWhy() { $("sendWhy").textContent = !$("send").disabled ? "" : $("send").dataset.wait ? "Send opens once the list above has finished loading" + ($("cOk").checked ? "." : " and you tick the box.") : "Send opens once you tick the box."; }
+
+// ---------------------------------------------------------------- 4 sending
+function parseRead(t) {
+  const m = t.match(/@@FLAGS[ \t]*([^\n]*)\n?\s*@@END\s*$/);
+  if (!m) return { reading: t.trim(), flags: ["reply_unusable"] };
+  const flags = m[1].toLowerCase().split(/[,\s]+/).map(s => s.trim()).filter(s => s && s !== "none");
+  return { reading: t.slice(0, m.index).trim(), flags };
+}
+function parseSuggest(t, r) {
+  const ids = new Set(r.items.map(it => it.id)), verdicts = [], seen = new Set();
+  const byNum = k => { const it = r.items[+k - 1]; return it ? it.id : null; };   // the model answers by the item numbers the grader sees
+  const re = /@@ITEM[ \t]+(?:item[ \t]*)?(\S+)[ \t]+(met|not_met|partial)[ \t]*\n([\s\S]*?)(?=@@ITEM|@@REVIEW|@@END)/gi; let m;
+  while ((m = re.exec(t))) { const id = byNum(m[1]); if (id && !seen.has(id)) { seen.add(id); verdicts.push({ id, status: m[2].toLowerCase(), why: m[3].trim() }); } }
+  const rv = t.match(/@@REVIEW[ \t]+(yes|no)[ \t]*([^\n]*)/i), end = /@@END\s*$/.test(t.trim());
+  const reasons = [];
+  if (!end || !rv) reasons.push("the reply was cut short or not in the expected form");
+  if (seen.size < ids.size) reasons.push(`no verdict on ${itemList(r, [...ids].filter(id => !seen.has(id)))}`);
+  if (rv && rv[1].toLowerCase() === "yes") reasons.push(rv[2].trim() || "the model asked for review");
+  let met = verdicts.filter(v => v.status === "met").map(v => v.id);
+  if (met.length > 1) met = met.filter(id => id !== "none");
+  return { met, verdicts, reasons };
+}
+const setKey = a => a.filter(id => id !== "none").sort().join(" ");   // "nothing worth credit" and "no item met" are the same verdict
+// the items in words, by the numbers the grader sees; the last item ("nothing worth credit" or "nothing to take off") is listed by its number too
+function itemList(r, ids) { const n = ids.map(id => r.items.findIndex(it => it.id === id) + 1).filter(k => k > 0).sort((a, b) => a - b);
+  return !n.length ? "no item" : n.length === 1 ? `item ${n[0]}` : `items ${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`; }
+
+$("send").onclick = async () => {
+  if (!plan) return;
+  // answers clicked out in the look grid stay on this computer
+  document.querySelectorAll(".thumb.out").forEach(d => { const i = +d.dataset.q, ex = d.dataset.ex;
+    AI[i].answers[ex] = { ...(AI[i].answers[ex] || {}), kept_out: true, kept_out_reason: "kept out by the instructor before sending" }; });
+  for (const i of plan.qs) await saveAI(i);
+  const work = plan.work.filter(w => !(AI[w.i].answers[w.ex] || {}).kept_out), { step, svc, runs } = plan;
+  logName = new Date().toISOString().replace(/[:.]/g, "-") + "_" + step + ".jsonl"; logLines = [];
+  show(4); stopping = false; $("rDone").classList.add("hide"); $("stop").classList.remove("hide"); $("rErr").textContent = "";
+  $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${work.length} answers, ${svc.label}`;
+  const run = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
+    name_check: GATE ? "required (3 Check for names, on this computer)" : "turned off by the instructor" };
+  let done = 0, failed = 0, tin = 0, tout = 0, next = 0, fatal = null, doubtful = 0, unsureN = 0;
+  const dirty = new Set();
+  const tick = () => { $("fill").style.width = (100 * done / work.length) + "%";
+    $("rText").textContent = `${done} of ${work.length} done${failed ? `, ${failed} failed` : ""} · tokens in ${tin.toLocaleString()}, out ${tout.toLocaleString()}`; };
+  let saving = Promise.resolve();
+  const save = () => { saving = saving.then(async () => { for (const i of [...dirty]) { dirty.delete(i); await saveAI(i); } }).catch(e => log("NOT SAVED: " + e.message)); return saving; };
+  async function one({ i, ex }) {
+    const b = Q[i], qimg = await questionImage(i), u8 = await answerImage(i, ex);
+    if (!u8) throw new Error(`${ex}: no answer image for ${b.name}`);
+    const a = AI[i].answers[ex] || {};
+    const text = userText(step, b, a.reading, !!qimg), content = [{ type: "text", text }];
+    if (qimg) content.push(imgPart(qimg)); content.push(imgPart(u8));
+    const outs = [];
+    for (let k = 0; k < runs; k++) {
+      const r = await call(svc, PROMPT[step].text, content, step === "read" ? 4000 : 2000);
+      tin += +(r.usage.input_tokens || 0); tout += +(r.usage.output_tokens || 0); outs.push(r);
+      await callLog({ time: new Date().toISOString(), step, run: k + 1, question: b.name, exam_number: ex, service: svc.prov, endpoint: svc.url, model: svc.model,
+        prompt_sha256: PROMPT[step].sha, text_sent: text, question_image_sha256: qimg ? await sha256(qimg) : null, answer_image_sha256: await sha256(u8),
+        status: r.status, stop_reason: r.stop, input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens, reply: r.text });
+    }
+    if (step === "read") {
+      const p = parseRead(outs[0].text); if (outs[0].stop === "max_tokens") p.flags.push("reply_unusable");
+      AI[i].answers[ex] = { ...a, reading: p.reading, reading_flags: [...new Set(p.flags)], read_at: new Date().toISOString() };
+      delete AI[i].answers[ex].met; delete AI[i].answers[ex].verdicts; delete AI[i].answers[ex].needs_review; delete AI[i].answers[ex].review_reasons;
+      nameCheck(i, ex); if (p.flags.some(f => ["illegible", "reply_unusable", "inferred"].includes(f))) doubtful++;
+      AI[i].read = run;
+    } else {
+      const s = outs.map(o => parseSuggest(o.text, RUB[i])), reasons = [...s[0].reasons];
+      if (s.length > 1 && setKey(s[0].met) !== setKey(s[1].met)) reasons.push(`the two runs disagree: ${itemList(RUB[i], s[0].met)} in one, ${itemList(RUB[i], s[1].met)} in the other`);
+      if (s.length > 1) reasons.push(...s[1].reasons.filter(r => !reasons.includes(r)));
+      if ((a.reading_flags || []).some(f => ["illegible", "reply_unusable", "inferred"].includes(f))) reasons.push("the reading itself is doubtful");
+      AI[i].answers[ex] = { ...a, met: s[0].met, verdicts: s[0].verdicts, needs_review: reasons.length > 0, review_reasons: reasons, suggested_at: new Date().toISOString() };
+      if (reasons.length || s[0].verdicts.some(v => v.status === "partial")) unsureN++;
+      AI[i].suggest = { ...run, rubric: rubStamp(RUB[i]), runs };
+    }
+    dirty.add(i);
+  }
+  async function worker() {
+    while (!stopping && !fatal && next < work.length) {
+      const w = work[next++];
+      try { await one(w); }
+      catch (e) { failed++; log(`${Q[w.i].name} ${w.ex}: ${e.message}`);
+        if (e.status === 400 || e.status === 401 || e.status === 403 || e.status === 404 || /could not be reached/.test(e.message)) fatal = fatal || e; }
+      done++; tick(); if (done % 5 === 0) save();
+    }
+  }
+  tick(); log(`${step}: ${work.length} answers, ${work.length * runs} calls, ${svc.label}, prompt SHA-256 ${PROMPT[step].sha.slice(0, 12)}`);
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, work.length) }, worker));
+  await save();
+  if (fatal) $("rErr").textContent = `Stopped: ${fatal.message}`;
+  const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${work.length} answers${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${doubtful} reading(s) doubtful: the graders are told to grade those from the handwriting.` : ""}${unsureN ? ` ${unsureN} answer(s) marked Unsure, with no suggestion.` : ""} Tokens in ${tin.toLocaleString()}, out ${tout.toLocaleString()}. The calls are listed in ai\\log\\${logName}.`;
+  $("rText").textContent = msg; log(msg);
+  $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); plan = null;
+};
+$("stop").onclick = () => { stopping = true; $("stop").disabled = true; setTimeout(() => $("stop").disabled = false, 500); };
+$("rDone").onclick = () => { table(); heldBox(); show(2); };
+
+function csv(text) {   // the same reader as the grading page's: quoted fields, commas and line breaks inside quotes
+  const rows = []; let row = [], f = "", inq = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (inq) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else inq = false; } else f += c; }
+    else if (c === '"') inq = true; else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1 || r[0]);
+}
+// ---------------------------------------------------------------- names written inside answers: a check of the readings, on this computer
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, IDNUM = /(?<![\d.,])\d{8,10}(?![\d.,])/, MARK = /\[(NAME|ID|EMAIL)\]/;
+function nameCheck(i, ex) {
+  const a = AI[i].answers[ex]; if (!a) return;
+  const why = (a.local && a.local.found || []).map(f => `the check on this computer saw ${f}`);
+  if (isRead(a)) {
+  const t = a.reading.replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
+  if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the reader marked a name, ID or email");
+  if (EMAIL.test(t)) why.push("an email address");
+  if (IDNUM.test(t)) why.push("a number shaped like a student ID");
+  if (CLASS) { const words = t.toLowerCase().match(/[a-zÀ-ɏ'-]{3,}/g) || [], hit = words.find(w => CLASS.names.has(w)); if (hit) why.push(`the word "${hit}", a name in the class list`);
+    const nums = t.match(/\d{6,}/g) || []; if (nums.some(n => CLASS.ids.has(n))) why.push("a student ID from the class list"); }
+  }
+  if (why.length && !a.cleared) { a.held = true; a.held_reason = why.join("; "); }
+  else if (!why.length) { delete a.held; delete a.held_reason; }
+}
+function heldBox() {
+  nameBox(); const rows = [];
+  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex]; if (a && (a.held || a.kept_out)) rows.push({ b, ex, a }); }
+  if (!rows.length) { $("held").innerHTML = '<span class="muted">No answer is held back.</span>'; return; }
+  // a class-list word that is also an ordinary word (a surname such as Power or Field) can hold many answers: cleared in one go
+  const words = {}; for (const { a } of rows) for (const m of (a.held_reason || "").matchAll(/the word "([^"]+)"/g)) words[m[1]] = (words[m[1]] || 0) + 1;
+  const wordBtns = Object.entries(words).filter(([, n]) => n > 1).map(([w, n]) => `<button class="small quiet" data-word="${esc(w)}">"${esc(w)}" is not a name here (${n} answers)</button>`).join(" ");
+  $("held").innerHTML = (wordBtns ? `<p style="margin:0 0 8px">${wordBtns}</p>` : "") + `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
+    <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}</td>
+    <td>${a.kept_out ? `<button class="small quiet" data-un="${b.i}|${ex}">Let it be sent</button>` : a.cleared ? "" : `<button class="small quiet" data-clear="${b.i}|${ex}">Clear: a false alarm</button> <button class="small quiet" data-out="${b.i}|${ex}">Keep it out</button>`}</td></tr>`).join("")}</tbody></table>
+    <p class="muted" style="font-size:14px;margin:8px 0 0">Check each against the handwriting on the grading page. A held answer is not sent, to read or to suggest; it is graded from the handwriting. Anything known about it stays on this computer.</p>`;
+  const act = (sel, f) => document.querySelectorAll(sel).forEach(btn => btn.onclick = async () => { const [i, ex] = btn.dataset[Object.keys(btn.dataset)[0]].split("|"); f(AI[+i].answers[ex]); await saveAI(+i); heldBox(); table(); });
+  document.querySelectorAll("[data-word]").forEach(btn => btn.onclick = async () => {
+    const w = btn.dataset.word; if (CLASS) CLASS.names.delete(w);
+    for (const b of Q) { let ch = false; for (const ex of exams) { const a = AI[b.i].answers[ex]; if (!a || !a.held) continue;
+      const left = (a.held_reason || "").split("; ").filter(r => r !== `the word "${w}", a name in the class list`);
+      if (left.length !== (a.held_reason || "").split("; ").length) { ch = true; if (left.length) a.held_reason = left.join("; "); else { delete a.held; delete a.held_reason; } } }
+      if (ch) await saveAI(b.i); }
+    log(`"${w}" cleared as not a name`); heldBox(); table(); });
+  act("[data-clear]", a => { a.cleared = true; delete a.held; });
+  act("[data-out]", a => { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); delete a.held; });
+  act("[data-un]", a => { delete a.kept_out; delete a.kept_out_reason; });
+}
+$("addList").onclick = async () => {
+  let h; try { [h] = await window.showOpenFilePicker({ id: "gradeloop-classlist", types: [{ description: "class list", accept: { "text/csv": [".csv"] } }] }); } catch (e) { return; }
+  const rows = csv(await (await h.getFile()).text());
+  const head = rows[0].map(s => s.trim().toLowerCase()), names = new Set(), ids = new Set();
+  const nameCols = head.map((c, k) => /name|^student$|login/.test(c) ? k : -1).filter(k => k >= 0), idCols = head.map((c, k) => /\bid\b|sid|student.?(number|id)|number/.test(c) ? k : -1).filter(k => k >= 0);
+  if (!nameCols.length) { $("listMsg").textContent = "That file has no column whose heading names a student (Student, Name): not used."; return; }
+  for (const r of rows.slice(1)) { if (/points possible|muted/i.test(r[0] || "")) continue;   // Canvas's second line is not a student
+    for (const k of nameCols) for (const w of (r[k] || "").toLowerCase().match(/[a-zÀ-ɏ'-]{3,}/g) || []) names.add(w);
+    for (const k of idCols) { const d = (r[k] || "").replace(/\D/g, ""); if (d.length >= 6) ids.add(d); } }
+  CLASS = { names, ids };
+  let n = 0; for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex]; if (isRead(a)) { const was = a.held; nameCheck(b.i, ex); if (a.held && !was) n++; } }
+  for (const b of Q) await saveAI(b.i);
+  $("listMsg").textContent = `Checked against ${names.size} name words and ${ids.size} IDs (kept in this page only, never written or sent): ${n} more answer(s) held back.`;
+  log(`class list check: ${n} more held`); heldBox(); table();
+};
+
+// ---------------------------------------------------------------- the check for names (3): its switch and where it stands
+// grading\ai\name_check.json holds the switch, written on the 3 page; on unless the instructor turned it off.
+let GATE = true;
+async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.json"); GATE = !(j && j.required === false); nameBox(); }
+function nameBox() {
+  let tot = 0, chk = 0, held = 0;
+  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
+  $("nameBox").innerHTML = `<b>Check for names</b> (<a href="GradeLoop_names.html">3</a>): ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. ` +
+    `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${tot} answers checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
+    (GATE && chk < tot ? ` Read sends only checked answers: <a href="GradeLoop_names.html">check the rest in 3</a>.` : "");
+}
+window.addEventListener("beforeunload", e => { if ((!$("v4").classList.contains("hide") && $("rDone").classList.contains("hide"))) { e.preventDefault(); e.returnValue = ""; return; } $("key").value = ""; });   // calls in flight: ask before leaving
+</script>
+</body>

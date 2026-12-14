@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeLoop return</title>
+<style>
+  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --track:#e6e6e6; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; --warn:#8A532F; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --track:#333; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; --warn:#f0c060; } }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:860px; margin:28px auto; padding:0 16px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:18px 0 8px; }
+  .muted { color:var(--muted); }
+  button { font:inherit; padding:10px 20px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  .check { list-style:none; padding:0; margin:12px 0 18px; }
+  .check li { padding:8px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; }
+  .check li b { min-width:150px; }
+  .okmark { color:var(--ok); font-weight:700; } .warnmark { color:var(--warn); font-weight:700; } .badmark { color:var(--bad); font-weight:700; }
+  .track { position:relative; height:30px; background:var(--track); border-radius:8px; overflow:hidden; margin:14px 0 8px; }
+  .fill { position:absolute; inset:0 auto 0 0; width:0; background:var(--accent); transition:width .15s; }
+  .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:600; }
+  ol li { margin:6px 0; }
+  .hide { display:none; } .ok { color:var(--ok); font-weight:600; } .err { color:var(--bad); font-weight:600; }
+  details { margin-top:18px; } summary { cursor:pointer; color:var(--muted); }
+  pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-wrap; font-size:13px; }
+
+  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
+  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
+  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
+</style>
+</head>
+<body>
+<header><h1>GradeLoop return</h1><span class="muted">for the instructor: puts names back on the graded work · <a href="help.html#6-return">Help</a></span></header>
+<style>
+  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
+  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
+  .glsteps a:hover { background:#e8edf3; }
+  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
+  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
+</style>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html" aria-current="step" title="Start this page over">6 Return</a></nav>
+<p class="muted">Gives each student their graded exam back: their own pages with the score and comment on every answer, a cover with the total, and GradeLoop's grades file, <code>grades.csv</code>, which a transformer turns into the file your learning system (Canvas or another) imports. This is the only step that puts names back on the work, so its files go into the exam folder's <code>return</code> folder, apart from the graders'.</p>
+
+<p><b>This step joins names to grades again.</b> Until now the answers travelled by booklet number only; the returns and the grades file hold names, and are student records.</p>
+<div id="wsBar"></div>
+<p id="err" class="err"></p>
+<ul class="check hide" id="checklist"></ul>
+<button id="make" class="hide">Make the returns</button>
+
+<div id="prog" class="hide"><div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div><div class="muted" id="ptext"></div></div>
+
+<section id="done" class="hide">
+  <h2>Ready to return</h2>
+  <p id="doneText"></p>
+  <h2>To your learning system</h2>
+  <p class="muted">A transformer turns <code>return\grades.csv</code> into the file your learning system imports, and writes it into <code>return</code>. It runs in this page: nothing is sent anywhere. Then you import that file yourself, in your learning system.</p>
+  <div id="lmsOut"></div>
+  <div class="youdo" data-auto id="sentBox"><b>Last, yourself:</b> import the file into your learning system (check its preview, then save), and give each student their graded PDF. Then tick here, so <b>Where am I?</b> shows this exam as finished.
+    <label class="youdo-tick" style="margin-top:6px"><input type="checkbox" id="sentTick"> Done: the grades and the graded exams are with the students</label> <span id="sentMsg" class="muted"></span></div>
+</section>
+
+<details><summary>Details</summary><pre id="log"></pre></details>
+
+<script src="gl_workspace.js"></script>
+<script src="gl_transform.js"></script>
+<script src="lib/pyodide/pyodide.js"></script>
+<script src="lib/pdfjs/pdf.min.js"></script>
+<script src="lib/pdf-lib/pdf-lib.min.js"></script>
+<script src="lib/fontkit/fontkit.umd.min.js"></script>
+<script>pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, loaded now
+const workerFailed = new Promise((_, no) => pdfjsLib.GlobalWorkerOptions.workerPort.addEventListener("error", () => no(new Error("lib/pdfjs/pdf.worker.min.js could not be loaded")), { once: true }));</script>
+<script>
+const $ = id => document.getElementById(id);
+const log = s => { $("log").textContent += new Date().toLocaleTimeString() + "  " + s + "\n"; };
+window.addEventListener("error", e => log("PAGE ERROR: " + e.message));
+window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reason && e.reason.message ? e.reason.message : e.reason)));
+// Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
+// run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
+const LOADED = Promise.race([(async () => {
+  const t = await Promise.race([pdfjsLib.getDocument({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
+  await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
+})(), new Promise((_, no) => setTimeout(() => no(new Error("not all files arrived within 60 s")), 60000))]);
+LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's window"), e => {
+  const m = "GradeLoop could not load its files (" + (e && e.message ? e.message : e) + "). Start GradeLoop again, then reload this page.";
+  log(m); document.querySelectorAll("button").forEach(b => { b.disabled = true; });
+  document.body.insertAdjacentHTML("afterbegin", '<p style="margin:0;padding:12px 16px;background:#fde8e8;color:#79242F;font-weight:600">' + m + '</p>');
+});
+const PT = 25.4 / 72;
+function parseCSV(text) {            // RFC 4180, enough for Canvas exports and our own files
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1 || r[0]);
+}
+const csvq = s => /[",\n]/.test(s) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+// the same rule as grading: start from 0 (add) or full marks (subtract), apply the items, stay between 0 and the points
+function rubScore(rub, items) {
+  if (!rub || !items) return null;
+  const by = Object.fromEntries(rub.items.map(it => [it.id, it])), ok = items.filter(id => by[id]);
+  if (!ok.length) return null;
+  let s = rub.mode === "subtract" ? rub.points : 0;
+  for (const id of ok) s += +by[id].pts;
+  return Math.max(0, Math.min(rub.points, s));
+}
+const readText = async (dir, name) => await (await (await dir.getFileHandle(name)).getFile()).text();
+
+let gdir = null;
+GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
+  root = h; gdir = null; try { gdir = await root.getDirectoryHandle("grading"); } catch (e) {}
+  await checkFolder();
+} });
+let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [];
+
+async function checkFolder() {
+  $("err").textContent = "";
+  grades = {};
+  const items = []; const item = (m, label, text) => items.push(`<li><span class="${m}">${m === "okmark" ? "✓" : m === "warnmark" ? "!" : "✗"}</span><b>${label}</b><span>${text}</span></li>`);
+  let ready = true, haveIds = false;
+  try {
+    exam = JSON.parse(await readText(await root.getDirectoryHandle("exam"), "exam.json"));
+    item("okmark", "Exam", `${exam.title || exam.code}: ${exam.boxes.length} questions, ${exam.boxes.reduce((s, b) => s + b.points, 0)} points`);
+  } catch (e) { ready = false; item("badmark", "Exam", "no exam\\exam.json"); }
+  try {
+    const m = parseCSV(await readText(await root.getDirectoryHandle("identity"), "matches.csv"));
+    matches = m.slice(1).map(r => ({ ex: r[0], sid: r[1], name: r[2], outcome: r[3] })); haveIds = true;
+    const kept = matches.filter(x => x.outcome !== "matched" && x.outcome !== "void");
+    item("okmark", "Who wrote what", `${matches.filter(x => x.outcome === "matched").length} exams matched to students` + (kept.length ? `; not returned, kept for you: ${kept.map(x => x.ex).join(", ")}` : ""));
+  } catch (e) { ready = false; item("badmark", "Who wrote what", "no identity\\matches.csv: run Sort and match on this folder again (this version of Sort and match writes it)"); }
+  try {
+    const rows = parseCSV(await readText(await root.getDirectoryHandle("classlist"), "classlist.csv"));   // GradeLoop's class list: student_id, name
+    const head = rows[0].map(h => h.trim().toLowerCase()), iS = head.indexOf("student_id"), iN = head.indexOf("name");
+    if (iS < 0 || iN < 0) throw new Error();
+    roster = rows.slice(1).filter(r => (r[iS] || "").trim() && (r[iN] || "").trim()).map(r => ({ sid: r[iS].trim(), name: r[iN].trim() }));
+    const withExam = new Set(matches.filter(x => x.outcome === "matched").map(x => x.sid));
+    const absent = roster.filter(r => !withExam.has(r.sid)).length;
+    if (!haveIds) item("okmark", "Class list", `${roster.length} students (who has an exam is known once Sort and match has written identity\\matches.csv)`);
+    else item(absent ? "warnmark" : "okmark", "Class list", `${roster.length} students; ${absent} with no exam (marked no_exam in grades.csv)`);
+  } catch (e) { ready = false; item("badmark", "Class list", "no <code>classlist\\classlist.csv</code> (student_id, name): Sort and match makes it"); }
+  try {
+    // the graders' results: results\qNN.csv in the grading folder, one file per question; the last line for an answer is its grade
+    if (!gdir) { item("badmark", "Grades", "this exam folder has no <code>grading</code> folder: run Sort and match and choose <b>In GradeLoop</b>"); throw "shown"; }
+    const ge = JSON.parse(await readText(await gdir.getDirectoryHandle("exam"), "exam.json"));
+    if (exam && ge.code !== exam.code) { item("badmark", "Grades", `that grading folder is for ${ge.code}, not ${exam.code}`); throw "shown"; }
+    const rdir = await gdir.getDirectoryHandle("results");
+    // a score is worked out again from the items applied and the rubric as it is now, so a rubric changed after grading counts
+    for await (const [n, h] of rdir.entries()) if (h.kind === "file" && /^q\d+\.csv$/.test(n)) {
+      let rub = null; try { rub = JSON.parse(await readText(await gdir.getDirectoryHandle("rubric"), n.replace(/\.csv$/, ".json"))); } catch (e) {}
+      for (const r of parseCSV(await (await h.getFile()).text()).slice(1)) {
+        let score = r[2] === "" ? null : +r[2];
+        const items = (r[7] || "").split(" ").filter(Boolean), now = rub && rub.status === "approved" && items.length ? rubScore(rub, items) : undefined;
+        if (now !== undefined) score = now;
+        grades[r[0] + "|" + r[1]] = { score, comment: r[4] || "", rescored: now !== undefined && now !== (r[2] === "" ? null : +r[2]) };
+      }
+    }
+    const nres = Object.values(grades).filter(g => g.rescored).length;
+    if (nres) item("okmark", "Rubric changes", `${nres} answer(s) graded before their rubric was last changed: scored by the rubric as it is now`);
+    try { const busy = []; for await (const [n, h] of (await gdir.getDirectoryHandle("checkout")).entries()) if (/\.json$/.test(n)) {
+        try { if (Date.now() - Date.parse(JSON.parse(await (await h.getFile()).text()).beat) < 600000) busy.push(n.split("__")[0]); } catch (e) {} }
+      if (busy.length) item("warnmark", "Still checked out", `${[...new Set(busy)].length} question(s) a grader has not handed back yet`); } catch (e) {}
+    toReturn = matches.filter(x => x.outcome === "matched");  // a kept exam is returned only after the instructor sets its row to the student and "matched"
+    if (!haveIds) { const n = new Set(Object.keys(grades).map(k => k.split("|")[0])).size; item("okmark", "Grades", `grades found for ${n} exams; which student wrote each is not known yet`); throw "shown"; }
+    const missing = toReturn.reduce((s, x) => s + exam.boxes.filter((b, i) => !grades[x.ex + "|" + i] || grades[x.ex + "|" + i].score == null).length, 0);
+    const full = toReturn.filter(x => exam.boxes.every((b, i) => grades[x.ex + "|" + i] && grades[x.ex + "|" + i].score != null)).length;
+    item(missing ? "warnmark" : "okmark", "Grades", `${full} of ${toReturn.length} exams fully graded` + (missing ? `; ${missing} answers not graded yet (shown as "not graded" on the return)` : ""));
+  } catch (e) { ready = false; if (e !== "shown") item("badmark", "Grades", "the <code>grading</code> folder is incomplete (no exam\\exam.json or results)"); }
+  try { const made = JSON.parse(await readText(await root.getDirectoryHandle("handoff"), "packages.json")), wait = made.filter(m => !m.handed_back && !m.replaced_by);
+    if (wait.length) item("warnmark", "Grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
+  try { bodies = await (await root.getDirectoryHandle("output")).getDirectoryHandle("bodies"); } catch (e) { ready = false; item("badmark", "Answer pages", "no output\\bodies: run Sort and match first"); }
+  $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
+  $("make").classList.toggle("hide", !ready);
+  // returns made before: the learning-system box is offered for that grades.csv straight away
+  $("done").classList.add("hide");
+  try { const ret = await root.getDirectoryHandle("return"), f = await (await ret.getFileHandle("grades.csv")).getFile();
+    $("doneText").innerHTML = `The returns were made on ${new Date(f.lastModified).toLocaleString()}. If grades changed since, press <b>Make the returns</b> again first.`;
+    $("done").classList.remove("hide"); lmsOut(ret); } catch (e) { /* not made yet */ }
+}
+
+// GradeLoop's grades.csv -> the learning system's import file, by a transformer, written into return
+// the last tick: return\sent_to_lms.json in the exam folder, read by Where am I?; making the returns again after it shows the line red again
+async function sentDraw(ret) {
+  let s = null, g = null; try { s = JSON.parse(await readText(ret, "sent_to_lms.json")); } catch (e) {} try { g = await (await ret.getFileHandle("grades.csv")).getFile(); } catch (e) {}
+  const ok = !!(s && g && Date.parse(s.at) >= g.lastModified - 2000);
+  $("sentTick").checked = ok; GLW.done($("sentBox"), ok);
+  $("sentMsg").textContent = ok ? `ticked ${new Date(s.at).toLocaleString()}` : s ? "the returns were made again after the last tick: send the new grades, then tick again" : "";
+  $("sentTick").onchange = async () => {
+    if ($("sentTick").checked) { let lms = ""; try { lms = JSON.parse(localStorage.getItem("glt:" + exam.code) || "{}").tr || ""; } catch (e) {}
+      const w = await (await ret.getFileHandle("sent_to_lms.json", { create: true })).createWritable();
+      await w.write(JSON.stringify({ gradeloop_sent: 1, at: new Date().toISOString(), lms: lms.replace(/\.py$/, "") }, null, 1)); await w.close(); log("ticked: grades and graded exams with the students"); }
+    else { try { await ret.removeEntry("sent_to_lms.json"); } catch (e) {} log("tick taken off"); }
+    await sentDraw(ret); GLW.where({});
+  };
+}
+function lmsOut(ret) {
+  sentDraw(ret);
+  GLT.panel($("lmsOut"), { kind: "grades", key: exam.code,
+    files: async () => ({ "grades.csv": await readText(ret, "grades.csv") }),
+    pdfNames: async () => { const n = []; for await (const [k, h] of ret.entries()) if (h.kind === "file" && /\.pdf$/i.test(k)) n.push(k); return n; },
+    write: async (name, bytes) => { await GLW.writeFile(ret, name, bytes); log("written by the transformer: return\\" + name); } });
+}
+
+$("make").onclick = async () => {
+  $("make").disabled = true; $("err").textContent = "";
+  try { await makeReturns(); }
+  catch (e) { $("prog").classList.add("hide"); $("err").textContent = "The returns were not finished: " + (e.message || e); log("returns stopped: " + (e.message || e)); }
+  finally { $("make").disabled = false; }
+};
+async function makeReturns() {
+  $("prog").classList.remove("hide");
+  const { PDFDocument, rgb } = PDFLib;
+  // Names, titles and comments can hold any character (Ω, ×, accents): the returns use the Unicode font GradeLoop ships,
+  // Liberation Sans (SIL OFL), not the PDF standard fonts, which cover only Western European letters.
+  const fr = await fetch("lib/fonts/LiberationSans-Regular.ttf"); if (!fr.ok) throw new Error("lib/fonts/LiberationSans-Regular.ttf could not be loaded (" + fr.status + "): start GradeLoop again, then reload this page");
+  const fontBytes = new Uint8Array(await fr.arrayBuffer());
+  const ret = await root.getDirectoryHandle("return", { create: true });
+  const order = []; for (let k = 1; k <= exam.pages; k++) if (!exam.identity.includes(k)) order.push(k);
+  const max = exam.boxes.reduce((s, b) => s + b.points, 0);
+  const totals = {}, byQ = {}, proj = (await GLW.project(root)).name;
+  for (const [j, x] of toReturn.entries()) {
+    const src = await PDFDocument.load(new Uint8Array(await (await (await bodies.getFileHandle(x.ex + ".pdf")).getFile()).arrayBuffer()));
+    const out = await PDFDocument.create(); out.setTitle(`${exam.title || exam.code}: ${x.name}`); if (proj) out.setSubject(proj);
+    out.registerFontkit(fontkit); const font = await out.embedFont(fontBytes, { subset: true }), bold = font;
+    const [W, H] = [src.getPage(0).getWidth(), src.getPage(0).getHeight()];
+    let total = 0, graded = 0;
+    const rows = exam.boxes.map((b, i) => { const g = grades[x.ex + "|" + i]; if (g && g.score != null) { total += g.score; graded++; } return { b, g }; });
+    totals[x.sid] = graded === exam.boxes.length ? total : null; byQ[x.sid] = rows.map(({ g }) => g && g.score != null ? g.score : "");
+    // the cover: who, the total, every question's score and comment
+    const c = out.addPage([W, H]); let y = H - 72;
+    const t = (s, x0, size = 11, f = font, col = rgb(0, 0, 0)) => { c.drawText(s, { x: x0, y, size, font: f, color: col }); };
+    t(exam.title || exam.code, 54, 16, bold); y -= 22;
+    t(x.name, 54, 13, bold); y -= 16; t(`Student number ${x.sid}    Exam ${x.ex}`, 54, 10); y -= 30;
+    t(`Total: ${total} of ${max}` + (graded < exam.boxes.length ? `   (${exam.boxes.length - graded} not graded yet)` : ""), 54, 14, bold); y -= 26;
+    for (const { b, g } of rows) {
+      t(b.name, 54, 11, bold); t(g && g.score != null ? `${g.score} / ${b.points}` : `not graded / ${b.points}`, 400, 11);
+      y -= 15; if (g && g.comment) { t(g.comment.slice(0, 95), 66, 10, font, rgb(0.6, 0.1, 0.1)); y -= 15; } y -= 4;
+    }
+    y -= 10; t("Your answer pages follow, with the score and any comment on each answer.", 54, 9, font, rgb(0.4, 0.4, 0.4));
+    // the pages, each answer marked
+    const pages = await out.copyPages(src, order.map((k, n) => n + 1));
+    pages.forEach((p, n) => {
+      out.addPage(p); const k = order[n];
+      exam.boxes.forEach((b, i) => {
+        if (b.page !== k) return;
+        const g = grades[x.ex + "|" + i]; const [x0, y0, x1, y1] = b.rect_mm;
+        const label = g && g.score != null ? `${b.name}: ${g.score} / ${b.points}` : `${b.name}: not graded`;
+        const w = bold.widthOfTextAtSize(label, 11) + 10;
+        p.drawRectangle({ x: x1 / PT - w - 4, y: H - y0 / PT - 20, width: w, height: 16, color: rgb(1, 0.95, 0.85), borderColor: rgb(0.7, 0.2, 0.1), borderWidth: 0.8 });
+        p.drawText(label, { x: x1 / PT - w + 1, y: H - y0 / PT - 15.5, size: 11, font: bold, color: rgb(0.7, 0.2, 0.1) });
+        if (g && g.comment) p.drawText(g.comment.slice(0, 90), { x: x0 / PT + 6, y: H - y1 / PT + 6, size: 10, font, color: rgb(0.7, 0.2, 0.1) });
+      });
+    });
+    const file = `${x.sid}_${x.name.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "")}.pdf`;
+    await GLW.writeFile(ret, file, await out.save());
+    $("fill").style.width = (100 * (j + 1) / toReturn.length) + "%"; $("pct").textContent = Math.floor(100 * (j + 1) / toReturn.length) + "%";
+    $("ptext").textContent = `${file} (${j + 1} of ${toReturn.length})`;
+  }
+  // GradeLoop's grades file: every student on the class list, with a status, so no learning system ever reads a blank as a grade
+  const lines = [["student_id", "name", "status", ...exam.boxes.map(b => b.name), "total"].map(csvq).join(",")];
+  const listed = new Set(roster.map(r => r.sid)), people = [...roster, ...toReturn.filter(x => !listed.has(x.sid)).map(x => ({ sid: x.sid, name: x.name }))];
+  const count = { graded: 0, partial: 0, no_exam: 0 };
+  for (const r of people) {
+    const st = !(r.sid in totals) ? "no_exam" : totals[r.sid] == null ? "partial" : "graded"; count[st]++;
+    lines.push([r.sid, r.name, st, ...(byQ[r.sid] || exam.boxes.map(() => "")), totals[r.sid] ?? ""].map(csvq).join(","));
+  }
+  await GLW.writeFile(ret, "grades.csv", lines.join("\n") + "\n");
+  $("prog").classList.add("hide"); $("done").classList.remove("hide");
+  $("doneText").innerHTML = `<span class="ok">${toReturn.length} graded exams</span> in <code>return</code>, one PDF per student, named by student number and name, plus <code>grades.csv</code>: ${count.graded} graded, ${count.partial} partly graded, ${count.no_exam} with no exam.`;
+  log(`returns written: ${toReturn.length}; grades.csv rows ${people.length} (${count.graded} graded, ${count.partial} partial, ${count.no_exam} no exam)`);
+  lmsOut(ret);
+}
+</script>
+<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version 1.0.0, December 2026.</footer>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+ "question": "2(b)",
+ "points": 15,
+ "mode": "add",
+ "items": [
+  {
+   "id": "i1",
+   "text": "Uses $P = V^2/R_{\\text{eq}}$ or adds the two branch powers",
+   "pts": 5
+  },
+  {
+   "id": "i2",
+   "text": "$P = 18$ W",
+   "pts": 10
+  },
+  {
+   "id": "none",
+   "text": "Nothing worth credit",
+   "pts": 0
+  }
+ ],
+ "status": "approved",
+ "answer": "$P = 18\\ \\text{W}$",
+ "edited_by": "GradeLoop demo",
+ "edited_at": "2026-12-11T00:00:00.000Z",
+ "approved_by": "GradeLoop demo",
+ "approved_at": "2026-12-11T00:00:00.000Z",
+ "note": "Rubrics for GradeLoop's demo exam. To skip writing them: on 5 Grade, Rubrics and who grades what, press Copy the rubrics from another exam folder and choose this folder, DEMO101_rubrics. They come in as drafts to check and approve."
+}

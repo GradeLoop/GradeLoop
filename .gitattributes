@@ -1,0 +1,6 @@
+# The macOS and Linux starters must keep Unix line endings on every system
+*.sh text eol=lf
+*.command text eol=lf
+# The Windows starter keeps Windows line endings
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

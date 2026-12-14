@@ -1,0 +1,68 @@
+% GradeLoop exam template (LaTeX)
+% ------------------------------------------------------------------
+% Write your exam below, compile to PDF, and give the PDF to GradeLoop Print.
+% This file already meets the GradeLoop intake rules:
+%   C1  every page is 8.5 x 13 in (GradeLoop prints it on Legal, with a
+%       staple strip added above)
+%   C2  the top 50 mm and the sides (10 mm) stay empty: GradeLoop puts the
+%       page code and corner marks there
+%   C3  answer areas are drawn boxes (use \answerbox)
+%   C4  each box is at least 25 mm high and 50 mm wide
+%   C6  boxes do not overlap
+%   C8  no front page: GradeLoop adds its own (name, student ID, booklet number)
+% Keep the page size, margins and the \answerbox command as they are.
+% Everything else (packages, questions, figures) is yours.
+%
+% Grading: GradeLoop crops each box and grades it as one item. The text
+% just above a box becomes its suggested name (you confirm the names, and set
+% points, in GradeLoop Print). A box with anything drawn inside it (axes, a
+% circuit to complete) is graded by people only.
+%
+% Licence: MIT. Copyright © 2026 The Regents of the University of California, Davis campus.
+% ------------------------------------------------------------------
+\documentclass[11pt]{article}
+\usepackage[paperwidth=8.5in,paperheight=13in,
+            top=55mm,bottom=15mm,left=15mm,right=15mm]{geometry}  % C1, C2: do not change (the top 50 mm holds the page code)
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\pagestyle{empty}                 % no page numbers or headers: GradeLoop numbers the pages
+\setlength{\parindent}{0pt}
+
+% \answerbox{height}: an empty answer box, full text width. Height at least 2.5cm (C4).
+\newcommand{\answerbox}[1]{\par\nopagebreak\noindent
+  \begin{tikzpicture}\draw[line width=0.8pt] (0,0) rectangle (\linewidth,#1);\end{tikzpicture}\par\medskip}
+
+% \question{number}{points}: a question heading.
+\newcommand{\question}[2]{\par\bigskip\textbf{Question #1} \hfill (#2 points)\par\smallskip}
+
+\begin{document}
+
+% Optional: instructions for students go on the first page of your exam.
+% (Name and student ID are collected on GradeLoop's front page; do not ask for them here.)
+\textbf{Instructions.} Answer every question in the box below it. Work outside
+the boxes is not graded. Closed book; one formula sheet allowed.
+
+\question{1}{20}
+A block of mass $m$ slides down a frictionless incline of angle $\theta$.
+
+1(a) Draw the free-body diagram.
+% A box with a drawing inside: graded by people only.
+\par\noindent\begin{tikzpicture}
+  \draw[line width=0.8pt] (0,0) rectangle (\linewidth,7cm);
+  \draw[->] (1,1) -- (1,6); \draw[->] (1,1) -- (8,1);
+\end{tikzpicture}\par\medskip
+
+1(b) Find the acceleration of the block.
+\answerbox{8cm}
+
+\newpage
+\question{2}{20}
+Evaluate $\displaystyle\int_0^1 x^2\,dx$. In (a), show your work; in (b), give the final result.
+
+2(a) Show work.
+\answerbox{10cm}
+
+2(b) Final result.
+\answerbox{4cm}
+
+\end{document}

@@ -1,0 +1,27 @@
+[
+ {
+  "name": "Q1",
+  "wording": "Question 1",
+  "points": 20
+ },
+ {
+  "name": "2(a)",
+  "wording": "2(a)",
+  "points": 15
+ },
+ {
+  "name": "2(b)",
+  "wording": "2(b)",
+  "points": 15
+ },
+ {
+  "name": "Q3",
+  "wording": "Question 3",
+  "points": 25
+ },
+ {
+  "name": "Q4",
+  "wording": "Question 4",
+  "points": 25
+ }
+]

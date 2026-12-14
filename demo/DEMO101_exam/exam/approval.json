@@ -1,0 +1,10 @@
+{
+  "approved_by": "Test Person",
+  "approved_at": "2026-12-11T01:55:06.535Z",
+  "source": "exam_pages.pdf",
+  "source_sha256": "63642b1ff072e853fa12c444fefadf80002f141a1fcfcd81e85ae840e4774137",
+  "print_file": "print_DEMO101FN_LEGAL.pdf",
+  "print_sha256": "5d4704896bce12c0081e57c7defb4acf4170d59bf4cf223122ab66dc3687c5a4",
+  "booklets": 12,
+  "layout": "9C71A3BA"
+}

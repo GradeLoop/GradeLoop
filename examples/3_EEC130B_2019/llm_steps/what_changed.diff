@@ -1,0 +1,18 @@
+--- 1_first_answer.md
++++ 3_corrected_answer.md
+@@ -11,2 +11,5 @@
+ ## Instructions for students (optional)
++
++This closed book exam contains 22 pages and 6 questions. Total of points is 74.
++Time for the exam is 120 minutes.
+ 
+@@ -185,3 +188,3 @@
+ 
+-Three Hertzian dipoles of equal length, pointing in the z direction, are spaced $d = \lambda$ apart along the xaxis. Dipole number 1 is at $x = -d$; $y = 0$; $z = 0$ Dipole number 2 is at the origin (i.e. $x = 0$, $y = 0$, $z = 0$). Dipole number 3 is at $x = +d$, $y = 0$, $z = 0$. The dipoles are driven in phase and the magnitude of the current on the middle dipole is twice the magnitude of the dipoles on either side.
++Three Hertzian dipoles of equal length, pointing in the z direction, are spaced $d = \lambda$ apart along the x-axis. Dipole number 1 is at $x = -d$; $y = 0$; $z = 0$ Dipole number 2 is at the origin (i.e. $x = 0$, $y = 0$, $z = 0$). Dipole number 3 is at $x = +d$, $y = 0$, $z = 0$. The dipoles are driven in phase and the magnitude of the current on the middle dipole is twice the magnitude of the dipoles on either side.
+ 
+@@ -243,3 +246,3 @@
+ points: 2  
+-answer space: 20 cm
++answer space: 14 cm
+ 

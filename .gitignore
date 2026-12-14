@@ -1,0 +1,55 @@
+# Never commit student data: scans, class lists, matches, grades, upload files.
+# Allowed exceptions: the reviewed examples, the docs pictures, and the invented demo exam.
+*.pdf
+*.csv
+*.xlsx
+*.xls
+*.docx
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.zip
+!examples/**/*.pdf
+!examples/**/*.csv
+!examples/**/*.docx
+!examples/**/*.png
+!examples/**/*.jpg
+!examples/**/*.jpeg
+!docs/**/*.png
+!docs/**/*.jpg
+!templates/*.docx
+!templates/*.pdf
+# The demo exam (demo/): invented throughout; scans and class list allowed only when the file name contains _SYNTHETIC
+!demo/DEMO101_exam/scans/*_SYNTHETIC.pdf
+!demo/DEMO101_exam/classlist/*_SYNTHETIC.csv
+!demo/DEMO101_exam/print/*_DEMO101FN_*.pdf
+!demo/DEMO101_exam/exam/front_blank.pdf
+!demo/DEMO101_exam/source/exam_pages.pdf
+!demo/DEMO101_exam/author/figures/*.png
+!docs/**/*.svg
+# The Check for names test sets: answer boxes written by hand with invented names, IDs and emails, for testing only
+!tests/check_for_names/set1/*.png
+!tests/check_for_names/set2/*.png
+!tests/check_for_names/set2_sheet_to_write.pdf
+scans/
+classlist/
+identity/
+output/
+grading/
+return/
+*_gl_upload*/
+__pycache__/
+.venv/
+# The demo exam's own scans and classlist folders are allowed; the rules above still decide each file
+!demo/DEMO101_exam/scans/
+!demo/DEMO101_exam/classlist/
+# Outside libraries: fetched by get_libraries.py into lib/, never committed
+lib/*
+!lib/README.md
+
+# Node, for tests/check_no_data_kept.js only (npm install playwright)
+node_modules/
+package.json
+package-lock.json

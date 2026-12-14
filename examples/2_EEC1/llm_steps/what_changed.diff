@@ -1,0 +1,41 @@
+--- 1_first_answer.md
++++ 3_corrected_answer.md
+@@ -13,2 +13,3 @@
+ Only pencils, erasers, and an electronic calculator are allowed. No other electronic devices.
++In answering questions, only write in bounded box areas.
+ 
+@@ -22,2 +23,4 @@
+ answer: mark one circle
++
++Mark the correct answer by filling a circle
+ 
+@@ -36,2 +39,4 @@
+ 
++Mark the correct answer by filling a circle
++
+ What is electrical charge and what unit is it measured in?
+@@ -49,2 +54,4 @@
+ 
++Mark the correct answer by filling a circle
++
+ What is an analog signal?
+@@ -62,2 +69,4 @@
+ 
++Mark the correct answer by filling a circle
++
+ What type of energy do inductors store, and how do they resist changes in a circuit?
+@@ -75,2 +84,4 @@
+ 
++Mark the correct answer by filling a circle
++
+ What is impedance and what does it represent in AC circuits?
+@@ -88,2 +99,4 @@
+ 
++Mark the correct answer by filling a circle
++
+ How does the impedance of an inductor change with frequency?
+@@ -101,2 +114,4 @@
+ 
++Mark the correct answer by filling a circle
++
+ What is an operational amplifier and what is its basic function?

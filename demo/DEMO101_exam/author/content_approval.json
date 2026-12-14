@@ -1,0 +1,9 @@
+{
+ "approved_by": "Test Person",
+ "approved_at": "2026-12-11T01:54:58.154Z",
+ "author_input_sha256": "096ac462fce139828d09198c63c3c180526022770f28f1ed8c323754c6eb8f7d",
+ "exam_pages_sha256": "63642b1ff072e853fa12c444fefadf80002f141a1fcfcd81e85ae840e4774137",
+ "pages": 4,
+ "answer_boxes": 5,
+ "note": "content approved in GradeLoop Author; the print file is approved separately in Print"
+}

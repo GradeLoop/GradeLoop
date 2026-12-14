@@ -1,0 +1,193 @@
+--- 1_first_answer.md
++++ 7_corrected_answer.md
+@@ -12,8 +12,6 @@
+ 
++Test Code: C
+ Other than i) a pencil, iii) an eraser, and iv) the exam material that was handed out, nothing else is allowed on your writing surface.
+ No cell phones, PDA or other electronic devices will be allowed during the exam.  LEAVE SUCH DEVICES IN A BACKPACK IN THE FRONT OF THE EXAM ROOM.
+-INSTRUCTIONS FOR MARKING THE ANSWERS: 
+-2. USE ONLY A NO. 2 PENCIL. NO PENS OR OTHER PENCILS MAY BE USED. 
+-3. THERE IS ONLY ONE CORRECT ANSWER FOR EACH PROBLEM. 
+-7. If these instructions are not clear or you are unsure about anything – get the attention of one of the proctors in the exam room and ask them to clarify the issue for you. 
++THERE IS ONLY ONE CORRECT ANSWER FOR EACH PROBLEM.
+ DO NOT START THE EXAM UNTIL YOU ARE INSTRUCTED TO DO SO!
+@@ -26,3 +24,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -54,3 +52,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -83,3 +81,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -101,3 +99,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -124,3 +122,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -137,3 +135,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -150,3 +148,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -172,3 +170,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -185,3 +183,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -209,3 +207,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -225,3 +223,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -267,3 +265,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -296,3 +294,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -313,3 +311,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -317,2 +315,4 @@
+ You are given the following experimental data and you need to find the most reasonable functional dependence that best describes the data. The best method to pursue is a: 
++
++![](figures/Q14.png)
+ 
+@@ -326,3 +326,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -339,3 +339,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -357,3 +357,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -375,3 +375,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -391,3 +391,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -423,3 +423,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -436,3 +436,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -459,3 +459,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -524,3 +524,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -537,3 +537,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -550,3 +550,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -567,3 +567,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -584,3 +584,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -597,3 +597,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -611,3 +611,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -625,3 +625,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -638,3 +638,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -660,3 +660,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -677,3 +677,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -713,3 +713,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E
+@@ -734,3 +734,3 @@
+ 
+-points: 20  
++points: 1  
+ answer: mark one of A B C D E

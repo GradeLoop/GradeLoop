@@ -1,0 +1,248 @@
+// Run the whole demo exam in a fresh browser, then show that GradeLoop sent nothing outside this computer
+// and that the browser kept no student data.
+//
+//   cd <the GradeLoop folder>
+//   npm install playwright@1.63.0      (once; the version this test was run with)
+//   npx playwright install chromium    (once)
+//   node tests/check_no_data_kept.js   [--show] [--keep] [--plant]
+//
+// Needs Node 18 or later, and GradeLoop's libraries in lib/ (the starter fetches them the first time).
+// --show runs the browser on screen; --keep leaves the browser profile for you to look at.
+// --plant tests the test: it stores two demo students' details in local storage and cache storage before the end,
+// and the run must then FAIL, naming where it found them.
+//
+// What it does, with the invented students of demo/DEMO101_exam only:
+//  1. Serves this folder on http://127.0.0.1:8799, GET only, the way the starters do.
+//  2. Opens a fresh Chromium profile and refuses, and records, every request to any address other than 127.0.0.1.
+//  3. Runs every step: Sort and match, naming a kept exam, Check for names, rubrics, grading, a grader package and
+//     its hand-back, Return and the grades file. The AI reader is opened and a made-up API key typed in, but nothing
+//     is sent: no real key is used. The check for names gets staged replies in place of Ollama's (the page and
+//     everything it does with the replies are real), so the test needs no GPU and no Ollama.
+//  4. Reads everything the browser kept: local and session storage, IndexedDB, cookies, cache storage, service workers.
+//  5. Closes the browser and searches every file of the profile for every name, student ID, SIS ID and login in the
+//     demo class list, and for the made-up key.
+// The exam folder: a real exam folder is a folder on the instructor's disk. Here it is the browser's private file
+// system, the only place a test can give a page a folder without a person clicking; the test copies the demo exam
+// there, straight from disk, never through the browser's HTTP cache. That one folder is where student data belongs,
+// so the search in step 5 leaves it out.
+// It ends with PASS or FAIL, and writes the full record to a JSON file next to the profile.
+"use strict";
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path"), os = require("os"), http = require("http"), zlib = require("zlib");
+
+const ROOT = path.resolve(__dirname, "..");
+const PORT = 8799, B = `http://127.0.0.1:${PORT}/`, V = () => "?noauto=1&v=" + Date.now();
+const SHOW = process.argv.includes("--show"), KEEP = process.argv.includes("--keep"), PLANT = process.argv.includes("--plant");
+const DEMO = path.join(ROOT, "demo", "DEMO101_exam"), RUBRICS = path.join(ROOT, "demo", "DEMO101_rubrics", "rubric");
+const FAKE_KEY = "sk-ant-api03-MADEUPKEY-for-the-retention-test-0000";
+// what GradeLoop keeps in the browser, by design (VERIFYING.md, claim 4)
+const EXPECTED_LOCAL = [/^gl-grader$/, /^gl-cols$/, /^gl-ai$/, /^gl-read$/, /^gl-readfirst$/, /^gl-reader$/, /^glt:/, /^gl-youdo:/];
+
+function serve() {   // GradeLoop's own files, to this computer only, GET and HEAD only, nothing written
+  const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+    ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".ttf": "font/ttf", ".pdf": "application/pdf", ".zip": "application/zip", ".whl": "application/zip" };
+  const srv = http.createServer((req, res) => {
+    if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405); return res.end("Only GET"); }
+    let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+    const f = path.join(ROOT, path.normalize(p));
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+    res.end(req.method === "HEAD" ? undefined : fs.readFileSync(f));
+  });
+  return new Promise(r => srv.listen(PORT, "127.0.0.1", () => r(srv)));
+}
+function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+  if (e.name.startsWith(".")) continue; const rel = pre ? pre + "/" + e.name : e.name;
+  if (e.isDirectory()) out.push(...filesUnder(path.join(dir, e.name), rel)); else out.push(rel); } return out; }
+function unzip(buf) {   // stored and deflated entries, read from the central directory
+  let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
+  const n = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16); const out = {};
+  for (let i = 0; i < n; i++) {
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), nlen = buf.readUInt16LE(p + 28), xlen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32), off = buf.readUInt32LE(p + 42);
+    const name = buf.slice(p + 46, p + 46 + nlen).toString("utf8"); p += 46 + nlen + xlen + clen;
+    const start = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28), data = buf.slice(start, start + csize);
+    if (!name.endsWith("/")) out[name] = method === 0 ? data : zlib.inflateRawSync(data);
+  } return out;
+}
+function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(cell); cell = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; } else cell += c; }
+  if (cell || row.length) { row.push(cell); rows.push(row); } return rows; }
+
+(async () => {
+  if (!fs.existsSync(path.join(ROOT, "lib", "pdfjs"))) { console.log("lib/ is missing: start GradeLoop once (or run python get_libraries.py) first."); process.exit(2); }
+  const rows = csvRows(fs.readFileSync(path.join(DEMO, "classlist", fs.readdirSync(path.join(DEMO, "classlist")).find(f => f.endsWith(".csv"))), "utf8")).slice(2).filter(r => r[0]);
+  const student = fam => { const r = rows.find(r => r[0].startsWith(fam + ",")); const [f, g] = r[0].split(",").map(s => s.trim()); return { fam: f, giv: g, id: r[1], sis: r[2], login: r[3] }; };
+  const srv = await serve();
+  const PROF = fs.mkdtempSync(path.join(os.tmpdir(), "gradeloop_check_"));
+  const b = await chromium.launchPersistentContext(PROF, { headless: !SHOW, viewport: { width: 1400, height: 900 } });
+  const NET = [], BLOCKED = [], ERRS = [];
+  await b.route(u => !/^(http:\/\/127\.0\.0\.1[:/]|blob:|data:)/.test(u.href), r => { BLOCKED.push(r.request().url()); return r.abort(); });
+  // the test's own setup: files handed to the page straight from disk (not through the HTTP cache), counted apart
+  await b.route(/\/__testdata\//, r => { const rel = decodeURIComponent(new URL(r.request().url()).pathname).replace(/^\/__testdata\//, "");
+    return r.fulfill({ body: fs.readFileSync(path.join(PROF + "_setup", rel)), headers: { "cache-control": "no-store", "content-type": "application/octet-stream" } }); });
+  b.on("request", r => NET.push({ method: r.method(), url: r.url(), setup: /\/__testdata\//.test(r.url()) }));
+  // Check for names: staged replies in place of Ollama; answer 17 is made to look as if it showed a name
+  let calls = 0;
+  await b.route("http://127.0.0.1:11434/**", r => {
+    if (r.request().url().endsWith("/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
+    calls++; const hit = calls === 17;
+    return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify(hit
+      ? { handwriting: "R = V/I, see Chris", names: ["Chris"], numbers: [], emails: [] } : { handwriting: "", names: [], numbers: [], emails: [] }) } }) });
+  });
+  const p = await b.newPage();
+  p.on("pageerror", e => ERRS.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) ERRS.push(m.text().slice(0, 200)); });
+  const step = s => console.log("  " + s);
+  const pick = name => p.evaluate(async name => { const r = await navigator.storage.getDirectory(); const d = await r.getDirectoryHandle(name); window.showDirectoryPicker = async () => d; }, name);
+  const copyIn = async (folder, files) => p.evaluate(async ([folder, files]) => { const root = await navigator.storage.getDirectory(), top = await root.getDirectoryHandle(folder, { create: true });
+    for (const f of files) { const parts = f.split("/"); let d = top; for (const q of parts.slice(0, -1)) d = await d.getDirectoryHandle(q, { create: true });
+      const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(await (await fetch("/__testdata/" + folder + "/" + f)).arrayBuffer()); await w.close(); } }, [folder, files]);
+  const setupDir = (folder, files, from) => { for (const f of files) { const t = path.join(PROF + "_setup", folder, f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, from(f)); } };
+
+  console.log("GradeLoop: the demo exam in a fresh browser, every outside request refused");
+  // the instructor's exam folder and rubrics folder, copied in from demo/
+  const demoFiles = filesUnder(DEMO), rubFiles = fs.readdirSync(RUBRICS).filter(f => f.endsWith(".json")).map(f => "rubric/" + f);
+  setupDir("DEMO101_exam", demoFiles, f => fs.readFileSync(path.join(DEMO, f))); setupDir("DEMO101_rubrics", rubFiles, f => fs.readFileSync(path.join(RUBRICS, "..", f)));
+  await p.goto(B + "index.html" + V());
+  await copyIn("DEMO101_exam", demoFiles); await copyIn("DEMO101_rubrics", rubFiles);
+
+  step("Home: open the exam folder");
+  await p.goto(B + "index.html" + V()); await p.waitForTimeout(800);
+  await pick("DEMO101_exam"); await p.click("#homeBar [data-choose], #homeBar [data-open]"); await p.waitForTimeout(1500);
+
+  step("2 Sort and match");
+  await p.goto(B + "GradeLoop_scan_in.html" + V()); await p.waitForTimeout(800);
+  await p.click("#wsBar [data-open], #wsBar [data-choose]"); await p.waitForTimeout(4000);
+  await p.waitForFunction(() => !document.querySelector("#lmsInBox .glt-go").disabled, null, { timeout: 180000 });
+  await p.click("#lmsInBox .glt-go"); await p.waitForFunction(() => /Written|Nothing written/.test(document.querySelector("#lmsInBox .glt-out").textContent), null, { timeout: 120000 });
+  await p.waitForTimeout(2000); await p.click("#start");
+  await p.waitForSelector("#v3:not(.hide), #v4:not(.hide)", { timeout: 900000 }); await p.waitForTimeout(800);
+  if (await p.$("#voidAll")) await p.click("#voidAll");
+  if (await p.$('[data-k="009"][data-d="keep"]')) await p.click('[data-k="009"][data-d="keep"]');
+  await p.waitForSelector("#review", { timeout: 20000 }); await p.click("#confirmCalls"); await p.waitForSelector("#v4:not(.hide)", { timeout: 300000 });
+  await p.click("#routeGL"); await p.click("#mkGrading");
+  await p.waitForFunction(() => /grading folder is ready/.test(document.getElementById("nextBox").textContent), null, { timeout: 180000 });
+
+  step("2b Name kept exams");
+  await p.goto(B + "GradeLoop_match.html" + V()); await p.waitForTimeout(500); await p.click("[data-open]"); await p.waitForTimeout(1500);
+  const j = await p.$eval("#list .card", c => c.id.slice(1)); await p.fill("#sid" + j, student("Testfam08").sis);   // exam 009 belongs to this demo student await p.dispatchEvent("#sid" + j, "input"); await p.waitForTimeout(500);
+  await p.click("#ok" + j); await p.waitForTimeout(1000);
+
+  step("3 Check for names (staged model replies)");
+  await p.goto(B + "GradeLoop_names.html" + V()); await p.waitForTimeout(500);
+  if (await p.$("#wsBar [data-open]")) { await p.click("#wsBar [data-open]"); await p.waitForTimeout(1200); }
+  await p.click("#goLocal"); await p.waitForTimeout(1500);
+  await p.waitForFunction(() => !document.getElementById("goLocal").disabled, null, { timeout: 300000 }); await p.waitForTimeout(800);
+  const held = await p.$$eval("[data-clear]", x => x.length);
+  const c0 = await p.$("[data-clear]"); if (c0) { await c0.click(); await p.waitForTimeout(800); }
+
+  step("4 AI reader: a made-up key typed in; nothing is sent");
+  await p.goto(B + "GradeLoop_reader.html" + V()); await p.waitForTimeout(800);
+  if (await p.$("#wsBar [data-open]")) { await p.click("#wsBar [data-open]"); await p.waitForTimeout(1500); }
+  await p.fill("#key", FAKE_KEY); await p.fill("#model", "claude-opus-5-5"); await p.dispatchEvent("#model", "change"); await p.waitForTimeout(300);
+
+  step("5 Grade: rubrics, grading, a grader package");
+  await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(600);
+  await p.fill("#grader", "Demo Instructor"); await p.click("[data-open]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(1200);
+  await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), d = await r.getDirectoryHandle("DEMO101_rubrics"); window.showDirectoryPicker = async () => d; });
+  await p.click("#copyRub"); await p.waitForTimeout(1500); await p.click("#copyGo"); await p.waitForTimeout(2000);
+  for (let q = 0; q < 5; q++) { const b2 = await p.$(`#planNext [data-rubgo="${q}"]`); if (!b2) continue; await b2.click(); await p.waitForSelector("#v5:not(.hide)"); await p.waitForTimeout(600); await p.click("#rApprove"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(800); }
+  for (const q of [3, 4]) { await p.click(`[data-other="${q}"]`); await p.waitForTimeout(400); await p.fill(`[data-as="${q}"]`, "TA One"); await p.dispatchEvent(`[data-as="${q}"]`, "change"); await p.waitForTimeout(700); }
+  await p.click("#toGrade"); await p.waitForSelector("#v2:not(.hide)");
+  const gradeAll = async () => { await p.waitForFunction(() => document.querySelectorAll(".card").length > 0, null, { timeout: 180000 }); await p.waitForTimeout(300);
+    const n = await p.$$eval(".card", c => c.length); for (let k = 0; k < n; k++) { await p.keyboard.press("1"); if (k % 2) await p.keyboard.press("2"); await p.keyboard.press("Enter"); }
+    await p.waitForTimeout(300); await p.click("#handBack"); await p.waitForSelector("#v2:not(.hide)"); };
+  for (const q of [0, 1, 2]) { await p.click(`[data-take="${q}"]`); await p.waitForSelector("#v3:not(.hide)", { timeout: 30000 }); await gradeAll(); }
+  await p.click("#toPlan"); await p.waitForSelector("#v6:not(.hide)"); await p.click('[data-mk="TA One"]');
+  await p.waitForFunction(() => /Made|not made/.test(document.getElementById("pkMsg").textContent), null, { timeout: 180000 }); await p.waitForTimeout(500);
+
+  step("The other grader: the package, unzipped, graded, handed back");
+  const z = await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), hd = await (await r.getDirectoryHandle("DEMO101_exam")).getDirectoryHandle("handoff");
+    for await (const [nm, h] of hd.entries()) if (nm.endsWith(".zip")) { const u8 = new Uint8Array(await (await h.getFile()).arrayBuffer()); let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); } });
+  const pkg = unzip(Buffer.from(z, "base64")), pkgFiles = Object.keys(pkg);
+  setupDir("TA_package", pkgFiles, f => pkg[f]); await copyIn("TA_package", pkgFiles);
+  await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(500);
+  await p.fill("#grader", "TA One"); await pick("TA_package"); await p.click("[data-choose]"); await p.waitForSelector("#v2:not(.hide)"); await p.waitForTimeout(800);
+  for (const q of await p.$$eval("[data-take]", x => x.map(e => +e.dataset.take))) { await p.click(`[data-take="${q}"]`); await p.waitForSelector("#v3:not(.hide)", { timeout: 30000 }); await gradeAll(); }
+  await p.click("#hbMake"); await p.waitForTimeout(1000);
+  await p.click("#openChange"); await p.waitForSelector("#v1:not(.hide)");
+  await p.fill("#grader", "Demo Instructor"); await pick("DEMO101_exam"); await p.click("[data-choose]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(800);
+  await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), pk = await r.getDirectoryHandle("TA_package"); let h = null;
+    for await (const [nm, x] of pk.entries()) if (nm.startsWith("handback_")) h = x; window.showOpenFilePicker = async () => [h]; });
+  await p.click("#hbAdd"); await p.waitForTimeout(1500);
+
+  step("6 Return, and the grades file for Canvas");
+  await p.goto(B + "GradeLoop_return.html" + V()); await p.waitForTimeout(500); await p.click("[data-open], [data-choose]"); await p.waitForTimeout(2000);
+  await p.click("#make"); await p.waitForSelector("#done:not(.hide)", { timeout: 600000 }); await p.waitForTimeout(800);
+  await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), c = await (await r.getDirectoryHandle("DEMO101_exam")).getDirectoryHandle("classlist");
+    let h; for await (const [nm, x] of c.entries()) if (nm.startsWith("Grades-")) h = x; window.showOpenFilePicker = async () => [h]; });
+  await p.waitForSelector("#lmsOut .glt-pick", { timeout: 60000 }); await p.click("#lmsOut .glt-pick"); await p.waitForTimeout(500);
+  await p.fill('#lmsOut [data-k="0"]', "Demo Final"); await p.fill('#lmsOut [data-k="1"]', "https://canvas.example.edu/courses/12345"); await p.dispatchEvent('#lmsOut [data-k="1"]', "input");
+  await p.click("#lmsOut .glt-go"); await p.waitForFunction(() => /Written|Nothing written/.test(document.querySelector("#lmsOut .glt-out").textContent), null, { timeout: 120000 });
+  await p.check("#sentTick"); await p.waitForTimeout(1000);
+  const finished = await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), ex = await r.getDirectoryHandle("DEMO101_exam");
+    try { await (await ex.getDirectoryHandle("return")).getFileHandle("grades.csv"); return true; } catch (e) { return false; } });
+
+  if (PLANT) { const a = student("Testfam05"), c = student("Testfam03");
+    await p.evaluate(async ([x, y]) => { localStorage.setItem("planted", x); await (await caches.open("planted")).put("/planted", new Response(y)); },
+      [a.fam + " " + a.login, c.giv + " " + c.sis]); }
+  // what the browser kept, read from a fresh page
+  const q = await b.newPage(); await q.goto(B + "help.html"); await q.waitForTimeout(500);
+  const kept = await q.evaluate(async () => {
+    const ls = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls[k] = localStorage.getItem(k); }
+    const ss = {}; for (let i = 0; i < sessionStorage.length; i++) { const k = sessionStorage.key(i); ss[k] = sessionStorage.getItem(k); }
+    const idb = [];
+    for (const d of await indexedDB.databases()) { const db = await new Promise(res => { const r = indexedDB.open(d.name); r.onsuccess = () => res(r.result); });
+      for (const st of db.objectStoreNames) { const recs = await new Promise(res => { const out = []; const c = db.transaction(st).objectStore(st).openCursor();
+          c.onsuccess = () => { const cur = c.result; if (!cur) return res(out); const v = cur.value;
+            out.push({ key: String(cur.key), value: v && v.kind ? { handle: v.kind, name: v.name } : v }); cur.continue(); }; });
+        idb.push({ db: d.name, store: st, records: recs }); }
+      db.close(); }
+    return { localStorage: ls, sessionStorage: ss, indexedDB: idb, cacheStorage: "caches" in self ? await caches.keys() : [],
+      serviceWorkers: navigator.serviceWorker ? (await navigator.serviceWorker.getRegistrations()).length : 0, cookie: document.cookie };
+  });
+  kept.cookies = await b.cookies();
+  await b.close(); srv.close();
+
+  // search the whole profile, except the stand-in exam folder, for every student string and the made-up key
+  const needles = new Set(); for (const r of rows) { const [fam, giv] = r[0].split(",").map(s => s.trim()); [fam, giv, r[1], r[2], r[3]].forEach(s => s && needles.add(s)); }
+  needles.add("MADEUPKEY");
+  const rx = n => /^\d+$/.test(n) ? new RegExp("(?<![0-9A-Za-z.])" + n + "(?![0-9A-Za-z])") : new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const skip = path.join(PROF, "Default", "File System"), hits = {}; let scanned = 0, bytes = 0;
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name);
+    if (f.startsWith(skip)) continue; if (e.isDirectory()) { walk(f); continue; } if (!e.isFile()) continue;
+    let buf; try { buf = fs.readFileSync(f); } catch (err) { continue; } scanned++; bytes += buf.length;
+    const t8 = buf.toString("latin1"), t16 = buf.toString("latin1").replace(/\x00/g, "");
+    for (const n of needles) { const r = rx(n); if (r.test(t8) || r.test(t16)) (hits[f.slice(PROF.length)] ||= []).push(n); } } };
+  walk(PROF);
+
+  // the verdict
+  const app = NET.filter(r => !r.setup), outside = NET.filter(r => !/^(http:\/\/127\.0\.0\.1[:/]|blob:|data:)/.test(r.url));
+  const local = Object.keys(kept.localStorage), unexpected = local.filter(k => !EXPECTED_LOCAL.some(rx => rx.test(k)));
+  const readerKept = kept.localStorage["gl-reader"] || "";
+  const idbBad = kept.indexedDB.filter(s => s.db !== "gradeloop" || s.store !== "handles" || s.records.some(r => r.value !== null && !(r.value && r.value.handle)));
+  const checks = [
+    ["The whole demo ran, to the grades file", finished],
+    ["No request to any address other than this computer was attempted", BLOCKED.length === 0 && outside.length === 0],
+    ["The check for names held back the staged answer, and it was cleared by a person", held >= 1],
+    ["The browser kept only the expected settings (VERIFYING.md, claim 4)", unexpected.length === 0],
+    ["IndexedDB holds only the exam folder's handle, never its files", idbBad.length === 0],
+    ["No session storage, cookies, cache storage or service workers", !Object.keys(kept.sessionStorage).length && !kept.cookies.length && !kept.cacheStorage.length && !kept.serviceWorkers && !kept.cookie],
+    ["The API key was not kept (the reader kept the service and model only)", !/MADEUPKEY/.test(JSON.stringify(kept)) && !/key/i.test(Object.keys(JSON.parse(readerKept || "{}")).join(","))],
+    [`No student name, ID, SIS ID or login, and not the key, anywhere in the browser profile (${scanned} files, ${(bytes / 1e6).toFixed(0)} MB)`, Object.keys(hits).length === 0],
+    ["No page errors", ERRS.length === 0],
+  ];
+  const record = { when: new Date().toISOString(), requests: { app: app.length, test_setup: NET.length - app.length, by_address: app.reduce((m, r) => { const u = new URL(r.url); const k = r.method + " " + (u.host || u.protocol); m[k] = (m[k] || 0) + 1; return m; }, {}), blocked: BLOCKED },
+    kept, search: { students: rows.length, strings: needles.size, files: scanned, bytes, left_out: "Default/File System (the stand-in exam folder)", hits }, errors: ERRS,
+    checks: checks.map(([c, ok]) => ({ check: c, ok })) };
+  const out = PROF + "_record.json"; fs.writeFileSync(out, JSON.stringify(record, null, 1));
+  console.log("\nRequests made by GradeLoop: " + app.length + ", by address: " + JSON.stringify(record.requests.by_address));
+  console.log("What the browser kept: local storage " + JSON.stringify(local) + "; IndexedDB " + JSON.stringify(kept.indexedDB.map(s => s.records.map(r => r.key + "=" + (r.value && r.value.handle ? r.value.handle + " " + r.value.name : JSON.stringify(r.value))))));
+  console.log("");
+  for (const [c, ok] of checks) console.log((ok ? "  ok    " : "  FAIL  ") + c);
+  const pass = checks.every(([, ok]) => ok);
+  console.log("\n" + (pass ? "PASS" : "FAIL") + (PLANT ? " (with --plant, FAIL is the right answer: found in " + Object.keys(hits).join(", ") + ")" : "") + "\nFull record: " + out);
+  if (KEEP) console.log("Browser profile kept at: " + PROF); else { fs.rmSync(PROF, { recursive: true, force: true }); fs.rmSync(PROF + "_setup", { recursive: true, force: true }); }
+  process.exit(pass ? 0 : 1);
+})().catch(e => { console.log("The test stopped: " + e.message.slice(0, 600)); process.exit(1); });

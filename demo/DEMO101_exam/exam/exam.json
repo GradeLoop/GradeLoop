@@ -1,0 +1,269 @@
+{
+  "code": "DEMO101FN",
+  "title": "Demo Final (synthetic)",
+  "layout": "9C71A3BA",
+  "pages": 6,
+  "identity": [
+    1,
+    2
+  ],
+  "page_roles": [
+    "front",
+    "points",
+    "exam",
+    "exam",
+    "exam",
+    "exam"
+  ],
+  "uncoded_pages": [
+    "scratch",
+    "scratch"
+  ],
+  "printed_pages": 8,
+  "course": "DEMO 101",
+  "term": "FQ 2026",
+  "formula_sheets": [],
+  "instructions": "This is an invented exam for trying out GradeLoop. No real course, no real students.\nOnly pencils, erasers, and a basic calculator are allowed.\nWrite only inside the answer boxes.",
+  "statement": "1. Each student should act with personal honesty at all times.\n2. Each student should act with fairness to others in the class. That means, for example, that when taking an examination, students should not seek an unfair advantage over classmates through cheating or other dishonest behavior.\n3. Students should take group as well as individual responsibility for honorable behavior.\nI understand the honor code and agree to be bound by it.",
+  "statement_is_standard": true,
+  "digits": 9,
+  "paper": {
+    "page": {
+      "width": 215.9,
+      "height": 330.2
+    },
+    "marks": {
+      "size": 5,
+      "centres": [
+        [
+          7,
+          7
+        ],
+        [
+          208.9,
+          7
+        ],
+        [
+          7,
+          323.2
+        ],
+        [
+          208.9,
+          323.2
+        ]
+      ]
+    },
+    "front": {
+      "page": 1,
+      "sheet": "gl1",
+      "bubbles": {
+        "columns_x": [
+          47.95035,
+          62.95035,
+          77.95035,
+          92.95035,
+          107.95035,
+          122.95035,
+          137.95035000000001,
+          152.95035000000001,
+          167.95035000000001
+        ],
+        "rows_y": [
+          91.87848,
+          98.77848,
+          105.67848,
+          112.57848,
+          119.47847999999999,
+          126.37848,
+          133.27848,
+          140.17848,
+          147.07848,
+          153.97848
+        ],
+        "diameter": 4.6
+      },
+      "digit_boxes": [
+        [
+          41.95035,
+          159.97848,
+          53.95035,
+          171.97848
+        ],
+        [
+          56.95035,
+          159.97848,
+          68.95035,
+          171.97848
+        ],
+        [
+          71.95035,
+          159.97848,
+          83.95035,
+          171.97848
+        ],
+        [
+          86.95035,
+          159.97848,
+          98.95035,
+          171.97848
+        ],
+        [
+          101.95035,
+          159.97848,
+          113.95035,
+          171.97848
+        ],
+        [
+          116.95035,
+          159.97848,
+          128.95035000000001,
+          171.97848
+        ],
+        [
+          131.95035000000001,
+          159.97848,
+          143.95035000000001,
+          171.97848
+        ],
+        [
+          146.95035000000001,
+          159.97848,
+          158.95035000000001,
+          171.97848
+        ],
+        [
+          161.95035000000001,
+          159.97848,
+          173.95035000000001,
+          171.97848
+        ]
+      ],
+      "name_label": [
+        23,
+        180.5,
+        172.7,
+        183.9
+      ],
+      "name_rows": [
+        {
+          "label": "Family name",
+          "boxes": 18,
+          "rect": [
+            23.15,
+            199.15,
+            192.35,
+            210.15
+          ]
+        },
+        {
+          "label": "Given name",
+          "boxes": 18,
+          "rect": [
+            23.15,
+            217.96,
+            192.35,
+            228.96
+          ]
+        }
+      ]
+    },
+    "qr": [
+      155,
+      6,
+      195,
+      46
+    ],
+    "print": {
+      "sheet_w": 215.9,
+      "sheet_h": 355.6,
+      "page_top": 25.4
+    }
+  },
+  "booklets": [
+    "001",
+    "002",
+    "003",
+    "004",
+    "005",
+    "006",
+    "007",
+    "008",
+    "009",
+    "010",
+    "011",
+    "012"
+  ],
+  "printed_by": "GradeLoop print",
+  "boxes": [
+    {
+      "page": 3,
+      "rect_mm": [
+        15,
+        79.98,
+        200.9,
+        312.19
+      ],
+      "name": "Q1",
+      "wording": "Question 1",
+      "points": 20,
+      "people_only": false,
+      "drawn": false
+    },
+    {
+      "page": 4,
+      "rect_mm": [
+        15,
+        80.99,
+        200.9,
+        189.69
+      ],
+      "name": "2(a)",
+      "wording": "2(a)",
+      "points": 15,
+      "people_only": false,
+      "drawn": false
+    },
+    {
+      "page": 4,
+      "rect_mm": [
+        15,
+        203.49,
+        200.9,
+        312.19
+      ],
+      "name": "2(b)",
+      "wording": "2(b)",
+      "points": 15,
+      "people_only": false,
+      "drawn": false
+    },
+    {
+      "page": 5,
+      "rect_mm": [
+        15,
+        134.18,
+        200.9,
+        312.2
+      ],
+      "name": "Q3",
+      "wording": "Question 3",
+      "points": 25,
+      "people_only": false,
+      "drawn": false
+    },
+    {
+      "page": 6,
+      "rect_mm": [
+        15,
+        79.39,
+        200.9,
+        312.19
+      ],
+      "name": "Q4",
+      "wording": "Question 4",
+      "points": 25,
+      "people_only": false,
+      "drawn": false
+    }
+  ]
+}

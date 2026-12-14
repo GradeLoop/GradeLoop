@@ -1,0 +1,35 @@
+--- 1_first_answer.md
++++ 3_corrected_answer.md
+@@ -13,3 +13,3 @@
+ This exam is closed book, but you are allowed a calculator.
+-
++Do not start until you are told to begin.
+ Do all your work on the exam itself. If you need extra room, use the included blank sheet or the back side of the paper.
+@@ -105,3 +105,3 @@
+ points: 20  
+-answer space: 24 cm
++answer space: 12 cm
+ 
+@@ -140,3 +140,3 @@
+ 
+-Which guide has the highest cutoff frequency for the $v=1$ mode?
++Which guide has the highest cutoff frequency for the $\nu=1$ mode?
+ Answer:
+@@ -149,3 +149,6 @@
+ 
+-Which guide propagates the $v=0$ mode at the largest angle $\theta$ at a fixed frequency?
++Which guide propagates the $\nu=0$ mode at the largest angle $\theta$ at a fixed frequency?
++
++![](figures/Q6.png)
++
+ Answer:
+@@ -169,3 +172,3 @@
+ 
+-Which guide has the highest cutoff frequency for the $v=1$ mode?
++Which guide has the highest cutoff frequency for the $\nu=1$ mode?
+ Answer:
+@@ -178,3 +181,3 @@
+ 
+-Which guide propagates the $v=0$ mode at the largest angle $\theta$ at a fixed frequency?
++Which guide propagates the $\nu=0$ mode at the largest angle $\theta$ at a fixed frequency?
+ Answer:

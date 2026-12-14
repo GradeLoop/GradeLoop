@@ -1,0 +1,6 @@
+{
+  "about": "The transformers shipped with GradeLoop. Each converts GradeLoop's generic class list and grades files to and from one learning management system. See TRANSFORMERS.md.",
+  "transformers": [
+    { "file": "canvas.py", "lms": "Canvas" }
+  ]
+}

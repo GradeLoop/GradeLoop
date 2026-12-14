@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeLoop Sort and match</title>
+<style>
+  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --track:#e6e6e6; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --track:#333; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; } }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:780px; margin:28px auto; padding:0 16px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0; }
+  .steps { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 22px; }
+  .steps span { padding:2px 0; color:var(--muted); font-size:14px; cursor:default; }
+  .steps span + span::before { content:"›"; margin:0 10px; color:var(--muted); font-weight:400; }
+  .steps span.now { color:var(--text, #222); font-weight:700; border-bottom:2px solid var(--accent); }
+  .steps span.done { color:var(--ok); }
+  .steps span.done::after { content:" ✓"; }
+  h2 { font-size:19px; margin:0 0 8px; }
+  .muted { color:var(--muted); }
+  button { font:inherit; padding:10px 20px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.quiet { background:transparent; color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  .check { list-style:none; padding:0; margin:12px 0 18px; }
+  .check li { padding:8px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; }
+  .check li b { min-width:120px; }
+  .okmark { color:var(--ok); font-weight:700; } .badmark { color:var(--bad); font-weight:700; }
+  .track { position:relative; height:30px; background:var(--track); border-radius:8px; overflow:hidden; margin:14px 0 8px; }
+  .fill { position:absolute; inset:0 auto 0 0; width:0; background:var(--accent); transition:width .15s; }
+  .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:600; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:12px 0; }
+  .card .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .chips label { background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:3px 10px; font-size:14px; }
+  .nums { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0; }
+  .nums div { background:var(--card); border-radius:10px; padding:12px; }
+  .nums b { display:block; font-size:24px; }
+  details { margin-top:18px; } summary { cursor:pointer; color:var(--muted); }
+  pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-wrap; font-size:13px; }
+  .hide { display:none; }
+  .err { color:var(--bad); font-weight:600; }
+
+  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
+  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
+  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
+</style>
+</head>
+<body>
+<header><h1>GradeLoop Sort and match</h1><span class="muted">runs on this computer; the files never leave this computer · <a href="help.html#2-sort-and-match">Help</a></span></header>
+<style>
+  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
+  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
+  .glsteps a:hover { background:#e8edf3; }
+  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
+  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
+</style>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html" aria-current="step" title="Start this page over">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<div class="steps"><span id="s1" class="now">1 Start</span><span id="s2">2 Reading</span><span id="s3">3 Your calls</span><span id="s4">4 Done</span></div>
+<p style="margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--accent, #022851);background:rgba(2,40,81,.05);border-radius:4px">At the end you choose where this exam is graded: <b>in GradeLoop</b> (steps 3 to 6), or <b>in Gradescope</b> (GradeLoop makes the upload files, one PDF per student with a printed cover).</p>
+
+<section id="v1">
+  <h2>Choose the exam folder</h2>
+  <p class="muted">The exam folder Print made: it holds the <code>exam</code> files. GradeLoop reads from it and writes everything it makes into it, nowhere else.</p>
+  <div class="youdo" data-auto id="youdoInputs"><b>Before Sort and match,</b> in File Explorer: put the class list in the exam folder's <code>classlist</code> folder, and the scanner's PDFs in its <code>scans</code> folder. The class list is either GradeLoop's own <code>classlist.csv</code> (columns <code>student_id</code>, <code>name</code>), or the gradebook export from your learning system (Canvas or another): GradeLoop then makes <code>classlist.csv</code> from it here.</div>
+  <div id="wsBar"></div>
+  <ul class="check hide" id="checklist"></ul>
+  <div id="lmsIn" class="hide"><h2>Make the class list from your learning system's export</h2>
+    <p class="muted">A transformer turns the export into GradeLoop's <code>classlist\classlist.csv</code>. It runs in this page: nothing is sent anywhere. The export stays as it is.</p><div id="lmsInBox"></div></div>
+  <button id="start" class="hide">Start</button>
+  <p id="err1" class="err"></p>
+</section>
+
+<section id="v2" class="hide">
+  <h2 id="phase">Reading the scans</h2>
+  <div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
+  <div class="muted" id="detail"></div>
+</section>
+
+<section id="v3" class="hide">
+  <h2>Your calls</h2>
+  <p class="muted" id="callsIntro"></p>
+  <div id="calls"></div>
+</section>
+
+<section id="v4" class="hide">
+  <h2 id="doneTitle">Sort and match is done</h2>
+  <p id="doneText"></p>
+  <div class="nums" id="nums"></div>
+</section>
+
+<details><summary>Details</summary><pre id="log"></pre></details>
+
+<script id="data" type="application/json">{"files": {"sortmatch/__init__.py": "", "sortmatch/page1.py": "\"\"\"Reading page 1: the bubbled student number, and whether a name and a written number are there. It reads a\nfront page (which holds the student's name, so it stays on this computer) and returns readings and image crops;\nit writes nothing.\n\nPositions come from the exam's paper.json (bundle.Page1Geometry). The scan is aligned on the four\nprinted registration marks; three are enough. The program reads only the bubbles. The written\nnumber and the handwritten name are never read: they are cut out as images for the person who checks\nan exam the bubbles do not settle.\n\nPer column the result is one of (the page's code, from Page1Read.code, in brackets):\n    digit       one bubble clearly darker than every other bubble in its column\n    empty       no bubble marked                        (M8; every column empty: M13 or M6)\n    double      two or more comparable marks            (M9)\n    faint       a mark, but not clearly darker than the rest of its column   (M10)\nand for the page as a whole `damaged` when the printed bubble rings themselves are missing (M11).\n\nEach column is decided by comparing its ten bubbles with each other (decide_column), not each bubble with a\nfixed darkness: a loose scribble or a light pencil fill that is the only mark in its column is that digit,\nhowever light, so long as it is darker than an empty bubble can be (EMPTY). A fixed darkness threshold misses\na light scribble that is plainly the student's only mark, and would refuse that ID.\n\nA bubble's mark is the ink in it and around it: its inner disc, and the band\njust outside its printed outline (AROUND) where a circle drawn round it or its traced outline lies. Ink in that\nband counts only where it goes round the bubble (Reader._around), so ink to one side, in the margin between two\nbubbles, is no mark. A circle or ring beside any other mark in its column is a double (M9), never the other mark.\n\nHow sure a digit is (column_doubt) goes by the mark's shape: only a solid fill, one that covers its\nbubble (Reader._cover), is sure. A tick, a loop, a partial fill, a scribble that leaves white, a light fill and a\ncircle or ring are read but unsure, however dark: a person confirms them.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass, field\nfrom pathlib import Path\n\nimport cv2\nimport numpy as np\n\nfrom . import bundle as pb\nfrom .pages import DPI, _decode, render\n\nMM = DPI / 25.4\nEMPTY = 40          # darkness (255 - mean) of the inner disc at or below which a bubble is not marked (measured on real exams: empties at most 33; fills 60 to 205)\nCLEAR = 20          # a mark must stand this far above its column's median bubble to be read as a digit; less: faint\nRATIO = 0.4         # ... and every other bubble must stand at most this fraction as far above the median; more: double\nRING_LOST = 3       # this many printed rings missing means the page is damaged\nAROUND = (0.95, 1.75)   # the band around a bubble, in bubble radii, where a circle drawn round it or its traced outline lies\nANGLES = 72             # rays across that band, one every 5 degrees\nGOES_ROUND = 0.2        # a mark around a bubble counts only where it covers all but this fraction of the rays\nAROUND_GAIN = 2.0       # ink around (mean darkness along a ray) to darkness of the inner disc\nSURE = 2 * CLEAR        # a digit whose mark stands less than this above its column's median is read, but unsure (column_doubt)\nSOLID = 100             # inner darkness from which a mark can be a solid fill; a digit read from less is unsure\nSOLID_COVER = 0.93      # ... and the share of the bubble's inside (to COVER_R) that must be ink; less (a loop, a partial fill): unsure\nCOVER_R = 0.8           # the inside of a bubble, in bubble radii, clear of its printed outline\nRING = 8                # ink around a bubble (AROUND_GAIN x Reader._around, above the column's other bubbles) from which it is a ring\n\n\ndef _leads(col, around):\n    \"\"\"Per bubble: how far its inner disc stands above the column's median bubble, how far the ink around it stands\n    above the column's other bubbles (AROUND_GAIN x Reader._around), the larger of the two, whether it is marked,\n    and whether it is a ring (a circle round it or its outline traced, its centre empty).\"\"\"\n    med = float(np.median(col))\n    inner = [c - med for c in col]\n    ring = [AROUND_GAIN * around[d] if around is not None else 0.0 for d in range(len(col))]\n    lead = [max(i, r) for i, r in zip(inner, ring)]\n    marked = [col[d] > EMPTY or ring[d] >= RING for d in range(len(col))]\n    ringed = {d for d in range(len(col)) if ring[d] >= RING and inner[d] < CLEAR}\n    return inner, ring, lead, marked, ringed\n\n\ndef decide_column(col, around=None):\n    \"\"\"One column's ten darknesses -> (\"digit\", d) | (\"empty\",) | (\"double\", [d..]) | (\"faint\", [d..]).\n\n    The bubble that stands furthest above the column's other bubbles is a digit only when it is marked, stands\n    clear of them, and no other bubble stands more than RATIO as far above them: the clearly darkest wins. A second\n    mark that does (two comparable marks) is a double; a mark not clear of its own column is faint; nothing marked is\n    empty. A double or faint column is never read.\n\n    A fill is marked when its inner disc is darker than EMPTY, and clear when it stands CLEAR above the column's\n    median bubble (the empty bubbles' own level, on this scan).\n\n    around (one per bubble, from Reader._around): how far the ink in the band around each bubble stands above the\n    column's other bubbles, on the rays where it is least, so that only a mark going round the bubble counts (a\n    circle drawn round it, its outline traced), never ink to one side of it (in the margin between two bubbles). It\n    is already a comparison with the column, so a ring is marked and clear when it stands RING above the column's\n    other bubbles, however light or thin the pen; no fixed darkness applies to it (a traced ring drawn with a fine\n    or light pen would otherwise be no mark). A circle or traced ring, its centre empty, is a mark in its\n    own right: beside any other mark in the column it is a double, however the two compare (a circle or ring plus a\n    tick is held for a person, M9).\"\"\"\n    inner, ring, lead, marked, ringed = _leads(col, around)\n    order = sorted(range(len(col)), key=lambda d: -lead[d])\n    top = order[0]\n    if not marked[top]:\n        return (\"empty\",)\n    if lead[top] < (RING if top in ringed else CLEAR):\n        return (\"faint\", sorted(d for d in order if marked[d]))\n    rivals = [d for d in order[1:] if lead[d] > RATIO * lead[top] or d in ringed\n              or (top in ringed and (marked[d] or inner[d] >= CLEAR))]\n    if rivals:\n        return (\"double\", sorted([top] + rivals))\n    return (\"digit\", top)\n\n\ndef column_doubt(col, around=None, cover=None):\n    \"\"\"Why one column's reading is unsure, and the digits it could be.\n    Decides nothing: decide_column alone decides; this says how sure that decision is, so a person can check\n    the unsure ones (Page1Read.doubts).\n\n    Returns (reasons, digits). A digit column is sure (no reasons, digits [d]) only when its mark is a solid fill: it\n    covers the bubble (cover, the share of the bubble's inside that is ink, SOLID_COVER or more), is dark (inner\n    darkness SOLID or more) and stands SURE or more above its column. Otherwise its reasons are any of \"a circle or\n    ring\" (read from the ink around the bubble), \"not a solid fill\" (a tick, loop or partial fill, however dark: the\n    shape decides, not darkness alone) and \"a narrow margin\", and its digits are the read digit\n    then any other marked bubble. A double or faint column: reasons \"two marks\" or \"faint\", digits the marked bubbles.\n    An empty column: reasons \"no mark\", digits none. Without cover (an older reading), darkness alone decides.\"\"\"\n    kind = decide_column(col, around)\n    if kind[0] == \"empty\":\n        return [\"no mark\"], []\n    if kind[0] != \"digit\":\n        return [\"two marks\" if kind[0] == \"double\" else \"faint\"], list(kind[1])\n    inner, ring, lead, marked, ringed = _leads(col, around)\n    top = kind[1]\n    why = []\n    if top in ringed or ring[top] > inner[top]:\n        why.append(\"a circle or ring\")\n    else:\n        if col[top] < SOLID or (cover is not None and cover[top] < SOLID_COVER):\n            why.append(\"not a solid fill\")\n        if lead[top] < SURE:\n            why.append(\"a narrow margin\")\n    if not why:\n        return [], [top]\n    return why, [top] + sorted(d for d in range(len(col)) if d != top and marked[d])\n\n\n@dataclass\nclass Page1Read:\n    \"\"\"What page 1 says: each column's reading, the number when every column reads, whether the sheet is damaged,\n    the ink in the name and written-number areas, and the per-bubble measures behind the readings.\"\"\"\n    columns: list = field(default_factory=list)     # per column: (\"digit\", d) | (\"empty\",) | (\"double\", [d..]) | (\"faint\", [d..])\n    number: str | None = None\n    damaged: bool = False\n    marks_found: int = 0\n    name_ink: int = 0\n    written_ink: int = 0\n    darkness: list = field(default_factory=list)    # 9 x 10, for the record\n    around: list = field(default_factory=list)      # 9 x 10: ink going round each bubble, above its column (Reader._around)\n    cover: list = field(default_factory=list)       # 9 x 10: the share of each bubble's inside that is ink (Reader._cover)\n    aligned: np.ndarray | None = None\n\n    @property\n    def has_name(self):\n        \"\"\"Ink in the name area: 150 dark pixels or more (a name is there).\"\"\"\n        return self.name_ink >= 150\n\n    @property\n    def has_written(self):\n        \"\"\"Ink in the written-number boxes: 120 dark pixels or more (a number is written).\"\"\"\n        return self.written_ink >= 120\n\n    def code(self):\n        \"\"\"The M code for a page-1 problem, or None if the number read cleanly.\"\"\"\n        if self.damaged:\n            return \"M11\"\n        kinds = [c[0] for c in self.columns]\n        if all(k == \"empty\" for k in kinds):\n            return \"M13\" if (self.has_written or self.has_name) else \"M6\"\n        if \"double\" in kinds:\n            return \"M9\"\n        if \"faint\" in kinds:\n            return \"M10\"\n        if \"empty\" in kinds:\n            return \"M8\"\n        return None\n\n    def problem_columns(self):\n        \"\"\"The 1-based columns that did not read as one digit.\"\"\"\n        return [i + 1 for i, c in enumerate(self.columns) if c[0] != \"digit\"]\n\n    def doubts(self):\n        \"\"\"Per column, (reasons, digits) from column_doubt: reasons empty where the column is read and sure.\"\"\"\n        return [column_doubt(col, self.around[i] if self.around else None, self.cover[i] if self.cover else None)\n                for i, col in enumerate(self.darkness)]\n\n    def plausible(self):\n        \"\"\"Every number the sheet could be: each sure column its digit, each doubtful one any of its digits. None when a\n        column has no mark or more than two digits (nothing to suggest from), or more than 64 numbers result.\"\"\"\n        if self.damaged or not self.darkness:\n            return None\n        nums = [\"\"]\n        for _why, digits in self.doubts():\n            if not 1 <= len(digits) <= 2:\n                return None\n            nums = [n + str(d) for n in nums for d in digits]\n            if len(nums) > 64:\n                return None\n        return nums\n\n\ndef read_front(course_dirs, tok, readers):\n    \"\"\"The page-1 reading of one exam as scanned, from its whole booklet,\n    read with the reader of the layout its front page's QR names.\n    Returns (Page1Read or None, why not, the reader used or None). Not used in GradeLoop, where the page itself\n    finds the front page and hands its image to Reader.read.\"\"\"\n    raise NotImplementedError(\"not used in GradeLoop: the page reads and writes PDFs itself (pdf.js, pdf-lib)\")\n\n\nclass Reader:\n    \"\"\"Reads front sheets of one layout: positions from the bundle, the blank front page for comparison.\"\"\"\n    def __init__(self, build: pb.Build):\n        raise NotImplementedError(\"not used in GradeLoop: the page reads and writes PDFs itself (pdf.js, pdf-lib)\")\n\n    # ------------------------------------------------------------ alignment\n    def _find_marks(self, img):\n        \"\"\"The four printed registration marks, wherever the copier put the page.\n\n        Every solid square of the mark's size on the page is a candidate; the four corners of the\n        page are the candidates nearest each corner of the image. A missing corner is None.\n        Three short passes: candidates, the nearest per corner, then a sanity check on their spacing.\"\"\"\n        _, bw = cv2.threshold(img, 100, 255, cv2.THRESH_BINARY_INV)\n        n, _, stats, cent = cv2.connectedComponentsWithStats(bw)\n        s = self.mark_px\n        cands = []\n        for i in range(1, n):\n            x, y, w, h, a = stats[i]\n            if 0.75 * s < w < 1.35 * s and 0.75 * s < h < 1.35 * s and a > 0.85 * w * h:\n                cands.append((float(cent[i][0]), float(cent[i][1])))\n        H, W = img.shape\n        corners = [(0, 0), (W, 0), (0, H), (W, H)]\n        found = []\n        # expected spacing of the marks, to reject a candidate that is not at a page corner\n        span_x = (self.canon[1][0] - self.canon[0][0])\n        for cx, cy in corners:\n            best = min(cands, key=lambda c: np.hypot(c[0] - cx, c[1] - cy)) if cands else None\n            found.append(best)\n        # sanity: opposite marks must be about the printed distance apart; drop any that are not\n        for (a, b) in ((0, 1), (2, 3)):\n            if found[a] is not None and found[b] is not None:\n                d = abs(found[b][0] - found[a][0])\n                if not (0.8 * span_x < d < 1.1 * span_x):   # 0.8: a page printed at 85% (Letter) still aligns\n                    # keep the one nearer its own corner's expected inset\n                    ea = abs(found[a][0] - self.canon[0][0]); eb = abs(W - found[b][0] - (self.W - self.canon[1][0]))\n                    if ea > eb:\n                        found[a] = None\n                    else:\n                        found[b] = None\n        # a corner whose best candidate is far from where a mark can be is not a mark\n        for idx, f in enumerate(found):\n            if f is None:\n                continue\n            others = [g for j, g in enumerate(found) if g is not None and j != idx]\n            if any(np.hypot(f[0] - g[0], f[1] - g[1]) < 0.5 * span_x for g in others):\n                found[idx] = None\n        return found\n\n    def align(self, img):\n        \"\"\"Warp a scan (upright, full resolution) onto the cut page frame. None if fewer than 3 marks.\"\"\"\n        found = self._find_marks(img)\n        pairs = [(f, c) for f, c in zip(found, self.canon) if f is not None]\n        if len(pairs) < 3:\n            return None, len(pairs)\n        src = np.array([p[0] for p in pairs], np.float32)\n        dst = np.array([p[1] for p in pairs], np.float32)\n        if len(pairs) == 4:\n            M = cv2.getPerspectiveTransform(src, dst)\n            out = cv2.warpPerspective(img, M, (self.W, self.H), borderValue=255)\n        else:\n            M = cv2.getAffineTransform(src[:3], dst[:3])\n            out = cv2.warpAffine(img, M, (self.W, self.H), borderValue=255)\n        return out, len(pairs)\n\n    # ------------------------------------------------------------ reading\n    def _disc(self, img, cx, cy, r0, r1):\n        y, x = np.ogrid[-int(r1) - 1:int(r1) + 2, -int(r1) - 1:int(r1) + 2]\n        d = np.hypot(x, y)\n        mask = (d >= r0) & (d <= r1)\n        ys, xs = int(cy) - int(r1) - 1, int(cx) - int(r1) - 1\n        patch = img[ys:ys + mask.shape[0], xs:xs + mask.shape[1]]\n        if patch.shape != mask.shape:\n            return 255.0\n        return float(patch[mask].mean())\n\n    def _rays(self, img, cx, cy, rad):\n        \"\"\"Mean darkness along each of ANGLES rays across the band AROUND the bubble at (cx, cy).\"\"\"\n        r = np.arange(AROUND[0] * rad, AROUND[1] * rad, 1.0, dtype=np.float32)\n        t = np.linspace(0, 2 * np.pi, ANGLES, endpoint=False, dtype=np.float32)\n        mx = (cx + np.outer(np.cos(t), r)).astype(np.float32)\n        my = (cy + np.outer(np.sin(t), r)).astype(np.float32)\n        v = cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderValue=255)\n        return 255.0 - v.astype(np.float32).mean(axis=1)\n\n    def _around(self, rays):\n        \"\"\"One column's rays (10 x ANGLES) -> per bubble, how far its ink around stands above the column's other\n        bubbles on the rays where it stands least (the GOES_ROUND quantile): a mark going round the bubble scores,\n        ink to one side of it scores nothing. The printed ring and anything printed by every bubble cancel out.\"\"\"\n        rays = np.asarray(rays)\n        lead = rays - np.median(rays, axis=0)\n        return [round(max(0.0, float(np.quantile(row, GOES_ROUND))), 1) for row in lead]\n\n    def _cover(self, img, cx, cy, rad):\n        \"\"\"The share of a bubble's inside (to COVER_R radii) that is ink: darker by 60 than the blank page there, the\n        blank's own print widened a little so small misregistration does not count. A solid fill covers nearly all\n        of it; a loop, a partial fill or a tick leaves much of it white.\"\"\"\n        r1 = rad * COVER_R\n        y, x = np.ogrid[-int(r1) - 1:int(r1) + 2, -int(r1) - 1:int(r1) + 2]\n        mask = np.hypot(x, y) <= r1\n        ys, xs = int(cy) - int(r1) - 1, int(cx) - int(r1) - 1\n        a = img[ys:ys + mask.shape[0], xs:xs + mask.shape[1]].astype(np.int16)\n        t = self.blank_wide[ys:ys + mask.shape[0], xs:xs + mask.shape[1]].astype(np.int16)\n        if a.shape != mask.shape:\n            return 0.0\n        return round(float(((a < t - 60)[mask]).mean()), 2)\n\n    def _ink(self, img, x0, y0, x1, y1):\n        a = img[int(y0 * MM):int(y1 * MM), int(x0 * MM):int(x1 * MM)].astype(np.int16)\n        t = self.blank[int(y0 * MM):int(y1 * MM), int(x0 * MM):int(x1 * MM)].astype(np.int16)\n        t = cv2.erode(t.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.int16)   # tolerate small misregistration\n        return int(((a < 150) & (a < t - 70)).sum())\n\n    def read(self, img_upright):\n        \"\"\"Read one upright front-sheet image: align it on the registration marks (damaged if it cannot be), then\n        decide each column from its bubbles and measure the ink in the name and written-number areas. Returns a\n        Page1Read.\"\"\"\n        r = Page1Read()\n        al, n = self.align(img_upright)\n        r.marks_found = n\n        if al is None:\n            r.damaged = True\n            return r\n        r.aligned = al\n        g = self.g\n        rad = g.bubble_diameter_mm * MM / 2\n        lost = 0\n        dark, around, cover = [], [], []\n        for cx_mm in g.bubble_cols_x_mm:\n            col, rays, cov = [], [], []\n            for cy_mm in g.bubble_rows_y_mm:\n                cx, cy = cx_mm * MM, cy_mm * MM\n                inner = 255 - self._disc(al, cx, cy, 0, rad * 0.55)\n                ring = self._disc(al, cx, cy, rad * 0.8, rad * 1.1)\n                ring_blank = self._disc(self.blank, cx, cy, rad * 0.8, rad * 1.1)\n                if ring > ring_blank + 60 and inner < EMPTY:\n                    lost += 1\n                col.append(round(inner, 1))\n                rays.append(self._rays(al, cx, cy, rad))\n                cov.append(self._cover(al, cx, cy, rad))\n            dark.append(col)\n            around.append(self._around(rays))\n            cover.append(cov)\n        r.darkness = dark\n        r.around = around\n        r.cover = cover\n        r.damaged = lost >= RING_LOST\n        digits = []\n        for col, aro in zip(dark, around):\n            c = decide_column(col, aro)\n            r.columns.append(c)\n            if c[0] == \"digit\":\n                digits.append(str(c[1]))\n        if all(c[0] == \"digit\" for c in r.columns):\n            r.number = \"\".join(digits)\n        # handwriting present? compared with the blank page, so printed text does not count\n        if g.name_rows_mm:          # a front page with letter boxes: inside each row, clear of its border\n            r.name_ink = sum(self._ink(al, x0 + 1.0, y0 + 1.0, x1 - 1.0, y1 - 1.0) for x0, y0, x1, y1 in g.name_rows_mm)\n        else:\n            x0, y0, x1, y1 = g.name_area_mm or [g.name_line_mm[0], g.name_label_mm[3] + 0.5,\n                                                g.name_line_mm[2], g.name_line_mm[1] - 0.6]\n            r.name_ink = self._ink(al, x0, y0, x1, y1)\n        r.written_ink = sum(self._ink(al, bx0 + 1.2, by0 + 1.2, bx1 - 1.2, by1 - 1.2) for bx0, by0, bx1, by1 in g.digit_boxes_mm)\n        return r\n\n    # ------------------------------------------------------------ images for the person who checks the exam\n    def crops(self, aligned):\n        \"\"\"Name strip, written-number row and bubble grid, as images. They show the student's name and number, so\n        they stay in the exam folder on this computer.\"\"\"\n        g = self.g\n        nc = g.name_crop_mm or [g.name_line_mm[0], g.name_label_mm[1] - 1, g.name_line_mm[2], g.name_line_mm[1] + 2]\n\n        def cut(a, b, c, d):            # clipped to the page: a negative start would slice from the far edge, empty\n            return aligned[max(0, int(b * MM)):max(0, int(d * MM)), max(0, int(a * MM)):max(0, int(c * MM))]\n        boxes = g.digit_boxes_mm\n        rad = g.bubble_diameter_mm / 2\n        return {\n            \"name\": cut(*nc),\n            \"written\": cut(boxes[0][0] - 2, boxes[0][1] - 2, boxes[-1][2] + 2, boxes[0][3] + 2),\n            \"bubbles\": cut(g.bubble_cols_x_mm[0] - 8, g.bubble_rows_y_mm[0] - rad - 2,\n                           g.bubble_cols_x_mm[-1] + 8, g.bubble_rows_y_mm[-1] + rad + 2),\n        }\n", "sortmatch/bundle.py": "\"\"\"The exam bundle, read by every step that reads scans: everything the program knows about the paper, and\nnothing else. It holds no student data (tokens.csv holds booklet tokens only, never a name or a student number).\n\nThe bundle carries everything the scan reading needs, the front page included. The build writes the bundle; this module only reads it, and refuses by name a bundle that does not\nadd up. Nothing here is measured off a print file, and nothing names a course, an exam, a page\ncount, a paper size or a number of digits: every such fact comes from the bundle.\n\n    main.geom       assignment id, layout id, page size, the QR page total\n    pages.json      every booklet page: role, and whether it carries a QR\n    paper.json      registration marks, per-booklet areas, the front sheet's fields, course, term,\n                    how the page sits on the printed sheet\n    tokens.csv      token,prefix,number: the booklets of the run, in order\n    booklet.pdf     booklet one as typeset, page size: the blank reference\n    main.boxes      the answer boxes (used by the synthetic scans only)\n\"\"\"\nfrom __future__ import annotations\n\nimport csv\nimport json\nimport re\nfrom dataclasses import asdict, dataclass, field\nfrom pathlib import Path\n\nimport numpy as np\nimport zxingcpp\n\nPT_PER_MM = 72.0 / 25.4\nSP_PER_PT = 65536 * 72.27 / 72.0           # TeX scaled points per PDF point\nQR_RE = re.compile(r\"^GB1-([A-Z0-9]{1,12})-([A-Z0-9]{4,12})-(\\d{1,3})-(\\d{1,3})-([A-Z0-9]{4,12})$\")\nTERM_CODES = {\"Fall\": \"FQ\", \"Winter\": \"WQ\", \"Spring\": \"SQ\", \"Summer\": \"SS\"}\nREQUIRED = (\"main.geom\", \"pages.json\", \"paper.json\", \"tokens.csv\", \"booklet.pdf\", \"main.boxes\")\n\n\ndef as_list(v):\n    \"\"\"One item or several (a list or tuple), always as a list: one bundle folder or Build, or one per layout in a\n    scan holding booklets of more than one layout. Every step that takes bundles, builds or course folders uses it.\"\"\"\n    return list(v) if isinstance(v, (list, tuple)) else [v]\n\n\ndef with_suffix(folder, suffix):\n    \"\"\"Every entry in folder whose suffix is this one in any letter case, sorted: what glob(\"*.pdf\") gives on\n    Windows, where it ignores case, and on Linux, where it does not (a scanner or a person may write X.PDF).\n    Used for the files that come from outside: the scans, the class list.\"\"\"\n    return sorted(p for p in Path(folder).glob(\"*\") if p.suffix.lower() == suffix.lower())\n\n\nclass BuildError(RuntimeError):\n    \"\"\"The bundle does not add up; the message names what and where.\"\"\"\n\n\nclass Refused(RuntimeError):\n    \"\"\"A step refuses to go on; the message names why. Raised before the step writes what it refused.\"\"\"\n\n\ndef decode_qr(gray: np.ndarray):\n    \"\"\"All GB1 payloads on an image, with their centre in pixels.\"\"\"\n    out = []\n    for r in zxingcpp.read_barcodes(gray):\n        m = QR_RE.match(r.text or \"\")\n        if not m:\n            continue\n        p = r.position\n        cx = (p.top_left.x + p.top_right.x + p.bottom_left.x + p.bottom_right.x) / 4\n        cy = (p.top_left.y + p.top_right.y + p.bottom_left.y + p.bottom_right.y) / 4\n        out.append({\"text\": r.text, \"assignment\": m[1], \"token\": m[2], \"k\": int(m[3]),\n                    \"N\": int(m[4]), \"layout\": m[5], \"cx\": cx, \"cy\": cy})\n    return out\n\n\n@dataclass\nclass Page1Geometry:\n    \"\"\"Front-sheet positions in mm, origin top left of the booklet page, y down (from paper.json).\"\"\"\n    bubble_cols_x_mm: list\n    bubble_rows_y_mm: list\n    bubble_diameter_mm: float\n    digit_boxes_mm: list\n    name_line_mm: list              # [x0, y, x1] of an open name line; [] on a sheet with letter boxes\n    name_label_mm: list\n    name_area_mm: list = field(default_factory=list)    # where the name is written (ink is counted here)\n    name_crop_mm: list = field(default_factory=list)    # shown to the person who checks the exam\n    name_rows_mm: list = field(default_factory=list)    # one rectangle per row of letter boxes\n    name_row_boxes: list = field(default_factory=list)  # boxes in each row\n\n\n@dataclass\nclass Build:\n    \"\"\"Everything the scan reading knows about one printed exam, as load reads it from the bundle. No student data.\"\"\"\n    bundle_dir: str\n    assignment: str\n    layout: str\n    pages_per_booklet: int\n    qr_total_N: int\n    numbered_pages: list            # booklet pages that carry a QR\n    roles: dict                     # booklet page -> role (front, answer, blank, reference, cover)\n    page_w_mm: float\n    page_h_mm: float\n    sheet_w_mm: float\n    sheet_h_mm: float\n    page_top_mm: float              # the staple strip above the page on the printed sheet\n    tokens: list\n    prefixes: list\n    page1: Page1Geometry\n    front_page: int\n    course: str\n    term: str                       # as a Canvas term code, e.g. \"FQ 2026\"\n    term_printed: str\n    marks_mm: list                  # TL, TR, BL, BR\n    mark_size_mm: float\n    per_booklet: list               # [{what, rect, pages}]\n    booklet_pdf: str\n    provenance: str\n\n    def to_json(self) -> str:\n        \"\"\"The Build as indented JSON (the module's __main__ prints it).\"\"\"\n        return json.dumps(asdict(self), indent=2)\n\n    def varying_bands_mm(self, page):\n        \"\"\"(top, bottom) heights of the bands at the top and bottom of a page whose printed content\n        differs between booklets, from per_booklet; 0 where there is none.\"\"\"\n        top = bottom = 0.0\n        for r in self.per_booklet:\n            if page not in r[\"pages\"]:\n                continue\n            x0, y0, x1, y1 = r[\"rect\"]\n            if y0 < self.page_h_mm / 2:\n                top = max(top, y1)\n            else:\n                bottom = max(bottom, self.page_h_mm - y0)\n        return top, bottom\n\n\ndef _read_geom(p):\n    with open(p, newline=\"\", encoding=\"utf-8\") as fh:\n        return {r[\"key\"]: r[\"value\"] for r in csv.DictReader(fh)}\n\n\ndef _rect(v, where):\n    if not (isinstance(v, list) and len(v) == 4 and v[0] < v[2] and v[1] < v[3]):\n        raise BuildError(\"paper.json: %s is not a rectangle [x0, y0, x1, y1] with x0 < x1 and y0 < y1\" % where)\n    return [float(x) for x in v]\n\n\ndef _front(f):\n    \"\"\"The front page's positions from paper.json: flat independent shape checks, each its own BuildError.\"\"\"\n    for k in (\"page\", \"digit_boxes\", \"bubbles\"):\n        if k not in f:\n            raise BuildError(\"paper.json: front.%s is missing\" % k)\n    digits = [_rect(r, \"front.digit_boxes[%d]\" % i) for i, r in enumerate(f[\"digit_boxes\"])]\n    b = f[\"bubbles\"]\n    cols, rows = [float(x) for x in b[\"columns_x\"]], [float(y) for y in b[\"rows_y\"]]\n    if len(cols) != len(digits):\n        raise BuildError(\"paper.json: %d bubble columns but %d digit boxes\" % (len(cols), len(digits)))\n    if cols != sorted(cols) or rows != sorted(rows):\n        raise BuildError(\"paper.json: bubble columns or rows are not in order\")\n    label = _rect(f[\"name_label\"], \"front.name_label\") if \"name_label\" in f else []\n    if (\"name_rows\" in f) == (\"name_line\" in f):\n        raise BuildError(\"paper.json: front must have exactly one of name_rows and name_line\")\n    if \"name_rows\" in f:\n        rows_r = [_rect(r[\"rect\"], \"front.name_rows[%d].rect\" % i) for i, r in enumerate(f[\"name_rows\"])]\n        x0, y0 = min(r[0] for r in rows_r), min(r[1] for r in rows_r)\n        x1, y1 = max(r[2] for r in rows_r), max(r[3] for r in rows_r)\n        return Page1Geometry(cols, rows, float(b[\"diameter\"]), digits, [], label,\n                             # 30 mm to the left takes in the row labels; never past the page's left edge (where\n                             # the boxes start less than 30 mm in, a negative crop would be empty)\n                             name_area_mm=[x0, y0, x1, y1], name_crop_mm=[max(0.0, x0 - 30), y0 - 2, x1 + 2, y1 + 2],\n                             name_rows_mm=rows_r, name_row_boxes=[int(r[\"boxes\"]) for r in f[\"name_rows\"]])\n    x0, y0, x1, y1 = _rect(f[\"name_line\"], \"front.name_line\")\n    top = label[1] - 1 if label else y0 - 1\n    return Page1Geometry(cols, rows, float(b[\"diameter\"]), digits, [x0, y1, x1], label,\n                         name_area_mm=[x0, y0, x1, y1], name_crop_mm=[x0, top, x1, y1 + 2])\n\n\ndef _page_size(g, paper):\n    \"\"\"The booklet page (width, height) in mm, from main.geom's TeX sizes; refused unless paper.json's page agrees\n    to within 0.1 mm.\"\"\"\n    page_w = int(g[\"paperwidth_sp\"]) / SP_PER_PT / PT_PER_MM\n    page_h = int(g[\"paperheight_sp\"]) / SP_PER_PT / PT_PER_MM\n    pw, ph = float(paper[\"page\"][\"width\"]), float(paper[\"page\"][\"height\"])\n    if abs(pw - page_w) > 0.1 or abs(ph - page_h) > 0.1:\n        raise BuildError(\"paper.json page %.1f x %.1f mm is not main.geom's %.1f x %.1f mm\" % (pw, ph, page_w, page_h))\n    return page_w, page_h\n\n\ndef _page_roles(pages, g):\n    \"\"\"(roles, numbered, pages in a booklet, QR total) from pages.json. Refused unless the pages are 1 to n and the\n    QR total, main.geom's page count and the last page with a QR all agree.\"\"\"\n    roles = {int(p[\"page\"]): p[\"role\"] for p in pages[\"pages\"]}\n    numbered = [int(p[\"page\"]) for p in pages[\"pages\"] if p[\"qr\"]]\n    n_pages, N = int(pages[\"pages_in_booklet\"]), int(pages[\"qr_total\"])\n    if sorted(roles) != list(range(1, n_pages + 1)):\n        raise BuildError(\"pages.json: the pages are not 1 to %d\" % n_pages)\n    if int(g[\"pages\"]) != N or not numbered or max(numbered) != N:\n        raise BuildError(\"pages.json qr_total %d, main.geom pages %s, last page with a QR %s: they must agree\"\n                         % (N, g[\"pages\"], max(numbered) if numbered else None))\n    return roles, numbered, n_pages, N\n\n\ndef _front_page(front, pages):\n    \"\"\"The front sheet's booklet page; refused when pages.json gives that page no QR.\"\"\"\n    fp = int(front[\"page\"])\n    if not pages[\"pages\"][fp - 1][\"qr\"]:\n        raise BuildError(\"paper.json: the front sheet, page %d, carries no QR in pages.json\" % fp)\n    return fp\n\n\ndef _tokens(path):\n    \"\"\"(tokens in order, sorted prefixes) from tokens.csv; refused unless its columns are exactly token,prefix,number\n    and no token appears twice.\"\"\"\n    with open(path, newline=\"\", encoding=\"utf-8\") as fh:\n        rows = list(csv.DictReader(fh))\n    if not rows or list(rows[0].keys()) != [\"token\", \"prefix\", \"number\"]:\n        raise BuildError(\"tokens.csv: columns must be exactly token,prefix,number\")\n    tokens = [r[\"token\"] for r in rows]\n    if len(set(tokens)) != len(tokens):\n        raise BuildError(\"tokens.csv: a token appears twice\")\n    return tokens, sorted({r[\"prefix\"] for r in rows})\n\n\ndef _check_booklet(path, n_pages, page_w, page_h):\n    \"\"\"Refuse booklet.pdf unless it has the booklet's page count and its first page is the booklet page, to 0.5 mm.\"\"\"\n    raise NotImplementedError(\"not used in GradeLoop: the page reads and writes PDFs itself (pdf.js, pdf-lib)\")\n\n\ndef _per_booklet(paper):\n    \"\"\"paper.json's per_booklet areas: [{what, rect (checked), pages}], [] when there are none.\"\"\"\n    per = []\n    for i, r in enumerate(paper.get(\"per_booklet\", [])):\n        per.append({\"what\": r[\"what\"], \"rect\": _rect(r[\"rect\"], \"per_booklet[%d].rect\" % i),\n                    \"pages\": [int(k) for k in r[\"pages\"]]})\n    return per\n\n\ndef _term(term_printed):\n    \"\"\"The printed term (\"Fall 2026\") as a Canvas term code (\"FQ 2026\"); refused unless it is a season and a year.\"\"\"\n    tm = re.fullmatch(r\"(Fall|Winter|Spring|Summer) (\\d{4})\", term_printed.strip())\n    if not tm:\n        raise BuildError(\"paper.json: term '%s' is not a season and a year\" % term_printed)\n    return \"%s %s\" % (TERM_CODES[tm[1]], tm[2])\n\n\ndef load(bundle_dir) -> Build:\n    \"\"\"Read the bundle in bundle_dir into a Build, refusing by name (BuildError) a bundle that does not add up: a\n    required file missing, the page size, the pages and their QR codes, the front sheet, the tokens, booklet.pdf, the\n    registration marks, the per-booklet areas, the term and the front sheet's fields, checked in that order.\"\"\"\n    d = Path(bundle_dir)\n    missing = [f for f in REQUIRED if not (d / f).is_file()]\n    if missing:\n        raise BuildError(\"bundle %s: missing %s\" % (d, \", \".join(missing)))\n    g = _read_geom(d / \"main.geom\")\n    pages = json.loads((d / \"pages.json\").read_text(encoding=\"utf-8\"))[\"booklet\"]\n    paper = json.loads((d / \"paper.json\").read_text(encoding=\"utf-8\"))\n\n    page_w, page_h = _page_size(g, paper)\n    roles, numbered, n_pages, N = _page_roles(pages, g)\n    front = paper[\"front\"]\n    fp = _front_page(front, pages)\n    tokens, prefixes = _tokens(d / \"tokens.csv\")\n    _check_booklet(d / \"booklet.pdf\", n_pages, page_w, page_h)\n    m = paper[\"marks\"]\n    if len(m[\"centres\"]) != 4:\n        raise BuildError(\"paper.json: marks.centres must hold 4 points\")\n    per = _per_booklet(paper)\n    term_printed = paper[\"term\"]\n    term = _term(term_printed)\n    pr = paper[\"print\"]\n    return Build(\n        bundle_dir=str(d), assignment=g[\"assignment_id\"], layout=g[\"layout_id\"],\n        pages_per_booklet=n_pages, qr_total_N=N, numbered_pages=numbered, roles=roles,\n        page_w_mm=round(page_w, 3), page_h_mm=round(page_h, 3),\n        sheet_w_mm=float(pr[\"sheet_w\"]), sheet_h_mm=float(pr[\"sheet_h\"]), page_top_mm=float(pr[\"page_top\"]),\n        tokens=tokens, prefixes=prefixes, page1=_front(front), front_page=fp,\n        course=paper[\"course\"].strip(), term=term, term_printed=term_printed,\n        marks_mm=[[float(x), float(y)] for x, y in m[\"centres\"]], mark_size_mm=float(m[\"size\"]),\n        per_booklet=per, booklet_pdf=str(d / \"booklet.pdf\"), provenance=paper.get(\"provenance\", \"\"),\n    )\n\n\ndef answer_boxes_mm(build: Build):\n    \"\"\"main.boxes as {page: [[x0, y0, x1, y1] mm, top left origin]}, for the synthetic scans.\"\"\"\n    out = {}\n    with open(Path(build.bundle_dir) / \"main.boxes\", newline=\"\", encoding=\"utf-8\") as fh:\n        for r in csv.DictReader(fh):\n            mm = lambda v: int(v) / SP_PER_PT / PT_PER_MM\n            out.setdefault(int(r[\"page\"]), []).append(\n                [mm(r[\"frame_x0_sp\"]), build.page_h_mm - mm(r[\"frame_y0_sp\"]),\n                 mm(r[\"frame_x1_sp\"]), build.page_h_mm - mm(r[\"frame_y1_sp\"])])\n    return out\n\n\nif __name__ == \"__main__\":\n    import sys\n    b = load(sys.argv[1])\n    d = json.loads(b.to_json())\n    d[\"tokens\"] = \"%d booklets, %s to %s\" % (len(b.tokens), b.tokens[0], b.tokens[-1])\n    print(json.dumps(d, indent=2))\n", "sortmatch/pages.py": "\"\"\"Reading the scanned pages: which exam and which page each one is. It reads whole scans (front pages\nincluded, so names) and writes nothing.\n\nEvery scanned image is identified in one of three ways, recorded as `method`:\n\n* `qr`      the page's own QR code: exam number, page k of N.\n* `partner` the QR could not be read, but the printed content says which page it is, the\n            page next to it in the scan is the other side of the same sheet and carries a QR,\n            and that exam lacks exactly this page. Never used for page 1, which carries the name.\n* none      not identified. A bare page (page 2, the reference pages) or a page that could\n            not be placed. A page is never assigned by eye.\n\nThe printed content is compared with the print file itself: each physical page of a blank\nbooklet, rendered small, is a template. Nothing about any one exam is written here.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass, field\n\nimport cv2\nimport numpy as np\n\nfrom . import bundle as pb\n\nDPI = 200\nSMALL = 30          # dpi of the content templates\nBLANK_STD = 4.0     # grey-level spread below which a page is blank\nMATCH_MIN = 0.6     # content score needed to name a page\nMATCH_GAP = 0.15    # ... and its lead over the next page\n\n\n@dataclass\nclass ScanPage:\n    \"\"\"One scanned page: where it is in the scan, how it was turned upright, and which exam and page it is, with\n    how that was found (method).\"\"\"\n    load: int                   # 1-based load (file) number\n    pos: int                    # 1-based position in the load\n    file: str\n    index: int                  # 0-based page index in the file\n    upside_down: bool = False\n    turn: int = 0                   # clockwise degrees applied to make the page upright (0, 90, 180, 270)\n    token: str | None = None\n    k: int | None = None\n    N: int | None = None\n    assignment: str | None = None\n    layout: str | None = None\n    method: str = \"none\"\n    content_k: int | None = None    # page the printed content matches best\n    content_layout: str | None = None   # the layout whose blank booklet that page is from\n    content_by_layout: dict = field(default_factory=dict)   # layout -> (k, score, second score, upside_down)\n    blank: bool = False\n    sharpness: float = 0.0\n    note: str = \"\"\n\n    @property\n    def where(self):\n        \"\"\"'load L, position P', as the reports name a page.\"\"\"\n        return \"load %d, position %d\" % (self.load, self.pos)\n\n\ndef render(page, dpi=DPI):\n    \"\"\"The PDF page as a grey image (numpy, one byte a pixel) at dpi.\"\"\"\n    raise NotImplementedError(\"not used in GradeLoop: the page reads and writes PDFs itself (pdf.js, pdf-lib)\")\n\n\ndef _decode(gray):\n    \"\"\"GB1 QR payloads, trying the full image, then the top quarter and then the bottom quarter each 2x upscaled,\n    then a sharpened copy.\"\"\"\n    q = pb.decode_qr(gray)\n    if q:\n        return q\n    h = gray.shape[0]\n    for img in (gray[: h // 4], gray[3 * h // 4:]):\n        up = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)\n        q = pb.decode_qr(up)\n        if q:\n            return q\n    th = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY, 51, 15)\n    return pb.decode_qr(th)\n\n\nclass Templates:\n    \"\"\"Small renderings of each physical page of a blank printed booklet, cut, for content matching.\n\n    At 30 dpi, lightly blurred, with the bands whose content differs by booklet masked (from the\n    bundle's per_booklet areas) and 8 mm of slack\n    for the copier's shift. Measured on the synthetic scans: the right page scores 0.75 to 0.97,\n    the next best below 0.65. A page with almost no contrast is blank (page 2 is printed blank).\"\"\"\n\n    def __init__(self, build: pb.Build):\n        raise NotImplementedError(\"not used in GradeLoop: the page reads and writes PDFs itself (pdf.js, pdf-lib)\")\n\n    def _small(self, gray200):\n        s = cv2.resize(gray200, None, fx=SMALL / DPI, fy=SMALL / DPI, interpolation=cv2.INTER_AREA).astype(np.float32)\n        return s\n\n    def match(self, gray200):\n        \"\"\"(best k, score, second score, is_blank, upside_down) for a full-resolution scan image, tried both ways\n        up, with the blank test.\"\"\"\n        small = self._small(gray200)\n        best = []\n        blank = True\n        for flip in (False, True):\n            img = cv2.rotate(small, cv2.ROTATE_180) if flip else small\n            img = img.copy()                 # the whole scan: an uncut sheet sits 1 in lower\n            img[: self.band] = 255\n            img = cv2.GaussianBlur(img, (0, 0), 1.0)\n            if img.std() >= BLANK_STD:\n                blank = False\n            # a scan smaller than the page (a Letter sheet, a Letter scan setting): pad with white\n            th = max(t.shape[0] for t in self.t.values())\n            tw = max(t.shape[1] for t in self.t.values())\n            if img.shape[0] < th or img.shape[1] < tw:\n                img = cv2.copyMakeBorder(img, 0, max(0, th - img.shape[0]), 0, max(0, tw - img.shape[1]),\n                                         cv2.BORDER_CONSTANT, value=255)\n            for k, t in self.t.items():\n                r = cv2.matchTemplate(img, t, cv2.TM_CCOEFF_NORMED)\n                best.append((float(r.max()), k, flip))\n        if blank:\n            return None, 0.0, 0.0, True, False\n        best.sort(reverse=True)\n        s1, k1, f1 = best[0]\n        s2 = next((s for s, k, f in best[1:] if k != k1), 0.0)\n        return k1, s1, s2, False, f1\n\n\ndef sharpness(gray):\n    \"\"\"How sharp a page image is (variance of the Laplacian, on every fourth pixel); keep_sharper uses it.\"\"\"\n    return float(cv2.Laplacian(gray[::4, ::4], cv2.CV_64F).var())\n\n\ndef match_any(tpls, gray200, per_layout=None):\n    \"\"\"Templates.match across the blank booklets of every layout: (k, score, second score, is_blank,\n    upside_down, layout). The second score is the best of any other page, in any layout.\n    per_layout: optional dict filled with layout -> (k, score, second score within that layout,\n    upside_down), for placing a page from a sheet partner whose QR names the layout.\"\"\"\n    res = []\n    for t in tpls:\n        k, s1, s2, blank, flip = t.match(gray200)\n        res.append((k, s1, s2, blank, flip, t.b.layout))\n        if per_layout is not None and not blank:\n            per_layout[t.b.layout] = (k, s1, s2, flip)\n    live = [r for r in res if not r[3]]\n    if not live:\n        return None, 0.0, 0.0, True, False, None\n    live.sort(key=lambda r: -r[1])\n    k, s1, s2, _b, flip, lay = live[0]\n    s2 = max([s2] + [r[1] for r in live[1:]])\n    return k, s1, s2, False, flip, lay\n\n\ndef confident(m):\n    \"\"\"True when a content match (match_any's result) names its page: score at least MATCH_MIN, leading the next\n    page by at least MATCH_GAP.\"\"\"\n    k, s1, s2 = m[0], m[1], m[2]\n    return k is not None and s1 >= MATCH_MIN and s1 - s2 >= MATCH_GAP\n\n\ndef orient(page, tpls, per_layout=None):\n    \"\"\"The page rendered grey and turned upright: a landscape page is turned 90 degrees\n    clockwise first; then 180 more if its QR sits in the lower half (the symbol is top right when upright), or,\n    with no QR read, if the blank booklet's content matches it confidently upside down. Returns (grey image\n    upright, clockwise turn in degrees, the QR payloads, the content match), the content match being\n    match_any's result, or None when a QR was read.\"\"\"\n    g = render(page)\n    turn = 0\n    # a sheet fed sideways comes out landscape: turn it upright first (90 here, 180 more below if needed)\n    if g.shape[1] > g.shape[0]:\n        g = cv2.rotate(g, cv2.ROTATE_90_CLOCKWISE)\n        turn = 90\n    q = _decode(g)\n    if q:\n        if q[0][\"cy\"] > g.shape[0] / 2:\n            turn = (turn + 180) % 360\n            g = cv2.rotate(g, cv2.ROTATE_180)\n        return g, turn, q, None\n    m = match_any(tpls, g, per_layout)\n    if confident(m) and m[4]:\n        turn = (turn + 180) % 360\n        g = cv2.rotate(g, cv2.ROTATE_180)\n    return g, turn, q, m\n\n\nPROGRESS_EVERY = 5            # read_scans' progress line: every 5 pages (about a second or two of reading)\n\n\ndef read_scans(scan_files, build, keep_images=None, progress=None):\n    \"\"\"Read every page of every scan file, in load order. Returns (pages, templates): the ScanPage list, and the\n    blank-booklet Templates (one, or a list with one per layout).\n\n    build: one Build, or a list of them when the scan mixes layouts (each page is placed by its own QR;\n    a page without one is matched against the blank booklet of every layout).\n    keep_images: optional dict filled with (load, pos) -> upright full-resolution image, for\n    the pages the caller needs again (page 1 of each booklet).\n    progress: optional, called with \"pages read: n of N\" every PROGRESS_EVERY pages and at the last, so the\n    person sees the reading move.\n    Not used in GradeLoop, where the page reads the PDFs and hands each page image to the functions here.\"\"\"\n    raise NotImplementedError(\"not used in GradeLoop: the page reads and writes PDFs itself (pdf.js, pdf-lib)\")\n\n\ndef keep_sharper(booklets):\n    \"\"\"A page scanned twice: keep the sharper copy. booklets: {exam: [ScanPage]}; each list is replaced by one page\n    per page number, in page order, and each dropped copy is marked method \"duplicate\" with a note naming the kept\n    one. Returns (exam, page, kept.where, dropped.where) for each dropped copy.\"\"\"\n    dropped = []\n    for tok, ps in booklets.items():\n        byk = {}\n        for p in ps:\n            byk.setdefault(p.k, []).append(p)\n        keep = []\n        for k, lst in sorted(byk.items()):\n            lst.sort(key=lambda p: -p.sharpness)\n            keep.append(lst[0])\n            for d in lst[1:]:\n                d.method, d.note = \"duplicate\", \"duplicate of %s, not used\" % lst[0].where\n                dropped.append((tok, k, lst[0].where, d.where))\n        booklets[tok] = keep\n    return dropped\n\n\ndef sheet_partner(k):\n    \"\"\"The other side of booklet page k's sheet: odd pages pair with the next, even with the one before.\"\"\"\n    return k + 1 if k % 2 == 1 else k - 1\n\n\ndef assign_partners(pages, build):\n    \"\"\"Place a page whose QR did not read from its sheet partner, never page 1. With several\n    layouts, only from a partner of the same layout as the page's printed content. Each neighbour is tried in\n    turn, behind the guards below.\"\"\"\n    blist = pb.as_list(build)\n    by_layout = {b.layout: b for b in blist}\n    by_load = {}\n    for p in pages:\n        by_load.setdefault(p.load, []).append(p)\n    have = {}\n    for p in pages:\n        if p.method == \"qr\":\n            have.setdefault(p.token, set()).add(p.k)\n    for seq in by_load.values():\n        for i, p in enumerate(seq):\n            if p.method != \"none\":\n                continue\n            lay = p.content_layout or blist[0].layout\n            numbered = set(by_layout.get(lay, blist[0]).numbered_pages)\n            # page 2 is blank on this layout; content says nothing, so try it as page 2\n            candidates = [p.content_k] if p.content_k else ([2] if p.blank and 2 not in numbered else [])\n            for kk in candidates:\n                if kk == 1 or kk is None:\n                    continue\n                partner = sheet_partner(kk)\n                for j in (i - 1, i + 1):\n                    if 0 <= j < len(seq):\n                        n = seq[j]\n                        if p.content_layout and len(blist) > 1 and n.layout != p.content_layout:\n                            continue\n                        if n.method == \"qr\" and n.k == partner and kk not in have.get(n.token, set()):\n                            if kk in numbered or kk == 2:\n                                p.token, p.k, p.N = n.token, kk, n.N\n                                p.assignment, p.layout = n.assignment, n.layout\n                                p.method = \"partner\"\n                                p.note = \"assigned from its sheet partner (%s page %d) and its printed content\" % (n.token, partner)\n                                have.setdefault(n.token, set()).add(kk)\n                            break\n                if p.method == \"partner\":\n                    break\n            if p.method == \"none\" and not p.content_k and len(blist) > 1:\n                _partner_by_layout(p, seq, i, by_layout, have)\n    return pages\n\n\ndef _partner_by_layout(p, seq, i, by_layout, have):\n    \"\"\"With several layouts, a page can be plainly page k of one layout and still score near some page\n    of another (one layout's page 2 against another's nearly empty last page), so the\n    lead over every layout's pages is not met. Then the neighbour's QR names the layout, and the page\n    is placed only if, within that layout, it is page k by the same MATCH_MIN and MATCH_GAP, no other\n    layout matches it better, it is the other side of that neighbour's page, and never page 1.\"\"\"\n    best = max((r[1] for r in p.content_by_layout.values()), default=0.0)\n    for j in (i - 1, i + 1):\n        if not 0 <= j < len(seq):\n            continue\n        n = seq[j]\n        if n.method != \"qr\" or n.layout not in p.content_by_layout or n.layout not in by_layout:\n            continue\n        k, s1, s2, flip = p.content_by_layout[n.layout]\n        if flip or k is None or k == 1 or s1 < best or s1 < MATCH_MIN or s1 - s2 < MATCH_GAP:\n            continue\n        if k != sheet_partner(n.k) or k in have.get(n.token, set()):\n            continue\n        if k not in set(by_layout[n.layout].numbered_pages) and k != 2:\n            continue\n        p.content_k, p.content_layout = k, n.layout\n        p.token, p.k, p.N = n.token, k, n.N\n        p.assignment, p.layout = n.assignment, n.layout\n        p.method = \"partner\"\n        p.note = (\"assigned from its sheet partner (%s page %d) and its printed content, matched within \"\n                  \"layout %s\" % (n.token, n.k, n.layout))\n        have.setdefault(n.token, set()).add(k)\n        return\n\n\ndef neighbour_token(pages, p, reach=2):\n    \"\"\"For reporting and setting aside only, never for placing a page: the exam nearest an\n    unplaced page in the scan, within `reach` positions, if only one exam is that near.\"\"\"\n    seq = [x for x in pages if x.load == p.load]\n    i = seq.index(p)\n    for d in range(1, reach + 1):\n        toks = {seq[j].token for j in (i - d, i + d) if 0 <= j < len(seq) and seq[j].token}\n        if len(toks) == 1:\n            return toks.pop()\n        if len(toks) > 1:\n            return None\n    return None\n", "sortmatch/classlist.py": "\"\"\"The class list for matching booklets to students: GradeLoop's own class list, checked before any scan is read.\nIt holds names and student numbers, so it stays in the exam folder on this computer.\n\nFormat (generic: GradeLoop reads no learning system's export itself. A transformer, such as\ntransformers/canvas.py, makes this file from one):\n\n    student_id, name[, section]\n    <student number>, <name as the course lists it>[, <course section term>]\n\n* A row is a student only if `student_id` and `name` are both filled in. Other rows are left out and counted.\n* `section` is optional. When it is there and filled in, it must name this exam's course and term.\n* Any check below on the list itself (its columns, this course and term, at least one student)\n  stops the run before a single scan is read.\n* The day the list was saved is reported, not a stop: one line, \"class list saved <date>, <n> days old\"\n  (saved_line), in the report and the exam folder's record, so an old list is noticed without blocking the run.\n* A row whose number is not the bundle's digit count, and every row of a number listed twice, are set aside, not a stop:\n  they are left out of the list, named in set_aside_rows by file line and reason (never a name or number), and\n  reported; an exam bearing such a number is set aside for a person.\n\"\"\"\nfrom __future__ import annotations\n\nimport csv\nimport datetime as dt\nimport os\nimport re\nfrom dataclasses import dataclass, field\nfrom pathlib import Path\n\nHEADER = [\"student_id\", \"name\"]   # required; \"section\" is optional\n\n\nclass Halt(RuntimeError):\n    \"\"\"The run stops. `key` is a short code; the message is one plain sentence, no names or numbers.\"\"\"\n\n    def __init__(self, key, message):\n        super().__init__(message)\n        self.key = key\n\n\n@dataclass\nclass Student:\n    \"\"\"One enrolled student of the class list.\"\"\"\n    name: str           # as the class list gives it\n    sid: str            # the student number; its length comes from the bundle\n\n\n@dataclass\nclass ClassList:\n    \"\"\"The checked class list (load): its enrolled students, by student number in by_sid, and how many rows were\n    not enrolled students.\"\"\"\n    path: str\n    students: list\n    not_enrolled_rows: int\n    by_sid: dict = field(default_factory=dict)\n    set_aside_rows: list = field(default_factory=list)    # [{\"row\": file line, \"code\", \"reason\"}]: no name, no number\n    saved: str = \"\"                                        # the day the file was saved, ISO\n    days_old: int = 0                                      # whole days from that day to the run's day\n\n    @property\n    def saved_line(self):\n        \"\"\"The one report line on the list's age: \"class list saved <date>, <n> days old\".\"\"\"\n        return \"class list saved %s, %d day%s old\" % (self.saved, self.days_old, \"\" if self.days_old == 1 else \"s\")\n\n    def __post_init__(self):\n        self.by_sid = {s.sid: s for s in self.students}\n\n    def one_digit_away(self, number):\n        \"\"\"The class-list students whose number differs from number in exactly one column.\"\"\"\n        return [s for s in self.students if one_column_apart(s.sid, number) is not None]\n\n\ndef one_column_apart(a, b):\n    \"\"\"The column (0-based) in which numbers a and b differ, when they are the same length and differ in that one\n    column only; else None. ClassList.one_digit_away uses it, to offer the likely student for a misbubbled digit.\"\"\"\n    if len(a) != len(b):\n        return None\n    diff = [i for i in range(len(a)) if a[i] != b[i]]\n    return diff[0] if len(diff) == 1 else None\n\n\ndef _section_ok(section, course, term):\n    \"\"\"'ABC 101 001 FQ 2026' against course 'ABC 101' and term 'FQ 2026'. Canvas may pad: 'ENG 017'.\"\"\"\n    m = re.match(r\"^([A-Z]{2,4})\\s+0*(\\d+[A-Z]?)\\b\", section)\n    c = re.match(r\"^([A-Z]{2,4})\\s+0*(\\d+[A-Z]?)$\", course)\n    if not m or not c:\n        return False\n    return (m[1], m[2]) == (c[1], c[2]) and term in section\n\n\ndef find_file(classlist_dir):\n    \"\"\"The class list in the class-list folder; Halt (classlist_file) unless there is exactly one .csv.\"\"\"\n    files = [p for p in sorted(Path(classlist_dir).glob(\"*\")) if p.suffix.lower() == \".csv\"]   # any case, as Windows\n    if len(files) != 1:\n        raise Halt(\"classlist_file\", \"The class-list folder must hold exactly one class list (.csv); it holds %d.\" % len(files))\n    return files[0]\n\n\ndef load(classlist_dir, course, term, digits, today=None) -> ClassList:\n    \"\"\"digits: how many digits a student number has, which is how many digit boxes the front sheet\n    prints (the bundle's paper.json); a class-list number of any other length is refused.\n    The numbered checks run in order, each a single Halt naming its reason, or a row set aside (checks 3 and 4).\"\"\"\n    path = find_file(classlist_dir)\n    today = today or dt.date.today()\n    # a report line, not a stop: the day the file was saved (its saved date, not its name) and its age in days,\n    # in saved_line\n    saved = dt.date.fromtimestamp(os.path.getmtime(path))\n    with open(path, newline=\"\", encoding=\"utf-8-sig\") as fh:\n        rows = list(csv.reader(fh))\n    # check 1: header\n    head = [h.strip().lower() for h in rows[0]] if rows else []\n    if not all(h in head for h in HEADER):\n        if \"sis user id\" in head or \"student\" in head:\n            raise Halt(\"header\", \"This is a gradebook export from your learning system, not GradeLoop's class list: \"\n                       \"make classlist.csv from it with a transformer (Sort and match does it).\")\n        raise Halt(\"header\", \"The class list needs the columns %s.\" % \", \".join(HEADER))\n    i_sid, i_name = head.index(\"student_id\"), head.index(\"name\")\n    i_sec = head.index(\"section\") if \"section\" in head else None\n    body = rows[1:]\n    students, not_enrolled, aside = [], 0, []\n    first = 2                                  # the file line of body[0] (1 is the header)\n    for i, r in enumerate(body):\n        cell = lambda k: r[k].strip() if k is not None and k < len(r) else \"\"\n        name, sid, section = cell(i_name), cell(i_sid), cell(i_sec)\n        if not (name and sid):\n            not_enrolled += 1               # not an enrolled student\n            continue\n        # check 5: a row of another course or term means the list is another course's: a stop\n        if section and not _section_ok(section, course, term):\n            raise Halt(\"section\", \"The class list is not for %s %s (its Section column names another course or term).\"\n                       % (course, term))\n        # check 3: set aside, not a stop\n        if not re.fullmatch(r\"\\d{%d}\" % digits, sid):\n            aside.append({\"row\": first + i, \"code\": \"not_nine_digits\",\n                          \"reason\": \"its student number is not exactly %d digits\" % digits})\n            continue\n        students.append((first + i, Student(name, sid)))\n    # check 4: every row of a number listed twice is set aside, not a stop\n    seen = {}\n    for _row, s_ in students:\n        seen[s_.sid] = seen.get(s_.sid, 0) + 1\n    aside += [{\"row\": row, \"code\": \"duplicate\", \"reason\": \"its student number is on another row too\"}\n              for row, s_ in students if seen[s_.sid] > 1]\n    students = [s_ for _row, s_ in students if seen[s_.sid] == 1]\n    # check 2\n    if not students:\n        if aside:\n            raise Halt(\"no_students\", \"Every enrolled row of the class list was set aside (%d: numbers not %d digits or \"\n                       \"listed twice): was the file opened and saved in Excel? Make it again from a fresh export.\"\n                       % (len(aside), digits))\n        raise Halt(\"no_students\", \"The class list holds no enrolled students.\")\n    return ClassList(str(path), students, not_enrolled, set_aside_rows=aside, saved=saved.isoformat(),\n                     days_old=(today - saved).days)\n", "gl_core.py": "\"\"\"GradeLoop: the Sort and match decisions, made by the Python modules beside this file, run in the browser\n(Pyodide). Their functions that would read or write PDFs are not used here: the page reads and writes PDFs itself,\nwith pdf.js and pdf-lib. This file only connects them: the page draws each page image and reads and writes files.\"\"\"\nimport sys, types, json, os, tempfile\nfor _m in (\"zxingcpp\",):\n    try:\n        __import__(_m)\n    except ImportError:                      # in the browser: present only so the modules import\n        sys.modules[_m] = types.ModuleType(_m)\nimport numpy as np, cv2\nfrom sortmatch import bundle as pb, page1 as p1, classlist as cl\nfrom sortmatch.pages import sharpness\n\ndef to_gray(buf, w, h):\n    a = np.frombuffer(buf if isinstance(buf, (bytes, bytearray, memoryview)) else buf.to_py(), dtype=np.uint8).reshape(h, w, 4)\n    return cv2.cvtColor(a, cv2.COLOR_RGBA2GRAY)\n\nclass Exam:\n    def __init__(self, exam_json, blank_gray):\n        e = json.loads(exam_json)\n        self.e = e\n        paper = e[\"paper\"]\n        r = object.__new__(p1.Reader)                     # what Reader.__init__ sets; Reader.read unchanged\n        r.b = None\n        r.g = pb._front(paper[\"front\"])\n        r.W = int(round(paper[\"page\"][\"width\"] * p1.MM)); r.H = int(round(paper[\"page\"][\"height\"] * p1.MM))\n        r.canon = np.array([[x * p1.MM, y * p1.MM] for x, y in paper[\"marks\"][\"centres\"]], np.float32)\n        r.blank = blank_gray[:r.H].copy(); r.blank_wide = cv2.erode(r.blank, np.ones((5, 5), np.uint8))\n        r.mark_px = float(paper[\"marks\"][\"size\"]) * p1.MM\n        self.reader = r\n        self.cls = None\n\n    def load_classlist(self, csv_text):\n        \"\"\"The class list, checked by classlist.load. Returns a summary, or raises its Halt.\"\"\"\n        d = tempfile.mkdtemp()\n        with open(os.path.join(d, \"classlist.csv\"), \"w\", encoding=\"utf-8\") as fh:\n            fh.write(csv_text)\n        self.cls = cl.load(d, self.e[\"course\"], self.e[\"term\"], self.e[\"digits\"])\n        return json.dumps({\"students\": len(self.cls.students), \"set_aside_rows\": len(self.cls.set_aside_rows),\n                           \"saved_line\": self.cls.saved_line})\n\n    def identify(self, gray):\n        \"\"\"One front sheet -> the decision: matched (to a class-list student), unused, or set aside with its reason.\"\"\"\n        r = self.reader.read(gray)\n        n, code = r.number or \"\", r.code()\n        if n and n in self.cls.by_sid:\n            return json.dumps({\"kind\": \"matched\", \"number\": n, \"name\": self.cls.by_sid[n].name})\n        if code == \"M6\":\n            return json.dumps({\"kind\": \"unused\", \"reason\": \"no name, no number and no bubbles on page 1\"})\n        if n:\n            near = self.cls.one_digit_away(n)\n            if near:\n                return json.dumps({\"kind\": \"aside\", \"code\": \"M14\", \"number\": n,\n                                   \"reason\": \"the bubbled number is one digit from a student on the class list\",\n                                   \"near\": [[s.sid, s.name] for s in near]})\n            return json.dumps({\"kind\": \"aside\", \"code\": \"M15\", \"number\": n,\n                               \"reason\": \"the bubbled number is not on the class list\", \"near\": []})\n        partial = \"\".join(str(c[1]) if c[0] == \"digit\" else \"?\" for c in r.columns)\n        return json.dumps({\"kind\": \"aside\", \"code\": code or \"M13\", \"number\": \"\", \"partial\": partial,\n                           \"reason\": \"the bubbled number could not be read in column(s) \" + \" \".join(map(str, r.problem_columns())),\n                           \"near\": [[s.sid, s.name] for s in self.cls.students if any(s.sid == x for x in (r.plausible() or []))]})\n\ndef sharpness_of(buf, w, h):\n    return sharpness(to_gray(buf, w, h))\n"}, "hashes": {"page1.py": "a4548490", "bundle.py": "7ac984a2", "pages.py": "2ad842ac", "classlist.py": "4031e063", "gl_core.py": "26cede1e"}}</script>
+<script>// Write one exam's answer pages, by booklet number only, with no front page.
+// pages: {k: [srcIndex, pageIndex]} for every booklet page read by QR; identity: booklet pages that carry identity.
+async function buildBody(PDFLib, srcDocs, exam, pages, layout, identity, nPages) {
+  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+  const out = await PDFDocument.create();
+  out.setTitle(exam + " answer pages"); out.setSubject("layout " + layout);
+  out.setKeywords(["exam=" + exam + "; layout=" + layout]);
+  out.setProducer(""); out.setCreator("");
+  const font = await out.embedFont(StandardFonts.Helvetica);
+  const [W, H] = (() => { const k = Object.keys(pages)[0]; const [s, i] = pages[k]; const p = srcDocs[s].getPage(i); return [p.getWidth(), p.getHeight()]; })();
+  const text = (page, lines, y0) => lines.forEach((t, j) => page.drawText(t, { x: 64.8, y: H - y0 - 9 - j * 14, size: 9, font, color: rgb(0, 0, 0) }));
+  const cover = out.addPage([W, H]);
+  text(cover, ["Exam number (for matching only; graders: nothing to grade on this page)", exam, "Layout " + layout], 83);
+  const present = [], missing = [];
+  for (let k = 1; k <= nPages; k++) {
+    if (identity.includes(k)) continue;
+    if (pages[k]) {
+      const [s, i, rot] = pages[k];
+      if (rot) {                         // fed upside down: drawn turned, so the page reads the right way up everywhere
+        const src = srcDocs[s].getPage(i), [w, h] = [src.getWidth(), src.getHeight()];
+        const emb = await out.embedPage(src), np = out.addPage([w, h]);
+        np.drawPage(emb, { x: w, y: h, rotate: PDFLib.degrees(180) });
+      } else {
+        const [cp] = await out.copyPages(srcDocs[s], [i]);
+        out.addPage(cp);
+      }
+      present.push(k);
+    } else {
+      const stand = out.addPage([W, H]);
+      text(stand, ["Page " + k + " of " + exam + " is not in the scan.", "The page was not handed in. Nothing to grade on this page."], 83);
+      missing.push(k);
+    }
+  }
+  const bytes = await out.save({ useObjectStreams: false });
+  return { bytes, present, missing };
+}
+if (false && typeof module !== "undefined") module.exports = { buildBody };
+</script>
+<script src="gl_workspace.js"></script>
+<script src="gl_transform.js"></script>
+<script src="lib/pdfjs/pdf.min.js"></script>
+<script src="lib/zxing/index.js"></script>
+<script src="lib/pdf-lib/pdf-lib.min.js"></script>
+<script src="lib/fontkit/fontkit.umd.min.js"></script>
+<script src="lib/pyodide/pyodide.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, loaded now
+const workerFailed = new Promise((_, no) => pdfjsLib.GlobalWorkerOptions.workerPort.addEventListener("error", () => no(new Error("lib/pdfjs/pdf.worker.min.js could not be loaded")), { once: true }));
+// every library is read from the lib folder beside this page; the page may fetch nothing else (Content-Security-Policy above)
+ZXingWASM.setZXingModuleOverrides({ locateFile: (p, prefix) => p.endsWith(".wasm") ? new URL("lib/zxing/zxing_reader.wasm", location.href).href : prefix + p });
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const log = s => { $("log").textContent += new Date().toLocaleTimeString() + "  " + s + "\n"; };
+const fmt = s => s < 60 ? s.toFixed(0) + " s" : Math.floor(s/60) + " min " + (s%60).toFixed(0).padStart(2,"0") + " s";
+const OPT = { formats: ["QRCode"], tryHarder: true, maxNumberOfSymbols: 1 };
+const DPI = 200;
+window.addEventListener("error", e => log("PAGE ERROR: " + e.message));
+window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reason && e.reason.message ? e.reason.message : e.reason)));
+let FONT_BYTES;   // read by the Gradescope hand-off
+// Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
+// run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
+const LOADED = Promise.race([(async () => {
+  const t = await Promise.race([pdfjsLib.getDocument({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
+  await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
+  await ZXingWASM.readBarcodes(new ImageData(64, 64), { formats: ["QRCode"] });   // loads the QR reader
+  const r = await fetch("lib/fonts/LiberationSans-Regular.ttf"); if (!r.ok) throw new Error("lib/fonts/LiberationSans-Regular.ttf: " + r.status);
+  FONT_BYTES = new Uint8Array(await r.arrayBuffer());   // the Gradescope cover font
+})(), new Promise((_, no) => setTimeout(() => no(new Error("not all files arrived within 60 s")), 60000))]);
+LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's window"), e => {
+  const m = "GradeLoop could not load its files (" + (e && e.message ? e.message : e) + "). Start GradeLoop again, then reload this page.";
+  log(m); document.querySelectorAll("button").forEach(b => { b.disabled = true; });
+  document.body.insertAdjacentHTML("afterbegin", '<p style="margin:0;padding:12px 16px;background:#fde8e8;color:#79242F;font-weight:600">' + m + '</p>');
+});
+
+// what the run measures: clicks by the person, time the person spends, stops
+const M = { clicks: 0, handsOn: 0, stops: 0, t: {} };
+document.addEventListener("click", e => { if (e.target.tagName === "BUTTON" && !e.target.disabled) M.clicks++; }, true);
+let handsFrom = null;
+const handsStart = () => { handsFrom = performance.now(); };
+const handsStop = () => { if (handsFrom !== null) { M.handsOn += (performance.now() - handsFrom) / 1000; handsFrom = null; } };
+
+function show(n) {
+  for (let i = 1; i <= 4; i++) { $("v" + i).classList.toggle("hide", i !== n); const s = $("s" + i); s.className = i < n || n === 4 ? "done" : i === n ? "now" : ""; }
+}
+// let the screen update between pages; a MessageChannel is not slowed when the tab is in the background (setTimeout is, to about 1 s)
+const _yc = new MessageChannel(); let _yq = []; _yc.port1.onmessage = () => { const q = _yq; _yq = []; q.forEach(f => f()); };
+function yieldUI() { return new Promise(r => { _yq.push(r); _yc.port2.postMessage(0); }); }
+function progress(f, phase, detail) { $("fill").style.width = (100*f).toFixed(1) + "%"; $("pct").textContent = Math.floor(100*f) + "%"; if (phase) $("phase").textContent = phase; if (detail !== undefined) $("detail").textContent = detail; }
+
+// ---- engine (loads while the person chooses the folder)
+let py, core;
+const engine = (async () => {
+  py = await loadPyodide({ indexURL: new URL("lib/pyodide/", location.href).href });
+  await py.loadPackage(["numpy", "opencv-python"]);
+  for (const [path, text] of Object.entries(D.files)) {
+    if (path.includes("/")) try { py.FS.mkdir(path.split("/")[0]); } catch (e) {}
+    py.FS.writeFile(path, text);
+  }
+  await py.runPythonAsync("import sys; sys.path.insert(0, '.')\nimport gl_core");
+  core = py.pyimport("gl_core");
+  await LOADED;
+  log("engine ready: Python " + py.runPython("import sys; sys.version.split()[0]") + "; Python files " + Object.entries(D.hashes).map(([k,v]) => k + " " + v).join(", "));
+})();
+
+function turn(img) {               // a page image turned 180 degrees
+  const out = new ImageData(img.width, img.height), a = new Uint32Array(img.data.buffer), b = new Uint32Array(out.data.buffer);
+  for (let j = 0, n = a.length; j < n; j++) b[n - 1 - j] = a[j];
+  return out;
+}
+async function render(page, fx, fy, fw, fh) {
+  const vp0 = page.getViewport({ scale: DPI/72 });
+  const x = Math.round(vp0.width*fx), y = Math.round(vp0.height*fy), w = Math.round(vp0.width*fw), h = Math.round(vp0.height*fh);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+  await page.render({ canvasContext: ctx, viewport: page.getViewport({ scale: DPI/72, offsetX: -x, offsetY: -y }) }).promise;
+  return ctx.getImageData(0, 0, w, h);
+}
+
+// ---- 1 Start
+let root, examDir, scanFiles = [], examText, blankBytes, classText, exam;
+GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("v1") && !$("v1").classList.contains("hide"), onOpen: openExam });
+async function openExam(h) {
+  $("err1").textContent = ""; root = h;
+  handsStart();
+  const items = [];
+  const item = (ok, label, text) => items.push(`<li><span class="${ok ? "okmark" : "badmark"}">${ok ? "✓" : "✗"}</span><b>${label}</b><span>${text}</span></li>`);
+  let ready = true;
+  try {
+    examDir = await root.getDirectoryHandle("exam");
+    examText = await (await (await examDir.getFileHandle("exam.json")).getFile()).text();
+    blankBytes = new Uint8Array(await (await (await examDir.getFileHandle("front_blank.pdf")).getFile()).arrayBuffer());
+    exam = JSON.parse(examText);
+    item(true, "Exam", `${exam.code}, ${exam.pages} pages, layout ${exam.layout} (${exam.course}, ${exam.term})`);
+  } catch (e) { ready = false; item(false, "Exam", "no <code>exam\\exam.json</code> and <code>exam\\front_blank.pdf</code> in this folder"); }
+  try {
+    const cdir = await root.getDirectoryHandle("classlist");
+    const csvs = []; for await (const [n, h] of cdir.entries()) if (h.kind === "file" && /\.csv$/i.test(n)) csvs.push(h);
+    const mine = csvs.find(h => h.name.toLowerCase() === "classlist.csv"), others = csvs.filter(h => h !== mine);
+    lmsIn(cdir, mine ? [] : others);
+    if (!mine) throw new Error(others.length ? `not made yet: make it from ${others.map(h => h.name).join(", ")} below` : "none yet: put GradeLoop's classlist.csv, or your learning system's gradebook export, in <code>classlist</code>");
+    classText = await (await mine.getFile()).text(); roster = null;
+    await engine;
+    const exObj = core.Exam(examText, await blankGray());
+    window.EX = exObj;
+    const s = JSON.parse(exObj.load_classlist(classText));
+    item(true, "Class list", `${s.students} students; ${s.saved_line}` + (s.set_aside_rows ? `; ${s.set_aside_rows} rows set aside` : ""));
+  } catch (e) { ready = false; item(false, "Class list", "<code>classlist\\classlist.csv</code>: " + (e.message || e).toString().split("\n").pop()); }
+  try {
+    const sdir = await root.getDirectoryHandle("scans");
+    scanFiles = []; for await (const [n, h] of sdir.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) scanFiles.push(h);
+    scanFiles.sort((a, b) => a.name.localeCompare(b.name));
+    let mb = 0; for (const h of scanFiles) mb += (await h.getFile()).size / 1048576;
+    if (!scanFiles.length) throw new Error();
+    item(true, "Scans", `${scanFiles.length} file(s), ${mb.toFixed(0)} MB: ${scanFiles.map(h => h.name).join(", ")}`);
+  } catch (e) { ready = false; item(false, "Scans", "no scan PDFs in <code>scans</code>"); }
+  $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
+  GLW.done($("youdoInputs"), items.slice(1).every(t => t.includes("okmark")));   // the class list and the scans are both there
+  $("start").classList.toggle("hide", !ready);
+  const onlyList = items.filter(t => t.includes("badmark")).length === 1 && !$("lmsIn").classList.contains("hide");
+  if (!ready) $("err1").textContent = onlyList ? "Press Make the class list, above: the checklist is read again by itself." : "Put what is marked ✗ in the exam folder, then press Change and open it again.";
+}
+
+// no classlist.csv, but an export from a learning system: the transformer box makes classlist.csv from it, then the folder is checked again
+function lmsIn(cdir, exports) {
+  $("lmsIn").classList.toggle("hide", !exports.length); if (!exports.length) return;
+  GLT.panel($("lmsInBox"), { kind: "classlist", key: exam ? exam.code : "", getPy: async () => { await engine; return py; },
+    exports: async () => Promise.all(exports.map(async h => ({ name: h.name, text: await (await h.getFile()).text() }))),
+    write: async (name, bytes) => GLW.writeFile(cdir, name, bytes),
+    done: () => { log("classlist.csv made by a transformer"); setTimeout(() => openExam(root), 400); } });
+}
+
+async function blankGray() {
+  const doc = await pdfjsLib.getDocument({ data: blankBytes.slice() }).promise;
+  const img = await render(await doc.getPage(1), 0, 0, 1, 1);
+  return core.to_gray(img.data, img.width, img.height);
+}
+
+// ---- 2 Reading (no button until a call is needed)
+const srcs = [], copies = {}, fronts = {};
+const noqr = [];        // pages with no QR code: {s, i, rot, claim: null | {ex, k}}; shown at the calls, never dropped silently
+const p1New = [];       // exams whose page 1 arrived after the reading (rescan or a claimed page): identified at the calls
+$("start").onclick = () => { handsStop(); run().catch(stopped); };
+function stopped(e) { M.stops++; show(2); progress(0, "Stopped: " + (e && e.message ? e.message : e), ""); log("STOP: " + (e && e.stack ? e.stack : e)); }
+
+async function run() {
+  show(2); M.t.start = performance.now();
+  const total = []; for (const h of scanFiles) total.push(h);
+  let pagesAll = 0, pagesDone = 0;
+  const docs = [];
+  for (const h of scanFiles) {
+    progress(0, "Opening " + h.name + " ...", "");
+    const buf = new Uint8Array(await (await h.getFile()).arrayBuffer());
+    const js = await pdfjsLib.getDocument({ data: buf.slice() }).promise;
+    docs.push({ name: h.name, js, buf }); pagesAll += js.numPages;
+  }
+  const t0 = performance.now();
+  for (const [s, d] of docs.entries()) {
+    for (let i = 1; i <= d.js.numPages; i++) {
+      const page = await d.js.getPage(i);
+      let rot = 0, q = await ZXingWASM.readBarcodes(await render(page, 0.55, 0, 0.45, 0.22), OPT);
+      if (!q.length) { q = await ZXingWASM.readBarcodes(await render(page, 0, 0.78, 0.45, 0.22), OPT); if (q.length) rot = 180; }
+      if (!q.length) {
+        const all = await render(page, 0, 0, 1, 1); q = await ZXingWASM.readBarcodes(all, OPT);
+        if (q.length) { const p = q[0].position; if ((p.topLeft.y + p.bottomRight.y) / 2 > all.height / 2) rot = 180; }
+      }
+      const m = q.length ? q[0].text.match(/^GB1-[^-]+-([A-Z0-9]+)-(\d+)-/) : null;
+      if (m) {
+        ((copies[m[1]] ||= {})[m[2]] ||= []).push([s, i - 1, rot]);
+        if (rot) log(d.name + " page " + i + " (" + m[1] + " page " + m[2] + ") was fed upside down: turned");
+        if (m[2] === "1" && !(m[1] in fronts)) {
+          const img = rot ? turn(await render(page, 0, 0, 1, 1)) : await render(page, 0, 0, 1, 1);
+          fronts[m[1]] = JSON.parse(window.EX.identify(core.to_gray(img.data, img.width, img.height)));
+        }
+      } else { noqr.push({ s, i: i - 1, rot: 0, claim: null }); log("no QR code on " + d.name + " page " + i + ": shown at the calls"); }
+      page.cleanup(); pagesDone++;
+      const el = (performance.now() - t0) / 1000;
+      progress(pagesDone / pagesAll, "Reading the scans", `${d.name}, page ${i} of ${d.js.numPages}   ·   booklets: ${Object.keys(copies).length}   ·   ${fmt(el)} so far, about ${fmt(el / pagesDone * (pagesAll - pagesDone))} left`);
+      if (pagesDone % 2 === 0) await yieldUI();
+    }
+  }
+  srcs.push(...docs);
+  // pages scanned twice: keep the sharper copy, measured by pages.py's sharpness
+  const dups = [];
+  for (const ex of Object.keys(copies)) for (const k of Object.keys(copies[ex])) if (copies[ex][k].length > 1) dups.push([ex, k]);
+  const t1 = performance.now();
+  if (dups.length) progress(0, "Checking pages scanned twice", `${dups.length} pages were scanned more than once; keeping the sharper copy of each`);
+  for (const [j, [ex, k]] of dups.entries()) {
+    let best = null;
+    for (const [s, i, rot] of copies[ex][k]) {
+      const img = await render(await srcs[s].js.getPage(i + 1), 0, 0, 1, 1);
+      const v = core.sharpness_of(img.data, img.width, img.height);
+      if (!best || v > best.v) best = { v, at: [s, i, rot] };
+    }
+    copies[ex][k] = [best.at];
+    log(ex + " page " + k + " scanned twice: the sharper copy kept");
+    const el2 = (performance.now() - t1) / 1000;
+    progress((j + 1) / dups.length, "Checking pages scanned twice", `${j + 1} of ${dups.length} pages   ·   ${fmt(el2)} so far, about ${fmt(el2 / (j + 1) * (dups.length - j - 1))} left`);
+    await yieldUI();
+  }
+  M.t.read = performance.now();
+  const missing = [];
+  for (const ex of Object.keys(copies)) for (let k = 1; k <= exam.pages; k++) if (!copies[ex][k] && fronts[ex] && fronts[ex].kind === "matched") missing.push(ex + " page " + k);
+  if (missing.length) log("pages missing (the exam continues; a stand-in page is written): " + missing.join(", "));
+  calls();
+}
+
+// ---- 2b A rescan of one or more booklets, added before anything is written. Its pages fill only pages missing
+// from the scans (a page already read is kept), and the file is copied into the exam folder's scans_rescan\ for the record.
+function missingPages() {
+  const out = {};
+  for (const ex of Object.keys(copies)) {
+    if (fronts[ex] && fronts[ex].kind === "unused") continue;
+    const gone = []; for (let k = 1; k <= exam.pages; k++) if (!copies[ex][k] || !copies[ex][k].length) gone.push(k);
+    if (gone.length) out[ex] = gone;
+  }
+  return out;
+}
+async function addRescan() {
+  let hs; try { hs = await window.showOpenFilePicker({ multiple: true, types: [{ description: "Scanned booklets (PDF)", accept: { "application/pdf": [".pdf"] } }] }); } catch (e) { return null; }
+  const dir = await root.getDirectoryHandle("scans_rescan", { create: true }), got = [];
+  for (const h of hs) {
+    const f = await h.getFile(), buf = new Uint8Array(await f.arrayBuffer());
+    if (srcs.some(x => x.name === f.name)) { got.push(`${f.name}: already read`); continue; }
+    const js = await pdfjsLib.getDocument({ data: buf.slice() }).promise, s = srcs.length;
+    srcs.push({ name: f.name, js, buf });
+    const w = await (await dir.getFileHandle(f.name, { create: true })).createWritable(); await w.write(buf); await w.close();
+    let filled = 0, kept = 0, nq = 0;
+    for (let i = 1; i <= js.numPages; i++) {
+      const page = await js.getPage(i);
+      let rot = 0, q = await ZXingWASM.readBarcodes(await render(page, 0.55, 0, 0.45, 0.22), OPT);
+      if (!q.length) { q = await ZXingWASM.readBarcodes(await render(page, 0, 0.78, 0.45, 0.22), OPT); if (q.length) rot = 180; }
+      if (!q.length) { const all = await render(page, 0, 0, 1, 1); q = await ZXingWASM.readBarcodes(all, OPT);
+        if (q.length) { const pz = q[0].position; if ((pz.topLeft.y + pz.bottomRight.y) / 2 > all.height / 2) rot = 180; } }
+      const m = q.length ? q[0].text.match(/^GB1-[^-]+-([A-Z0-9]+)-(\d+)-/) : null;
+      if (!m) { nq++; noqr.push({ s, i: i - 1, rot: 0, claim: null }); log(`no QR code on ${f.name} page ${i}: shown at the calls`); page.cleanup(); continue; }
+      const c = (copies[m[1]] ||= {});
+      if (!c[m[2]] || !c[m[2]].length) { c[m[2]] = [[s, i - 1, rot]]; filled++; if (m[2] === "1") p1New.push(m[1]); log(`${f.name} page ${i}: ${m[1]} page ${m[2]} added from the rescan`); }
+      else kept++;
+      page.cleanup();
+    }
+    got.push(`${f.name}: ${filled} missing page(s) filled, ${kept} already read (kept as read)${nq ? `, ${nq} without a QR code (shown below)` : ""}`);
+    log(`rescan ${f.name} copied to scans_rescan; ` + got.at(-1));
+  }
+  return got;
+}
+
+// ---- 3 Your calls: only what a person must decide. A booklet whose number could not be read is named here, from its front page.
+const decided = {};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function csv(text) {                        // a small RFC 4180 reader: quoted fields, commas and quotes inside them
+  const rows = []; let row = [], f = "", inq = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inq) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else inq = false; } else f += c; }
+    else if (c === '"') inq = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1 || r[0]);
+}
+let roster = null;
+function getRoster() {
+  if (roster) return roster;
+  const c = csv(classText), head = (c[0] || []).map(h => h.trim().toLowerCase()), iName = head.indexOf("name"), iSid = head.indexOf("student_id");   // GradeLoop's class list
+  roster = iName < 0 || iSid < 0 ? [] : c.slice(1).filter(r => /^\d+$/.test((r[iSid] || "").trim())).map(r => ({ sid: r[iSid].trim(), name: r[iName] }));
+  return roster;
+}
+function takenSids() { const s = new Set(); for (const f of Object.values(fronts)) if (f.kind === "matched" && f.number) s.add(String(f.number)); return s; }
+function nearest(partial, n = 5) {          // by digits agreeing in place; unreadable digits count for nothing
+  const used = takenSids(); partial = String(partial || "");
+  return getRoster().filter(s => !used.has(s.sid)).map(s => {
+    let a = 0; for (let k = 0; k < Math.min(partial.length, s.sid.length); k++) if (partial[k] === s.sid[k]) a++;
+    return [a, s];
+  }).filter(([a]) => a >= Math.max(1, partial.replace(/\D/g, "").length - 2)).sort((x, y) => y[0] - x[0]).slice(0, n).map(([, s]) => s);
+}
+const noFront = () => ({ kind: "aside", code: "M0", number: "", partial: "", reason: "front page not in the scan: rescan the booklet, or keep it for the instructor", near: [] });
+function calls() {
+  for (const ex of Object.keys(copies)) if (!(ex in fronts)) { fronts[ex] = noFront(); log(ex + ": front page not in the scan"); }
+  const unused = Object.keys(fronts).filter(k => fronts[k].kind === "unused").sort();
+  const aside = Object.keys(fronts).filter(k => fronts[k].kind === "aside").sort();
+  const matched = Object.keys(fronts).filter(k => fronts[k].kind === "matched");
+  const missingCard = () => {
+    const mp = missingPages(), ks = Object.keys(mp).sort();
+    return `<div class="card" id="cm"><b>Pages not in the scan: ${ks.length ? ks.length + " exam" + (ks.length === 1 ? "" : "s") : "none"}</b>
+      ${ks.length ? `<div style="margin:6px 0">${ks.map(k => `<b>${k}</b>: page${mp[k].length === 1 ? "" : "s"} ${mp[k].join(", ")}`).join("<br>")}</div>
+      <div class="muted">Find each paper booklet. If the pages are there, they were missed at the scanner: rescan the whole booklet as its own file and add it here. If the student removed them, carry on: a page in the file says the page is not in the scan.</div>
+      <div class="row"><button class="quiet" id="addRescan">Add a rescan</button></div>` : `<div class="muted">Every exam has all its pages.</div>`}<div id="rescanMsg" class="muted"></div></div>`;
+  };
+  window.__missingCard = missingCard;
+  if (!unused.length && !aside.length && !Object.keys(missingPages()).length && !noqr.length) return write();
+  const orig = {}; for (const k of [...unused, ...aside]) orig[k] = { ...fronts[k] };   // as read, so a call can be changed at the review
+  show(3); handsStart();
+  $("callsIntro").innerHTML = `${matched.length} booklets matched to the class list by their bubbled numbers. ${unused.length + aside.length} need you.` +
+    (aside.length ? ` For a booklet whose number could not be read: show its front page, pick the student from the suggestions or type the name or number written on it, and confirm. If you cannot tell who wrote it, keep it for the instructor.` : "");
+  const card = k => {
+    const f = fronts[k];
+    return `<div class="card" id="c_${k}"><b>${k}</b> <span class="muted">${esc(f.reason || "")}</span>
+      <div class="row"><button class="quiet" data-show="${k}">Show front page and suggestions</button></div>
+      <div id="p_${k}" class="hide">
+        <div class="muted">Bubbled number as read: <code>${esc(f.number || f.partial || "nothing readable")}</code>${!f.number && f.partial ? " (? = could not be read)" : ""}</div>
+        <div class="muted" style="margin-top:6px">Closest on the class list:</div>
+        <div class="chips" id="near_${k}"></div>
+      </div>
+      <div class="row" style="align-items:center">Student name or number: <input id="sid_${k}" data-sid="${k}" autocomplete="off" placeholder="type part of the name or number" style="font-size:16px;padding:4px 8px;width:18em"></div>
+      <div class="chips" id="who_${k}"></div>
+      <div class="row"><button id="ok_${k}" data-k="${k}" data-d="name" disabled>Confirm this student</button>
+        <button class="quiet" data-k="${k}" data-d="keep">For the instructor: student not known</button>
+        <button class="quiet" data-k="${k}" data-d="void">Void (blank or spoiled)</button>
+        <button class="quiet" data-off="${k}">Not on the class list</button></div>
+      <div id="off_${k}" class="hide card" style="margin-top:8px">
+        <div class="muted">For a student who is not on this quarter's class list (for example, finishing an incomplete). Type the name and student ID as written on the front page. The exam is set aside for the instructor: it is not put in the Gradescope files or the grading folder.</div>
+        <div class="row" style="align-items:center">Name: <input id="offn_${k}" autocomplete="off" style="font-size:16px;padding:4px 8px;width:16em">
+          Student ID: <input id="offs_${k}" autocomplete="off" inputmode="numeric" style="font-size:16px;padding:4px 8px;width:9em"></div>
+        <div class="row"><button data-k="${k}" data-d="off">Confirm: this student, not on the class list</button> <span id="offmsg_${k}"></span></div>
+      </div>
+      <div id="f_${k}" class="hide">
+        <canvas id="img_${k}" style="width:100%;max-width:760px;border:1px solid var(--line);border-radius:6px;margin-top:8px"></canvas>
+      </div></div>`;
+  };
+  const qOpts = j => {                        // only pages not in the scan are offered, so a claim never replaces a page that was read
+    const q = noqr[j], mp = missingPages(), o = [`<option value="">Not an exam page (to the instructor file)</option>`];
+    for (const ex of Object.keys(mp).sort()) { if (decided[ex] === "void") continue; for (const k of mp[ex]) o.push(`<option value="${ex}|${k}">${ex} page ${k}</option>`); }
+    if (q.claim) o.push(`<option value="${q.claim.ex}|${q.claim.k}" selected>${q.claim.ex} page ${q.claim.k}</option>`);
+    return o.join("");
+  };
+  const qCard = () => `<div class="card" id="cq"><b>Pages with no QR code: ${noqr.length}</b>
+    <div class="muted">Most are separator sheets or blank pages. A page whose code is torn, covered or badly scanned may be an answer page: if it is, choose which exam page it is (only pages not in the scan are offered). Click a page to see it larger. Pages not claimed go into one file for the instructor, <code>kept\\pages_without_QR.pdf</code> in the exam folder.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">${noqr.map((q, j) => `<div style="width:200px"><canvas id="qimg_${j}" data-qbig="${j}" style="width:100%;border:1px solid var(--line);border-radius:4px;cursor:zoom-in"></canvas>
+      <div class="muted" style="font-size:13px">${esc(srcs[q.s].name)}, page ${q.i + 1}</div>
+      <select id="qsel_${j}" data-q="${j}" style="width:100%;font-size:14px">${qOpts(j)}</select>
+      <button class="quiet" data-qturn="${j}" style="padding:2px 8px;margin-top:4px">Turn 180°</button></div>`).join("")}</div>
+    <div id="qbig" class="hide"><canvas id="qbigimg" style="width:100%;max-width:760px;border:1px solid var(--line);border-radius:6px;margin-top:8px"></canvas></div></div>`;
+  const drawPage = async (q, c, dpi) => {
+    const page = await srcs[q.s].js.getPage(q.i + 1), vp = page.getViewport({ scale: dpi / 72, rotation: (page.rotate + q.rot) % 360 });
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height); const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  };
+  const drawQs = async () => { for (const [j, q] of noqr.entries()) { const c = $("qimg_" + j); if (c) await drawPage(q, c, 40); } };
+  const placeCard = ex => {                   // a booklet's card, new or redrawn; the review waits until it is decided
+    const r = document.getElementById("review"); if (r) r.remove();
+    const old = document.getElementById("c_" + ex), h = card(ex);
+    if (old) old.outerHTML = h; else $("calls").insertAdjacentHTML("beforeend", h);
+  };
+  const frontArrived = async ex => {          // page 1 came from a rescan or a claimed page: read it as at the start
+    const at = (copies[ex] || {})["1"]; if (!at || !at.length) return;
+    const [s, i, rot] = at[0]; let img = await render(await srcs[s].js.getPage(i + 1), 0, 0, 1, 1); if (rot) img = turn(img);
+    const f = JSON.parse(window.EX.identify(core.to_gray(img.data, img.width, img.height)));
+    delete decided[ex];
+    if (f.kind === "matched" && !takenSids().has(String(f.number))) {
+      fronts[ex] = f; const old = document.getElementById("c_" + ex);
+      if (old) old.innerHTML = `<b>${ex}</b>: front page found; matched to the class list by its bubbled number`;
+      log(ex + ": front page found, matched by its bubbled number");
+    } else {
+      fronts[ex] = { ...f, kind: "aside", code: f.code || "M6", reason: f.kind === "unused" ? "front page found: no name, number or bubbles" : f.kind === "matched" ? "front page found: its bubbled number is already matched to another exam" : (f.reason || "front page found: decide it") };
+      orig[ex] = { ...fronts[ex] }; placeCard(ex); log(ex + ": front page found, needs a call");
+    }
+  };
+  const refreshAll = () => {                  // after a claim, a turn or a rescan: offers, missing pages and the review agree
+    noqr.forEach((q, j) => { const el = $("qsel_" + j); if (el) el.innerHTML = qOpts(j); });
+    const msg = $("rescanMsg") ? $("rescanMsg").innerHTML : "", cm = $("cm"), mk = missingCard();
+    if (cm) cm.outerHTML = mk; else if (Object.keys(missingPages()).length) $("calls").insertAdjacentHTML("afterbegin", mk);
+    if ($("rescanMsg")) $("rescanMsg").innerHTML = msg;
+    next();
+  };
+  const claim = async (j, v) => {
+    const q = noqr[j];
+    if (q.claim) {
+      const { ex, k } = q.claim; delete copies[ex][k]; q.claim = null;
+      log(`${srcs[q.s].name} page ${q.i + 1}: no longer ${ex} page ${k}`);
+      if (k === "1") { delete decided[ex]; fronts[ex] = noFront(); orig[ex] = { ...fronts[ex] }; placeCard(ex); }
+    }
+    if (v) {
+      const [ex, k] = v.split("|"); (copies[ex] ||= {})[k] = [[q.s, q.i, q.rot]]; q.claim = { ex, k };
+      log(`${srcs[q.s].name} page ${q.i + 1} (no QR code): claimed as ${ex} page ${k}`);
+      if (k === "1") await frontArrived(ex);
+    }
+    refreshAll();
+  };
+  let html = "";
+  if (unused.length) html += `<div class="card" id="cu"><b>${unused.length} unused booklet(s)</b> <span class="muted">page 1 has no name, no number and no bubbles</span>
+    <div class="chips">${unused.map(k => `<label><input type="checkbox" checked data-u="${k}"> ${k}</label>`).join("")}</div>
+    <div class="row"><button id="voidAll">Void all ticked</button></div></div>`;
+  for (const k of aside) html += card(k);
+  $("calls").innerHTML = `<div class="muted" style="margin:0 0 10px"><b>Front pages and suggestions show students' names and numbers: student records.</b> Do not take a screenshot of this screen, share it, or paste it into a chat assistant. When you ask anyone for help (a colleague, IT support or a chat assistant), describe the problem in words, without names or numbers.</div>` + (Object.keys(missingPages()).length ? missingCard() : "") + (noqr.length ? qCard() : "") + html;
+  drawQs();
+  const check = k => {
+    const v = $("sid_" + k).value.trim(), s = getRoster().find(x => x.sid === v), ok = $("ok_" + k);
+    ok.disabled = true; ok.textContent = "Confirm this student";
+    if (!v) { $("who_" + k).textContent = ""; return; }
+    if (!s) {
+      const used = takenSids(), words = v.toLowerCase().split(/[\s,]+/).filter(Boolean);
+      const hits = getRoster().filter(x => !used.has(x.sid) && words.every(w => /^\d+$/.test(w) ? x.sid.includes(w) : x.name.toLowerCase().includes(w))).slice(0, 8);
+      $("who_" + k).innerHTML = hits.length ? hits.map(x => `<button class="quiet" data-pick="${k}" data-v="${x.sid}">${x.sid} ${esc(x.name)}</button>`).join("") : `<span class="badmark">no student on the class list matches</span> <span class="muted">If the student is not on the class list, use <b>Not on the class list</b> below.</span>`;
+      return;
+    }
+    if (takenSids().has(v)) { $("who_" + k).innerHTML = `<span class="badmark">${esc(s.name)}: already matched to another exam</span>`; return; }
+    $("who_" + k).innerHTML = `<span class="okmark">${esc(s.name)}</span>`; ok.disabled = false; ok.textContent = "Confirm: this is " + s.name;
+  };
+  const showFront = async k => {
+    const p = $("p_" + k); if (!p.classList.contains("hide")) { p.classList.add("hide"); $("f_" + k).classList.add("hide"); return; }
+    p.classList.remove("hide"); $("f_" + k).classList.remove("hide");
+    const fromCore = (fronts[k].near || []).map(([sid, name]) => ({ sid, name })).filter(x => !takenSids().has(x.sid));
+    $("near_" + k).innerHTML = (fromCore.length ? fromCore : nearest(fronts[k].number || fronts[k].partial)).map(s => `<button class="quiet" data-pick="${k}" data-v="${s.sid}">${s.sid} ${esc(s.name)}</button>`).join("") || `<span class="muted">no close numbers on the class list</span>`;
+    const at = (copies[k] || {})["1"]; if (!at || !at.length || p.dataset.drawn) return;
+    const [s, i, rot] = at[0];
+    let img = await render(await srcs[s].js.getPage(i + 1), 0, 0, 1, 1); if (rot) img = turn(img);
+    const c = $("img_" + k); c.width = img.width; c.height = img.height; c.getContext("2d").putImageData(img, 0, 0); p.dataset.drawn = 1;
+  };
+  $("calls").onchange = e => { const j = e.target.dataset && e.target.dataset.q; if (j !== undefined) claim(+j, e.target.value); };
+  $("calls").oninput = e => { const k = e.target.dataset && e.target.dataset.sid; if (k) check(k); };
+  $("calls").onclick = async e => {
+    const qb = e.target.dataset && e.target.dataset.qbig;
+    if (qb !== undefined) { const box = $("qbig"); if (!box.classList.contains("hide") && box.dataset.j === qb) { box.classList.add("hide"); return; }
+      box.dataset.j = qb; box.classList.remove("hide"); await drawPage(noqr[+qb], $("qbigimg"), 110); return; }
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.qturn !== undefined) {
+      const j = +b.dataset.qturn, q = noqr[j]; q.rot = q.rot ? 0 : 180;
+      if (q.claim) { copies[q.claim.ex][q.claim.k][0][2] = q.rot; if (q.claim.k === "1") await frontArrived(q.claim.ex); }
+      log(`${srcs[q.s].name} page ${q.i + 1} (no QR code): turned ${q.rot ? "upside down" : "back"}`);
+      await drawPage(q, $("qimg_" + j), 40); if (!$("qbig").classList.contains("hide") && $("qbig").dataset.j === String(j)) await drawPage(q, $("qbigimg"), 110);
+      return refreshAll();
+    }
+    if (b.id === "voidAll") {
+      let back = "";
+      document.querySelectorAll("[data-u]").forEach(cb => { const k = cb.dataset.u;
+        if (cb.checked) decided[k] = "void";
+        else { fronts[k] = { kind: "aside", code: "M6", number: "", reason: "taken out of Void all: decide it alone", near: [] }; back += card(k); } });
+      $("cu").outerHTML = `<div class="card"><b>${Object.values(decided).filter(v => v === "void").length} unused booklet(s) voided.</b></div>` + back;
+      return next();
+    }
+    if (b.id === "confirmCalls") {
+      log("calls confirmed: " + Object.entries(decided).map(([k, v]) => k + " " + v).join(", "));
+      b.disabled = true; return write();
+    }
+    if (b.dataset.undo) {                     // change a call: the booklet goes back to the list, as it was read
+      const k = b.dataset.undo; delete decided[k];
+      fronts[k] = { ...orig[k], kind: "aside", code: orig[k].code || "M6", reason: orig[k].kind === "unused" ? "unused booklet as read: decide it again" : (orig[k].reason || "decide it again") };
+      const old = document.getElementById("c_" + k); if (old) old.remove();
+      const r = document.getElementById("review"); if (r) r.remove();
+      $("calls").insertAdjacentHTML("beforeend", card(k)); document.getElementById("c_" + k).scrollIntoView({ block: "center" });
+      handsStart(); return;
+    }
+    if (b.id === "addRescan") {
+      b.disabled = true; const nq0 = noqr.length, got = await addRescan(); b.disabled = false;
+      for (const ex of p1New.splice(0)) await frontArrived(ex);
+      for (const ex of Object.keys(copies)) if (!(ex in fronts)) { fronts[ex] = noFront(); orig[ex] = { ...fronts[ex] }; placeCard(ex); log(ex + ": front page not in the scan"); }
+      if (noqr.length !== nq0) { if ($("cq")) $("cq").outerHTML = qCard(); else $("cm").insertAdjacentHTML("afterend", qCard()); drawQs(); }
+      refreshAll(); if (got && $("rescanMsg")) $("rescanMsg").innerHTML = got.map(esc).join("<br>");
+      return;
+    }
+    if (b.dataset.show) return showFront(b.dataset.show);
+    if (b.dataset.off) { $("off_" + b.dataset.off).classList.toggle("hide"); return; }
+    if (b.dataset.pick) { $("sid_" + b.dataset.pick).value = b.dataset.v; return check(b.dataset.pick); }
+    const k = b.dataset.k, d = b.dataset.d; if (!k || !d) return;
+    if (d === "off") {                        // a student not on the class list, named from the front page
+      const nm = $("offn_" + k).value.trim().replace(/\s+/g, " "), sid = $("offs_" + k).value.trim(), digits = exam.digits || 9, say = t => { $("offmsg_" + k).innerHTML = `<span class="badmark">${t}</span>`; };
+      if (!nm) return say("Type the student's name.");
+      if (!new RegExp(`^\\d{${digits}}$`).test(sid)) return say(`The student ID must be ${digits} digits.`);
+      const on = getRoster().find(x => x.sid === sid); if (on) return say(`${esc(on.name)} is on the class list with that ID: type the name or number in the box above instead.`);
+      if (takenSids().has(sid)) return say("That student ID is already matched to another exam.");
+      fronts[k] = { ...fronts[k], kind: "matched", number: sid, name: nm, named_at_scan_in: true, off_list: true };
+      decided[k] = "named_off";
+      $("c_" + k).innerHTML = `<b>${k}</b>: named from its front page, <b>not on the class list</b>; set aside for the instructor (not in the Gradescope files or the grading folder).`;
+      return next();
+    }
+    if (d === "name") {
+      const s = getRoster().find(x => x.sid === $("sid_" + k).value.trim()); if (!s || takenSids().has(s.sid)) return check(k);
+      fronts[k] = { ...fronts[k], kind: "matched", number: s.sid, name: s.name, named_at_scan_in: true };
+      decided[k] = "named";
+      $("c_" + k).innerHTML = `<b>${k}</b>: named from its front page; graded and returned with the others`;
+    } else {
+      decided[k] = d;
+      $("c_" + k).innerHTML = `<b>${k}</b>: ${d === "keep" ? "kept for the instructor: student not known (not in the Gradescope files; in the GradeLoop grading folder by its number, returned once named on the Match page)" : "voided"}`;
+    }
+    next();
+  };
+  if (!unused.length && !aside.length) review();
+  function next() {
+    const open = Object.keys(fronts).filter(k => (fronts[k].kind === "unused" || fronts[k].kind === "aside") && !(k in decided));
+    if (!open.length) { handsStop(); log("calls: " + Object.entries(decided).map(([k, v]) => k + " " + v).join(", ")); review(); }
+  }
+  function review() {                         // every call listed by exam number before anything is written; any one can be changed
+    const by = d => Object.keys(decided).filter(k => decided[k] === d).sort();
+    const v = by("void"), n = by("named"), off = by("named_off"), kp = by("keep");
+    const total = Object.keys(fronts).filter(k => fronts[k].kind === "matched" && !fronts[k].off_list).length;
+    const list = ks => ks.length ? ks.map(k => `<span style="display:inline-block;margin:2px 10px 2px 0"><b>${k}</b> <button class="quiet" data-undo="${k}" style="padding:2px 8px">change</button></span>`).join("") : `<span class="muted">none</span>`;
+    const old = document.getElementById("review"); if (old) old.remove();
+    $("calls").insertAdjacentHTML("beforeend", `<div class="card" id="review" style="border:2px solid var(--accent)">
+      <b>Check your calls before anything is written.</b>
+      <div style="margin:6px 0">Exams to be graded: <b>${total}</b>, plus <b>${off.length + kp.length}</b> for the instructor. Together, compare with the number of booklets handed in.</div>
+      <div style="margin:6px 0"><b>Voided (${v.length}):</b> ${list(v)}</div>
+      <div style="margin:6px 0"><b>Named by you from the front page (${n.length}):</b> ${list(n)}</div>
+      <div style="margin:6px 0"><b>For the instructor, named, not on the class list (${off.length}):</b> ${list(off)}</div>
+      <div style="margin:6px 0"><b>For the instructor, student not known (${kp.length}):</b> ${list(kp)}</div>
+      ${(mpk => mpk.length ? `<div style="margin:6px 0"><b>Pages not in the scan (${mpk.length} exam${mpk.length === 1 ? "" : "s"}):</b> ${mpk.join(", ")}. Each gets a page saying so; add a rescan above if the paper has them.</div>` : "")(Object.keys(missingPages()).filter(k => !(k in decided) || decided[k] === "named" || decided[k] === "keep" || decided[k] === "named_off").sort())}
+      ${noqr.length ? (cl => `<div style="margin:6px 0"><b>Pages with no QR code (${noqr.length}):</b> ${cl.length ? "claimed as " + cl.map(q => q.claim.ex + " page " + q.claim.k).join(", ") + "; " : ""}${noqr.length - cl.length} to the instructor file, <code>kept\\pages_without_QR.pdf</code>.</div>`)(noqr.filter(q => q.claim)) : ""}
+      <div class="row"><button id="confirmCalls">Confirm these calls and write</button></div></div>`);
+    document.getElementById("review").scrollIntoView({ block: "center" });
+  }
+}
+
+// ---- 5 The grading folder: what the graders get, by booklet number only: exam.json and the answer pages, nothing with a name
+// the questions as printed, so each grader sees the question above the answers: exam\questions\qNN.png in the grading
+// folder, cut from the first booklet of the print file: from the page code (or the answer box above) down to this answer box
+const qPng = i => (exam.boxes[i].region_id || "q" + String(i).padStart(2, "0")).toLowerCase() + ".png";
+async function writeQuestions(ge) {
+  const pdir = await root.getDirectoryHandle("print"); let fh = null;
+  for await (const [n, h] of pdir.entries()) if (h.kind === "file" && /^print_.*\.pdf$/i.test(n)) fh = h;
+  if (!fh) throw new Error("no print file in the print folder");
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await (await fh.getFile()).arrayBuffer()) }).promise;
+  const P = exam.paper || {}, top = (P.print && P.print.page_top) || 0, below = P.qr ? P.qr[3] + 2 : 50, Wd = (P.page && P.page.width) || 215.9, S = 150 / 25.4;
+  const qd = await ge.getDirectoryHandle("questions", { create: true }), pages = {}; let n = 0;
+  for (const [i, b] of exam.boxes.entries()) {
+    const k = b.page;
+    if (!pages[k]) {
+      const pg = await doc.getPage(k), vp = pg.getViewport({ scale: S * 25.4 / 72 }), c = document.createElement("canvas");
+      c.width = vp.width; c.height = vp.height; const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: ctx, viewport: vp }).promise; pages[k] = c;
+    }
+    const y0 = exam.boxes.filter(o => o.page === k && o.rect_mm[3] <= b.rect_mm[1] + 0.5).reduce((m, o) => Math.max(m, o.rect_mm[3]), below) + 1, y1 = b.rect_mm[1] + 1;
+    if (y1 - y0 < 4) continue;
+    const cc = document.createElement("canvas"); cc.width = Math.round((Wd - 16) * S); cc.height = Math.round((y1 - y0) * S);
+    const cx = cc.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cc.width, cc.height);
+    cx.drawImage(pages[k], 8 * S, (y0 + top) * S, cc.width, cc.height, 0, 0, cc.width, cc.height);
+    const blob = await new Promise(r => cc.toBlob(r, "image/png"));
+    const w = await (await qd.getFileHandle(qPng(i), { create: true })).createWritable(); await w.write(blob); await w.close(); n++;
+  }
+  await doc.destroy(); return n;
+}
+
+async function makeGrading() {
+  const msg = t => { $("gradingMsg").innerHTML = t; };
+  // grading\ inside the exam folder; made again from this run of Sort and match only while nothing in it has been graded or read by the AI
+  let g = null; try { g = await root.getDirectoryHandle("grading"); } catch (e) {}
+  if (g) {
+    let work = 0;
+    for (const sub of ["results", "ai", "rubric"]) { try { for await (const [n, h] of (await g.getDirectoryHandle(sub)).entries()) if (h.kind === "file" && (sub !== "results" || (await h.getFile()).size > 70)) work++; } catch (e) {} }
+    if (work) return msg(`<span class="badmark">This exam folder already has a grading folder with work in it (rubrics, AI readings or grades in <code>grading</code>). GradeLoop does not overwrite it. To start grading over, move or delete the <code>grading</code> folder in File Explorer first.</span>`);
+    await GLW.clear(g);
+  } else g = await root.getDirectoryHandle("grading", { create: true });
+  $("mkGrading").disabled = true;
+  const ge = await g.getDirectoryHandle("exam", { create: true });
+  const w0 = await (await ge.getFileHandle("exam.json", { create: true })).createWritable(); await w0.write(examText); await w0.close();
+  msg("Cutting each question from the print file, for the graders");
+  try { log(`questions for the graders: ${await writeQuestions(ge)} cut from the print file`); }
+  catch (e) { log("questions for the graders not written (" + (e.message || e) + "): graders see the question name only"); }
+  const from = await (await root.getDirectoryHandle("output")).getDirectoryHandle("bodies"), to = await g.getDirectoryHandle("bodies", { create: true });
+  // left out: an exam named as not on the class list (the instructor deals with it). An exam whose student is not known
+  // goes in by its number like every other (the grading folder holds no names); Return returns it once it is named (Match page)
+  const forInstructor = new Set(Object.keys(decided).filter(k => decided[k] === "named_off"));
+  const files = []; for await (const [n, h] of from.entries()) if (h.kind === "file" && /\.pdf$/i.test(n) && !forInstructor.has(n.replace(/\.pdf$/i, ""))) files.push([n, h]);
+  for (const [j, [n, h]] of files.entries()) {
+    const w = await (await to.getFileHandle(n, { create: true })).createWritable(); await w.write(await h.getFile()); await w.close();
+    msg(`Copying the answer pages: ${j + 1} of ${files.length}`);
+  }
+  await g.getDirectoryHandle("checkout", { create: true }); await g.getDirectoryHandle("results", { create: true });
+  log(`grading folder made: ${files.length} answer-page files`);
+  $("nextBox").innerHTML = `<b>The grading folder is ready:</b> ${files.length} answer-page files, by exam number, and nothing else, in <code>grading</code> inside this exam folder.
+    <p style="margin:8px 0 0"><b>From here on, answers travel by booklet number only, with no names.</b> The names stay in the exam folder until 6 Return joins them to the grades again.</p>
+    <ol style="margin:8px 0 0 18px">
+    <li><b>3 Check for names:</b> the AI on this computer looks for a name, ID or email a student wrote inside an answer, before anything is sent (required unless you switch it off there).</li>
+    <li><b>5 Grade:</b> write and approve each question's rubric.</li>
+    <li><b>4 AI reader</b> (optional): read the answers, then suggest rubric items for each question whose rubric is approved.</li>
+    <li><b>5 Grade:</b> grade, yourself, or by sending other graders a grader package (on the grading page) and adding their hand-back files.</li>
+    <li><b>6 Return</b>, when every question is graded.</li></ol>
+    <p class="muted" style="margin:8px 0 0">Every step opens this exam folder by itself; you do not choose a folder again.</p>
+    <div class="row"><a href="GradeLoop_names.html"><button>Next: 3 Check for names</button></a> <a href="index.html"><button class="quiet">Back to Home</button></a></div>`;
+}
+
+
+// ---- 6 Gradescope hand-off (MIT-licensed libraries only: pdf-lib, fontkit, Liberation Sans under the SIL OFL).
+// One file per matched exam: a printed cover with the student's name, ID and exam number, then pages 1 to N as
+// scanned: each page copied, its image streams unchanged; a page fed upside down is drawn turned, not re-encoded; a page
+// not in the scan gets a stand-in. Every file is read back and checked before the next.
+const GSC = {                                    // mm from the top left of the cover page
+  FIELDS: [["Name", 61.0, [20.0, 64.0, 196.0, 94.0]], ["Student ID", 111.0, [20.0, 114.0, 150.0, 144.0]], ["Exam number", 161.0, [20.0, 164.0, 150.0, 194.0]]],
+  FRAME: [10.0, 54.0, 205.9, 300.0], TITLE: [28.0, 10.0, 146.0, 48.0], FOOT: [30.0, 306.0, 186.0, 326.0], HALO: 4.0, HATCH: 2.6 };
+async function coverPage(out, w, h, F, name, sid, tok) {
+  const MMp = 72 / 25.4, X = v => v * MMp, Y = v => h - v * MMp, k = PDFLib.rgb(0, 0, 0), white = PDFLib.rgb(1, 1, 1);
+  const pg = out.addPage([w, h]);
+  const R = (b, o) => pg.drawRectangle({ x: X(b[0]), y: Y(b[3]), width: X(b[2] - b[0]), height: X(b[3] - b[1]), ...o });
+  R(GSC.TITLE, { color: k, borderWidth: 0 });
+  const tx = GSC.TITLE[0] + 5, ty = GSC.TITLE[1];
+  pg.drawText("COVER PAGE", { x: X(tx), y: Y(ty + 15), size: 34, font: F.hb, color: white });
+  pg.drawText("Added after scanning. Nothing to grade on this page.", { x: X(tx), y: Y(ty + 24), size: 10, font: F.hb, color: white });
+  pg.drawText("The pages that follow are the exam booklet as scanned.", { x: X(tx), y: Y(ty + 31), size: 10, font: F.h, color: white });
+  const [x0, y0, x1, y1] = GSC.FRAME, W = x1 - x0, Hh = y1 - y0, grey = PDFLib.rgb(0.35, 0.35, 0.35);
+  for (let c = -Hh; c < W; c += GSC.HATCH) for (const sg of [1, -1]) {      // both diagonals, clipped to the frame
+    let [xa, ya, xb, yb] = sg === 1 ? [c, 0, c + Hh, Hh] : [W - c, 0, W - (c + Hh), Hh];
+    if ((xa < 0 && xb < 0) || (xa > W && xb > W)) continue;
+    const at = xx => ya + (yb - ya) * (xx - xa) / (xb - xa);
+    if (xa < 0) { ya = at(0); xa = 0; } if (xb < 0) { yb = at(0); xb = 0; }
+    if (xa > W) { ya = at(W); xa = W; } if (xb > W) { yb = at(W); xb = W; }
+    pg.drawLine({ start: { x: X(x0 + xa), y: Y(y0 + ya) }, end: { x: X(x0 + xb), y: Y(y0 + yb) }, thickness: 0.9, color: grey });
+  }
+  R(GSC.FRAME, { borderColor: k, borderWidth: 6 });
+  for (const [, ly, b] of GSC.FIELDS) R([b[0] - GSC.HALO, ly - 6.5, b[2] + GSC.HALO, b[3] + GSC.HALO], { color: white, borderWidth: 0 });
+  R(GSC.FOOT, { color: k, borderWidth: 0 });
+  pg.drawText("COVER PAGE  -  NOT PART OF THE EXAM BOOKLET", { x: X(GSC.FOOT[0] + 6), y: Y(GSC.FOOT[1] + 13.5), size: 14, font: F.hb, color: white });
+  const put = (b, text, font, largest) => {
+    let size = largest; const wid = X(b[2] - b[0]), ht = X(b[3] - b[1]);
+    while (size > 10 && font.widthOfTextAtSize(text, size) > wid - X(8)) size--;
+    pg.drawText(text, { x: X(b[0] + 4), y: h - (X(b[3]) - (ht - size * 0.72) / 2), size, font, color: k });
+  };
+  for (const [label, ly, b] of GSC.FIELDS) { pg.drawText(label, { x: X(b[0]), y: Y(ly), size: 12, font: F.hb, color: k }); R(b, { borderColor: k, borderWidth: 2.5 }); }
+  put(GSC.FIELDS[0][2], name, F.name, 40); put(GSC.FIELDS[1][2], sid, F.mono, 44); put(GSC.FIELDS[2][2], tok, F.mono, 36);
+}
+async function makeGradescope() {
+  const msg = t => { $("gsMsg").innerHTML = t; };
+  const g = await root.getDirectoryHandle("gradescope", { create: true }); await GLW.clear(g);   // made again each time: it is only ever made from this run of Sort and match
+  $("mkGS").disabled = true;
+  const libs = window.__libs, N = exam.pages, write = async (name, data) => { const w = await (await g.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
+  const fontBytes = FONT_BYTES;
+  const graded = k => fronts[k].kind === "matched" && fronts[k].number && !fronts[k].off_list;   // exams for the instructor are left out
+  const matched = Object.keys(fronts).filter(graded).sort();
+  const unsettled = Object.keys(fronts).filter(k => !graded(k)).sort();
+  const standins = [], failed = []; let ok = 0;
+  for (const [j, tok] of matched.entries()) {
+    const f = fronts[tok], at = copies[tok] || {};
+    const out = await PDFLib.PDFDocument.create(); out.registerFontkit(fontkit);
+    const F = { h: await out.embedFont(PDFLib.StandardFonts.Helvetica), hb: await out.embedFont(PDFLib.StandardFonts.HelveticaBold),
+                mono: await out.embedFont(PDFLib.StandardFonts.CourierBold), name: await out.embedFont(fontBytes, { subset: true }) };
+    const first = Object.keys(at).map(Number).sort((a, b) => a - b)[0];
+    const [s0, i0] = at[first][0]; const { width: w, height: h } = libs[s0].getPage(i0).getSize();
+    await coverPage(out, w, h, F, f.name, f.number, tok);
+    const gone = [];
+    for (let k = 1; k <= N; k++) {
+      const e = at[k];
+      if (!e || !e.length) {                                    // a page not in the scan: a stand-in page that says so
+        gone.push(k); const p = out.addPage([w, h]);
+        p.drawText(`Page ${k} of ${tok} is not in the scan.`, { x: 72, y: h - 144, size: 16, font: F.hb });
+        p.drawText("The page was not handed in. Nothing to grade on this page.", { x: 72, y: h - 166, size: 12, font: F.h });
+        continue;
+      }
+      const [s, i, rot] = e[0];
+      if (!rot) { const [cp] = await out.copyPages(libs[s], [i]); out.addPage(cp); }
+      else { const src = libs[s].getPage(i), sz = src.getSize(), emb = await out.embedPage(src);
+             const p = out.addPage([sz.width, sz.height]); p.drawPage(emb, { x: sz.width, y: sz.height, rotate: PDFLib.degrees(180) }); }
+    }
+    if (gone.length) standins.push([tok, gone.join(" ")]);
+    const bytes = await out.save({ useObjectStreams: false });
+    // read it back: N + 1 pages; the cover's printed student ID and exam number are the match's
+    const chk = await pdfjsLib.getDocument({ data: bytes.slice() }).promise, bad = [];
+    if (chk.numPages !== N + 1) bad.push("pages");
+    const txt = (await (await chk.getPage(1)).getTextContent()).items.map(t => t.str).join(" ");
+    if (!txt.includes(f.number)) bad.push("cover student number"); if (!txt.includes(tok)) bad.push("cover exam number");
+    for (let k = 1; k <= N && !bad.length; k++) if (!gone.includes(k) && (await (await chk.getPage(k + 1)).getOperatorList()).fnArray.length < 2) bad.push("page " + k + " empty");
+    await chk.destroy();   // awaited: the pdf.js worker is shared, and the next file's check must not start while it is being taken down
+    if (bad.length) { failed.push([tok, bad.join("; ")]); continue; }
+    await write(tok + ".pdf", bytes); ok++;
+    msg(`Making the Gradescope files: ${j + 1} of ${matched.length}`);
+  }
+  const csvOf = (head, rows) => [head, ...rows.map(r => r.join(","))].join("\n") + "\n";
+  const tpl = await gradescopeTemplate(fontBytes);
+  // the reports go to the exam folder (output\gradescope_build), so the upload folder holds the PDFs only
+  const rep = await (await root.getDirectoryHandle("output", { create: true })).getDirectoryHandle("gradescope_build", { create: true });
+  const writeRep = async (name, data) => { const w = await (await rep.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
+  await writeRep("unsettled.csv", csvOf("exam_number,outcome", [...unsettled.map(t => [t, decided[t] === "void" ? "void" : decided[t] === "keep" ? "for the instructor: student not known" : decided[t] === "named_off" ? "for the instructor: not on the class list" : (fronts[t].kind || "not matched")]), ...failed]));
+  await writeRep("standins.csv", csvOf("exam_number,pages_not_in_scan", standins));
+  if (tpl.bytes) await writeRep("gradescope_template.pdf", tpl.bytes);
+  const report = [`GradeLoop to Gradescope: ${exam.code}`, `matched exams: ${matched.length}`, `files written and checked: ${ok} (each ${N + 1} pages: cover + ${N})`,
+    `of which with a stand-in for a page not in the scan (standins.csv): ${standins.length}`, `not covered (unsettled.csv): ${unsettled.length + failed.length}`,
+    `of which a check failed: ${failed.length}`,
+    tpl.bytes ? `template for the Gradescope assignment: gradescope_template.pdf (${N + 1} pages: an empty cover + booklet ${tpl.from}, unwritten), checked` : `template for the Gradescope assignment: NOT MADE (${tpl.why})`,
+    failed.length ? "NOT ALL CHECKS PASSED" : "ALL CHECKS PASSED"];
+  await writeRep("report.txt", report.join("\n") + "\n"); log(report.join(" | "));
+  msg(`<span class="${failed.length ? "badmark" : "okmark"}">${report.slice(2).join(". ")}.</span> The upload folder, <code>gradescope</code> in the exam folder, holds the PDFs only; this report, <code>standins.csv</code>, <code>unsettled.csv</code> and <code>gradescope_template.pdf</code>, the template for the Gradescope assignment, are in the exam folder, <code>output\\gradescope_build</code>.` +
+    `<div class="youdo">In Gradescope, create the assignment from <code>gradescope_template.pdf</code>, with the name and student ID regions on its cover's Name and Student ID boxes. Then, in Manage Scans, upload the PDFs in the exam folder's <code>gradescope</code> folder, in drops of 32. Then check that Manage Submissions shows ${ok} submissions, ${ok} auto-assigned. The <code>gradescope</code> folder holds names: delete it once the upload is checked. Good practice for the upload, and how to check it: <a href="help.html?doc=GRADESCOPE.md" target="_blank">Grading in Gradescope</a>.</div>`);
+}
+
+// The template for the Gradescope assignment: the same cover as the students' files, with its boxes empty, then the pages of
+// booklet 1 from the print file, each cut from the printed sheet to the exam page (the strip at the top is cut off before
+// scanning), so every page lies exactly where the scanned pages of the students' files lie. No student data.
+// Returns { bytes, from } or { why } when there is no print file this exam's layout can be cut from.
+async function gradescopeTemplate(fontBytes) {
+  const P = exam.paper || {}, pr = P.print || {}, pg = P.page || {}, MMp = 72 / 25.4, C = exam.pages, B = exam.printed_pages;
+  if (!pr.sheet_w || !pr.sheet_h || !pg.width || !pg.height || !C || !B) return { why: "exam.json does not give the printed sheet and page sizes" };
+  let dir; try { dir = await root.getDirectoryHandle("print"); } catch (e) { return { why: "no print folder in the exam folder" }; }
+  const cands = []; for await (const [n, h] of dir.entries()) if (h.kind === "file" && /^print_.*\.pdf$/i.test(n)) cands.push([n, h]);
+  const sheetW = pr.sheet_w * MMp, sheetH = pr.sheet_h * MMp, W = pg.width * MMp, H = pg.height * MMp, top = (pr.page_top || 0) * MMp;
+  for (const [n, h] of cands.sort()) {
+    const src = await PDFLib.PDFDocument.load(new Uint8Array(await (await h.getFile()).arrayBuffer()));
+    const sz = src.getPage(0).getSize();
+    if (src.getPageCount() % B || Math.abs(sz.width - sheetW) > 1 || Math.abs(sz.height - sheetH) > 1) continue;   // not this exam's print file
+    const out = await PDFLib.PDFDocument.create(); out.registerFontkit(fontkit);
+    const F = { h: await out.embedFont(PDFLib.StandardFonts.Helvetica), hb: await out.embedFont(PDFLib.StandardFonts.HelveticaBold),
+                mono: await out.embedFont(PDFLib.StandardFonts.CourierBold), name: await out.embedFont(fontBytes, { subset: true }) };
+    await coverPage(out, W, H, F, "", "", "");
+    for (let k = 0; k < C; k++) {   // coded pages come first in every booklet: front, points, then the exam pages
+      const e = await out.embedPage(src.getPage(k), { left: 0, bottom: sheetH - top - H, right: W, top: sheetH - top });
+      out.addPage([W, H]).drawPage(e, { x: 0, y: 0 });
+    }
+    const bytes = await out.save({ useObjectStreams: false });
+    const chk = await pdfjsLib.getDocument({ data: bytes.slice() }).promise; let ok = chk.numPages === C + 1;
+    if (ok) { const t = (await (await chk.getPage(1)).getTextContent()).items.map(x => x.str).join(" "); ok = /COVER PAGE/.test(t) && /Student ID/.test(t); }
+    if (ok) { const t = (await (await chk.getPage(2)).getTextContent()).items.map(x => x.str).join(" "); ok = t.includes(exam.title || exam.code || ""); }
+    await chk.destroy();
+    if (!ok) return { why: "the template made from " + n + " did not pass its check" };
+    return { bytes, from: (exam.booklets && exam.booklets[0]) || "1" };
+  }
+  return { why: cands.length ? "no print file in the print folder matches this exam's page sizes" : "no print file in the print folder" };
+}
+
+// The instructor file for a kept exam: the whole booklet as scanned (front page first), one PDF, written into the
+// exam folder's kept\ folder (it shows the student's name, so it stays with the other files that do), for the instructor to name or grade.
+async function instructorFile(ex) {
+  const say = t => { $("instMsg_" + ex).innerHTML = t; };
+  const libs = window.__libs, N = exam.pages, at = copies[ex] || {};
+  const out = await PDFLib.PDFDocument.create(), hb = await out.embedFont(PDFLib.StandardFonts.HelveticaBold), h = await out.embedFont(PDFLib.StandardFonts.Helvetica);
+  const first = Object.keys(at).map(Number).sort((a, b) => a - b)[0]; if (first === undefined) return say(`<span class="badmark">No pages of ${ex} in the scans.</span>`);
+  const [s0, i0] = at[first][0]; const { width: w, height: ht } = libs[s0].getPage(i0).getSize();
+  const gone = [];
+  for (let k = 1; k <= N; k++) {
+    const e = at[k];
+    if (!e || !e.length) { gone.push(k); const p = out.addPage([w, ht]);
+      p.drawText(`Page ${k} of ${ex} is not in the scan.`, { x: 72, y: ht - 144, size: 16, font: hb });
+      p.drawText("The page was not handed in, or was not scanned.", { x: 72, y: ht - 166, size: 12, font: h }); continue; }
+    const [s, i, rot] = e[0];
+    if (!rot) { const [cp] = await out.copyPages(libs[s], [i]); out.addPage(cp); }
+    else { const src = libs[s].getPage(i), sz = src.getSize(), emb = await out.embedPage(src);
+           const p = out.addPage([sz.width, sz.height]); p.drawPage(emb, { x: sz.width, y: sz.height, rotate: PDFLib.degrees(180) }); }
+  }
+  const bytes = await out.save({ useObjectStreams: false });
+  const chk = await PDFLib.PDFDocument.load(bytes); if (chk.getPageCount() !== N) return say(`<span class="badmark">Check failed: ${chk.getPageCount()} pages, expected ${N}. Nothing written.</span>`);
+  const dir = await root.getDirectoryHandle("kept", { create: true });
+  const fw = await (await dir.getFileHandle(ex + "_for_instructor.pdf", { create: true })).createWritable(); await fw.write(bytes); await fw.close();
+  log(ex + ": instructor file written, kept\\" + ex + "_for_instructor.pdf, " + N + " pages" + (gone.length ? ", stand-in for page(s) " + gone.join(" ") : ""));
+  say(`<span class="okmark">Written: <code>kept\\${ex}_for_instructor.pdf</code> in the exam folder, ${N} pages, front page first${gone.length ? `; page(s) ${gone.join(", ")} not in the scan` : ""}.</span> It holds the student's name: share it from Box with the instructor only.`);
+}
+
+// ---- 4 Write and finish
+async function write() {
+  show(2); progress(0, "Writing the answer pages", "");
+  // kept exams: save each front page (in identity\fronts, with the other files that show names) so the instructor can name the student on the Match page
+  const keptEx = Object.keys(decided).filter(k => decided[k] === "keep");
+  if (keptEx.length) {
+    const fr = await (await root.getDirectoryHandle("identity", { create: true })).getDirectoryHandle("fronts", { create: true });
+    for (const ex of keptEx) {
+      const at = (copies[ex] || {})["1"]; if (!at || !at.length) continue;
+      const [s, i, rot] = at[0];
+      let img = await render(await srcs[s].js.getPage(i + 1), 0, 0, 1, 1); if (rot) img = turn(img);
+      const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; c.getContext("2d").putImageData(img, 0, 0);
+      const blob = await new Promise(res => c.toBlob(res, "image/png"));
+      const w = await (await fr.getFileHandle(ex + ".png", { create: true })).createWritable(); await w.write(blob); await w.close();
+      log(ex + ": front page saved for the instructor's review");
+    }
+  }
+  const libs = []; window.__libs = libs;            // kept for the Gradescope files, made after this
+  for (const s of srcs) { try { await s.js.destroy(); } catch (e) {} }
+  for (const s of srcs) libs.push(await PDFLib.PDFDocument.load(s.buf, { updateMetadata: false }));
+  // pages with no QR code that were not claimed: one file for the instructor (it may hold a name or student work), never dropped
+  const unclaimed = noqr.filter(q => !q.claim);
+  if (unclaimed.length) {
+    progress(0, "Writing the pages with no QR code", `${unclaimed.length} page(s)`);
+    const qd = await PDFLib.PDFDocument.create(), rows = ["scan_file,scan_page"];
+    for (const q of unclaimed) {
+      if (!q.rot) { const [cp] = await qd.copyPages(libs[q.s], [q.i]); qd.addPage(cp); }
+      else { const src = libs[q.s].getPage(q.i), sz = src.getSize(), emb = await qd.embedPage(src);
+             const pg = qd.addPage([sz.width, sz.height]); pg.drawPage(emb, { x: sz.width, y: sz.height, rotate: PDFLib.degrees(180) }); }
+      rows.push([srcs[q.s].name, q.i + 1].join(","));
+    }
+    const qb = await qd.save({ useObjectStreams: false });
+    if ((await PDFLib.PDFDocument.load(qb)).getPageCount() !== unclaimed.length) throw new Error("the file of pages with no QR code did not check: page count");
+    const kd = await root.getDirectoryHandle("kept", { create: true });
+    const qw = await (await kd.getFileHandle("pages_without_QR.pdf", { create: true })).createWritable(); await qw.write(qb); await qw.close();
+    const cw = await (await kd.getFileHandle("pages_without_QR.csv", { create: true })).createWritable(); await cw.write(rows.join("\n") + "\n"); await cw.close();
+    log(`kept\\pages_without_QR.pdf written: ${unclaimed.length} page(s), checked; where each came from in pages_without_QR.csv`);
+  }
+  const out = await root.getDirectoryHandle("output", { create: true });
+  const bodies = await out.getDirectoryHandle("bodies", { create: true });
+  const matched = Object.keys(fronts).filter(k => fronts[k].kind === "matched").sort();
+  // an exam whose student is not known (kept): its answer pages are written here; it goes into the GradeLoop grading folder
+  // by its number, never into the Gradescope files, and Return returns it once it is named on the Match page
+  const toWrite = [...matched, ...Object.keys(decided).filter(k => decided[k] === "keep")].sort();
+  const man = ["exam_number,pages_present,pages_missing,layout"];
+  const pmap = ["exam_number,page,scan_file,scan_page_index,rotation"];   // where each kept page came from (no identity): for the Gradescope covers
+  for (const [j, ex] of toWrite.entries()) {
+    const pages = {}; for (const [k, list] of Object.entries(copies[ex] || {})) { pages[k] = list[0]; pmap.push([ex, k, srcs[list[0][0]].name, list[0][1], list[0][2]].join(",")); }
+    const r = await buildBody(PDFLib, libs, ex, pages, exam.layout, exam.identity, exam.pages);
+    const w = await (await bodies.getFileHandle(ex + ".pdf", { create: true })).createWritable(); await w.write(r.bytes); await w.close();
+    man.push([ex, r.present.join(" "), r.missing.join(" "), exam.layout].join(","));
+    progress((j + 1) / toWrite.length, "Writing the answer pages", `${ex}.pdf, ${j + 1} of ${toWrite.length}`);
+  }
+  const mw = await (await out.getFileHandle("manifest.csv", { create: true })).createWritable(); await mw.write(man.join("\n") + "\n"); await mw.close();
+  const pw = await (await out.getFileHandle("pagemap.csv", { create: true })).createWritable(); await pw.write(pmap.join("\n") + "\n"); await pw.close();
+  // who wrote which exam: kept apart from the answer pages (graders get output\bodies only, never this folder)
+  const idDir = await root.getDirectoryHandle("identity", { create: true });
+  const q = s => /[",\n]/.test(s) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+  const idRows = ["exam_number,student_number,name,outcome"];
+  for (const ex of Object.keys(fronts).sort()) {
+    const f = fronts[ex];
+    if (f.kind === "matched") idRows.push([ex, f.number, q(f.name), f.off_list ? "for the instructor: not on the class list" : "matched"].join(","));   // only "matched" is graded and returned
+    else idRows.push([ex, f.number || f.partial || "", "", decided[ex] === "keep" ? "NEEDS INSTRUCTOR REVIEW: student not known" : decided[ex] === "void" ? "void" : f.kind].join(","));
+  }
+  const iw = await (await idDir.getFileHandle("matches.csv", { create: true })).createWritable(); await iw.write(idRows.join("\n") + "\n"); await iw.close();
+  const named = Object.keys(decided).filter(k => decided[k] === "named" || decided[k] === "named_off").sort();
+  if (named.length) {
+    const lh = await idDir.getFileHandle("match_log.csv", { create: true }), size = (await lh.getFile()).size;
+    const lw = await lh.createWritable({ keepExistingData: true }); await lw.seek(size);
+    await lw.write((size ? "" : "time,exam_number,student_number,how\n") + named.map(k => [new Date().toISOString(), k, fronts[k].number, fronts[k].off_list ? "named in Sort and match from the front page; not on the class list" : "named in Sort and match from the front page"].join(",") + "\n").join("")); await lw.close();
+  }
+  M.t.end = performance.now();
+  const record = { project: (await GLW.project(root)).name, exam: exam.code, layout: exam.layout, scans: srcs.map(s => s.name), booklets: Object.keys(copies).length,
+    matched: matched.length, decisions: decided, named_not_on_classlist: Object.keys(decided).filter(k => decided[k] === "named_off").sort(),
+    pages_without_qr: { total: noqr.length, to_instructor_file: unclaimed.length, claimed: noqr.filter(q => q.claim).map(q => ({ scan: srcs[q.s].name, scan_page: q.i + 1, exam_number: q.claim.ex, exam_page: +q.claim.k, turned: !!q.rot })) },
+    no_front_page: Object.keys(fronts).filter(k => fronts[k].code === "M0").sort(), stops: M.stops, clicks: M.clicks, hands_on_s: Math.round(M.handsOn),
+    minutes_start_to_written: +((M.t.end - M.t.start) / 60000).toFixed(1), python_files: D.hashes };
+  const rw = await (await out.getFileHandle("record.json", { create: true })).createWritable(); await rw.write(JSON.stringify(record, null, 2)); await rw.close();
+  log("record: " + JSON.stringify(record));
+  show(4);
+  const keptList = Object.keys(decided).filter(k => decided[k] === "keep").sort(), kept = keptList.length, voided = Object.values(decided).filter(v => v === "void").length, namedN = Object.values(decided).filter(v => v === "named").length;
+  const offList = Object.keys(decided).filter(k => decided[k] === "named_off").sort();
+  $("doneText").innerHTML = `${matched.length + kept} exams' answer pages are in <code>output\\bodies</code>, with <code>manifest.csv</code> and <code>record.json</code>; who wrote which exam is in <code>identity\\matches.csv</code>, kept apart from the graders.${namedN ? ` ${namedN} named by you from the front page.` : ""} ${voided} voided.` +
+    (unclaimed.length ? `<div class="card" style="margin-top:16px;border:2px solid var(--accent)"><b>Pages with no QR code (${unclaimed.length}).</b> Not claimed as exam pages, so not graded. They are in one file for the instructor, <code>kept\\pages_without_QR.pdf</code> in the exam folder, with where each came from in <code>pages_without_QR.csv</code>. It may hold student work: share it from Box with the instructor only.</div>` : "") +
+    (kept ? `<div class="youdo" data-auto id="ydKept" style="margin-top:16px"><b>Name ${kept === 1 ? "exam " + keptList[0] : "exams " + keptList.join(", ")}.</b> GradeLoop could not tell whose ${kept === 1 ? "it is" : "they are"}. Open the Match page, read the name on ${kept === 1 ? "its" : "each"} front page, and pick that student. Until then ${kept === 1 ? "it is" : "they are"} graded with the others, but not returned.
+      <div class="row" style="margin-top:6px"><a href="GradeLoop_match.html"><button>Open the Match page</button></a></div></div>` : "") +
+    (kept + offList.length ? `<div class="card" style="margin-top:16px;border:2px solid var(--accent)" id="keptBox"><b>For the instructor (${kept + offList.length}).</b> None of these is in the Gradescope files.${kept ? ` An exam whose student is not known goes into the GradeLoop grading folder by its number and is graded with the others; Return returns it once it is named on the Match page.` : ""}${offList.length ? ` An exam named as not on the class list is not in the grading folder either.` : ""} The instructor decides what to do with each. Give each to the instructor as one file:
+      ${[...offList.map(k => [k, "named, not on the class list"]), ...keptList.map(k => [k, "student not known"])].sort().map(([k, why]) => `<div style="margin:10px 0"><b>${k}</b> <span class="muted">${why}</span>
+        <div class="row"><button class="quiet" data-inst="${k}">Get this exam for the instructor</button></div><div id="instMsg_${k}" class="muted"></div></div>`).join("")}
+      ${kept ? `<div class="row"><a href="GradeLoop_match.html"><button class="quiet">Name the exam${kept === 1 ? "" : "s"} whose student is not known (Match page)</button></a></div>` : ""}</div>` : "") +
+    `<div class="card" style="margin-top:16px" id="routeBox"><b>Next: where will this exam be graded?</b> Choose one; only that step is shown.
+      <div class="row"><button id="routeGL">In GradeLoop</button><button id="routeGS">In Gradescope</button></div></div>` +
+    `<div class="card hide" style="margin-top:16px" id="nextBox"><b>Graded in GradeLoop: make the grading folder.</b> GradeLoop makes it inside this exam folder, as <code>grading</code>: the answer pages by exam number, with no names. Other graders never get the exam folder: they get a grader package made from <code>grading</code> on the grading page (step 5).
+      <div class="row"><button id="mkGrading">Make the grading folder</button>` +
+    (kept ? `<a href="GradeLoop_match.html"><button class="quiet">Name the kept exam${kept === 1 ? "" : "s"}</button></a>` : "") +
+    `<a href="index.html"><button class="quiet">Back to Home</button></a></div><p id="gradingMsg"></p></div>` +
+    `<div class="card hide" style="margin-top:16px" id="gsBox"><b>Graded in Gradescope: make the upload files.</b> One file per matched exam, a printed cover (name, student ID, exam number) and then the booklet, so Gradescope matches each exam to its student itself. GradeLoop writes them inside this exam folder, in <code>gradescope</code>.
+      <div class="row"><button id="mkGS">Make the Gradescope files</button></div><p id="gsMsg"></p></div>`;
+  $("mkGrading").onclick = makeGrading;
+  document.querySelectorAll("[data-inst]").forEach(b => b.onclick = () => instructorFile(b.dataset.inst));
+  $("mkGS").onclick = makeGradescope;
+  const route = gs => { $("gsBox").classList.toggle("hide", !gs); $("nextBox").classList.toggle("hide", gs);
+    $("routeBox").innerHTML = `<b>Graded in ${gs ? "Gradescope" : "GradeLoop"}.</b> <button class="quiet" id="routeChange">Change</button>`;
+    $("routeChange").onclick = () => { $("gsBox").classList.add("hide"); $("nextBox").classList.add("hide");
+      $("routeBox").innerHTML = `<b>Next: where will this exam be graded?</b> Choose one; only that step is shown.<div class="row"><button id="routeGL">In GradeLoop</button><button id="routeGS">In Gradescope</button></div>`;
+      $("routeGS").onclick = () => route(true); $("routeGL").onclick = () => route(false); }; };
+  $("routeGS").onclick = () => route(true); $("routeGL").onclick = () => route(false);
+  $("nums").innerHTML = [["Start to written", fmt((M.t.end - M.t.start) / 1000)], ["Stops", M.stops], ["Your clicks", M.clicks], ["Your hands-on time", fmt(M.handsOn)]]
+    .map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join("");
+}
+</script>
+<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version 1.0.0, December 2026.</footer>
+</body>
+</html>

@@ -1,0 +1,533 @@
+// GradeLoop: the exam folder, remembered once and opened by every page.
+//
+// One folder per exam holds everything. The instructor chooses it once (in Print, or on any page);
+// every subfolder below is made and found by GradeLoop, never chosen by hand:
+//
+//   <exam folder>\author, source       Author and Print: the exam as written
+//   <exam folder>\print, exam           Print: booklets, print file, the exam's layout (exam\exam.json)
+//   <exam folder>\classlist, scans      the instructor puts the class list (or the learning system's export) and the scanner's PDFs here
+//   <exam folder>\identity, output      Sort and match: who wrote which booklet (names: stays with the instructor)
+//   <exam folder>\grading               Sort and match: answers by booklet number only; rubric, AI readings, results
+//   <exam folder>\gradescope            Sort and match: one PDF per student for Gradescope (names)
+//   <exam folder>\handoff               Grade: packages for other graders, and their hand-back files
+//   <exam folder>\return                Return: graded PDFs and the gradebook file
+//
+// A grader who is not the instructor gets a grader package (a zip, no names) and opens the folder it unzips to.
+// The browser keeps only the folder's handle (in IndexedDB), never its files, and asks for permission again in each session.
+"use strict";
+(function () {
+  const DB = {
+    open: () => new Promise((res, rej) => { const r = indexedDB.open("gradeloop", 1); r.onupgradeneeded = () => r.result.createObjectStore("handles"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
+    async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("handles").objectStore("handles").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+    async set(k, v) { try { const d = await this.open(); await new Promise(res => { const tx = d.transaction("handles", "readwrite"); tx.objectStore("handles").put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch (e) { /* not remembered: chosen again next time */ } },
+  };
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  async function names(dir) { const n = []; try { for await (const [k, h] of dir.entries()) if (!k.startsWith(".")) n.push([k, h.kind]); } catch (e) {} return n; }
+  const has = (n, name, kind) => n.some(([k, t]) => k.toLowerCase() === name && (!kind || t === kind));
+
+  // what a chosen folder is: "exam" (an exam folder), "package" (a grader package), "grading" (a grading folder on its own),
+  // "empty", or "other"; and, for the folders GradeLoop knows, inside which folder the user probably meant to be
+  async function kind(dir) {
+    const n = await names(dir);
+    if (!n.length) return { kind: "empty" };
+    if (has(n, "package.json", "file")) return { kind: "package" };
+    if (["author", "source", "print", "classlist", "identity"].some(k => has(n, k, "directory"))) return { kind: "exam" };
+    if (has(n, "exam", "directory") && (has(n, "bodies", "directory") || has(n, "results", "directory") || has(n, "checkout", "directory")))
+      return dir.name.toLowerCase() === "grading" ? { kind: "other", inside: "grading" } : { kind: "grading" };   // the exam folder's own grading folder: open the exam folder
+    if (has(n, "exam", "directory")) return { kind: "exam" };
+    const nm = dir.name.toLowerCase();
+    const inside = { grading: "grading", gradescope: "gradescope", handoff: "handoff", returned: "returned", exam: "exam", print: "print", scans: "scans", classlist: "classlist", source: "source", author: "author", output: "output", identity: "identity" }[nm];
+    return { kind: "other", inside };
+  }
+  // in words: what was chosen, and what to choose instead
+  function wrongFolder(k, dir, want) {
+    const nm = esc(dir.name);
+    if (k.inside) return `You chose <code>${nm}</code>, a folder <i>inside</i> an exam folder. Choose the exam folder itself, one level up (the one that holds <code>exam</code>, <code>classlist</code> and <code>scans</code>).`;
+    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes a new exam only in step 1, Author and Print. Here, choose the exam folder Print made." : "Choose the exam folder, or the folder a grader package was unzipped to."}`;
+    if (k.kind === "package") return `<code>${nm}</code> is a grader package. Open it on the grading page (step 5); here, choose the exam folder.`;
+    if (k.kind === "grading") return `<code>${nm}</code> is a grading folder made by an earlier version of GradeLoop, outside the exam folder. Choose the exam folder.`;
+    return `<code>${nm}</code> is not an exam folder: it holds none of <code>exam</code>, <code>classlist</code>, <code>scans</code>, <code>print</code>. Choose the folder Print made for this exam.`;
+  }
+
+  async function permit(h, mode) {
+    try { if ((await h.queryPermission({ mode })) === "granted") return true; return (await h.requestPermission({ mode })) === "granted"; } catch (e) { return false; }
+  }
+
+  // The folder bar at the top of a page. opts: { key, mode, accept: ["exam", ...], choose: label, hint, onOpen(handle, kind) }
+  // It offers "Open <remembered>" when a folder is remembered, and "Choose ..." always.
+  async function bar(el, opts) {
+    const key = opts.key || "exam-folder", mode = opts.mode || "readwrite", accept = opts.accept || ["exam"];
+    let remembered = await DB.get(key);
+    if (!remembered && opts.fallbackKey) remembered = await DB.get(opts.fallbackKey);
+    const render = (msg, cls) => {
+      el.innerHTML = `<div class="glws">
+        ${remembered ? `<button class="glws-open" data-open>Open ${esc(remembered.name)}</button>` : ""}
+        <button class="glws-choose${remembered ? " quiet" : ""}" data-choose>${esc(remembered ? opts.chooseOther || "Choose another folder" : opts.choose || "Choose the exam folder")}</button>
+        <div class="glws-hint">${opts.hint || ""}</div>
+        <div class="glws-msg ${cls || ""}">${msg || ""}</div></div>`;
+      const o = el.querySelector("[data-open]"); if (o) o.onclick = () => go(remembered, true);
+      el.querySelector("[data-choose]").onclick = async () => { let h; try { h = await window.showDirectoryPicker({ mode, id: "gradeloop-" + key }); } catch (e) { return; } go(h, false); };
+    };
+    async function go(h, wasRemembered) {
+      if (!(await permit(h, mode))) return render(`Chrome could not open <code>${esc(h.name)}</code> (moved, renamed, or permission not given). Choose it again.`, "glws-err");
+      const k = await kind(h);
+      if (!accept.includes(k.kind)) return render(opts.refuse ? opts.refuse(k, h) : wrongFolder(k, h, accept[0]), "glws-err");
+      // One exam folder for every page: choosing an exam folder anywhere makes it the one every page opens, the Grade page
+      // included. Only the Grade page remembers a folder of its own, and only a grader package (or an older grading folder),
+      // which is forgotten as soon as an exam folder is chosen anywhere.
+      remembered = h;
+      if (k.kind === "exam" || key === "exam-folder") { await DB.set("exam-folder", h); await DB.set("grade-package", null); }
+      else await DB.set(key, h);
+      projH = h; projKind = k.kind; projDraw();
+      el.innerHTML = `<div class="glws glws-on"><span>${esc(opts.openLabel || "Exam folder")}: <b>${esc(h.name)}</b></span> <button class="quiet small" data-change>Change</button>${opts.infoFor ? ` <button class="quiet small" data-info aria-expanded="false">What is in it?</button>` : ""}</div>`;
+      el.querySelector("[data-change]").onclick = () => { if (!opts.canChange || opts.canChange()) render(); };
+      const ib = el.querySelector("[data-info]"), info = opts.infoFor && document.getElementById(opts.infoFor);   // the start page: what is in the exam folder, opened beside it
+      if (ib && info) { ib.onclick = () => { info.open = !info.open; ib.setAttribute("aria-expanded", info.open); ib.textContent = info.open ? "Hide what is in it" : "What is in it?"; }; }
+      try { await opts.onOpen(h, k.kind); if (typeof whereRefresh === "function") whereRefresh(); } catch (e) { render(`Could not open <code>${esc(h.name)}</code>: ${esc(e.message || e)}`, "glws-err"); }
+    }
+    render();
+    // Chrome already allowed this folder in this session: open it straight away, without the button
+    if (remembered && opts.auto !== false && !/[?&]noauto\b/.test(location.search)) try {
+      if ((await remembered.queryPermission({ mode })) === "granted" && (!opts.canAuto || opts.canAuto()) && accept.includes((await kind(remembered)).kind)) go(remembered, true);
+    } catch (e) { /* the button stays */ }
+    return { open: () => remembered && go(remembered, true), reset: () => render() };
+  }
+  const CSS = `.glws { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:6px 0 14px; }
+    .glws-hint { flex-basis:100%; font-size:14px; color:var(--muted, #555); } .glws-hint:empty, .glws-msg:empty { display:none; }
+    .glws-msg { flex-basis:100%; } .glws-err { color:var(--bad, #b00020); font-weight:600; } .glws-on span { font-size:15px; }
+    .youdo { border-left:5px solid #C10230; background:rgba(193,2,48,.07); border-radius:6px; padding:8px 12px; margin:10px 0; }
+    .youdo::before { content:"You do this"; display:block; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#C10230; margin-bottom:2px; }
+    .youdo.done { border-left-color:#266041; background:rgba(38,96,65,.08); }
+    .youdo.done::before { content:"Done ✓"; color:#266041; }
+    .youdo .youdo-tick { display:block; margin-top:6px; font-size:14px; font-weight:600; }
+    @media (prefers-color-scheme: dark) { .youdo::before { color:#ff8a80; } .youdo.done::before { color:#6fd38e; } }`;
+  const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+
+  // Writes a file in a folder. Windows refuses to replace a file that another program has open (Excel keeps a .csv locked,
+  // a PDF viewer a .pdf), and the browser then reports a bare InvalidStateError; this says which file, and what to do.
+  async function writeFile(dir, name, data) {
+    try { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); }
+    catch (e) {
+      if (e && /InvalidState|NoModificationAllowed|NotReadable/.test(e.name || ""))
+        throw new Error(`could not write ${name}: the file is open in another program (Excel, say, or a PDF viewer). Close it there and press the button again.`);
+      throw e;
+    }
+  }
+  // subfolders, made when asked
+  const sub = (dir, name, create = false) => dir.getDirectoryHandle(name, { create });
+  async function isEmptyDir(dir) { return !(await names(dir)).length; }
+  async function clear(dir) { for (const [k] of await names(dir)) await dir.removeEntry(k, { recursive: true }); }
+
+  // ------------------------------------------------------------------ a zip file, written as it goes (stored, not compressed:
+  // the answer pages are PDFs and images, already compressed). Windows, macOS and Linux open it without any program.
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  async function writeZip(writable, entries) {        // entries: [{ name: "a/b.pdf", data: Uint8Array | async () => Uint8Array }]
+    const central = []; let off = 0;
+    const d = new Date(), dt = ((d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate()) & 0xFFFF, tm = (d.getHours() << 11 | d.getMinutes() << 5 | (d.getSeconds() >> 1)) & 0xFFFF;
+    for (const e of entries) {
+      const data = typeof e.data === "function" ? await e.data() : e.data, name = new TextEncoder().encode(e.name), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      await writable.write(new Uint8Array(h.buffer)); await writable.write(name); await writable.write(data);
+      central.push({ name, crc, size: data.length, off }); off += 30 + name.length + data.length;
+      if (off > 0xFFFFFFF0) throw new Error("the package would be larger than 4 GB");
+    }
+    let cdSize = 0;
+    for (const c of central) {
+      const h = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x02014b50, true); h.setUint16(4, 20, true); h.setUint16(6, 20, true); h.setUint16(8, 0x0800, true); h.setUint16(10, 0, true); h.setUint16(12, tm, true); h.setUint16(14, dt, true);
+      h.setUint32(16, c.crc, true); h.setUint32(20, c.size, true); h.setUint32(24, c.size, true); h.setUint16(28, c.name.length, true);
+      h.setUint32(42, c.off, true);
+      await writable.write(new Uint8Array(h.buffer)); await writable.write(c.name); cdSize += 46 + c.name.length;
+    }
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, central.length, true); e.setUint16(10, central.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+    await writable.write(new Uint8Array(e.buffer));
+    return { files: central.length, bytes: off + cdSize + 22 };
+  }
+
+  // "You do this" boxes: red until done, then green. A box the page checks by itself has data-auto (the page calls GLW.done);
+  // any other box gets a tick box, remembered in this browser for that box's text
+  const tickKey = el => "gl-youdo:" + (el.dataset.key || el.textContent.replace(/\s+/g, " ").trim().slice(0, 160));
+  function done(el, on = true) { if (el) el.classList.toggle("done", !!on); }
+  function enhance(root) {
+    (root.querySelectorAll ? root : document).querySelectorAll(".youdo:not([data-auto]):not([data-ticked])").forEach(el => {
+      el.dataset.ticked = "1"; const k = tickKey(el);
+      const lab = document.createElement("label"); lab.className = "youdo-tick"; lab.innerHTML = '<input type="checkbox"> Done';
+      const cb = lab.querySelector("input"); let was = false; try { was = localStorage.getItem(k) === "1"; } catch (e) {}
+      cb.checked = was; done(el, was);
+      cb.onchange = () => { done(el, cb.checked); try { cb.checked ? localStorage.setItem(k, "1") : localStorage.removeItem(k); } catch (e) {} };
+      el.appendChild(lab);
+    });
+  }
+  const startEnhance = () => { enhance(document); new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches(".youdo")) enhance(n.parentNode); else enhance(n); } }).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) startEnhance(); else document.addEventListener("DOMContentLoaded", startEnhance);
+
+
+  // ------------------------------------------------------------------ "Where am I?": this exam's punch list, read from the exam folder
+  // One list for the instructor, on every page: what is done (green), the one thing to do next (red), what comes later (grey).
+  // Everything is worked out from the files in the exam folder; nothing is stored for it. Graders working from a package never see it.
+  const PAGES = { print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
+  const PAGE_NAME = { [PAGES.print]: "1 Author and Print", [PAGES.scan]: "2 Sort and match", [PAGES.match]: "2b Name kept exams", [PAGES.names]: "3 Check for names", [PAGES.reader]: "4 AI reader", [PAGES.grade]: "5 Grade", [PAGES.ret]: "6 Return" };
+  // what kind of data each page holds, in plain words: one place for the badge on every page and the tags in Where am I
+  const DATA = { [PAGES.print]: ["none", "No student work on this page", "the exam only"],
+    [PAGES.scan]: ["names", "This page holds names", "student records: the scans with their front pages, and the class list"],
+    [PAGES.match]: ["names", "This page holds names", "student records: front pages and the class list"],
+    [PAGES.names]: ["names", "This page may hold names", "answers by booklet number, not yet checked for a name, ID or email a student wrote inside one: student records until checked"],
+    [PAGES.reader]: ["nonames", "No names on this page", "answers by booklet number only"], [PAGES.grade]: ["nonames", "No names on this page", "answers by booklet number only"],
+    [PAGES.ret]: ["names", "This page holds names", "student records: this step joins names to grades again"] };
+  const DATA_TAG = { [PAGES.scan]: "with names", [PAGES.match]: "with names", [PAGES.names]: "may hold names", [PAGES.reader]: "no names", [PAGES.grade]: "no names", [PAGES.ret]: "with names" };
+  const FINISHED = "<b>This exam is finished:</b> the grades are in your learning system and every graded exam is back with its student. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it.";
+  async function dirOf(d, ...path) { try { for (const p of path) d = await d.getDirectoryHandle(p); return d; } catch (e) { return null; } }
+  async function fileOf(d, ...path) { try { const dir = await dirOf(d, ...path.slice(0, -1)); return dir ? await (await dir.getFileHandle(path.at(-1))).getFile() : null; } catch (e) { return null; } }
+  async function textOf(d, ...path) { const f = await fileOf(d, ...path); return f ? f.text() : null; }
+  async function jsonOf(d, ...path) { try { const t = await textOf(d, ...path); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+  function csvRows(text) {
+    const rows = []; let row = [], f = "", q = false;
+    for (let i = 0; i < text.length; i++) { const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+      else f += c; }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows.filter(r => r.length > 1 || r[0]);
+  }
+  const qidOf = i => "q" + String(i).padStart(2, "0");
+  // a chat assistant solved the question and a chat assistant drafted its items: they must be different, named chats (the grading page's rule)
+  function chatClash(r) {
+    if (!r || !r.solved || !r.drafted) return false;
+    const n = s => String(s || "").trim().toLowerCase(), s = n(r.solved.chat), d = n(r.drafted.chat);
+    return !s || !d || s === d;
+  }
+  // a rubric ready for grading and for AI suggestions: approved, with the instructor's final answer, and no chat clash.
+  // The one rule, used by every page.
+  // An answer box is often mostly empty. For viewing, blank space below the last line of writing is cut off,
+  // keeping 8 mm below the writing; a box with no writing keeps its top 30 mm; nothing is cut if less than 10 mm would go.
+  // Writing: a row with more than 3 dark pixels (light pencil counts), 4 mm in from every edge so the box's printed border is not counted.
+  // src: a canvas or image at pxPerMm pixels per millimetre. Returns { canvas, cut }: cut is false, true, or "blank" (no writing seen).
+  // Used by Grade (the grading cards) and the AI reader (the list of answers before sending), so both pages show the same.
+  function trimBlank(src, pxPerMm) {
+    const w = src.width, h = src.height, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0);
+    const edge = Math.round(4 * pxPerMm), d = cx.getImageData(0, 0, w, h).data;
+    let last = -1;
+    for (let y = h - edge - 1; y >= edge && last < 0; y--) {
+      let dark = 0;
+      for (let x = edge; x < w - edge; x++) { const i = (y * w + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 3 * 190 && ++dark > 3) { last = y; break; } }
+    }
+    const keep = last < 0 ? Math.min(h, Math.round(30 * pxPerMm)) : Math.min(h, last + Math.round(8 * pxPerMm));
+    if (keep >= h - Math.round(10 * pxPerMm)) return { canvas: cv, cut: false };
+    const t = document.createElement("canvas"); t.width = w; t.height = keep; t.getContext("2d").drawImage(cv, 0, 0, w, keep, 0, 0, w, keep);
+    return { canvas: t, cut: last < 0 ? "blank" : true };
+  }
+  const rubricReady = r => !!(r && r.status === "approved" && String(r.answer || "").trim() && !chatClash(r));
+  async function examStatus(ex) {
+    const top = await names(ex), hasDir = n => has(top, n, "directory");
+    const S = { name: ex.name, items: [] }, add = it => { S.items.push(it); return it; };
+    // 1 Author and Print
+    const src = await fileOf(ex, "source", "exam_pages.pdf");
+    let printFile = null; const pd = await dirOf(ex, "print"); if (pd) for (const [n] of await names(pd)) if (/^print_.*\.pdf$/i.test(n)) printFile = n;
+    add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
+    add({ id: "print", step: "1b", title: "Print file made", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Print: one booklet per student" });
+    // between the steps: the instructor's own part
+    const cl = await dirOf(ex, "classlist"), sc = await dirOf(ex, "scans");
+    const clNames = cl ? (await names(cl)).map(([n]) => n) : [], hasList = clNames.some(n => n.toLowerCase() === "classlist.csv"), hasExport = !hasList && clNames.some(n => /\.csv$/i.test(n));
+    const nCsv = hasList ? 1 : 0, nPdf = sc ? (await names(sc)).filter(([n]) => /\.pdf$/i.test(n)).length : 0;
+    add({ id: "inputs", step: "", you: true, href: PAGES.scan, done: nCsv > 0 && nPdf > 0,
+      title: nCsv && !nPdf ? "You: scan the booklets" : !nCsv && nPdf ? "You: the class list" : "You: print, give the exam, scan the booklets",
+      detail: nCsv && nPdf ? `class list and ${nPdf} scan file${nPdf === 1 ? "" : "s"} in the exam folder`
+        : !nCsv && nPdf ? (hasExport ? "make classlist.csv from your learning system's export: Sort and match does it, with one button" : "put the class list, or your learning system's gradebook export, in <code>classlist</code>")
+        : nCsv ? "put the scanner's PDFs in <code>scans</code>"
+        : "then put the class list (or your learning system's export) in <code>classlist</code>, and the scanner's PDFs in <code>scans</code>" });
+
+    // 2 Sort and match
+    const rec = await jsonOf(ex, "output", "record.json"), mt = await textOf(ex, "identity", "matches.csv");
+    let nMatched = 0, nReview = 0, nBook = 0;
+    if (mt) for (const r of csvRows(mt).slice(1)) { nBook++; if (r[3] === "matched") nMatched++; else if (/NEEDS INSTRUCTOR REVIEW/.test(r[3] || "")) nReview++; }
+    const gl = hasDir("grading"), gs = hasDir("gradescope");
+    add({ id: "scan", step: "2", title: "Sort and match", href: PAGES.scan, done: !!rec && (gl || gs),
+      detail: !rec ? "every page back in its booklet, each booklet matched to its student" : !(gl || gs) ? "at the end of Sort and match, choose: in GradeLoop, or the files for Gradescope" : `${nMatched + nReview} exams; grading ${gl ? "in GradeLoop" : "in Gradescope"}` });
+    if (nReview || (rec && rec.decisions && Object.values(rec.decisions).includes("keep")))
+      add({ id: "match", step: "2b", title: "Name kept exams", href: PAGES.match, done: !nReview, detail: nReview ? `${nReview} exam${nReview === 1 ? "" : "s"} still to name` : "every kept exam is named" });
+    if (gs && !gl) {
+      add({ id: "gs", step: "", you: true, title: "You: grade in Gradescope", href: PAGES.scan, done: false, info: true, detail: "upload the files in <code>gradescope</code>; GradeLoop's steps 3 to 6 are for grading in GradeLoop" });
+      return finish(S);
+    }
+    // 3 and 4: per question
+    const g = await dirOf(ex, "grading"), exam = g ? await jsonOf(g, "exam", "exam.json") : null, boxes = exam && exam.boxes ? exam.boxes : [];
+    let exams = [];
+    if (g) { const b = await dirOf(g, exam && exam.crops ? exam.crops : "bodies"); if (b) exams = (await names(b)).filter(([n, k]) => exam && exam.crops ? k === "directory" : /\.pdf$/i.test(n)).map(([n]) => n.replace(/\.pdf$/i, "")); }
+    const asg = (g && await jsonOf(g, "assign.json")) || {}, made = (await jsonOf(ex, "handoff", "packages.json")) || [];
+    let lastResult = 0; const Qs = [];
+    for (let i = 0; i < boxes.length; i++) {
+      const q = qidOf(i), rub = await jsonOf(g, "rubric", q + ".json"), clash = chatClash(rub), ok = rubricReady(rub);
+      const ai = await jsonOf(g, "ai", q + ".json"), A = (ai && ai.answers) || {};
+      const live = exams.filter(e => !(A[e] && A[e].kept_out)), nChk = live.filter(e => A[e] && (A[e].local || A[e].cleared)).length, nLive = live.length,
+        nHeld = live.filter(e => A[e] && A[e].held && !A[e].cleared).length, nRead = exams.filter(e => A[e] && typeof A[e].reading === "string").length, nSugg = exams.filter(e => A[e] && Array.isArray(A[e].met)).length;
+      const rf = await fileOf(g, "results", q + ".csv"); let nGraded = 0;
+      if (rf) { lastResult = Math.max(lastResult, rf.lastModified); const last = {};
+        for (const r of csvRows(await rf.text()).slice(1)) if (r[0]) last[r[0]] = (r[7] || "").split(" ").filter(Boolean);
+        const ids = new Set(rub && rub.items ? rub.items.map(it => it.id) : []);
+        nGraded = exams.filter(e => last[e] && last[e].some(id => ids.has(id))).length; }
+      const who = asg[q] || "", pk = who ? made.filter(m => m.grader === who && m.questions.includes(q) && !m.replaced_by).pop() : null;
+      const hasAns = !!(rub && String(rub.answer || "").trim()), hasItems = !!(rub && rub.items && rub.items.some(it => it.id !== "none" && String(it.text || "").trim()));
+      const state = clash ? "draft the items again, in a different chat assistant" : !rub || !hasAns ? "no final answer yet" : rub.solved && !rub.solved.checked_by ? `final answer from ${rub.solved.chat || "a chat assistant"}: not yet checked` : !hasItems ? "final answer in; items to write or draft" : "items in: check and approve";
+      Qs.push({ q, name: boxes[i].name || q, ok, draft: !!rub && !ok, approvedNoAns: !!(rub && rub.status === "approved" && !ok && !clash), state, nChk, nLive, nHeld, nRead, nSugg, nGraded, who, pk });
+    }
+    const N = exams.length, Qn = Qs.length;
+    // 3 Check for names: on unless the instructor switched it off (grading\ai\name_check.json)
+    const nc = await jsonOf(g, "ai", "name_check.json"), required = !(nc && nc.required === false);
+    const cTot = Qs.reduce((s, x) => s + x.nLive, 0), cChk = Qs.reduce((s, x) => s + x.nChk, 0), cHeld = Qs.reduce((s, x) => s + x.nHeld, 0);
+    // an in-between state: may hold names until every answer is checked and none is held back
+    const clean = required && cTot > 0 && cChk === cTot && !cHeld;
+    add({ id: "names", step: "3", title: "Check for names", href: PAGES.names, done: !required || (cTot > 0 && cChk === cTot), dtag: clean ? "checked: no names found" : "may hold names",
+      detail: !required ? "switched off by the instructor: answers may go to the online AI service without it"
+        : `${cChk} of ${cTot} answers checked on this computer${cHeld ? `, ${cHeld} held back` : ""}`,
+      sub: required ? Qs.map(x => ({ name: x.name, done: x.nChk === x.nLive, detail: `${x.nChk}/${x.nLive} checked${x.nHeld ? `, ${x.nHeld} held back` : ""}` })) : null });
+    const allRead = Qn && Qs.every(x => x.nRead === N && x.nSugg === N);
+    add({ id: "reader", step: "4", title: "AI reader", optional: true, href: PAGES.reader, done: !!allRead,
+      detail: !Qn ? "reads every answer, then suggests rubric items" : `${Qs.filter(x => x.nRead === N).length} of ${Qn} questions read, ${Qs.filter(x => x.nSugg === N).length} suggested`,
+      sub: Qs.map(x => ({ name: x.name, done: x.nRead === N && x.nSugg === N, detail: `${x.nRead}/${N} read, ${x.nSugg}/${N} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
+    const noRub = Qs.filter(x => !x.ok);
+    add({ id: "rubric", step: "5a", title: "Rubrics and final answers approved", href: PAGES.grade, done: Qn > 0 && !noRub.length,
+      detail: !Qn ? "one for each question" : noRub.length ? `${Qn - noRub.length} of ${Qn} approved; still to do: ${noRub.map(x => esc(x.name)).join(", ")}` : `all ${Qn} approved`,
+      sub: Qs.map(x => ({ name: x.name, done: x.ok, detail: x.ok ? "approved ✓" : x.approvedNoAns ? "approved, but no final answer" : x.state })) });
+    const total = N * Qn, graded = Qs.reduce((s, x) => s + x.nGraded, 0);
+    const graders = [...new Set(Qs.filter(x => x.who).map(x => x.who))];
+    const out = graders.map(w => { const m = made.filter(m => m.grader === w && !m.replaced_by).pop(); return !m ? `${esc(w)}'s package to make` : !m.handed_back ? `${esc(w)}'s hand-back to add` : ""; }).filter(Boolean);
+    add({ id: "grade", step: "5b", title: "Grading", href: PAGES.grade, done: total > 0 && graded === total,
+      detail: !total ? "you, or other graders by grader package" : `${graded} of ${total} answers graded${out.length ? "; " + out.join("; ") : ""}`,
+      sub: Qs.map(x => ({ name: x.name, done: x.nGraded === N,
+        detail: `${x.nGraded}/${N} graded` + (x.who ? `, by ${esc(x.who)}${!x.pk ? " (package not made)" : x.pk.handed_back ? "" : " (package out, not back)"}` : ", by you") + (!x.ok ? "; rubric first" : "") })) });
+    // 6 Return
+    const rc = await fileOf(ex, "return", "grades.csv"), stale = rc && lastResult > rc.lastModified;
+    add({ id: "return", step: "6", title: "Return", href: PAGES.ret, done: !!rc && !stale && total > 0 && graded === total,
+      detail: rc ? (stale ? "grades changed since the returns were made: make them again" : graded < total ? "made, with some answers not graded yet" : "graded PDFs and grades.csv made") : "one graded PDF per student, and grades.csv for your learning system" });
+    // the instructor's own last part: the grades imported into the learning system and the graded exams given out, ticked Done on
+    // the Return page (return\sent_to_lms.json). Made returns again after that tick: the line is red again.
+    const sent = await jsonOf(ex, "return", "sent_to_lms.json"), sentOk = !!(sent && rc && Date.parse(sent.at) >= rc.lastModified - 2000);
+    add({ id: "sent", step: "", you: true, title: "You: grades and graded exams to your students", href: PAGES.ret, done: sentOk,
+      detail: sentOk ? `done ${new Date(sent.at).toLocaleDateString()}${sent.by ? ", by " + esc(sent.by) : ""}${sent.lms ? " (" + esc(sent.lms) + ")" : ""}`
+        : sent && rc ? "the returns were made again after you ticked Done: send the new grades, then tick Done again (Return page)"
+        : "make the file for your learning system and import it there, give each student their PDF, then tick Done (Return page)" });
+    return finish(S);
+  }
+  function finish(S) {
+    const nx = S.items.find(it => !it.done && !it.optional && !it.info);
+    for (const it of S.items) it.state = it.done ? "done" : it === nx ? "next" : it.info ? "info" : it.optional ? "opt" : "later";
+    S.next = nx || null; return S;
+  }
+  function renderStatus(S, here, full) {
+    const icon = { done: "✓", next: "●", later: "○", opt: "○", info: "●" };
+    return `<ol class="glw-list">${S.items.map(it => {
+      const open = it.sub && (full ? it.state === "next" || (here && it.href === here) : it.href === here);
+      const sub = open ? `<ul class="glw-sub">${it.sub.map(s => `<li class="${s.done ? "done" : "later"}"><span class="glw-i">${s.done ? "✓" : "○"}</span><b>${esc(s.name)}</b> ${s.detail}</li>`).join("")}</ul>` : "";
+      return `<li class="glw-${it.state}${it.href === here ? " glw-here" : ""}"><span class="glw-i">${icon[it.state]}</span><div>
+        <a href="${it.href}">${it.step ? `<span class="glw-step">${it.step}</span> ` : ""}${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
+        <div class="glw-d">${it.detail}</div>${sub}</div></li>`; }).join("")}</ol>`;
+  }
+  // the button and the panel beside the page
+  let whereOff = false, whereTimer = null;
+  const here = () => { const f = location.pathname.split("/").pop() || "index.html"; return Object.values(PAGES).includes(f) ? f : null; };
+  async function whereFolder() {
+    const h = await DB.get("exam-folder"); if (!h) return null;
+    try { if ((await h.queryPermission({ mode: "read" })) !== "granted") return { h, closed: true }; } catch (e) {}
+    return { h };
+  }
+  async function whereRefresh() {
+    const btn = document.getElementById("glwBtn"), pan = document.getElementById("glwPanel");
+    if (!btn) return;
+    projDraw();
+    const f = whereOff ? null : await whereFolder();
+    btn.classList.toggle("hide", !f);
+    if (!f) { pan.classList.remove("open"); return; }
+    if (f.closed) { btn.classList.remove("glw-dot");
+      if (pan.classList.contains("open")) pan.querySelector(".glw-body").innerHTML = `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`;
+      return; }
+    let S; try { S = await examStatus(f.h); } catch (e) { return; }
+    btn.classList.toggle("glw-dot", !!S.next);
+    if (pan.classList.contains("open")) {
+      pan.querySelector(".glw-head b").textContent = S.name;
+      pan.querySelector(".glw-body").innerHTML = (S.next ? `<p class="glw-nextline">Next: <a href="${S.next.href}">${esc(S.next.title)}</a> <span class="glw-on">(on ${PAGE_NAME[S.next.href] || "its page"})</span></p>` : `<p class="glw-nextline glw-alldone">${FINISHED}</p>`) + renderStatus(S, here(), false) +
+        `<p class="glw-foot"><a href="index.html">The whole list, on the Home page</a> · <a href="help.html">Help</a></p>`;
+    }
+  }
+  function whereInit() {
+    if (!here() || document.getElementById("glwBtn")) return;
+    const btn = document.createElement("button"); btn.id = "glwBtn"; btn.className = "hide"; btn.type = "button"; btn.textContent = "Where am I?";
+    const pan = document.createElement("aside"); pan.id = "glwPanel"; pan.setAttribute("aria-label", "Where am I: this exam's steps");
+    pan.innerHTML = `<div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><div class="glw-body">Reading the exam folder…</div>`;
+    const steps = document.querySelector(".glsteps");          // at the right end of the step bar, which stays at the top of the window
+    if (steps) { steps.appendChild(btn); document.body.appendChild(pan); } else document.body.append(btn, pan);
+    const toggle = on => { pan.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false"); if (on) whereRefresh(); };
+    btn.onclick = () => toggle(!pan.classList.contains("open"));
+    pan.querySelector(".glw-x").onclick = () => toggle(false);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && pan.classList.contains("open")) toggle(false); });
+    whereRefresh();
+    whereTimer = setInterval(() => { if (document.visibilityState === "visible") whereRefresh(); }, 6000);
+  }
+  // ---- the project name: the instructor's own name for this exam, on every page and in the files GradeLoop writes.
+  // Kept in the exam folder (project.json), so it travels with the folder; until it is set, a name is suggested from the
+  // exam (course, title, term). A grader package carries it in package.json. It must never hold student information.
+  let projH = null, projKind = null, projEditing = false;
+  const projBase = document.title;
+  async function project(h) {
+    if (!h) return { name: "", set: false };
+    const p = await jsonOf(h, "project.json"); if (p && String(p.name || "").trim()) return { name: String(p.name).trim(), set: true };
+    const pk = await jsonOf(h, "package.json"); if (pk && pk.project) return { name: pk.project, set: true, pkg: true };
+    const e = (await jsonOf(h, "exam", "exam.json")) || (await jsonOf(h, "exam.json"));
+    if (e) return { name: [e.course, e.title || e.code].filter(Boolean).join(" ") + (e.term ? ", " + e.term : ""), set: false };
+    return { name: h.name, set: false };
+  }
+  async function setProject(h, name) {
+    const w = await (await h.getFileHandle("project.json", { create: true })).createWritable();
+    await w.write(JSON.stringify({ gradeloop_project: 1, name, changed_at: new Date().toISOString(), note: "GradeLoop shows this name on every page. Never put student information in it." }, null, 1)); await w.close();
+  }
+  function projEl() {
+    let el = document.getElementById("glwProj"); if (el) return el;
+    el = document.createElement("div"); el.id = "glwProj"; el.className = "hide";
+    const steps = document.querySelector(".glsteps"), home = document.getElementById("homeBar"), btn = document.getElementById("glwBtn");
+    if (steps) steps.insertBefore(el, steps.firstChild); else if (home) home.parentNode.insertBefore(el, home); else return null;
+    return el;
+  }
+  async function projDraw() {
+    const el = projEl(); if (!el || projEditing) return;
+    let h = projH, k = projKind;
+    if (!h) { const f = await whereFolder(); if (f && !f.closed) { h = f.h; k = "exam"; } }
+    if (!h) { el.classList.add("hide"); document.title = projBase; return; }
+    let P; try { P = await project(h); } catch (e) { return; }
+    if (projEditing) return;
+    const canEdit = k === "exam" || k === "empty";
+    el.classList.remove("hide"); document.title = P.name ? P.name + " | " + projBase : projBase;
+    el.innerHTML = `<em class="glw-pl">Project:</em> <b>${esc(P.name)}</b>${P.set ? "" : ' <em class="glw-sug">suggested</em>'}` +
+      (canEdit ? (P.set ? "" : ' <button type="button" class="glw-pkeep">Keep</button>') + ' <button type="button" class="glw-pedit">Change</button>' : "");
+    const keep = el.querySelector(".glw-pkeep"); if (keep) keep.onclick = async () => { await setProject(h, P.name); projDraw(); };
+    const ed = el.querySelector(".glw-pedit"); if (ed) ed.onclick = () => {
+      projEditing = true;
+      el.innerHTML = `<label><em class="glw-pl">Project:</em> <input type="text" maxlength="80" value="${esc(P.name)}" aria-label="Project name"></label> <button type="button" class="glw-psave">Save</button> <button type="button" class="glw-pcancel">Cancel</button>
+        <small class="glw-pnote">A course and exam name, for example EEC 170 Midterm 2, Fall 2026. Never student information.</small>`;
+      const inp = el.querySelector("input"); inp.focus(); inp.select();
+      const done = async save => { const v = inp.value.replace(/\s+/g, " ").trim(); if (save && v) await setProject(h, v); projEditing = false; projDraw(); };
+      el.querySelector(".glw-psave").onclick = () => done(true); el.querySelector(".glw-pcancel").onclick = () => done(false);
+      inp.onkeydown = e => { if (e.key === "Enter") done(true); else if (e.key === "Escape") done(false); };
+    };
+  }
+
+  // a page says when the panel does not apply (a grader working from a package), or that the folder just changed
+  function where(opts = {}) { if ("off" in opts) whereOff = !!opts.off; whereRefresh(); }
+  const WCSS = `.glsteps { position:sticky; top:0; z-index:800; background:var(--bg, #fff); padding:8px 0; align-items:center; }
+    .glsteps #glwBtn { position:static; margin-left:auto; box-shadow:none; padding:4px 14px; border-radius:16px; font-size:15px; }
+    #glwBtn { position:fixed; right:18px; top:12px; z-index:900; background:#FFBF00; color:#022851; border:2px solid #022851; border-radius:22px; padding:9px 18px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.25); cursor:pointer; }
+    #glwBtn.hide { display:none; } #glwBtn:hover { background:#ffd24d; }
+    #glwBtn.glw-dot::after { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:#C10230; margin-left:8px; vertical-align:1px; }
+    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(380px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid #FFBF00; box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-y:auto; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
+    #glwPanel.open { transform:none; }
+    .glw-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 14px; border-bottom:1px solid #E5E5E5; position:sticky; top:0; background:inherit; font-size:16px; font-weight:600; color:#022851; }
+    .glw-head b { font-weight:400; color:#4C4C4C; margin-left:6px; }
+    .glw-x { background:none; border:0; font-size:26px; line-height:1; cursor:pointer; color:#022851; padding:0 4px; }
+    .glw-body { padding:8px 14px 16px; } .glw-body p { margin:8px 0; }
+    .glw-nextline { font-weight:600; color:#C10230; } .glw-nextline .glw-on { font-weight:400; font-size:13.5px; color:#4C4C4C; } .glw-nextline a { color:#C10230; } .glw-alldone { color:#266041; }
+    .glw-list { list-style:none; padding:0; margin:6px 0; } .glw-list > li { display:flex; gap:8px; padding:7px 6px; border-radius:6px; border-left:4px solid transparent; }
+    .glw-list > li + li { margin-top:2px; } .glw-i { width:16px; flex:none; text-align:center; font-weight:700; }
+    .glw-list a { color:inherit; font-weight:600; text-decoration:none; } .glw-list a:hover { text-decoration:underline; }
+    .glw-step { display:inline-block; min-width:20px; padding:0 5px; border-radius:9px; background:#022851; color:#fff; font-size:12px; text-align:center; }
+    .glw-d { font-size:13.5px; color:#4C4C4C; } .glw-d code { font-size:12.5px; }
+    .glw-done .glw-i, .glw-done a { color:#266041; } .glw-done .glw-step { background:#266041; }
+    .glw-next { background:rgba(193,2,48,.07); border-left-color:#C10230 !important; } .glw-next .glw-i, .glw-next a { color:#C10230; } .glw-next .glw-step { background:#C10230; }
+    .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#6b6b6b; } .glw-later .glw-step, .glw-opt .glw-step { background:#8a8a8a; }
+    .glw-info .glw-i { color:#022851; }
+    .glw-here { box-shadow:inset 0 0 0 2px #FFBF00; }
+    .glw-tag { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#4C4C4C; border:1px solid #bbb; border-radius:8px; padding:0 5px; vertical-align:1px; }
+    .glw-tag-next { color:#fff; background:#C10230; border-color:#C10230; }
+    .glw-tag-data { text-transform:none; font-weight:600; letter-spacing:0; }
+    .glw-tag-names { color:#4a2370; border-color:#7B1FA2; background:#f3eefa; } .glw-tag-nonames { color:#2f4a63; border-color:#A9C1D6; background:#eef2f6; }
+    .glw-sub { list-style:none; padding:4px 0 0; margin:0; font-size:13.5px; } .glw-sub li { padding:1px 0; } .glw-sub .done, .glw-sub .done .glw-i { color:#266041 !important; } .glw-sub .later, .glw-sub .later .glw-i { color:#4C4C4C !important; } .glw-sub .glw-i { display:inline-block; width:16px; }
+    .glw-foot { font-size:13px; color:#4C4C4C; border-top:1px solid #E5E5E5; padding-top:8px; } .glw-foot a { color:#022851; }
+    @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a { color:#B3C1D1; }
+      .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a, .glw-nextline, .glw-nextline a { color:#ff8a80; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } }
+    @media print { #glwBtn, #glwPanel { display:none; } }`;
+  const wst = document.createElement("style"); wst.textContent = WCSS; document.head.appendChild(wst);
+  const PCSS = `#glwProj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:15px; color:#022851; }
+    .glsteps #glwProj { flex-basis:100%; margin:0 0 2px; } #glwProj.hide { display:none !important; } #glwProj b { font-weight:700; }
+    #glwProj em { font-style:normal; } #glwProj .glw-pl { color:#4C4C4C; } #glwProj .glw-sug { font-size:12px; color:#8A532F; border:1px solid #d9b38c; border-radius:8px; padding:0 5px; }
+    #glwProj button { font:inherit; font-size:13px; padding:2px 10px; border-radius:12px; border:1px solid #022851; background:transparent; color:#022851; cursor:pointer; }
+    #glwProj input { font:inherit; font-size:15px; padding:3px 6px; width:min(340px, 70vw); }
+    #glwProj .glw-pnote { flex-basis:100%; font-size:12.5px; color:#4C4C4C; }
+    .home #glwProj { margin:0 0 8px; }
+    @media (prefers-color-scheme: dark) { #glwProj, #glwProj button { color:#B3C1D1; border-color:#B3C1D1; } #glwProj .glw-pl, #glwProj .glw-pnote { color:#aaa; } }`;
+  const pst = document.createElement("style"); pst.textContent = PCSS; document.head.appendChild(pst);
+  // every page: 3 Check for names in the step bar, and a plain badge under it saying what kind of data the page holds
+  function stepsDecorate() {
+    const nav = document.querySelector(".glsteps"); if (!nav || nav.dataset.decorated) return; nav.dataset.decorated = "1";
+    const sm = nav.querySelector(`a[href="${PAGES.scan}"]`);
+    if (sm && !nav.querySelector(`a[href="${PAGES.names}"]`)) { const a = document.createElement("a"); a.href = PAGES.names; a.textContent = "3 Check for names"; sm.after(a); }
+    const d = DATA[here()]; if (!d) return;
+    const b = document.createElement("div"); b.className = "gldata gldata-" + d[0]; b.setAttribute("role", "note");
+    b.innerHTML = `<span class="gldata-t">${esc(d[1])}</span><span class="gldata-s">${esc(d[2])}</span>`; nav.after(b);
+  }
+  // a page whose data changes kind as the work goes on (3 Check for names) says so: kind is "names" or "nonames"
+  function dataBand(kind, title, line) {
+    const b = document.querySelector(".gldata"); if (!b) return;
+    b.className = "gldata gldata-" + kind; b.innerHTML = `<span class="gldata-t">${esc(title)}</span><span class="gldata-s">${esc(line)}</span>`;
+  }
+  const st2 = document.createElement("style");
+  st2.textContent = `.gldata { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; padding:10px 16px; margin:-6px 0 16px; border-radius:8px;
+      border:2px solid #9aa5b1; border-left-width:10px; background:#f3f4f6; color:#223; }
+    .gldata-t { font-size:20px; font-weight:800; letter-spacing:.02em; text-transform:uppercase; } .gldata-s { font-size:15px; }
+    /* colours of their own: red and green already mean "to do" and "done" */
+    .gldata-names { border-color:#7B1FA2; background:#f3eefa; color:#4a2370; } .gldata-nonames { border-color:#A9C1D6; background:#eef2f6; color:#2f4a63; }
+    @media (prefers-color-scheme: dark) { .gldata { background:#22262b; color:#dde; } .gldata-names { background:#2c2240; color:#d6c2f2; } .gldata-nonames { background:#1f2a35; color:#bcd0e3; } }`;
+  document.head.appendChild(st2);
+  if (document.body) stepsDecorate(); else document.addEventListener("DOMContentLoaded", stepsDecorate);
+  if (document.body) whereInit(); else document.addEventListener("DOMContentLoaded", whereInit);
+  if (document.body) projDraw(); else document.addEventListener("DOMContentLoaded", projDraw);
+
+  // the start page: the exam folder open last, and the whole list for it
+  const last = document.getElementById("lastExam");
+  if (last) DB.get("exam-folder").then(h => { if (h) last.innerHTML = `Your last exam folder: <b>${esc(h.name)}</b>.`; });
+  const homeBar = document.getElementById("homeBar");
+  if (homeBar) {
+    let homeH = null, homeTimer = null;
+    const draw = async () => {
+      if (!homeH) return; projDraw(); const S = await examStatus(homeH), el = document.getElementById("homeList");
+      const nx = S.next, empty = !(await names(homeH)).length;
+      const nextHTML = nx ? `<div class="glw-nextbox"><b>Next${empty ? " (a new exam)" : ""}:</b> ${esc(nx.title)}. <span class="muted">${nx.detail}</span><br><a class="go" href="${nx.href}">Open ${PAGE_NAME[nx.href] || "the page for it"}</a></div>`
+        : `<div class="glw-nextbox done">${FINISHED}</div>`, nextEl = document.getElementById("homeNext");
+      if (nextEl) { nextEl.innerHTML = nextHTML; el.innerHTML = renderStatus(S, null, true); } else el.innerHTML = nextHTML + renderStatus(S, null, true);
+      document.dispatchEvent(new CustomEvent("gl-status", { detail: S }));   // the start page lights up its loop
+    };
+    bar(homeBar, { key: "exam-folder", accept: ["exam", "empty"], choose: "Choose the exam folder (or a new, empty folder)", chooseOther: "Choose another exam folder", openLabel: "Exam folder", infoFor: "folderInfo",
+      onOpen: async h => { homeH = h; await draw(); clearInterval(homeTimer); homeTimer = setInterval(() => { if (document.visibilityState === "visible") draw(); }, 6000); } });
+  }
+
+  // the start page's loop lights up with the exam's progress: a step done is filled, the next one ringed in gold, the rest grey
+  const STATION = { author: "st1", print: "st1", inputs: "st2", scan: "st2", match: "st2", gs: "st2", names: "st2c", reader: "st3", rubric: "st4", grade: "st4", return: "st5", sent: "st5" };
+  document.addEventListener("gl-status", e => {
+    const S = e.detail, by = {};
+    for (const it of S.items) { const st = STATION[it.id] || (/^6$/.test(it.step) || /students/i.test(it.title) ? "st5" : /^5/.test(it.step) ? "st4" : null); if (st) (by[st] = by[st] || []).push(it); }
+    const plain = h => String(h || "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    for (const id of ["st1", "st2", "st2c", "st3", "st4", "st5"]) {
+      const g = document.getElementById(id); if (!g) continue; const its = by[id] || [];
+      const state = S.next && its.includes(S.next) ? "next" : its.length && its.every(it => it.done) ? "done" : "later";
+      g.classList.remove("done", "next", "later"); g.classList.add(state);
+      // hover text: this step, for this exam
+      let t = g.querySelector("title"); if (!t) { t = document.createElementNS("http://www.w3.org/2000/svg", "title"); g.prepend(t); }
+      t.textContent = `${g.dataset.t}, for ${S.name}: ${state === "done" ? "done" : state === "next" ? "next" : "still to do"}.` + (its.length ? " " + its.map(it => its.length > 1 ? `${plain(it.title)}: ${plain(it.detail)}` : plain(it.detail)).filter(Boolean).join("; ") + "." : "");
+    }
+    const pk = document.getElementById("progKey"), pn = document.getElementById("progName"); if (pk && pn) { pn.textContent = S.name + ":"; pk.hidden = false; }
+    loopMid = `<b>${esc(S.name)}</b><span>${S.next ? "Next: " + esc(S.next.title.replace(/^You: /, "you: ")) : "This exam is finished."}</span>`;
+    const m = document.getElementById("mid"); if (m && !loopHover) m.innerHTML = loopMid;
+  });
+  // pointing at a step, or tabbing to it, says what it does in the middle of the loop; leaving it brings back the exam
+  let loopMid = null, loopHover = false;
+  const loopInit = () => { const m = document.getElementById("mid"); if (!m) return; loopMid = loopMid || m.innerHTML;
+    document.querySelectorAll(".st").forEach(g => {
+      const on = () => { loopHover = true; m.innerHTML = `<b>${esc(g.dataset.t)}</b><span>${esc(g.dataset.d)}</span>`; };
+      const off = () => { loopHover = false; m.innerHTML = loopMid; };
+      g.addEventListener("mouseenter", on); g.addEventListener("mouseleave", off); g.addEventListener("focusin", on); g.addEventListener("focusout", off); }); };
+  if (document.body) loopInit(); else document.addEventListener("DOMContentLoaded", loopInit);
+
+  window.GLW = { rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand };
+})();

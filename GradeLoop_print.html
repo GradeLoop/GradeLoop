@@ -1,0 +1,1580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeLoop Author and Print</title>
+<link rel="stylesheet" href="lib/katex/katex.min.css">
+<style>
+  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --track:#e6e6e6; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --track:#333; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; } }
+  * { box-sizing:border-box; }
+  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:980px; margin:28px auto; padding:0 16px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:0 0 8px; }
+  .steps { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 22px; }
+  .steps span { padding:4px 10px; border-radius:20px; background:var(--card); color:var(--muted); font-size:14px; }
+  .steps span.now { background:var(--accent); color:#fff; } .steps span.done { color:var(--ok); }
+  .muted { color:var(--muted); }
+  button { font:inherit; padding:10px 20px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.quiet { background:transparent; color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  .pages { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0; }
+  .pages canvas.big { width:min(900px, 92vw); height:auto; }
+  .pages figure { margin:0; } .pages canvas { border:1px solid var(--line); border-radius:4px; background:#fff; display:block; }
+  .pages figcaption { font-size:13px; color:var(--muted); }
+  .problems li { color:var(--bad); }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:15px; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
+  td input[type=text] { width:100%; font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--fg); }
+  td input[type=number] { width:80px; font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--fg); }
+  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:12px 0; }
+  .form label { font-size:14px; color:var(--muted); display:block; }
+  .form input.need { border:2px solid var(--bad); } .form input.check { border:2px solid #F18A00; } .form input.done { border:2px solid var(--ok); }
+  .legend span { display:inline-block; width:12px; height:12px; border-radius:3px; margin:0 4px 0 12px; vertical-align:-1px; }
+  .form textarea { width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  .form input { width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
+  .track { position:relative; height:30px; background:var(--track); border-radius:8px; overflow:hidden; margin:14px 0 8px; }
+  .fill { position:absolute; inset:0 auto 0 0; width:0; background:var(--accent); transition:width .15s; }
+  .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:600; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.75); }
+  .ok { color:var(--ok); font-weight:600; } .err { color:var(--bad); font-weight:600; }
+  .hide { display:none; }
+  details { margin-top:18px; } summary { cursor:pointer; color:var(--muted); }
+  pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-wrap; font-size:13px; }
+
+  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
+  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
+  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
+</style>
+</head>
+<body>
+<header><h1>GradeLoop Author and Print</h1><span class="muted">runs on this computer; the files never leave this computer · <a href="help.html#1-author-and-print">Help</a></span></header>
+<style>
+  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
+  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
+  .glsteps a:hover { background:#e8edf3; }
+  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
+  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
+</style>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html" aria-current="step" title="Start this page over">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<div class="steps"><span id="s1" class="now">1 Your exam</span><span id="s2">2 Check</span><span id="s3">3 Confirm</span><span id="s4">4 Proof</span><span id="s5">5 Print file</span></div>
+
+<section id="v1">
+  <h2>Choose the exam folder</h2>
+  <p class="muted"><b>New exam, with GradeLoop Author:</b> press the button below; in the window that opens, make a new folder for this exam (in Documents, never in a system folder such as AppData) and choose it. GradeLoop makes the folders it needs inside it, and everything for this exam stays in that one folder, through to Return: this is the <b>exam folder</b>, the only folder you ever choose. Every later step opens it by itself. Author takes you through each step, starting with your LLM chat assistant.</p>
+  <p class="muted"><b>Or with your own exam pages:</b> the folder for this exam. Put your exam as a PDF in its <code>source</code> folder: your own questions, written in any tool, 8.5 x 13 in pages, nothing in the top 50 mm (it holds the page code) or within 10 mm of the other edges, every answer area a drawn rectangle at least 25 mm tall and 50 mm wide, and no front page of your own (GradeLoop adds it, with the page codes and the marks). Templates that follow these rules, for LaTeX and Word, are in the <code>templates</code> folder in the GradeLoop folder. Chrome asks once for permission to read and write in the folder.</p>
+  <button id="choose">Choose the exam folder</button> <button id="resume" class="hide" disabled></button>
+  <p id="err1" class="err"></p>
+</section>
+
+<section id="vA" class="hide">
+  <h2 id="aTitle">Author</h2>
+  <p id="aText" class="muted"></p>
+  <div id="aProblems"></div>
+  <p id="aFixed" class="muted"></p>
+  <div id="aFigs"></div>
+  <table id="aTable"><thead><tr><th>Box</th><th>Answer box</th><th>Points</th><th>Box height</th><th>Figure</th></tr></thead><tbody id="aRows"></tbody></table>
+  <p class="muted" id="aTotal"></p>
+  <div class="pages" id="aPages"></div>
+  <div id="aApprove" class="hide">
+    <div class="form" style="grid-template-columns:1fr"><div><label><b>Content checked by (your name):</b> every question word for word, the mathematics, the figures, the points and the box sizes.</label><input id="a_by" autocomplete="name" class="need"></div></div>
+    <button id="aGo" disabled>Approve the content and continue</button>
+  </div>
+  <div id="aPaste" class="hide" style="margin:14px 0">
+    <label for="aPasteText" style="display:block;margin-bottom:6px"><b id="aPasteHead">Paste your chat assistant's whole reply here</b></label>
+    <textarea id="aPasteText" rows="10" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin-bottom:8px;font-family:ui-monospace,Consolas,monospace;font-size:13px" placeholder="Paste here. The reply starts with a line such as: # EEC 1 Final: author input"></textarea>
+    <button id="aPasteSave" disabled>Save it in the author folder and read it</button> <span id="aPasteMsg"></span>
+  </div>
+  <p><button id="aReload" class="quiet">Read again</button> <button id="aPasteOpen" class="quiet hide">Paste a corrected file from your chat assistant</button></p>
+</section>
+<div id="glHost" style="position:absolute;left:-30000px;top:0" aria-hidden="true"></div>
+
+<section id="v2" class="hide">
+  <h2 id="checkTitle">Checking your exam</h2>
+  <p id="checkText" class="muted"></p>
+  <ul class="problems" id="problems"></ul>
+  <div class="pages" id="pages"></div>
+  <button id="toConfirm" class="hide">Continue</button> <button id="recheck" class="quiet hide">Check again</button> <button id="toAuthor" class="quiet hide">Back to Author</button>
+</section>
+
+<section id="v3" class="hide">
+  <h2>Confirm the exam</h2>
+  <div id="todo" style="position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:8px;margin-bottom:12px">
+  <p class="legend" style="margin:0;font-size:17px"><b>To do: turn every coloured field green.</b><span style="background:var(--bad)"></span><b>Red</b>: fill it in.<span style="background:#F18A00"></span><b>Amber</b>: a suggestion; click into it to confirm it. Then press <b>Make the proof</b> at the bottom.</p>
+  <p id="fieldStatus" style="margin:6px 0 0"></p>
+  </div>
+  <h3>1. Exam details</h3>
+  <div class="form">
+    <div><label>Exam title, as printed</label><input id="f_title"></div>
+    <div><label>Course, as the learning management system names it</label><input id="f_course"></div>
+    <div><label>Term</label><input id="f_term"></div>
+    <div><label>Exam code (letters and digits, up to 10; carried in every page code)</label><input id="f_code" maxlength="10"></div>
+    <div><label>Booklets to print (enrolled students plus spares)</label><input id="f_n" type="number" min="1" max="999"></div>
+  </div>
+  <p class="muted" id="tokHint"></p>
+  <h3>2. Answer boxes</h3>
+  <p class="muted">One row per box, in reading order. Names are suggested from the text above each box. A box with a drawing inside is graded by people only; that cannot be switched to AI.</p>
+  <table><thead><tr><th>Box</th><th>Page</th><th>Name (points table)</th><th>Full wording (key copy)</th><th>Points</th><th>Graded by</th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="muted" id="total"></p>
+  <h3>3. Page 2 and the scratch page</h3>
+  <div class="form" style="grid-template-columns:1fr">
+    <div><label>Instructions on page 2 (added by the instructor; leave empty for none)</label><textarea id="f_instr" rows="3"></textarea></div>
+    <div><label>Statement on page 2, signed by the student (the standard text; edit or replace it for this exam)</label><textarea id="f_statement" rows="6"></textarea></div>
+    <div><label><input type="checkbox" id="f_scratch" checked style="width:auto"> Add a scratch page at the end (not graded)</label></div>
+  </div>
+  <p class="muted">The booklet: front page, page 2 (instructions, statement and signature, points table), your exam pages, your formula sheets (from <code>source\formula</code>), then the scratch page. Booklets are printed double-sided, so when the page count is odd a second scratch page is added: every page carries its code. Pages 1 and 2 carry the student's name and signature, so graders never see them.</p>
+  <button id="toProof">Make the proof</button>
+</section>
+
+<section id="v4" class="hide">
+  <h2>Proof: booklet 1, exactly as it will print</h2>
+  <p class="muted">Read every page. At the bottom, type your name and approve. The coloured labels show each box's wording, points and who grades it; they are on this proof only, not on the print file.</p>
+  <div class="pages" id="proof"></div>
+  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Print file approved by (your name):</b> every page above read, exactly as it will print.</label><input id="f_by" autocomplete="name" class="need"></div></div>
+  <p id="byStatus" class="err">Type your name above to approve.</p>
+  <button id="approve" disabled>Approve and make the print file</button> <button id="back" class="quiet">Back to the boxes</button>
+</section>
+
+<section id="v5" class="hide">
+  <h2 id="buildTitle">Making the print file</h2>
+  <div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
+  <p id="buildText"></p>
+</section>
+
+<details><summary>Details</summary><pre id="log"></pre></details>
+
+<script id="gl">// GradeLoop print: check an instructor's exam PDF against the intake contract, and build numbered booklets.
+// Runs in a browser (pdf.js, pdf-lib, qrcode-generator loaded as globals) and in Node (passed in), unchanged.
+// Units: mm, origin top left of the 8.5 x 13 in exam page, y down, unless named pt.
+const GL = (() => {
+  const PT = 25.4 / 72;                       // mm per point
+  const PAGE_W = 215.9, PAGE_H = 330.2;       // C1
+  const STRIP = 25.4;                         // staple strip above the page on the Legal sheet
+  const SHEET_W_PT = 612, SHEET_H_PT = 1008;
+  const MARGIN = { top: 50, left: 10, right: 10, bottom: 10 };   // C2: the top 50 mm holds the page code
+  const MIN_BOX = { h: 25, w: 50 };           // C4
+  const MARK = { size: 5, centres: [[7, 7], [PAGE_W - 7, 7], [7, PAGE_H - 7], [PAGE_W - 7, PAGE_H - 7]] };
+  // The page code, in the geometry already read reliably on every page of 294 real exams:
+  // a version 2 symbol (25 x 25 modules, alphanumeric, error correction M) 30 mm wide, so each module is 1.2 mm,
+  // in a 40 mm white square (4 modules of quiet zone) in the top-right corner, clear of the corner mark.
+  const QR = [155, 6, 195, 46], QR_MODULES = 25, QR_MM = 30, QR_CAP = 38;   // QR_CAP: characters a version 2-M alphanumeric symbol holds
+  // The front page: the geometry Sort and match's front-page reader (page1.py) is built for, unchanged
+  const FRONT = {
+    page: 1, sheet: "gl1",
+    bubbles: { columns_x: [...Array(9)].map((_, i) => 47.95035 + 15 * i),
+               rows_y: [...Array(10)].map((_, r) => 91.87848 + 6.9 * r), diameter: 4.6 },
+    digit_boxes: [...Array(9)].map((_, i) => [41.95035 + 15 * i, 159.97848, 53.95035 + 15 * i, 171.97848]),
+    name_label: [23, 180.5, 172.7, 183.9],
+    name_rows: [{ label: "Family name", boxes: 18, rect: [23.15, 199.15, 192.35, 210.15] },
+                { label: "Given name", boxes: 18, rect: [23.15, 217.96, 192.35, 228.96] }],
+  };
+
+  const mul = (a, b) => [a[0]*b[0] + a[1]*b[2], a[0]*b[1] + a[1]*b[3], a[2]*b[0] + a[3]*b[2], a[2]*b[1] + a[3]*b[3],
+                         a[4]*b[0] + a[5]*b[2] + b[4], a[4]*b[1] + a[5]*b[3] + b[5]];
+  const ap = (m, x, y) => [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]];
+
+  // ---------------------------------------------------------------- check (C1 to C8)
+  async function analyze(pdfjsLib, bytes) {
+    const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+    const O = pdfjsLib.OPS, pages = []; let gn = 0;     // box numbers run across pages
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const [vx0, vy0, vx1, vy1] = page.view, Hpt = vy1 - vy0;
+      const w_mm = (vx1 - vx0) * PT, h_mm = Hpt * PT;
+      const toMM = ([x, y]) => [(x - vx0) * PT, (Hpt - (y - vy0)) * PT];
+      const ops = await page.getOperatorList();
+      let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
+      const rects = [], drawn = [], segs = [];   // rects: {x0,y0,x1,y1,filled,stroked}; drawn: bounding boxes of other marks; segs: straight horizontal or vertical rules
+      let pending = [];                     // shapes of the current path, until it is painted
+      for (let i = 0; i < ops.fnArray.length; i++) {
+        const fn = ops.fnArray[i], a = ops.argsArray[i];
+        if (fn === O.save) stack.push(ctm);
+        else if (fn === O.restore) ctm = stack.pop() || ctm;
+        else if (fn === O.transform) ctm = mul(a, ctm);
+        else if (fn === O.constructPath) {
+          const [sub, args] = a; let k = 0, cur = [], start = null;
+          const flush = () => { if (cur.length) pending.push(cur); cur = []; };
+          for (const op of sub) {
+            if (op === O.rectangle) { flush(); const [x, y, w, h] = args.slice(k, k + 4); k += 4;
+              pending.push([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]].map(q => ap(ctm, ...q))); }
+            else if (op === O.moveTo) { flush(); start = ap(ctm, args[k], args[k + 1]); cur = [start]; k += 2; }
+            else if (op === O.lineTo) { cur.push(ap(ctm, args[k], args[k + 1])); k += 2; }
+            else if (op === O.curveTo) { cur.push(ap(ctm, args[k + 4], args[k + 5])); k += 6; }
+            else if (op === O.curveTo2 || op === O.curveTo3) { cur.push(ap(ctm, args[k + 2], args[k + 3])); k += 4; }
+            else if (op === O.closePath) { if (start) cur.push(start); }
+          }
+          flush();
+        }
+        else if ([O.stroke, O.closeStroke, O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke, O.endPath].includes(fn)) {
+          const stroked = [O.stroke, O.closeStroke, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke].includes(fn);
+          const filled = [O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke].includes(fn);
+          if (fn !== O.endPath) for (const shape of pending) {
+            if (shape.length < 2) continue;                       // a bare moveTo (TikZ emits them): nothing is drawn
+            const pts = shape.map(toMM), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+            const bb = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+            const axis = pts.length >= 4 && pts.every((q, j) => j === 0 || Math.abs(q[0] - pts[j-1][0]) < 0.05 || Math.abs(q[1] - pts[j-1][1]) < 0.05);
+            const closed = pts.length >= 5 && Math.hypot(pts[0][0] - pts[pts.length-1][0], pts[0][1] - pts[pts.length-1][1]) < 0.1;
+            if (axis && closed && pts.length <= 6) rects.push({ ...bb, filled, stroked });
+            else if (stroked && pts.length === 2 && (Math.abs(pts[0][0] - pts[1][0]) < 0.3 || Math.abs(pts[0][1] - pts[1][1]) < 0.3)) segs.push(bb);   // a straight rule: maybe a box edge
+            else drawn.push(bb);
+          }
+          pending = [];
+        }
+        else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.paintImageMaskXObject) {
+          const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(q => toMM(ap(ctm, ...q)));
+          drawn.push({ x0: Math.min(...c.map(q => q[0])), y0: Math.min(...c.map(q => q[1])), x1: Math.max(...c.map(q => q[0])), y1: Math.max(...c.map(q => q[1])) });
+        }
+      }
+      // boxes: (1) stroked rectangles; (2) rectangles closed by four separate rules: \framebox in TeX, and table cells as
+      // Word, LibreOffice and Google Docs draw them (stroked lines, or thin filled rules). A cell split by a rule is two boxes.
+      const boxes = rects.filter(r => r.stroked && r.x1 - r.x0 > 8 && r.y1 - r.y0 > 8).map(r => ({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }));
+      for (const r of rects) if (r.filled && !r.stroked && (r.y1 - r.y0 < 1 || r.x1 - r.x0 < 1)) segs.push({ x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, rule: r });
+      const T = 1.0;                                             // mm: how far apart two rule ends may be and still meet
+      const H = segs.filter(g => g.y1 - g.y0 < 1 && g.x1 - g.x0 > 8).map(g => ({ ...g, y: (g.y0 + g.y1) / 2 }));
+      const V = segs.filter(g => g.x1 - g.x0 < 1 && g.y1 - g.y0 > 8).map(g => ({ ...g, x: (g.x0 + g.x1) / 2 }));
+      const usedSeg = new Set(), spans = (v, a, b) => v.y0 <= a + T && v.y1 >= b - T, covers = (h, a, b) => h.x0 <= a + T && h.x1 >= b - T;
+      const xs_ = [...new Set(V.map(v => +v.x.toFixed(1)))].sort((a, b) => a - b);
+      for (let i = 0; i < xs_.length; i++) for (let j = i + 1; j < xs_.length; j++) {
+        const xl = xs_[i], xr = xs_[j]; if (xr - xl <= 8) continue;
+        const ys_ = [...new Set(H.filter(h => covers(h, xl, xr)).map(h => +h.y.toFixed(1)))].sort((a, b) => a - b);
+        for (let m = 0; m + 1 < ys_.length; m++) {
+          const yt = ys_[m], yb = ys_[m + 1]; if (yb - yt <= 8) continue;
+          const vl = V.find(v => Math.abs(v.x - xl) < T && spans(v, yt, yb)), vr = V.find(v => Math.abs(v.x - xr) < T && spans(v, yt, yb));
+          if (!vl || !vr) continue;
+          if (V.some(v => v.x > xl + T && v.x < xr - T && spans(v, yt, yb))) continue;      // split by a rule: not the smallest cell
+          const ht = H.find(h => Math.abs(h.y - yt) < T && covers(h, xl, xr)), hb = H.find(h => Math.abs(h.y - yb) < T && covers(h, xl, xr));
+          if (boxes.some(b => Math.abs(b.x0 - xl) < T && Math.abs(b.y0 - yt) < T && Math.abs(b.x1 - xr) < T && Math.abs(b.y1 - yb) < T)) continue;
+          boxes.push({ x0: xl, y0: yt, x1: xr, y1: yb }); [vl, vr, ht, hb].forEach(g => usedSeg.add(g.rule || g)); [vl, vr, ht, hb].forEach(g => usedSeg.add(g));
+        }
+      }
+      for (const g of [...H, ...V]) if (!usedSeg.has(g)) drawn.push({ x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1 });
+      for (const r of rects) if (!boxes.some(b => b.x0 === r.x0 && b.y0 === r.y0 && b.x1 === r.x1 && b.y1 === r.y1) && !(r.filled && !r.stroked && (r.y1 - r.y0 < 1 || r.x1 - r.x0 < 1))) drawn.push(r);
+      const tc = await page.getTextContent();
+      const texts = tc.items.filter(t => t.str.trim()).map(t => {
+        const [x, y] = toMM([t.transform[4], t.transform[5]]); const hh = Math.hypot(t.transform[2], t.transform[3]) * PT;
+        return { str: t.str, x0: x, y0: y - hh, x1: x + t.width * PT, y1: y };
+      });
+      // the rules
+      const problems = [];
+      const where = (b) => `at ${b.x0.toFixed(0)}, ${b.y0.toFixed(0)} mm`;
+      if (Math.abs(w_mm - PAGE_W) > 1 || Math.abs(h_mm - PAGE_H) > 1)
+        problems.push({ rule: "C1", text: `the page is ${w_mm.toFixed(1)} x ${h_mm.toFixed(1)} mm; every page must be 215.9 x 330.2 mm (8.5 x 13 in)` });
+      const inMargin = b => b.y0 < MARGIN.top - 0.2 || b.x0 < MARGIN.left - 0.2 || b.x1 > w_mm - MARGIN.right + 0.2 || b.y1 > h_mm - MARGIN.bottom + 0.2;
+      for (const t of texts) if (inMargin(t)) problems.push({ rule: "C2", box: t, text: `text "${t.str.slice(0, 30)}" ${where(t)} is in the reserved margin (top 50 mm, sides and bottom 10 mm)` });
+      for (const d of drawn) if (inMargin(d)) problems.push({ rule: "C2", box: d, text: `a drawing ${where(d)} is in the reserved margin` });
+      boxes.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+      boxes.forEach(b => { b.n = ++gn; });
+      boxes.forEach((b, j) => {
+        if (inMargin(b)) problems.push({ rule: "C2", box: b, text: `box ${b.n} reaches into the reserved margin` });
+        if (b.y1 - b.y0 < MIN_BOX.h || b.x1 - b.x0 < MIN_BOX.w)
+          problems.push({ rule: "C4", box: b, text: `box ${b.n} is ${(b.x1 - b.x0).toFixed(0)} x ${(b.y1 - b.y0).toFixed(0)} mm; the minimum is ${MIN_BOX.w} wide and ${MIN_BOX.h} tall` });
+        for (const c of boxes.slice(j + 1)) if (b.x0 < c.x1 && c.x0 < b.x1 && b.y0 < c.y1 && c.y0 < b.y1)
+          problems.push({ rule: "C6", box: b, text: `boxes ${b.n} and ${c.n} overlap` });
+        b.drawn = drawn.some(d => d.x0 >= b.x0 - 0.5 && d.x1 <= b.x1 + 0.5 && d.y0 >= b.y0 - 0.5 && d.y1 <= b.y1 + 0.5);
+        const above = texts.filter(t => t.y1 <= b.y0 + 1 && t.y1 > b.y0 - 25 && t.x0 < b.x1).sort((x, y) => y.y1 - x.y1)[0];
+        const m = above && above.str.match(/^\s*(Question\s+\d+|\d+\s*\([a-z]\)|\([a-z]\))/i);
+        b.name = m ? m[1].replace(/\s+/g, " ") : `Page ${p} box ${b.n}`;
+        const line = above ? texts.filter(t => Math.abs(t.y1 - above.y1) < 1.5).sort((x, y) => x.x0 - y.x0).map(t => t.str).join(" ").replace(/\s+/g, " ").trim() : "";
+        b.wording = line.length > 90 ? line.slice(0, 88) + "..." : line || b.name;
+      });
+      if (!boxes.length) problems.push({ rule: "C3", text: "no answer box on this page (an answer area is a drawn rectangle)" });
+      pages.push({ index: p, w_mm, h_mm, boxes, problems, texts: texts.length, drawn: drawn.length });
+    }
+    return { pages, ok: pages.every(pg => pg.problems.filter(x => x.rule !== "C3").length === 0) && pages.some(pg => pg.boxes.length) };
+  }
+
+  // ---------------------------------------------------------------- build
+  const X = mm => mm / PT;                                  // mm -> pt
+  const Y = mm => SHEET_H_PT - (STRIP + mm) / PT;           // page mm (top-left, y down) -> sheet pt (bottom-left)
+  function payload(code, token, k, N, layout) { return `GB1-${code}-${token}-${k}-${N}-${layout}`; }
+  function drawQR(page, qrcode, text) {
+    if (text.length > QR_CAP) throw new Error(`the page code "${text}" is ${text.length} characters; at most ${QR_CAP} fit the 30 mm code. Use a shorter exam code.`);
+    const q = qrcode(2, "M"); q.addData(text, "Alphanumeric"); q.make();
+    const n = q.getModuleCount(); if (n !== QR_MODULES) throw new Error(`page code is ${n} modules, not ${QR_MODULES}`);
+    const [x0, y0, x1, y1] = QR, m = QR_MM / n, ox = x0 + (x1 - x0 - QR_MM) / 2, oy = y0 + (y1 - y0 - QR_MM) / 2;
+    page.drawRectangle({ x: X(x0), y: Y(y1), width: X(x1 - x0), height: X(y1 - y0), color: page.__rgb(1, 1, 1) });
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c))
+      page.drawRectangle({ x: X(ox + c * m), y: Y(oy + (r + 1) * m), width: X(m) + 0.05, height: X(m) + 0.05, color: page.__rgb(0, 0, 0) });
+  }
+  function stamp(page, PDFLib, font, qrcode, cfg, token, k, N, note = "") {
+    page.__rgb = PDFLib.rgb;
+    for (const [cx, cy] of MARK.centres)
+      page.drawRectangle({ x: X(cx - MARK.size / 2), y: Y(cy + MARK.size / 2), width: X(MARK.size), height: X(MARK.size), color: PDFLib.rgb(0, 0, 0) });
+    page.drawText(`${token}   page ${k} of ${N}   ${cfg.code}${note ? "   " + note : ""}`, { x: X(13), y: Y(9.5), size: 8, font });
+    drawQR(page, qrcode, payload(cfg.code, token, k, N, cfg.layout));
+    // the staple strip: cut along the dashed line before scanning
+    page.drawText("staple here; cut along the dashed line before scanning", { x: X(60), y: SHEET_H_PT - X(12), size: 7, font, color: PDFLib.rgb(0.45, 0.45, 0.45) });
+    page.drawLine({ start: { x: 0, y: Y(0) }, end: { x: SHEET_W_PT, y: Y(0) }, thickness: 0.4, dashArray: [4, 3], color: PDFLib.rgb(0.45, 0.45, 0.45) });
+  }
+  // A page with no code (reference sheet or scratch page): no QR, no corner marks, no booklet number. Sort and match keeps
+  // track of coded pages only, so these pages may be kept, removed or lost without consequence.
+  function stampPlain(page, PDFLib, font, cfg, note) {
+    page.drawText(`${cfg.code}   ${note}`, { x: X(13), y: Y(9.5), size: 8, font });
+    page.drawText("staple here; cut along the dashed line before scanning", { x: X(60), y: SHEET_H_PT - X(12), size: 7, font, color: PDFLib.rgb(0.45, 0.45, 0.45) });
+    page.drawLine({ start: { x: 0, y: Y(0) }, end: { x: SHEET_W_PT, y: Y(0) }, thickness: 0.4, dashArray: [4, 3], color: PDFLib.rgb(0.45, 0.45, 0.45) });
+  }
+  function frontPage(page, PDFLib, font, bold, cfg, token) {
+    const k = PDFLib.rgb(0, 0, 0);
+    const txt = (s, x, y, size = 10, f = font) => page.drawText(s, { x: X(x), y: Y(y), size, font: f, color: k });
+    const rect = (r, w = 0.7) => page.drawRectangle({ x: X(r[0]), y: Y(r[3]), width: X(r[2] - r[0]), height: X(r[3] - r[1]), borderColor: k, borderWidth: w });
+    const fit = (t, f, size, w) => { while (size > 9 && f.widthOfTextAtSize(t, size) > X(w)) size -= 0.5; return size; };
+    txt(cfg.title, 15, 32, fit(cfg.title, bold, 16, 135), bold);
+    txt(`${cfg.course}   ${cfg.termPrinted}`, 15, 40, fit(`${cfg.course}   ${cfg.termPrinted}`, font, 11, 135));
+    [ "Write your student ID in the boxes, one digit per box, and fill in the matching bubble in each column.",
+      "Write your name in capitals, one letter per box, exactly as it appears in the course's learning management system.",
+      "Only what you write inside the answer boxes is graded." ].forEach((s, j) => txt(s, 15, 52 + 6 * j, 9.5));
+    txt("Student ID", 15, 85, 10, bold);
+    const b = FRONT.bubbles, r = b.diameter / 2;
+    b.columns_x.forEach(cx => b.rows_y.forEach((cy, d) => {
+      page.drawCircle({ x: X(cx), y: Y(cy), size: X(r), borderColor: k, borderWidth: 0.6 });
+      page.drawText(String(d), { x: X(cx) - 1.6, y: Y(cy) - 2.0, size: 5.5, font, color: PDFLib.rgb(0.35, 0.35, 0.35) });
+    }));
+    FRONT.digit_boxes.forEach(db => rect(db, 0.8));
+    txt("Name (capitals, one letter per box)", 23, 183.5, 10, bold);
+    for (const row of FRONT.name_rows) {
+      txt(row.label, 23, row.rect[1] - 1.5, 8);
+      const w = (row.rect[2] - row.rect[0]) / row.boxes;
+      for (let j = 0; j < row.boxes; j++) rect([row.rect[0] + j * w, row.rect[1], row.rect[0] + (j + 1) * w, row.rect[3]], 0.6);
+    }
+    txt("Booklet", 15, 252, 10); txt(token, 15, 262, 18, bold);
+  }
+  // Standard statement on page 2: three principles of honest conduct and the student's agreement.
+  // The instructor may edit or replace it.
+  const STATEMENT = "1. Each student should act with personal honesty at all times.\n2. Each student should act with fairness to others in the class. That means, for example, that when taking an examination, students should not seek an unfair advantage over classmates through cheating or other dishonest behavior.\n3. Students should take group as well as individual responsibility for honorable behavior.\nI understand the honor code and agree to be bound by it.";
+  // Helvetica (standard font) writes only Latin-1: fold typographic characters, drop the rest
+  const latin = t => String(t || "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, "-").replace(/\u2026/g, "...").replace(/\u00D7/g, "x").replace(/[^\x20-\x7E\xA0-\xFF\n]/g, "?");
+  function wrap(text, font, size, width) {
+    const lines = [];
+    for (const para of latin(text).split(/\n/)) {
+      const hang = (para.match(/^(\d+\.|-)\s+/) || [""])[0];          // numbered or dashed item: wrap under its text
+      let line = "", first = true;
+      for (const w of para.split(/\s+/).filter(Boolean)) {
+        const t = line ? line + " " + w : w;
+        if (font.widthOfTextAtSize(t, size) <= width - (first ? 0 : font.widthOfTextAtSize(hang, size))) line = t;
+        else { if (line) { lines.push({ t: line, indent: first ? 0 : hang }); first = false; } line = w; }
+      }
+      lines.push({ t: line, indent: first ? 0 : hang });
+    }
+    return lines;
+  }
+  // Page 2: instructions, the statement the student signs, the signature line, and the points table (filled in after grading).
+  // Identity side: it carries a signature, so it is never sent to graders.
+  // Page 2 layout: the text size and table shape that fit. Text 10 pt, smaller (down to 8 pt) only when the instructions
+  // are long; the table in one, two or three columns with rows at least 5 mm. fits:false means the page cannot hold it all.
+  function page2Layout(cfg, font) {
+    const rows = (cfg.table || []).length;
+    for (const size of [10, 9.5, 9, 8.5, 8]) {
+      const lh = size * 0.52, n = t => wrap(t, font, size, X(185)).length;
+      let y = 58;
+      if ((cfg.instructions || "").trim()) y += 7 + n(cfg.instructions) * lh + 6;
+      y += 7 + n(cfg.statement || STATEMENT) * lh + 32 + 4;
+      const room = PAGE_H - 14 - y;
+      for (const cols of [1, 2, 3]) {
+        const per = Math.ceil(rows / cols), rh = Math.min(7, room / (per + 2));
+        if (rh >= 5) return { size, lh, cols, per, rh, fits: true };
+      }
+    }
+    return { size: 8, lh: 8 * 0.52, cols: 3, per: Math.ceil(rows / 3), rh: 5, fits: false };
+  }
+  // Page 2: instructions, the statement the student signs, the signature line, and the points table (filled in after grading).
+  // Identity side: it carries a signature, so it is never sent to graders.
+  function pointsPage(page, PDFLib, font, bold, cfg) {
+    const k = PDFLib.rgb(0, 0, 0), grey = PDFLib.rgb(0.4, 0.4, 0.4);
+    const L = page2Layout(cfg, font);
+    const txt = (t, x, y, size = 10, f = font, color = k) => page.drawText(latin(t), { x: X(x), y: Y(y), size, font: f, color });
+    const line = (x0, y0, x1, y1, w = 0.6) => page.drawLine({ start: { x: X(x0), y: Y(y0) }, end: { x: X(x1), y: Y(y1) }, thickness: w, color: k });
+    const para = (text, y) => { for (const l of wrap(text, font, L.size, X(185))) { txt(l.t, 15 + (l.indent ? font.widthOfTextAtSize(l.indent, L.size) * PT : 0), y, L.size); y += L.lh; } return y; };
+    let y = 58;                                  // below the page code
+    if ((cfg.instructions || "").trim()) { txt("Instructions", 15, y, 12, bold); y = para(cfg.instructions, y + 7) + 6; }
+    txt("Honor code", 15, y, 12, bold); y = para(cfg.statement || STATEMENT, y + 7);
+    y += 16; line(15, y, 200.9, y); txt("Signature", 15, y + 4.5, 8.5, font, grey);
+    y += 16;
+    txt("Points", 15, y, 12, bold); txt("Filled in after grading. Do not write in this table.", 35, y, 9, font, grey); y += 4;
+    const rows = cfg.table || [], total = rows.reduce((a, b) => a + (+b.points || 0), 0);
+    // one table, or two or three side by side when there are many answers, so every row stays readable (at least 5 mm)
+    const cols = L.cols, per = L.per, rh = L.rh, fs = rh < 6.5 ? 8.5 : 9.5, gap = 5.9, w = (185.9 - gap * (cols - 1)) / cols;
+    const table = (part, x0, x1, last) => {
+      const C = [x0, x0 + (x1 - x0) * 0.24, x0 + (x1 - x0) * 0.42, x1];   // Answer, Possible narrow; Score widest
+      let yy = y, top = y;
+      line(C[0], yy, C[3], yy, 0.8);
+      txt("Answer", C[0] + 2, yy + rh - 1.8, fs, bold); txt(cols > 2 ? "Poss." : "Possible", C[1] + 2, yy + rh - 1.8, fs, bold); txt("Score", C[2] + 2, yy + rh - 1.8, fs, bold);
+      yy += rh; line(C[0], yy, C[3], yy, 0.8);
+      for (const r of part) {
+        let name = latin(r.name); while (name.length > 3 && font.widthOfTextAtSize(name, fs) > X(C[1] - C[0] - 4)) name = name.slice(0, -2);
+        txt(name, C[0] + 2, yy + rh - 1.8, fs); txt(String(r.points), C[1] + 2, yy + rh - 1.8, fs);
+        yy += rh; line(C[0], yy, C[3], yy, 0.3);
+      }
+      if (last) { txt("Total", C[0] + 2, yy + rh - 1.8, fs, bold); txt(String(total), C[1] + 2, yy + rh - 1.8, fs, bold); yy += rh; line(C[0], yy, C[3], yy, 0.8); }
+      for (const x of C) line(x, top, x, yy, x === C[0] || x === C[3] ? 0.8 : 0.4);
+    };
+    for (let c = 0; c < cols; c++) table(rows.slice(c * per, (c + 1) * per), 15 + c * (w + gap), 15 + c * (w + gap) + w, c === cols - 1);
+  }
+  function scratchPage(page, PDFLib, font, bold) {
+    const grey = PDFLib.rgb(0.45, 0.45, 0.45);
+    page.drawText("Scratch page", { x: X(15), y: Y(58), size: 14, font: bold, color: PDFLib.rgb(0, 0, 0) });
+    page.drawText("Nothing on this page is graded. Write your answers in the answer boxes.", { x: X(15), y: Y(65), size: 9.5, font, color: grey });
+  }
+  // A formula page from the instructor: scaled to fit inside the free area, so the page code and marks stay clear
+  const SAFE = [12, 52, PAGE_W - 12, PAGE_H - 12];
+  function formulaPage(page, ep, PDFLib) {
+    const W = SAFE[2] - SAFE[0], H = SAFE[3] - SAFE[1], wmm = ep.width * PT, hmm = ep.height * PT;
+    if (wmm > hmm && PDFLib) {          // a landscape sheet is turned a quarter turn, so it is printed as large as the page allows
+      const s = Math.min(1, W / hmm, H / wmm), x0 = SAFE[0] + (W - hmm * s) / 2, y0 = SAFE[1];
+      page.drawPage(ep, { x: X(x0 + hmm * s), y: Y(y0 + wmm * s), xScale: s, yScale: s, rotate: PDFLib.degrees(90) });
+      return;
+    }
+    const s = Math.min(1, W / wmm, H / hmm), x0 = SAFE[0] + (W - wmm * s) / 2, y0 = SAFE[1];
+    page.drawPage(ep, { x: X(x0), y: Y(y0 + hmm * s), xScale: s, yScale: s });
+  }
+  // Coded pages (front, points, exam) carry the QR code and corner marks and are what Sort and match keeps track of. Reference
+  // sheets and scratch pages carry no code. Booklets are printed double-sided, so: the reference sheets start on a sheet
+  // of their own (a scratch page fills the back of the last exam page when needed), and the booklet has an even
+  // number of pages (one more scratch page when needed). A student may then remove the uncoded sheets whole.
+  const CODED = new Set(["front", "points", "exam"]);
+  function roles(cfg, nExam, nFormula) {
+    const R = ["front", "points", ...Array(nExam).fill("exam")];
+    if (nFormula && R.length % 2) R.push("scratch");
+    R.push(...Array(nFormula).fill("formula"));
+    if (cfg.scratch) R.push("scratch");
+    if (R.length % 2) R.push("scratch");
+    return R;
+  }
+  async function build(PDFLib, qrcode, examBytes, cfg, onProgress) {
+    const { PDFDocument, StandardFonts } = PDFLib;
+    const src = await PDFDocument.load(examBytes);
+    const out = await PDFDocument.create(); out.setTitle(`${cfg.code} print file`); out.setProducer("GradeLoop print"); out.setCreator("");
+    const font = await out.embedFont(StandardFonts.Helvetica), bold = await out.embedFont(StandardFonts.HelveticaBold);
+    const examPages = await out.embedPages(src.getPages());
+    const formulaPages = [];
+    for (const fb of cfg.formulas || []) { const fd = await PDFDocument.load(fb); formulaPages.push(...await out.embedPages(fd.getPages())); }
+    const R = roles(cfg, examPages.length, formulaPages.length), N = R.length, C = R.filter(r => CODED.has(r)).length, tokens = [];
+    for (let i = 1; i <= cfg.n; i++) {
+      const token = cfg.prefix + String(i).padStart(3, "0"); tokens.push(token);
+      let k = 0; const next = () => { const p = out.addPage([SHEET_W_PT, SHEET_H_PT]); k++; return p; };
+      { const f = next(); frontPage(f, PDFLib, font, bold, cfg, token); stamp(f, PDFLib, font, qrcode, cfg, token, k, C); }
+      { const p = next(); pointsPage(p, PDFLib, font, bold, cfg); stamp(p, PDFLib, font, qrcode, cfg, token, k, C); }
+      for (const ep of examPages) { const p = next(); p.drawPage(ep, { x: 0, y: 0 }); stamp(p, PDFLib, font, qrcode, cfg, token, k, C); }
+      let fi = 0;
+      for (const r of R.slice(k)) {
+        const p = next();
+        if (r === "formula") { formulaPage(p, formulaPages[fi++], PDFLib); stampPlain(p, PDFLib, font, cfg, "reference sheet, not graded; you may remove this sheet"); }
+        else { scratchPage(p, PDFLib, font, bold); stampPlain(p, PDFLib, font, cfg, "scratch, not graded"); }
+      }
+      if (onProgress) await onProgress(i / cfg.n);
+    }
+    const printBytes = await out.save();
+    // the blank front page, cut to the exam page: the reader's comparison page
+    const blank = await PDFDocument.create(); const bf = await blank.embedFont(StandardFonts.Helvetica), bb = await blank.embedFont(StandardFonts.HelveticaBold);
+    const sheet = blank.addPage([SHEET_W_PT, SHEET_H_PT]); frontPage(sheet, PDFLib, bf, bb, cfg, "");
+    sheet.__rgb = PDFLib.rgb; for (const [cx, cy] of MARK.centres) sheet.drawRectangle({ x: X(cx - MARK.size / 2), y: Y(cy + MARK.size / 2), width: X(MARK.size), height: X(MARK.size), color: PDFLib.rgb(0, 0, 0) });
+    sheet.setCropBox(0, 0, SHEET_W_PT, SHEET_H_PT - X(STRIP)); sheet.setMediaBox(0, 0, SHEET_W_PT, SHEET_H_PT - X(STRIP));
+    const blankBytes = await blank.save();
+    const paper = { page: { width: PAGE_W, height: PAGE_H }, marks: MARK, front: FRONT, qr: QR,
+                    print: { sheet_w: 215.9, sheet_h: 355.6, page_top: STRIP } };
+    return { printBytes, blankBytes, paper, tokens, N, C, roles: R, page2: page2Layout(cfg, font) };
+  }
+  return { analyze, build, payload, PAGE_W, PAGE_H, STRIP, FRONT, MARK, QR, STATEMENT, CODED };
+})();
+if (false && typeof module !== "undefined") module.exports = GL;
+</script>
+<script src="gl_workspace.js"></script>
+<script src="lib/pdfjs/pdf.min.js"></script>
+<script src="lib/pdf-lib/pdf-lib.min.js"></script>
+<script src="lib/qrcode/qrcode.js"></script>
+<script src="lib/zxing/index.js"></script>
+<script src="lib/katex/katex.min.js"></script>
+<script>
+// ================================================================ GradeLoop Author (step 0 of Print)
+// The instructor's own chat assistant turns the exam into one Markdown file, the author input (see examples\PROMPT_author_input.md).
+// Author reads it from the exam folder's author folder, repairs small slips, lists what it cannot safely guess (worded so it
+// can be pasted back to the chat assistant), takes the figures, lays out the exam pages and, once the instructor approves the content,
+// writes what Print reads into source: exam_pages.pdf, author_boxes.json, exam_details.json, instructions.txt,
+// honor_code.txt and formula\reference_sheets.pdf. The author's words are never changed; only layout is added.
+// Layout: each page is laid out as HTML with KaTeX for the mathematics, drawn at 300 dpi into the PDF, and every answer box
+// is drawn as a true rectangle on top, at the position the layout measured, so Print finds it exactly.
+const GLA = (() => {
+  const MM = 96 / 25.4;                                  // CSS pixels per mm
+  const PAGE = { w: 215.9, h: 330.2, top: 55, bottom: 15, side: 15 };
+  const TEXT_W = PAGE.w - 2 * PAGE.side, TEXT_H = PAGE.h - PAGE.top - PAGE.bottom;
+  const DPI = 300;
+  const escH = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = x => (x === Math.round(x) ? String(x) : String(x));
+
+  // ---------------------------------------------------------------- reading the author input
+  function read(raw) {
+    let t = raw.replace(/^﻿/, "").replace(/\r\n?/g, "\n").replace(/ /g, " ");
+    const fixed = [], problems = [];
+    if (/^\|\s*1\s+`/m.test(t)) {                       // a Word download (Copilot): the file as numbered code lines in one table cell
+      t = [...t.replace(/``/g, "").matchAll(/`([^`]*)`/g)].map(m => m[1].replace(/\s+$/, "")).join("\n\n") + "\n";
+      fixed.push("unpacked the file from the Word table it came in");
+    }
+    const fence = t.match(/^\s*(```+|~~~+)[a-z]*\n([\s\S]*)\n\1\s*$/);
+    if (fence) { t = fence[2]; fixed.push("removed the code block markers around the file"); }
+    const bare = t.match(/^figures\/\S+\.(png|jpe?g)\s*$/gim);
+    if (bare) { t = t.replace(/^(figures\/\S+\.(?:png|jpe?g))\s*$/gim, "![]($1)"); fixed.push(`${bare.length} bare figure name(s) turned into figure lines`); }
+    const section = name => { const m = t.match(new RegExp("^## " + name + "[^\\n]*\\n([\\s\\S]*?)(?=^## |^---\\s*$|$(?![\\s\\S]))", "m")); return m ? m[1].trim() : ""; };
+    let instr = section("Instructions for students");
+    if (/^(none\.?|n\/a|-)$/i.test(instr)) { instr = ""; fixed.push('removed "None" written under Instructions'); }
+    const details = {};
+    for (const m of section("Exam details").matchAll(/^(exam title|course|term):[ \t]*(.*?)\s*$/gm)) details[m[1]] = m[2];
+    const tm = (details.term || "").match(/(Fall|Winter|Spring|Summer)\D*(\d{4})/i);
+    const examDetails = { title: details["exam title"] || "", course: details.course || "", term: details.term || "",
+      term_code: tm ? { fall: "FQ", winter: "WQ", spring: "SQ", summer: "SS" }[tm[1].toLowerCase()] + " " + tm[2] : "" };
+    let honor = section("Honor code"); if (/^(none|standard|n\/a)\.?$/i.test(honor)) honor = "";
+    // reference sheets: "pages: 10-11" or "pages: 1, 6", optionally "file: <name>.pdf"
+    let refs = null; const rs = section("Reference sheets");
+    if (rs) {
+      const rp = rs.match(/^pages:\s*(.+?)\s*$/m), rf = rs.match(/^file:\s*(.+?)\s*$/m);
+      if (!rp) problems.push('Reference sheets: give the pages as one line, for example "pages: 10-11" or "pages: 1, 6".');
+      else {
+        let pages = [];
+        for (const part of rp[1].split(/\s*,\s*/)) { const m = part.match(/^(\d+)\s*(?:(?:-|to)\s*(\d+))?$/); if (!m) { pages = null; break; } for (let k = +m[1]; k <= +(m[2] || m[1]); k++) pages.push(k); }
+        if (!pages || !pages.length) problems.push(`Reference sheets: "${rp[1]}" is not a list of pages; write for example "pages: 10-11" or "pages: 1, 6".`);
+        else refs = { pages, file: rf ? rf[1] : null };
+      }
+    }
+    // the questions
+    const qi = t.search(/^## Question 1\s*$/m);
+    const questions = [];
+    if (qi < 0) problems.push('No questions found: each question must start with a line "## Question 1", "## Question 2", ...');
+    else {
+      const sp = t.slice(qi).split(/^## Question (\d+)\s*$/m).slice(1);
+      for (let k = 0; k < sp.length; k += 2) {
+        const qn = sp[k], body = sp[k + 1].replace(/\n## [^\n]*[\s\S]*$/, "");   // stop at a following non-question section
+        const [stem, ...parts] = body.split(/^### /m);
+        const units = parts.length ? parts.map(p => { const nl = p.indexOf("\n"); const head = (nl < 0 ? p : p.slice(0, nl)).trim(); const m = head.match(/^\((\w)\)(?:\s*\(([ivx]+)\))?\s*(.*)$/);
+                                        return { label: m ? m[1] + (m[2] ? ")(" + m[2] : "") : head.replace(/[()]/g, ""), title: m ? m[3].trim() : "", text: nl < 0 ? "" : p.slice(nl + 1) }; })
+                                   : [{ label: null, title: "", text: stem }];
+        const q = { qn, stem: parts.length ? stem.trim() : "", parts: [] };
+        for (const u of units) {
+          const name = u.label ? `Question ${qn} (${u.label})` : `Question ${qn}`;
+          const pts = u.text.match(/^points:\s*([\d.]+)/m), space = u.text.match(/^answer space:\s*([\d.]+)\s*cm(?:, with `([^`]+)` inside the box)?(?:, labelled (.+))?\s*$/m);
+          const mc = u.text.match(/^answer: mark one of ((?:[A-Z] ?)+)\s*$/m), circ = /^answer: mark one circle\s*$/m.test(u.text);
+          const missing = []; if (!pts) missing.push("points"); if (!space && !mc && !circ) missing.push("answer space");
+          if (missing.length) { problems.push(`${name}: no ${missing.join(" and no ")}. Add the lines "points: <number>" and "answer space: <number> cm" under the heading of ${name}, as for Question 1.`); continue; }
+          if (space && +space[1] > 24) { fixed.push(`${name}: answer space ${space[1]} cm is more than a page holds; 24 cm used`); space[1] = "24"; }
+          const words = u.text.replace(/^(points|answer space|answer):.*$/gm, "").replace(/^\n+|\s+$/g, "");
+          q.parts.push({ name, label: u.label, title: u.title, points: +pts[1], kind: mc ? "mc" : circ ? "circle" : "box",
+                         space: space ? +space[1] : 0, inside: space && space[2] ? space[2] : null,
+                         labels: space && space[3] ? [...space[3].matchAll(/`([^`]+)`/g)].map(m => m[1]) : [], letters: mc ? mc[1].trim().split(/\s+/) : [], words });
+        }
+        questions.push(q);
+      }
+    }
+    const figures = [...new Set([...t.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map(m => m[1].trim()))];
+    const plain = s => s.replace(/\\(?:text|mathrm|textbf|emph)\{([^}]*)\}/g, "$1").replace(/\\times/g, "×").replace(/\\le(?![a-z])/g, "≤").replace(/\\ge(?![a-z])/g, "≥")
+      .replace(/\\ /g, " ").replace(/\\%/g, "%").replace(/\$([^$]*)\$/g, "$1").replace(/(^|[^\w*])\*(\S[^*\n]*?)\*(?![\w*])/g, "$1$2").replace(/^\s*[*+]\s+/gm, "- ").replace(/\n{3,}/g, "\n\n").trim();
+    return { text: t, fixed, problems, examDetails, instructions: plain(instr), honor: plain(honor), refs, questions, figures };
+  }
+
+  // ---------------------------------------------------------------- Markdown and mathematics to HTML
+  function md(src, ctx) {
+    // ctx: { name, figs: {path: dataURL}, problems: [] }
+    const out = [];
+    const parts = src.split(/(```[^\n]*\n[\s\S]*?\n```)/);
+    for (const part of parts) {
+      if (part.startsWith("```")) {
+        const body = part.replace(/^```[^\n]*\n/, "").replace(/\n```$/, "");
+        out.push(codeBlock(body));
+      } else out.push(prose(part, ctx));
+    }
+    return out.join("");
+  }
+  function codeBlock(body, numbered = true) {
+    const lines = body.split("\n");
+    return `<div class="code">${lines.map((l, i) => `<div class="cl">${numbered ? `<span class="ln">${i + 1}</span>` : ""}<span>${escH(l) || "&#8203;"}</span></div>`).join("")}</div>`;
+  }
+  function math(tex, display, ctx) {
+    try { return katex.renderToString(tex, { displayMode: display, throwOnError: true, output: "html", strict: "ignore" }); }
+    catch (e) { ctx.problems.push(`${ctx.name}: the mathematics "${tex.length > 60 ? tex.slice(0, 57) + "..." : tex}" cannot be typeset (${String(e.message || e).replace(/^KaTeX parse error:\s*/, "").slice(0, 90)}); write it in standard LaTeX.`);
+      return `<span class="bad">${escH(tex)}</span>`; }
+  }
+  function inline(s, ctx) {
+    // protect mathematics, inline code and figures; the rest is the author's text with a few LaTeX and Markdown marks
+    const keep = [], K = h => { keep.push(h); return `\u0001${keep.length - 1}\u0001`; };
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, (m, x) => K(math(x, true, ctx)));
+    s = s.replace(/(?<!\\)\$((?:\\\$|[^$])+?)\$/g, (m, x) => K(math(x, false, ctx)));
+    s = s.replace(/`([^`\n]+)`/g, (m, x) => K(`<code>${escH(x)}</code>`));
+    s = s.replace(/!\[[^\]]*\]\(([^)]+)\)/g, (m, f) => K(fig(f.trim(), ctx)));
+    s = escH(s);
+    s = s.replace(/\\textbf\{([^}]*)\}/g, "<b>$1</b>").replace(/\\(?:textit|emph)\{([^}]*)\}/g, "<i>$1</i>").replace(/\\underline\{([^}]*)\}/g, "<u>$1</u>")
+         .replace(/\\texttt\{([^}]*)\}/g, "<code>$1</code>").replace(/\\([%#_&$])/g, "$1").replace(/\\textbackslash\{\}/g, "\\")
+         .replace(/\*\*(\S[\s\S]*?)\*\*/g, "<b>$1</b>").replace(/(^|[^\w*])\*(\S[^*\n]*?)\*(?![\w*])/g, "$1<i>$2</i>")
+         .replace(/---/g, "—").replace(/--/g, "–").replace(/``/g, "“").replace(/''/g, "”").replace(/~/g, " ");
+    return s.replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]);
+  }
+  function fig(path, ctx, cls = "fig") {
+    const d = ctx.figs[path] || ctx.figs[path.split("/").pop()];
+    if (!d) { ctx.missing.add(path); return `<span class="nofig">[figure ${escH(path)}]</span>`; }
+    return `<img class="${cls}" src="${d}" alt="">`;
+  }
+  function prose(s, ctx) {
+    const html = [];
+    for (const blk of s.split(/\n[ \t]*\n/)) {
+      const b = blk.replace(/^\n+|\s+$/g, ""); if (!b) continue;
+      const lines = b.split("\n");
+      if (lines.length >= 2 && lines.every(l => /^\s*\|.*\|\s*$/.test(l)) && lines.some(l => /^\s*\|(\s*:?-{2,}:?\s*\|)+\s*$/.test(l))) {
+        const rows = lines.filter(l => !/^\s*\|(\s*:?-{2,}:?\s*\|)+\s*$/.test(l)).map(l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => inline(c.trim(), ctx)));
+        html.push(`<table class="tab"><thead><tr>${rows[0].map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+        continue;
+      }
+      if (lines.length === 1 && /^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(lines[0])) { html.push(`<div class="figbox">${fig(lines[0].match(/\(([^)]+)\)/)[1].trim(), ctx)}</div>`); continue; }
+      if (/^\s*\$\$[\s\S]*\$\$\s*$/.test(b)) { html.push(`<div class="disp">${inline(b.trim(), ctx)}</div>`); continue; }
+      // the author's lines are kept as lines
+      html.push(`<p>${lines.map(l => /^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(l) ? `<span class="figbox">${fig(l.match(/\(([^)]+)\)/)[1].trim(), ctx)}</span>` : inline(l.replace(/\s+$/, ""), ctx)).join("<br>")}</p>`);
+    }
+    return html.join("");
+  }
+  function choicesMC(words, letters, ctx) {
+    const lines = words.split("\n"), stem = [], ch = [];
+    for (const ln of lines) {
+      const m = ln.match(/^([A-Z])\)\s?(.*)$/);
+      if (m) ch.push([m[1], m[2], []]);
+      else if (ch.length && (ln.startsWith("    ") || !ln.trim())) ch[ch.length - 1][2].push(ln.slice(4));
+      else stem.push(ln);
+    }
+    const items = ch.map(([letter, first, more]) => {
+      while (more.length && !more[more.length - 1].trim()) more.pop();
+      const lab = `<span class="bub"></span><span class="let">${letter})</span>`;
+      if (more.length) return `<div class="ch">${lab}<div class="chb">${first.trim() ? inline(first, ctx) : ""}${codeBlock(more.filter(x => !x.startsWith("```")).join("\n"), false)}</div></div>`;
+      const t = /^`.*`$/.test(first.trim()) ? `<code>${escH(first.trim().slice(1, -1))}</code>`
+              : inline(first, { ...ctx, figs: ctx.figs }).replace(/<img class="fig"/g, '<img class="chimg"');
+      return `<div class="ch">${lab}<div class="chb">${t}</div></div>`;
+    });
+    return { stem: stem.join("\n"), box: `<div class="abox mc">${items.join("")}</div>` };
+  }
+  function choicesCircle(words, ctx) {
+    const lines = words.split("\n"), stem = lines.filter(l => !l.startsWith("○")), ch = lines.filter(l => l.startsWith("○")).map(l => l.slice(1).trim());
+    return { stem: stem.join("\n").trim(), box: `<div class="abox mc">${ch.map(c => `<div class="ch"><span class="bub"></span><div class="chb">${inline(c, ctx)}</div></div>`).join("")}</div>` };
+  }
+  function answerBox(p, ctx) {
+    const h = p.space * 10;
+    const labs = p.labels.map((l, n) => `<div class="blab" style="top:${(n * h / p.labels.length + 1.5).toFixed(2)}mm">${inline(l, ctx)}</div>`).join("");
+    const ins = p.inside ? `<div class="bin">${fig(p.inside, ctx, "binimg")}</div>` : "";
+    return `<div class="abox" style="height:${h}mm">${ins}${labs}</div>`;
+  }
+
+  // the blocks, in reading order, with the page-start rule of the prototype: each question starts a new page, except
+  // multiple-choice questions that follow one another; a question's heading and stem stay with its first part
+  function blocks(R, ctx) {
+    const out = []; let prevMC = false;
+    const ptsTxt = x => `(${fmt(x)} point${x === 1 ? "" : "s"})`;
+    for (const q of R.questions) {
+      if (!q.parts.length) continue;
+      if (q.parts.length === 1 && q.parts[0].label === null) {
+        const p = q.parts[0]; ctx.name = p.name;
+        const isMC = p.kind !== "box";
+        let words = p.words, box;
+        if (p.kind === "mc") ({ stem: words, box } = choicesMC(words, p.letters, ctx));
+        else if (p.kind === "circle") ({ stem: words, box } = choicesCircle(words, ctx));
+        else box = answerBox(p, ctx);
+        out.push({ newPage: out.length > 0 && (!isMC || !prevMC), gap: 5, name: p.name, boxes: 1,
+          html: `<div class="qh"><b>Question ${q.qn}</b><span>${ptsTxt(p.points)}</span></div>${md(words, ctx)}<div class="bname">Question ${q.qn}</div>${box}` });
+        prevMC = isMC; continue;
+      }
+      const total = q.parts.reduce((s, p) => s + p.points, 0);
+      prevMC = false;
+      q.parts.forEach((p, k) => {
+        ctx.name = p.name;
+        let words = p.words, box;
+        if (p.kind === "mc") ({ stem: words, box } = choicesMC(words, p.letters, ctx));
+        else if (p.kind === "circle") ({ stem: words, box } = choicesCircle(words, ctx));
+        else box = answerBox(p, ctx);
+        const nm = `${q.qn}(${p.label})`;
+        const head = k === 0 ? (ctx.name = `Question ${q.qn}`, `<div class="qh"><b>Question ${q.qn}</b><span>(${fmt(total)} points)</span></div>${md(q.stem, ctx)}`) : "";
+        ctx.name = p.name;
+        const body = md(words, ctx).replace(/^<p>/, `<p><b>(${escH(p.label)})</b> ${ptsTxt(p.points)} `);
+        out.push({ newPage: k === 0 && out.length > 0, gap: k === 0 ? 5 : 2.5, name: p.name, boxes: 1,
+          html: head + (body.startsWith("<p>") ? body : `<p><b>(${escH(p.label)})</b> ${ptsTxt(p.points)}</p>${body}`) + `<div class="bname">${escH((nm + " " + p.title).trim())}</div>${box}` });
+      });
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- page CSS (used on screen and in the drawing)
+  const CSS = `
+  .glpage { width:${PAGE.w}mm; height:${PAGE.h}mm; background:#fff; color:#000; position:relative; overflow:hidden; }
+  .gltext { position:absolute; left:${PAGE.side}mm; top:${PAGE.top}mm; width:${TEXT_W}mm; height:${TEXT_H}mm; }
+  .glblk { width:${TEXT_W}mm; font-family:KaTeX_Main, "Times New Roman", serif; font-size:11pt; line-height:1.3; color:#000; }
+  .glblk p { margin:0 0 1.6mm; }
+  .glblk .qh { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 1.5mm; }
+  .glblk .qh b { font-size:13pt; }
+  .glblk code { font-family:KaTeX_Typewriter, "Courier New", monospace; font-size:10pt; }
+  .glblk .code { border-top:0.4pt solid #000; border-bottom:0.4pt solid #000; padding:1.2mm 0; margin:1.5mm 0 2mm; font-family:KaTeX_Typewriter, "Courier New", monospace; font-size:9.5pt; line-height:1.25; }
+  .glblk .cl { white-space:pre; display:flex; } .glblk .ln { width:7mm; text-align:right; padding-right:2mm; color:#444; font-size:8pt; flex:none; }
+  .glblk .figbox { display:block; text-align:center; margin:2mm 0; } .glblk img.fig { width:50%; height:auto; }
+  .glblk .disp { margin:1.5mm 0; }
+  .glblk table.tab { border-collapse:collapse; margin:2mm auto; border-top:0.8pt solid #000; border-bottom:0.8pt solid #000; }
+  .glblk table.tab th { border-bottom:0.5pt solid #000; } .glblk table.tab th, .glblk table.tab td { padding:0.8mm 3mm; text-align:left; font-weight:normal; }
+  .glblk .bname { font-size:8pt; color:#777; margin:1.5mm 0 1mm; }
+  .glblk .abox { position:relative; width:100%; border:0.8pt solid #000; box-sizing:border-box; }
+  .glblk .abox.mc { min-height:25mm; padding:3mm; }
+  .glblk .ch { display:flex; align-items:flex-start; margin:0 0 1.4mm; }
+  .glblk .bub { flex:none; width:3.2mm; height:3.2mm; border:0.5pt solid #000; border-radius:50%; margin:0.9mm 3.8mm 0 0; box-sizing:border-box; }
+  .glblk .let { flex:none; width:7mm; } .glblk .chb { flex:1; min-width:0; } .glblk .chb .code { border:0; margin:0; padding:0; }
+  .glblk img.chimg { height:6mm; width:auto; vertical-align:middle; }
+  .glblk .blab { position:absolute; left:2mm; } .glblk .bin { position:absolute; inset:5mm; display:flex; align-items:center; justify-content:center; }
+  .glblk img.binimg { max-height:100%; max-width:100%; }
+  .glblk .bad { color:#C10230; text-decoration:underline wavy; } .glblk .nofig { color:#C10230; font-weight:bold; }
+  .glprint .glblk .abox { border-color:transparent; }`;
+
+  // ---------------------------------------------------------------- layout: measure, then fill pages
+  // pictures and fonts must be in place before anything is measured
+  async function settle(el) { await Promise.all([...el.querySelectorAll("img")].map(i => i.decode().catch(() => {}))); await document.fonts.ready; }
+  async function layout(blks, host) {
+    host.innerHTML = ""; const meas = document.createElement("div");
+    meas.className = "glmeasure"; meas.style.cssText = `position:absolute;left:-10000px;top:0;width:${TEXT_W}mm;`;
+    host.appendChild(meas);
+    const pageH = TEXT_H * MM, tall = [];
+    const pages = [[]]; let used = 0;
+    const els = blks.map(b => { const el = document.createElement("div"); el.className = "glblk"; el.innerHTML = b.html; meas.appendChild(el); return el; });
+    await settle(meas);
+    for (let k = 0; k < blks.length; k++) {
+      let b = blks[k], h = els[k].getBoundingClientRect().height; const gap = b.gap * MM;
+      // a question too tall for a page because of its figures: the figures are made smaller (never the answer box),
+      // down to a quarter of the text width; only what still does not fit is reported
+      const figs = [...els[k].querySelectorAll("img.fig")];
+      for (let i = 0; h > pageH && figs.length && i < 12; i++) {
+        let shrunk = false;
+        for (const im of figs) { const w = parseFloat(im.style.width || "50"); if (w > 25) { im.style.width = Math.max(25, w * 0.9).toFixed(1) + "%"; shrunk = true; } }
+        if (!shrunk) break;
+        h = els[k].getBoundingClientRect().height;
+      }
+      // still too tall: the answer box gives up what is missing, as long as it keeps at least 25 mm (Print's smallest box)
+      let cut = 0;
+      const bx = els[k].querySelector(".abox:not(.mc)");
+      if (h > pageH && bx) { const have = bx.getBoundingClientRect().height / MM, need = (h - pageH) / MM + 1;
+        if (have - need >= 25) { bx.style.height = (have - need).toFixed(1) + "mm"; cut = need; h = els[k].getBoundingClientRect().height; } }
+      if (figs.some(im => im.style.width) || cut) b = { ...b, html: els[k].innerHTML, shrunk: figs.some(im => im.style.width), cut };
+      if (h > pageH) tall.push({ name: b.name, over: (h - pageH) / MM, figs: figs.length > 0 });
+      if (pages[pages.length - 1].length && (b.newPage || used + gap + h > pageH)) { pages.push([]); used = 0; }
+      const cur = pages[pages.length - 1];
+      cur.push({ ...b, mt: cur.length ? gap : 0 }); used += (cur.length > 1 ? gap : 0) + h;
+    }
+    meas.remove();
+    return { pages: pages.filter(p => p.length), tall };
+  }
+  function pageEl(blks, cls = "") {
+    const pg = document.createElement("div"); pg.className = "glpage " + cls;
+    const tx = document.createElement("div"); tx.className = "gltext"; pg.appendChild(tx);
+    for (const b of blks) { const el = document.createElement("div"); el.className = "glblk"; el.style.marginTop = b.mt + "px"; el.innerHTML = b.html; tx.appendChild(el); }
+    return pg;
+  }
+  // the answer boxes of a laid-out page, in mm from the top left of the page
+  function boxesOf(pg) {
+    const r0 = pg.getBoundingClientRect();
+    return [...pg.querySelectorAll(".abox")].map(b => { const r = b.getBoundingClientRect();
+      return { x0: (r.left - r0.left) / MM, y0: (r.top - r0.top) / MM, x1: (r.right - r0.left) / MM, y1: (r.bottom - r0.top) / MM }; });
+  }
+
+  // ---------------------------------------------------------------- drawing a page at 300 dpi
+  let FONTCSS = null;
+  async function fontCSS() {
+    if (FONTCSS) return FONTCSS;
+    let css = await (await fetch("lib/katex/katex.min.css")).text();
+    const urls = [...new Set([...css.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(m => m[1]))];
+    for (const u of urls) {
+      const b = new Uint8Array(await (await fetch("lib/katex/" + u)).arrayBuffer());
+      let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+      css = css.split("url(" + u + ")").join(`url(data:font/woff2;base64,${btoa(s)})`);
+    }
+    css = css.replace(/,url\(fonts\/[^)]+\.(woff|ttf)\) format\("(woff|truetype)"\)/g, "");
+    return (FONTCSS = css);
+  }
+  async function drawPage(pgHTML) {
+    const css = await fontCSS();
+    const w = TEXT_W * MM, h = TEXT_H * MM;
+    const xhtml = new XMLSerializer().serializeToString(Object.assign(document.createElement("div"), { innerHTML: pgHTML }));
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" class="glprint" style="width:${w}px;height:${h}px;background:#fff"><style>${css.replace(/</g, "\\3c ")}${CSS}</style>${xhtml}</div></foreignObject></svg>`;
+    const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await img.decode();
+    const s = DPI / 96, c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  return { read, blocks, layout, settle, pageEl, boxesOf, drawPage, fontCSS, CSS, PAGE, TEXT_W, TEXT_H, MM, DPI, escH };
+})();
+
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent: GLA.CSS }));
+pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, loaded now
+const workerFailed = new Promise((_, no) => pdfjsLib.GlobalWorkerOptions.workerPort.addEventListener("error", () => no(new Error("lib/pdfjs/pdf.worker.min.js could not be loaded")), { once: true }));
+ZXingWASM.setZXingModuleOverrides({ locateFile: (p, prefix) => p.endsWith(".wasm") ? new URL("lib/zxing/zxing_reader.wasm", location.href).href : prefix + p });
+const $ = id => document.getElementById(id);
+const log = s => { $("log").textContent += new Date().toLocaleTimeString() + "  " + s + "\n"; };
+window.addEventListener("error", e => log("PAGE ERROR: " + e.message));
+window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reason && e.reason.message ? e.reason.message : e.reason)));
+// Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
+// run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
+const LOADED = Promise.race([(async () => {
+  const t = await Promise.race([pdfjsLib.getDocument({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
+  await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
+  await ZXingWASM.readBarcodes(new ImageData(64, 64), { formats: ["QRCode"] });   // loads the QR reader
+  await GLA.fontCSS(); await Promise.all([...document.fonts].map(f => f.load()));   // the KaTeX style sheet and fonts, for Author
+  for (const [k, f] of [["author", "PROMPT_author_input.md"], ["check", "PROMPT_check_author_input.md"]]) {   // the prompts Author hands out; the one copy is in examples
+    const r = await fetch("examples/" + f, { cache: "no-store" }); if (!r.ok) throw new Error("examples/" + f + " not found"); PROMPTS[k] = await r.text(); }
+})(), new Promise((_, no) => setTimeout(() => no(new Error("not all files arrived within 60 s")), 60000))]);
+LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's window"), e => {
+  const m = "GradeLoop could not load its files (" + (e && e.message ? e.message : e) + "). Start GradeLoop again, then reload this page.";
+  log(m); document.querySelectorAll("button").forEach(b => { b.disabled = true; });
+  document.body.insertAdjacentHTML("afterbegin", '<p style="margin:0;padding:12px 16px;background:#fde8e8;color:#79242F;font-weight:600">' + m + '</p>');
+});
+function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAuthor").classList.toggle("hide", !(AU && AU.adir && !AU.step0)); for (let i = 1; i <= 5; i++) { $("v" + i).classList.toggle("hide", i !== n); $("s" + i).className = i < n ? "done" : i === n ? "now" : ""; } }
+const sha = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let root, srcName, srcBytes, A, boxes = [], formulas = [], formulaNames = [], authorBoxes = null, authorInstr = "", authorHonor = "", authorDetails = {};
+
+$("choose").onclick = async () => {
+  $("err1").textContent = "";
+  try { root = await window.showDirectoryPicker({ mode: "readwrite", id: "gradeloop-print" }); } catch (e) { return; }
+  authorPassed = false; GLDB.set("print-root", root); GLDB.set("exam-folder", root); GLDB.set("grade-package", null); await check();
+};
+$("recheck").onclick = () => check();
+
+// A folder that does not hold what Print needs: say exactly what was found and what is wanted, and go back to Choose.
+function refuse(msg) {
+  $("err1").innerHTML = `<b>This folder cannot be used:</b> ${msg}<br>Fix it in File Explorer, then press <b>Choose the exam folder</b> again.`;
+  $("choose").textContent = "Choose the exam folder again"; show(1); log("folder refused: " + msg.replace(/<[^>]+>/g, ""));
+  offerAuthor();
+}
+async function check() {
+  $("err1").textContent = "";
+  if (!authorPassed && await authorStart()) return;
+  const top = { dirs: [], pdfs: [], other: 0 };
+  for await (const [n, h] of root.entries()) { if (h.kind === "directory") top.dirs.push(n); else if (/\.pdf$/i.test(n)) top.pdfs.push(n); else top.other++; }
+  let s;
+  try { s = await root.getDirectoryHandle("source"); }
+  catch (e) {
+    if (root.name.toLowerCase() === "source" || root.name.toLowerCase() === "formula")
+      return refuse(`you chose the <code>${esc(root.name)}</code> folder itself. Choose the folder one level up, the exam folder that <i>contains</i> <code>source</code>.`);
+    if (top.pdfs.length)
+      return refuse(`it holds ${top.pdfs.length} PDF(s) (${top.pdfs.map(esc).join(", ")}) but no <code>source</code> folder. Make a folder named <code>source</code> inside it and move the exam PDF into it.`);
+    return refuse(`it has no <code>source</code> folder${top.dirs.length ? ` (it holds: ${top.dirs.map(esc).join(", ")})` : " (it is empty or holds no folders)"}. The exam folder must contain <code>source</code>, with the exam PDF in it.`);
+  }
+  const pdfs = [], others = [];
+  for await (const [n, h] of s.entries()) { if (h.kind === "file" && /\.pdf$/i.test(n)) pdfs.push(h); else if (h.kind === "file") others.push(n); }
+  if (pdfs.length === 0) return refuse(`<code>source</code> holds no PDF${others.length ? ` (only: ${others.map(esc).join(", ")}; save the exam as PDF)` : ""}. Put the exam, as one PDF, in <code>source</code>.`);
+  if (pdfs.length > 1) return refuse(`<code>source</code> holds ${pdfs.length} PDFs (${pdfs.map(h => esc(h.name)).join(", ")}); it must hold exactly one, the exam. Formula sheets go in <code>source\formula</code>; move anything else out.`);
+  srcName = pdfs[0].name; srcBytes = new Uint8Array(await (await pdfs[0].getFile()).arrayBuffer());
+  if (String.fromCharCode(...srcBytes.slice(0, 5)) !== "%PDF-") return refuse(`<code>${esc(srcName)}</code> is not a PDF file, though its name ends in .pdf. Save the exam again as PDF.`);
+  formulas = []; formulaNames = []; const skipped = [];
+  let fd = null; try { fd = await s.getDirectoryHandle("formula"); } catch (e) { /* no formula folder: no formula sheets */ }
+  if (fd) {
+    const fs = [];
+    for await (const [n, h] of fd.entries()) { if (h.kind === "file" && /\.pdf$/i.test(n)) fs.push([n, h]); else skipped.push(n); }
+    fs.sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+    for (const [n, h] of fs) {
+      const b = new Uint8Array(await (await h.getFile()).arrayBuffer());
+      try { if (String.fromCharCode(...b.slice(0, 5)) !== "%PDF-") throw 0; await PDFLib.PDFDocument.load(b.slice()); }
+      catch (e) { return refuse(`the formula sheet <code>${esc(n)}</code> cannot be read as a PDF. Save it again as PDF, or move it out of <code>source\formula</code>.`); }
+      formulaNames.push(n); formulas.push(b);
+    }
+    if (skipped.length) log(`source\\formula: ignored (not PDF): ${skipped.join(", ")}`);
+  }
+  try { await pdfjsLib.getDocument({ data: srcBytes.slice() }).promise; }
+  catch (e) { return refuse(`<code>${esc(srcName)}</code> cannot be opened (${esc(e.message || e)}). If it is password-protected, save it again without a password.`); }
+  // made by GradeLoop Author: each box's name, wording and points, and the instructions text (optional files in source)
+  authorBoxes = null; authorInstr = ""; authorHonor = "";
+  authorDetails = {};
+  try { authorDetails = JSON.parse(await (await (await s.getFileHandle("exam_details.json")).getFile()).text()) || {}; } catch (e) { /* none: taken from the file name */ }
+  try { authorHonor = (await (await (await s.getFileHandle("honor_code.txt")).getFile()).text()).trim(); } catch (e) { /* none: the standard text */ }
+  try { authorBoxes = JSON.parse(await (await (await s.getFileHandle("author_boxes.json")).getFile()).text()); } catch (e) { /* none */ }
+  try { authorInstr = (await (await (await s.getFileHandle("instructions.txt")).getFile()).text()).trim(); } catch (e) { /* none */ }
+  $("choose").textContent = "Choose the exam folder";
+  show(2); $("checkTitle").textContent = "Checking " + srcName; $("problems").innerHTML = ""; $("pages").innerHTML = "";
+  A = await GL.analyze(pdfjsLib, srcBytes.slice());
+  const probs = A.pages.flatMap(p => p.problems.map(x => ({ ...x, page: p.index })));
+  const nBoxes = A.pages.reduce((s, p) => s + p.boxes.length, 0);
+  $("checkTitle").textContent = A.ok ? `${srcName}: ready` : `${srcName}: ${probs.filter(x => x.rule !== "C3").length} thing(s) to fix`;
+  $("checkTitle").className = A.ok ? "ok" : "err";
+  $("checkText").textContent = `${A.pages.length} pages, ${nBoxes} answer boxes found. Formula sheets: ${formulaNames.length ? formulaNames.join(", ") + " (from source\\formula)" : "none (put them as PDFs in source\\formula to add them)"}.` + (A.ok ? " Green outlines are the boxes GradeLoop will crop and grade." : " Fix the red items in your exam, save the PDF into the source folder again, then press Check again.");
+  $("problems").innerHTML = probs.map(x => `<li>Page ${x.page}: ${esc(x.text)}</li>`).join("");
+  await drawPages($("pages"), srcBytes.slice(), A.pages, 1.6, null);
+  $("toConfirm").classList.toggle("hide", !A.ok); $("recheck").classList.toggle("hide", A.ok);
+  log(`checked ${srcName}: ${A.pages.length} pages, ${nBoxes} boxes, ${probs.length} notes`);
+}
+
+async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFilter = null) {
+  const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+  el.innerHTML = "";
+  for (let i = 1; i <= doc.numPages; i++) {
+    if (pageFilter && !pageFilter(i)) continue;
+    const page = await doc.getPage(i), vp = page.getViewport({ scale: pxPerMM * 25.4 / 72 });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    const ctx = c.getContext("2d"); await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const info = pages ? pages[i - 1] : null;
+    if (info) {
+      ctx.lineWidth = 2;
+      for (const b of info.boxes) { ctx.strokeStyle = "#266041"; ctx.strokeRect(b.x0 * pxPerMM, b.y0 * pxPerMM, (b.x1 - b.x0) * pxPerMM, (b.y1 - b.y0) * pxPerMM);
+        ctx.fillStyle = "#266041"; ctx.font = "bold 12px Arial"; ctx.fillText(String(b.n), b.x0 * pxPerMM + 4, b.y0 * pxPerMM + 14); }
+      for (const p of info.problems) if (p.box) { ctx.strokeStyle = "#C10230"; ctx.setLineDash([5, 3]); ctx.strokeRect(p.box.x0 * pxPerMM - 3, p.box.y0 * pxPerMM - 3, (p.box.x1 - p.box.x0) * pxPerMM + 6, (p.box.y1 - p.box.y0) * pxPerMM + 6); ctx.setLineDash([]); }
+    }
+    if (labels && labels[i]) for (const L of labels[i]) {
+      ctx.fillStyle = L.people ? "rgba(193,2,48,.85)" : "rgba(2,40,81,.85)"; ctx.font = "bold 12px Arial";
+      const t = `${L.wording || L.name}  ·  ${L.points} pt  ·  ${L.people ? "people only" : "AI assisted"}`; const w = ctx.measureText(t).width + 10;
+      ctx.fillRect(L.x0 * pxPerMM, (L.y0 + offsetMM) * pxPerMM, w, 18); ctx.fillStyle = "#fff"; ctx.fillText(t, L.x0 * pxPerMM + 5, (L.y0 + offsetMM) * pxPerMM + 13);
+    }
+    c.title = "Click to enlarge; click again to shrink"; c.style.cursor = "zoom-in";
+    c.onclick = () => { const big = c.classList.toggle("big"); c.style.cursor = big ? "zoom-out" : "zoom-in"; };
+    const fig = document.createElement("figure"); fig.appendChild(c);
+    const cap = document.createElement("figcaption"); cap.textContent = "Page " + i; fig.appendChild(cap); el.appendChild(fig);
+  }
+}
+
+$("toConfirm").onclick = () => {
+  boxes = A.pages.flatMap(p => p.boxes.map(b => ({ ...b, page: p.index })));
+  if (authorBoxes && authorBoxes.length === boxes.length)
+    boxes.forEach((b, j) => { b.name = authorBoxes[j].name; b.wording = authorBoxes[j].wording; b.points = authorBoxes[j].points; });
+  else if (authorBoxes) log(`author_boxes.json lists ${authorBoxes.length} boxes but the PDF has ${boxes.length}: names and points not taken from it`);
+  $("rows").innerHTML = boxes.map((b, j) => `<tr><td>${j + 1}</td><td>${b.page}</td>
+    <td><input type="text" data-j="${j}" data-f="name" value="${esc(b.name)}"></td>
+    <td><input type="text" data-j="${j}" data-f="wording" value="${esc(b.wording || b.name)}"></td>
+    <td><input type="number" min="0" step="0.5" data-j="${j}" data-f="points" value="${b.points ?? 10}"></td>
+    <td>${b.drawn ? '<b>People only</b> <span class="muted">(drawing inside)</span>' : `<label><input type="checkbox" data-j="${j}" data-f="people" ${b.people ? "checked" : ""}> people only</label>`}</td></tr>`).join("");
+  const base = (authorDetails.title ? authorDetails.course + " " + authorDetails.title : srcName.replace(/\.pdf$/i, ""));   // GradeLoop Author's exam details, else the file name
+  $("f_title").value ||= authorDetails.title || base.replace(/[_-]+/g, " ");
+  $("f_course").value ||= authorDetails.course || (base.match(/\b([A-Z]{2,4})\s*_?(\d{1,3}[A-Z]{0,2})\b/) || []).slice(1).join(" ");
+  $("f_term").value ||= authorDetails.term_code || "FQ 2026";
+  const kind = /final/i.test(base) ? "FN" : (base.match(/midterm\s*_?(\d?)/i) || base.match(/\bMT\s*_?(\d?)/)) ? "MT" + ((base.match(/(?:midterm|MT)\s*_?(\d)/i) || [])[1] || "")
+             : (base.match(/quiz\s*_?(\d*)/i) || base.match(/\bQ(\d+)\b/)) ? "Q" + ((base.match(/(?:quiz\s*_?|\bQ)(\d+)/i) || [])[1] || "") : "";
+  const courseCode = $("f_course").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // the code need not spell the course: the course number and the exam type (e.g. 7AFN, 170FN); the subject letters only if there is room
+  const courseNum = (courseCode.match(/\d+[A-Z]{0,2}$/) || [""])[0];
+  $("f_code").value ||= ((courseCode + kind).length <= 10 ? courseCode + kind : courseNum ? courseNum + kind : base.toUpperCase().replace(/[^A-Z0-9]/g, "")).slice(0, 10);
+  $("f_statement").value ||= authorHonor || GL.STATEMENT;
+  if (authorInstr) $("f_instr").value ||= authorInstr;
+  const hint = () => { const c = codeOf(), n = nOf(); $("tokHint").innerHTML = $("f_n").value.trim() ? `Booklets will be numbered <b>001</b> to <b>${String(n).padStart(3, "0")}</b>; every page code also carries the exam code <b>${c}</b>.` : `Booklets will be numbered from <b>001</b>; enter how many to print.`; };
+  $("f_code").oninput = hint; $("f_n").oninput = hint; hint();
+  // field states: a suggested value is amber until the person has been into the field; an invalid one is red
+  const RULES = { f_title: v => v.trim().length > 0, f_course: v => v.trim().length > 0, f_term: v => /^(FQ|WQ|SQ|SS)\s*\d{4}$/i.test(v.trim()),
+                  f_code: v => /^[A-Z0-9]{2,10}$/i.test(v.trim()), f_n: v => /^\d+$/.test(v.trim()) && +v >= 1 && +v <= 999 };
+  const NAMES = { f_title: "Exam title", f_course: "Course", f_term: "Term", f_code: "Exam code", f_n: "Booklets to print" };
+  const seen = new Set();
+  window.fieldsReady = () => Object.keys(RULES).every(id => RULES[id]($(id).value) && seen.has(id));
+  const paint = () => { const need = [], check = [];
+    for (const [id, ok] of Object.entries(RULES)) { const el = $(id), good = ok(el.value), state = !good ? "need" : seen.has(id) ? "done" : "check";
+      el.classList.remove("need", "check", "done"); el.classList.add(state); if (state === "need") need.push(id); if (state === "check") check.push(id); }
+    $("fieldStatus").innerHTML = !need.length && !check.length ? `<span class="ok">All fields done.</span>`
+      : `<b>Before the proof:</b> ` + [need.length ? `<span class="err">fill in ${need.map(i => `<a href="#" data-go="${i}">${NAMES[i]}</a>`).join(", ")}</span>` : "",
+          check.length ? `check the suggested ${check.map(i => `<a href="#" data-go="${i}">${NAMES[i]}</a>`).join(", ")} (click into each, or <button class="quiet" id="acceptAll" style="padding:3px 10px">Accept the suggested values</button>)` : ""].filter(Boolean).join("; ") + ".";
+    document.querySelectorAll("#fieldStatus [data-go]").forEach(x => x.onclick = e => { e.preventDefault(); const el = $(x.dataset.go); el.scrollIntoView({ block: "center" }); el.focus(); });
+    window.pendingCheck = check;
+  };
+  window.paintFields = paint;
+  // pressed while a field still has focus: act on mousedown, before that field's blur redraws this line
+  $("fieldStatus").onmousedown = e => { if (e.target.id !== "acceptAll") return; e.preventDefault(); for (const id of window.pendingCheck || []) seen.add(id); paint(); };
+  for (const id of Object.keys(RULES)) { const el = $(id); el.addEventListener("input", paint); el.addEventListener("blur", () => { seen.add(id); paint(); }); }
+  paint();
+  const tot = () => { $("total").textContent = "Total: " + boxes.reduce((s, b) => s + (+b.points || 0), 0) + " points"; };
+  document.querySelectorAll("#rows input").forEach(inp => inp.oninput = () => {
+    const b = boxes[+inp.dataset.j], f = inp.dataset.f; b[f] = f === "people" ? inp.checked : f === "points" ? +inp.value : inp.value; tot(); });
+  boxes.forEach(b => { b.points ??= 10; b.people = !!b.drawn || !!b.people; }); tot();
+  show(3);
+};
+
+let cfg, built;
+const codeOf = () => $("f_code").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) || "EXAM";
+const nOf = () => Math.max(1, Math.min(999, +$("f_n").value || 1));
+async function config() {
+  const termCode = $("f_term").value.trim().toUpperCase();
+  const termPrinted = ({ FQ: "Fall", WQ: "Winter", SQ: "Spring", SS: "Summer" }[termCode.slice(0, 2)] || termCode.slice(0, 2)) + " " + termCode.slice(3);
+  const layout = (await sha(new Uint8Array([...srcBytes, ...formulas.flatMap(f => [...f]), ...new TextEncoder().encode(JSON.stringify([boxes.map(b => [b.page, b.x0, b.y0, b.x1, b.y1]), $("f_scratch").checked]))]))).slice(0, 8).toUpperCase();
+  const code = codeOf();
+  return { code, title: $("f_title").value.trim(),
+           course: $("f_course").value.trim(), term: termCode, termPrinted, n: nOf(), prefix: "", layout,          // booklet numbers are plain: the page code carries the exam code
+           statement: $("f_statement").value.trim() || GL.STATEMENT, instructions: $("f_instr").value.trim(), formulas: formulas.map(f => f.slice()), scratch: $("f_scratch").checked,
+           table: boxes.map(b => ({ name: b.name, points: +b.points || 0 })) };
+}
+$("toProof").onclick = async () => {
+  if (!window.fieldsReady()) { window.paintFields(); $("todo").scrollIntoView({ block: "start" }); $("fieldStatus").animate([{ background: "#fde2e1" }, { background: "transparent" }], 1500); return; }
+  cfg = await config();
+  const one = await GL.build(PDFLib, qrcode, srcBytes.slice(), { ...cfg, n: 1 });
+  if (!one.page2.fits) {            // page 2 cannot hold the instructions, honor code, signature and points table: say so, go back
+    $("f_instr").classList.add("need"); $("f_instr").scrollIntoView({ block: "center" });
+    $("fieldStatus").textContent = "Page 2 is too full: the instructions, the honor code, the signature line and the points table do not fit on one page, even in small print. Shorten the instructions or the honor code, then press Make the proof again.";
+    $("fieldStatus").className = "err"; return;
+  }
+  const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });
+  show(4);
+  await drawPages($("proof"), one.printBytes.slice(), null, 1.6, labels, GL.STRIP);
+  log(`proof made: ${cfg.code}, layout ${cfg.layout}`);
+};
+$("back").onclick = () => show(3);
+$("f_by").oninput = () => { const ok = !!$("f_by").value.trim(); $("approve").disabled = !ok;
+  $("f_by").classList.toggle("need", !ok); $("f_by").classList.toggle("done", ok);
+  $("byStatus").className = ok ? "ok" : "err"; $("byStatus").textContent = ok ? "Name entered. Press Approve and make the print file." : "Type your name above to approve."; };
+
+$("approve").onclick = async () => {
+  show(5);
+  const bar = f => { $("fill").style.width = (100 * f).toFixed(1) + "%"; $("pct").textContent = Math.floor(100 * f) + "%"; };
+  $("buildTitle").textContent = `Making ${cfg.n} booklets`;
+  built = await GL.build(PDFLib, qrcode, srcBytes.slice(), cfg, async f => { bar(f * 0.8); await new Promise(r => setTimeout(r)); });
+  // self-check, every page of every booklet: its own page code reads back, and all four corner marks are printed
+  $("buildTitle").textContent = "Checking the print file, every page";
+  const doc = await pdfjsLib.getDocument({ data: built.printBytes.slice() }).promise;
+  const total = doc.numPages, bad = [];
+  if (total !== cfg.n * built.N) bad.push(`the print file has ${total} pages; ${cfg.n} booklets of ${built.N} pages make ${cfg.n * built.N}`);
+  const S = 200 / 72, mm = 200 / 25.4;                         // render scale (pt -> px) and px per mm
+  for (let q = 1; q <= total && bad.length < 20; q++) {
+    const page = await doc.getPage(q), vp = page.getViewport({ scale: S });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    const ctx = c.getContext("2d", { willReadFrequently: true }); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const bi = Math.floor((q - 1) / built.N), k = (q - 1) % built.N + 1, tok = built.tokens[bi];
+    const top = Math.round((GL.STRIP + 50) * mm);                // the staple strip and the page's top 50 mm, where the page code is
+    const r = await ZXingWASM.readBarcodes(ctx.getImageData(0, 0, c.width, top), { formats: ["QRCode"], tryHarder: true });
+    if (!GL.CODED.has(built.roles[k - 1])) {                  // a page with no code: nothing must read as a code on it
+      if (r.length) bad.push(`${tok} page ${k} (${built.roles[k - 1]}): a code was found on a page that should carry none`);
+      page.cleanup(); continue;
+    }
+    if (!r.length || r[0].text !== GL.payload(cfg.code, tok, k, built.C, cfg.layout)) bad.push(`${tok} page ${k}: the page code does not read back`);
+    for (const [cx, cy] of GL.MARK.centres) {                   // the centre 2 x 2 mm of each mark must be solid black
+      const d = ctx.getImageData(Math.round((cx - 1) * mm), Math.round((GL.STRIP + cy - 1) * mm), Math.round(2 * mm), Math.round(2 * mm)).data;
+      let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 80) dark++;
+      if (dark < 0.9 * d.length / 4) { bad.push(`${tok} page ${k}: corner mark at ${cx}, ${cy} mm missing`); break; }
+    }
+    page.cleanup();
+    bar(0.8 + 0.15 * q / total);
+    if (q % 4 === 0) await new Promise(r => setTimeout(r));
+  }
+  const good = total - bad.length;
+  if (bad.length) { $("buildTitle").textContent = "Stopped: the print file did not check out"; $("buildText").innerHTML = `<span class="err">${bad.length} problem(s); nothing was written.</span><ul>${bad.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; log("self-check failed: " + bad.join("; ")); return; }
+  // the key copy: booklet 1 with every box labelled (name, points, who grades it); for the instructor, never printed for students
+  const key = await PDFLib.PDFDocument.load(built.printBytes.slice());
+  for (let i = key.getPageCount() - 1; i >= built.N; i--) key.removePage(i);
+  const kf = await key.embedFont(PDFLib.StandardFonts.HelveticaBold), kp = key.getPages();
+  for (const b of boxes) {
+    const pg = kp[b.page + 1], yTop = 1008 - (GL.STRIP + b.y0) / (25.4 / 72);
+    const t = `${b.wording || b.name}  ·  ${b.points} pt  ·  ${b.people ? "people only" : "AI assisted"}`.replace("·", "-").replace("·", "-");
+    const w = kf.widthOfTextAtSize(t, 9) + 8;
+    pg.drawRectangle({ x: b.x0 / (25.4 / 72), y: yTop - 14, width: w, height: 14, color: b.people ? PDFLib.rgb(0.70, 0.15, 0.12) : PDFLib.rgb(0.12, 0.37, 0.66) });
+    pg.drawText(t, { x: b.x0 / (25.4 / 72) + 4, y: yTop - 10.5, size: 9, font: kf, color: PDFLib.rgb(1, 1, 1) });
+  }
+  key.setTitle(`${cfg.code} key copy: not for students`);
+  const keyBytes = await key.save();
+  $("buildTitle").textContent = "Writing into the exam folder";
+  const write = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
+  const printDir = await root.getDirectoryHandle("print", { create: true }), examDir = await root.getDirectoryHandle("exam", { create: true });
+  const printName = `print_${cfg.code}_LEGAL.pdf`, printSha = await sha(built.printBytes);
+  await write(printDir, printName, built.printBytes);
+  await write(printDir, `key_${cfg.code}_NOT_FOR_STUDENTS.pdf`, keyBytes);
+  await write(examDir, "front_blank.pdf", built.blankBytes);
+  const exam = { code: cfg.code, title: cfg.title, layout: cfg.layout, pages: built.C, identity: [1, 2], page_roles: built.roles.filter(r => GL.CODED.has(r)),
+                 uncoded_pages: built.roles.filter(r => !GL.CODED.has(r)), printed_pages: built.N, course: cfg.course, term: cfg.term,
+                 formula_sheets: formulaNames, instructions: cfg.instructions, statement: cfg.statement, statement_is_standard: cfg.statement === GL.STATEMENT,
+                 digits: 9, paper: built.paper, booklets: built.tokens, printed_by: "GradeLoop print",
+                 boxes: boxes.map(b => ({ page: b.page + 2, rect_mm: [b.x0, b.y0, b.x1, b.y1].map(v => +v.toFixed(2)), name: b.name, wording: b.wording || b.name, points: +b.points, people_only: !!b.people, drawn: !!b.drawn })) };
+  await write(examDir, "exam.json", JSON.stringify(exam, null, 2));
+  // the exam record for the Sort and match app (Exam_Record_Specification.md, format exam-record-1): every printed page, its role
+  // (front, content or notes) and whether it carries the QR code. The QR total counts the coded pages only.
+  const handOnly = k => { const on = exam.boxes.filter(b => b.page === k); return on.length > 0 && on.every(b => b.people_only || b.drawn); };
+  const nOf = r => built.roles.filter(x => x === r).length;
+  const record = { record_format: "exam-record-1",
+    comment: `Written by GradeLoop Print from ${srcName}, ${new Date().toISOString().slice(0, 10)}. ${nOf("exam")} exam pages, ${nOf("formula")} reference-sheet pages, ${nOf("scratch")} scratch page(s). The QR total (${built.C}) counts the pages with qr true.`,
+    exam: cfg.code, pages_per_booklet: built.N,
+    pages: built.roles.map((r, i) => { const k = i + 1, e = { page: k, role: r === "front" || r === "points" ? "front" : r === "exam" ? "content" : "notes", qr: GL.CODED.has(r) };
+      if (r === "exam" && handOnly(k)) e.hand_graded = true; return e; }) };
+  await write(examDir, `${cfg.code}.json`, JSON.stringify(record, null, 1));
+  const approval = { approved_by: $("f_by").value.trim(), approved_at: new Date().toISOString(), source: srcName, source_sha256: await sha(srcBytes), print_file: printName, print_sha256: printSha, booklets: cfg.n, layout: cfg.layout };
+  await write(examDir, "approval.json", JSON.stringify(approval, null, 2));
+  bar(1);
+  $("buildTitle").textContent = "Print file ready";
+  $("buildText").innerHTML = `<span class="ok">${cfg.n} booklets, ${built.N} pages each (front, points page, ${built.roles.filter(r => r === "exam").length} exam, ${built.roles.filter(r => r === "formula").length} formula, ${built.roles.filter(r => r === "scratch").length} scratch), ${(built.printBytes.length / 1048576).toFixed(1)} MB:</span> <code>print\\${printName}</code>. Self-check passed on every page of every booklet (${good} of ${total}): page code and four corner marks on the ${built.C} coded pages, and no code on the ${built.N - built.C} reference and scratch pages, which Sort and match does not track. The key copy (every box labelled; not for students) is <code>print\\key_${cfg.code}_NOT_FOR_STUDENTS.pdf</code>. The exam's record is in <code>exam</code> (<code>exam.json</code>, <code>front_blank.pdf</code>, <code>approval.json</code>); Sort and match reads it from there.<div class="youdo">Send <code>print\\${printName}</code> to be printed: double-sided (flip on the long edge), on Legal paper, stapled in the top strip. After the exam, cut the strip off before scanning.</div>Fingerprint of the print file (SHA-256): <code style="word-break:break-all">${printSha}</code>
+    <div style="margin-top:14px"><button id="openPrint">Open the print file</button> <button id="openKey" class="quiet">Open the key copy</button> <a href="index.html"><button class="quiet">Back to Home</button></a></div>`;
+  const openPdf = bytes => window.open(URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), "_blank");
+  $("openPrint").onclick = () => openPdf(built.printBytes); $("openKey").onclick = () => openPdf(keyBytes);
+  log("approval: " + JSON.stringify(approval));
+};
+// ---------------------------------------------------------------- Author: the screen (step 0 of Print)
+// Used when the exam folder holds an author folder with author_input.md (the chat assistant's file), the exam file it was made from,
+// and, optionally, figures\ with the figures as pictures. Without an author folder, Print works as before from source\.
+let authorPassed = false, AU = null;
+const PROMPTS = {};
+let addedNote = null;
+const whereOf = f => `Question ${f.question}${f.part ? " (" + f.part + ")" : ""}`;
+async function boxedFigures(adir) {   // figures_checked.json: the figures the instructor boxed (null: not done yet)
+  try { return JSON.parse(await (await (await adir.getFileHandle("figures_checked.json")).getFile()).text()); } catch (e) { return null; } }
+const promptWith = chk => PROMPTS.author + (!chk ? "" : chk.figures.length
+  ? "\n\nFIGURES IN THIS EXAM (already cut out by the instructor; write exactly these figure lines, each once, where the figure appears, and no other figure lines):\n"
+    + chk.figures.map(f => `- ![](figures/${f.name}): ${whereOf(f)}${f.page ? `, page ${f.page}${f.file ? " of " + f.file : ""}` : ""}`).join("\n") + "\n"
+  : "\n\nThis exam has no figures: write no figure lines.\n");
+function addPdfNote() {   // the figures are cut from the exam PDF: without one in the author folder, ask for it (not the chat assistant)
+  $("aText").insertAdjacentHTML("beforeend", `<p class="err" style="margin-top:10px">Also, not for your chat assistant: Author cuts the figures from your exam as a PDF, and the author folder has none. <button id="aAddPdf" class="quiet" style="padding:3px 10px">Add your exam file</button></p>`);
+  $("aAddPdf").onclick = async () => { let hs; try { hs = await window.showOpenFilePicker({ multiple: true, id: "gradeloop-exam-file", types: [{ description: "Exam (PDF)", accept: { "application/pdf": [".pdf"] } }] }); } catch (e) { return; }
+    for (const h of hs) { await putFile(AU.adir, h.name, await h.getFile()); log(`author: copied ${h.name} into the author folder`); } await author(AU.adir); };
+}
+// the correction round, said the same way wherever it is used
+const LOOP = head => `${head}<ol style="margin:6px 0 0;padding-left:22px;line-height:1.5">
+  <li>Press <b>Copy the list</b> below.</li>
+  <li>Paste it into <b>the same chat</b> with your chat assistant (not a new one), and send.</li>
+  <li>Copy the chat assistant's whole reply (most chats have a copy button under the reply).</li>
+  <li>Paste it in the box at the bottom and press <b>Save</b>. Author reads it at once: either a shorter list, and another round, or on to the figures and the content check.</li></ol>`;   // "added figure ... " after the figures screen wrote a figure line into author_input.md
+// a figure line written into the author input by Author, for a figure the chat assistant missed: in the part's text, before its
+// "Answer:" or "Reason:" lines if it has them, else at the end of the part's text
+function insertFigure(text, qn, pi, line) {
+  const L = text.split("\n");
+  const i = L.findIndex(l => new RegExp("^## Question " + qn + "\\s*$").test(l)); if (i < 0) return null;
+  let end = L.findIndex((l, j) => j > i && /^## /.test(l)); if (end < 0) end = L.length;
+  let s = i;
+  if (pi < 0) { const fp = L.findIndex((l, j) => j > i && j < end && /^### /.test(l)); if (fp > 0) end = fp; }
+  if (pi >= 0) { let c = -1; for (let j = i + 1; j < end; j++) if (/^### /.test(L[j])) { c++; if (c === pi) { s = j; break; } }
+    if (s === i) return null; const nx = L.findIndex((l, j) => j > s && j < end && /^### /.test(l)); if (nx > 0) end = nx; }
+  let at = L.findIndex((l, j) => j > s && j < end && /^(Answer|Reason)\s*:/i.test(l));
+  if (at < 0) { at = end; while (at - 1 > s && !L[at - 1].trim()) at--; }
+  const ins = [line, ""]; if (L[at - 1] && L[at - 1].trim()) ins.unshift("");
+  L.splice(at, 0, ...ins); return L.join("\n");
+}
+// the exam folder chosen last is remembered in this browser (IndexedDB holds only the folder's handle, never its files):
+// after a reload, Continue with <folder> asks Chrome for permission again and goes on from where the folder stands
+const GLDB = {
+  open: () => new Promise((res, rej) => { const r = indexedDB.open("gradeloop", 1); r.onupgradeneeded = () => r.result.createObjectStore("handles"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
+  async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("handles").objectStore("handles").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+  async set(k, v) { try { const d = await this.open(); await new Promise(res => { const tx = d.transaction("handles", "readwrite"); tx.objectStore("handles").put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch (e) { /* not remembered: the folder is chosen again next time */ } } };   // read from examples\ when the page loads: the prompt for the chat assistant, and the checking prompt
+const sha8 = async b => (await sha(b)).slice(0, 16);
+const putFile = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
+const hasFile = async (dir, name) => { try { await dir.getFileHandle(name); return true; } catch (e) { return false; } };
+// the folder choice: an author folder means Author; a new, empty exam folder gets one, and Author starts at step 0
+async function authorStart() {
+  if (["author", "figures", "source", "formula"].includes(root.name.toLowerCase())) return false;   // refused by the check, one level up
+  let a = null; try { a = await root.getDirectoryHandle("author"); } catch (e) { /* none */ }
+  if (a) { await openAuthor(a); return true; }
+  let n = 0; for await (const _ of root.entries()) n++;
+  if (n) return false;
+  a = await root.getDirectoryHandle("author", { create: true }); log(`author: made the author folder in ${root.name}`);
+  await step0(a); return true;
+}
+async function openAuthor(adir) { return (await hasFile(adir, "author_input.md")) ? author(adir) : step0(adir); }
+// a folder that holds other things but neither source nor author: offered as a second way in
+function offerAuthor() {
+  if (!root || ["author", "figures", "source", "formula"].includes(root.name.toLowerCase())) return;
+  (async () => { try { await root.getDirectoryHandle("source"); return; } catch (e) { /* no source: offer Author */ }
+    $("err1").insertAdjacentHTML("beforeend", `<br><br><b>Or start with GradeLoop Author:</b> <button id="startAuthor">Make the author folder in ${esc(root.name)}</button>`);
+    $("startAuthor").onclick = async () => { const a = await root.getDirectoryHandle("author", { create: true }); log(`author: made the author folder in ${root.name}`); $("err1").textContent = ""; await step0(a); }; })();
+}
+async function copyText(t, el) {
+  try { await navigator.clipboard.writeText(t); el.innerHTML = `<span class="ok">Copied. Paste it into the chat.</span>`; }
+  catch (e) { el.innerHTML = `Select all the text below and copy it:<textarea rows="6" readonly>${esc(t)}</textarea>`; el.querySelector("textarea").select(); }
+}
+function showPaste(head, open) {
+  $("aPasteHead").textContent = head; $("aPasteMsg").textContent = ""; $("aPasteText").value = ""; $("aPasteSave").disabled = true;
+  $("aPaste").classList.toggle("hide", !open); $("aPasteOpen").classList.toggle("hide", open);
+}
+// Step 0: the instructor's own chat assistant writes the author input; Author hands out the prompt and saves the reply
+async function step0(adir) {
+  showA(); AU = { adir, step0: true };
+  $("aTitle").textContent = "Author, step 0: your chat assistant writes the author input"; $("aTitle").className = "";
+  for (const id of ["aProblems", "aFigs", "aRows", "aPages"]) $(id).innerHTML = "";
+  $("aFixed").textContent = ""; $("aTotal").textContent = ""; $("aApprove").classList.add("hide"); $("aTable").classList.add("hide");
+  const files = []; for await (const [n, h] of adir.entries()) if (h.kind === "file" && /\.(pdf|docx?)$/i.test(n)) files.push(n);
+  const hasPdf = files.some(n => /\.pdf$/i.test(n));
+  const chk = await boxedFigures(adir);
+  $("aText").innerHTML = `Everything for this exam stays in <code>${esc(root.name)}</code>; GradeLoop made the folder <code>author</code> in it for you.`;
+  $("aFigs").innerHTML = `<ol style="font-size:17px;line-height:1.5;padding-left:22px">
+    <li><b>Your exam in the author folder.</b> <button id="s0Add" class="quiet" style="padding:3px 10px">Add your exam file(s)</button> copies them there: the exam, and any file that holds its figures (a PDF; if you wrote the exam in Word, add the Word file and a PDF of it: Author cuts the figures from the PDF).<br>
+      <span id="s0Files">${files.length ? `In the author folder: ${files.map(esc).join(", ")}.` + (hasPdf ? ' <span class="ok">Ready.</span>' : ' <span class="err">No PDF yet: add one if the exam has figures.</span>') : '<span class="err">No exam file yet.</span>'}</span></li>
+    <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px" ${hasPdf ? "" : "disabled"}>${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk ? "" : '<button id="s0None" class="quiet" style="padding:3px 10px">My exam has no figures</button>'}
+      Your exam is shown; you draw a rectangle around each figure and say which question it belongs to. GradeLoop cuts them out as printed, and tells your chat assistant their names.<br>
+      <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (step 1)." : !chk ? '<span class="err">Not yet.</span>' : chk.figures.length ? `${chk.figures.length} figure(s): ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
+    <li><b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data). Use a new chat for each exam. Attach your exam file(s), then paste the prompt:
+      <button id="s0Copy" style="padding:3px 10px" ${chk ? "" : "disabled"}>Copy the prompt</button> <span id="s0Copied">${chk ? "" : "(after step 2: the prompt carries your figures' names)"}</span></li>
+    <li><b>The chat assistant's reply</b> is one block of text. Copy all of it (most chats have a copy button under the reply), paste it in the box below, and press <b>Save</b>. Author reads it at once.</li>
+  </ol>`;
+  $("s0Copy").onclick = () => copyText(promptWith(chk), $("s0Copied"));
+  $("s0Box").onclick = () => figureScreen(true);
+  if ($("s0None")) $("s0None").onclick = async () => { await putFile(adir, "figures_checked.json", JSON.stringify({ checked_at: new Date().toISOString(), figures: [], note: "no figures, said the instructor in GradeLoop Author" }, null, 1)); log("author: no figures in this exam"); await step0(adir); };
+  $("s0Add").onclick = async () => {
+    let hs; try { hs = await window.showOpenFilePicker({ multiple: true, id: "gradeloop-exam-file", types: [{ description: "Exam (PDF or Word)", accept: { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/msword": [".doc"] } }] }); } catch (e) { return; }
+    for (const h of hs) { await putFile(adir, h.name, await h.getFile()); log(`author: copied ${h.name} into the author folder`); }
+    await step0(adir);
+  };
+  showPaste("Paste your chat assistant's whole reply here", true);
+  log(`author: step 0 in ${root.name}\\author`);
+}
+async function savePasted() {
+  let t = $("aPasteText").value.replace(/\r\n/g, "\n");
+  const m = t.match(/(~~~~+|```+)[a-z]*\n([\s\S]*?)\n\1/); if (m && /##\s*Exam details/i.test(m[2])) t = m[2];   // only the file, without the chat's words around it
+  t = t.trim() + "\n";
+  if (!/##\s*Exam details/i.test(t)) { $("aPasteMsg").innerHTML = `<span class="err">This is not the whole file: it should hold a line "## Exam details". Copy the chat assistant's whole reply and paste it again.</span>`; return; }
+  const adir = AU.adir;
+  try { const old = await (await (await adir.getFileHandle("author_input.md")).getFile()).text(); if (old.trim() && old !== t) { await putFile(adir, "author_input_previous.md", old); log("author: the earlier file kept as author_input_previous.md"); } } catch (e) { /* first file */ }
+  await putFile(adir, "author_input.md", t); log(`author: saved author_input.md (${t.length} characters)`);
+  await author(adir);
+}
+$("aPasteText").oninput = () => { $("aPasteSave").disabled = !$("aPasteText").value.trim(); };
+$("aPasteSave").onclick = () => savePasted();
+$("aPasteOpen").onclick = () => { showPaste("Paste the corrected reply from your chat assistant here", true); $("aPasteText").focus(); };
+const fileBytes = async h => new Uint8Array(await (await h.getFile()).arrayBuffer());
+const toDataURL = (bytes, type) => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(new Blob([bytes], { type })); });
+const pdfsIn = async dir => { const a = []; for await (const [n, h] of dir.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) a.push(h); return a.sort((x, y) => x.name.localeCompare(y.name)); };
+function showA() { window.scrollTo(0, 0); for (let i = 1; i <= 5; i++) $("v" + i).classList.add("hide"); $("vA").classList.remove("hide"); $("s1").className = "now"; for (let i = 2; i <= 5; i++) $("s" + i).className = ""; }
+
+async function author(adir) {
+  showA();
+  $("aTitle").textContent = "Author: reading author\\author_input.md"; $("aText").textContent = ""; $("aProblems").innerHTML = ""; $("aFixed").textContent = "";
+  $("aFigs").innerHTML = ""; $("aRows").innerHTML = ""; $("aPages").innerHTML = ""; $("aApprove").classList.add("hide"); $("aTotal").textContent = "";
+  $("aTitle").className = ""; $("aTable").classList.remove("hide"); showPaste("", false); $("aPasteOpen").classList.add("hide");
+  const raw = await (await (await adir.getFileHandle("author_input.md")).getFile()).text();
+  const R = GLA.read(raw);
+  const chk0 = await boxedFigures(adir);
+  if (chk0 && !R.problems.length) {   // a figure the instructor boxed that the chat assistant's file leaves out: Author writes its line in
+    const named = new Set(R.figures.map(f => f.split("/").pop()));
+    const lost = chk0.figures.filter(f => f.question && !named.has(f.name));
+    if (lost.length) { let text = R.text; const done = [];
+      for (const f of lost) { const q = R.questions.find(q => +q.qn === +f.question); if (!q) continue;
+        const pi = f.part ? q.parts.findIndex(p => p.label === f.part) : -1; const t2 = insertFigure(text, f.question, pi, `![](figures/${f.name})`); if (t2) { text = t2; done.push(`${f.name} in ${whereOf(f)}`); } }
+      if (done.length) { await putFile(adir, "author_input_previous.md", raw); await putFile(adir, "author_input.md", text.trim() + "\n");
+        addedNote = `added the figure line(s) the chat assistant left out: ${done.join(", ")} (the earlier file is kept as author_input_previous.md)`; log("author: " + addedNote); return author(adir); } } }
+  // figures: author\figures\<name>, as PNG or JPEG
+  const figs = {}; let fdir = null;
+  try { fdir = await adir.getDirectoryHandle("figures"); for await (const [n, h] of fdir.entries())
+    if (h.kind === "file" && /\.(png|jpe?g)$/i.test(n)) { const d = await toDataURL(await fileBytes(h), /png$/i.test(n) ? "image/png" : "image/jpeg"); figs["figures/" + n] = d; figs[n] = d; } } catch (e) { /* none yet */ }
+  const pdfs = await pdfsIn(adir);
+  const ctx = { name: "", figs, problems: [], missing: new Set() };
+  const blks = GLA.blocks(R, ctx);
+  const problems = [...R.problems, ...ctx.problems];
+  // reference sheets: pages of a PDF in the author folder, printed as they are after the exam pages
+  let refBytes = null, refNote = "";
+  if (R.refs) {
+    const want = R.refs.file ? pdfs.find(h => h.name.toLowerCase() === R.refs.file.toLowerCase()) : (pdfs.length === 1 ? pdfs[0] : null);
+    if (!want) problems.push(R.refs.file ? `Reference sheets: ${R.refs.file} is not in the author folder. Put it there, or correct the "file:" line.`
+                                         : `Reference sheets: the author folder holds ${pdfs.length} PDFs, so say which one the pages come from with a line "file: <name>.pdf".`);
+    else {
+      const src = await PDFLib.PDFDocument.load(await fileBytes(want), { ignoreEncryption: true }); const n = src.getPageCount();
+      const bad = R.refs.pages.filter(k => k < 1 || k > n);
+      if (bad.length) problems.push(`Reference sheets: page(s) ${bad.join(", ")} are not in ${want.name}, which has ${n} pages.`);
+      else { const out = await PDFLib.PDFDocument.create(); (await out.copyPages(src, R.refs.pages.map(k => k - 1))).forEach(p => out.addPage(p));
+             refBytes = await out.save(); refNote = `Reference sheets: page(s) ${R.refs.pages.join(", ")} of ${want.name}, printed as they are after the exam pages.`; }
+    }
+  }
+  AU = { adir, fdir, R, raw, figs, pdfs, refBytes, refNote, fpPage: AU && AU.adir === adir ? AU.fpPage : 1, backToFigs: !!(AU && AU.adir === adir && AU.backToFigs) };
+  // the rows: one per answer box
+  const rows = R.questions.flatMap(q => q.parts.map(p => ({ name: p.name, points: p.points, height: p.kind === "box" ? p.space + " cm" : "the choices",
+    figs: [...(q.parts[0] === p ? q.stem : "").matchAll(/!\[[^\]]*\]\(([^)]+)\)/g), ...p.words.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map(m => m[1].split("/").pop()).join(", ") || "none" })));
+  $("aRows").innerHTML = rows.map((r, j) => `<tr><td>${j + 1}</td><td>${esc(r.name)}</td><td>${fmt(r.points)}</td><td>${esc(r.height)}</td><td>${esc(r.figs)}</td></tr>`).join("");
+  const total = rows.reduce((s, r) => s + r.points, 0);
+  $("aTotal").textContent = `${rows.length} answer boxes, ${fmt(total)} points in all. Box heights are the least each box gets: blank space left at the foot of a page is shared among that page's boxes.`;
+  // figures the input names that are not yet pictures: take them from the exam PDF
+  const missing = [...ctx.missing];
+  const needPdf = missing.length > 0 && !pdfs.length;   // not the chat assistant's to fix: the instructor adds the exam PDF
+  let laid = null;
+  if (!problems.length && !missing.length) {
+    $("aTitle").textContent = "Author: laying out the exam pages";
+    laid = await GLA.layout(blks, $("glHost"));
+    const small = laid.pages.flat().filter(b => b.shrunk).map(b => b.name);
+    if (small.length) R.fixed.push(`made the figure smaller so the question fits on one page: ${small.join(", ")}`);
+    for (const b of laid.pages.flat().filter(b => b.cut)) R.fixed.push(`${b.name}: answer box made ${(b.cut / 10).toFixed(1)} cm shorter so the question fits on one page`);
+    for (const t of laid.tall) problems.push(`${t.name}: with its text${t.figs ? " and figures (already made as small as they can be)" : ""} it is ${(t.over / 10).toFixed(1)} cm taller than a page; reduce its answer space by at least ${Math.ceil(t.over / 10 + 0.5)} cm.`);
+  }
+  if (addedNote) { R.fixed.push(addedNote); addedNote = null; }
+  if (R.fixed.length) $("aFixed").textContent = "Repaired automatically: " + R.fixed.join("; ") + ".";
+  if (problems.length) {
+    const txt = "Please correct the GradeLoop author input you gave me:\n" + problems.map(p => "- " + p).join("\n") + "\nGive the whole corrected file again in one code block.\n";
+    $("aTitle").textContent = `Author: ${problems.length} thing(s) to send back to your chat assistant`; $("aTitle").className = "err";
+    $("aText").innerHTML = LOOP("Author found things only your chat assistant can fix. One round of corrections:");
+    $("aProblems").innerHTML = `<pre id="aProbText">${esc(txt)}</pre><button id="aCopy">Copy the list</button>`;
+    $("aCopy").onclick = async () => { try { await navigator.clipboard.writeText(txt); $("aCopy").textContent = "Copied"; } catch (e) { $("aCopy").textContent = "Select the text and copy it"; } };
+    showPaste("Paste the chat assistant's corrected reply here", true);
+    $("aTable").classList.add("hide"); $("aTotal").textContent = "";
+    if (needPdf) addPdfNote();
+    log(`author: ${problems.length} problem(s)`); return;
+  }
+  if (needPdf) { $("aTitle").textContent = "Author: your exam as a PDF is needed for the figures"; $("aTitle").className = "err"; $("aText").textContent = ""; $("aTable").classList.add("hide"); $("aTotal").textContent = ""; addPdfNote(); return; }
+  if (missing.length || (pdfs.length && !(await hasFile(adir, "figures_checked.json")))) return figureScreen();   // the instructor boxes every figure once
+  $("aTitle").textContent = "Author: drawing the exam pages"; $("aTitle").className = "";
+  const built = await buildExamPages(laid);
+  AU.built = built;
+  $("aTitle").textContent = `Author: ${built.pages} exam pages, ${built.boxes.length} answer boxes. Check the content`; $("aTitle").className = "ok";
+  $("aText").innerHTML = "Read every question below against your exam: the wording, the mathematics, each figure in its place, the points and the size of each box. "
+    + "If anything is wrong: a figure, press <b>Check, redraw or add figures</b> below; the wording, mathematics, points or a box size, tell your chat assistant in the same chat what to change (ending with \"Give the whole corrected file again. Change nothing else.\"), then press <b>Paste a corrected file from your chat assistant</b> at the bottom and paste its reply. Author reads it again and you check again. "
+    + "For a second opinion, open a separate chat (with another chat assistant if you can), attach your exam and <code>author\\author_input.md</code>, and paste the <button id=\"aCheckCopy\" class=\"quiet\" style=\"padding:2px 8px\">checking prompt</button><span id=\"aCheckMsg\"></span>; it reports any difference, question by question. "
+    + "The front page, page 2 and the page codes come next, in Print." + (refNote ? " " + esc(refNote) : "");
+  $("aCheckCopy").onclick = () => copyText(PROMPTS.check, $("aCheckMsg"));
+  // every figure as taken, with a way to take it again
+  const names = [...new Set(R.figures.map(f => f.split("/").pop()))];
+  if (names.length) {
+    $("aFigs").innerHTML = `<h3 id="aFigHead" style="margin:14px 0 4px">Figures</h3><p class="muted">Each figure as it will print. Check that every figure in your exam is here (chat assistants sometimes miss one). If any is wrong or missing, press <b>Check, redraw or add figures</b>: your exam is shown with every figure's rectangle, and you redraw the wrong ones.</p><div class="pages">`
+      + names.map(n => `<figure style="margin:0"><img src="${figs[n] || ""}" style="max-height:140px;max-width:220px;border:1px solid var(--line);background:#fff;display:block"><figcaption>${esc(n)}, ${esc(figQuestion("figures/" + n))}</figcaption></figure>`).join("")
+      + `</div><button class="quiet" id="aRedraw">Check, redraw or add figures</button>`;
+    $("aRedraw").onclick = () => figureScreen();
+  } else if (AU.pdfs.length) {
+    $("aFigs").innerHTML = `<p class="muted" id="aFigHead">No figures. Does your exam have one the chat assistant missed? <button class="quiet" id="aRedraw" style="padding:3px 10px">Add a figure</button></p>`;
+    $("aRedraw").onclick = () => figureScreen(true);
+  }
+  if (AU.backToFigs && $("aFigHead")) { $("aFigHead").scrollIntoView({ block: "start" }); AU.backToFigs = false; }
+  await drawPages($("aPages"), built.bytes.slice(), null, 1.6, null);
+  let prev = null; try { prev = JSON.parse(await (await (await adir.getFileHandle("content_approval.json")).getFile()).text()); } catch (e) {}
+  if (prev && prev.approved_by) $("a_by").value ||= prev.approved_by;
+  $("aApprove").classList.remove("hide"); paintBy(); $("aPasteOpen").classList.remove("hide");
+  log(`author: ${built.pages} pages, ${built.boxes.length} boxes, ${fmt(total)} points; figures ${Object.keys(figs).length / 2}`);
+}
+const fmt = x => String(+(+x).toFixed(2));
+
+// the exam pages: each page drawn at 300 dpi, the answer boxes drawn on top as rectangles at the measured positions
+async function buildExamPages(laid) {
+  const doc = await PDFLib.PDFDocument.create(), PT = 72 / 25.4, P = GLA.PAGE;
+  const host = $("glHost"); const boxes = [];
+  for (let i = 0; i < laid.pages.length; i++) {
+    $("aText").textContent = `Drawing page ${i + 1} of ${laid.pages.length}`;
+    const pg = GLA.pageEl(laid.pages[i]); host.appendChild(pg); await GLA.settle(pg);
+    // blank space left at the foot of the page goes to the page's answer boxes, shared equally: more room to write
+    { const tx = pg.querySelector(".gltext"), last = tx.lastElementChild, MMpx = GLA.MM;
+      const free = (tx.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom) / MMpx - 3;   // mm, keeping 3 mm clear
+      const grow = [...tx.querySelectorAll(".abox:not(.mc)")];
+      if (free > 10 && grow.length) for (const bx of grow) bx.style.height = (bx.getBoundingClientRect().height / MMpx + free / grow.length).toFixed(2) + "mm"; }
+    const bx = GLA.boxesOf(pg); const html = pg.querySelector(".gltext").innerHTML; pg.remove();
+    const c = await GLA.drawPage(html);
+    const png = await new Promise(r => c.toBlob(b => r(b), "image/png"));
+    const img = await doc.embedPng(new Uint8Array(await png.arrayBuffer()));
+    const page = doc.addPage([P.w * PT, P.h * PT]);
+    page.drawImage(img, { x: P.side * PT, y: P.bottom * PT, width: GLA.TEXT_W * PT, height: GLA.TEXT_H * PT });
+    for (const b of bx) {
+      page.drawRectangle({ x: b.x0 * PT, y: (P.h - b.y1) * PT, width: (b.x1 - b.x0) * PT, height: (b.y1 - b.y0) * PT, borderWidth: 0.8, borderColor: PDFLib.rgb(0, 0, 0) });
+      boxes.push({ page: i + 1, ...b });
+    }
+  }
+  // each box's name, wording and points, in reading order, for Print
+  const named = AU.R.questions.flatMap(q => q.parts.map(p => { const nm = p.label === null ? `Q${q.qn}` : `${q.qn}(${p.label})`;
+    return { name: nm, wording: p.label === null ? `Question ${q.qn}` : `${nm} ${p.title}`.trim(), points: p.points }; }));
+  doc.setTitle("Exam pages"); doc.setProducer("GradeLoop Author"); doc.setCreator("GradeLoop Author");
+  const bytes = await doc.save();
+  if (named.length !== boxes.length) log(`author: ${named.length} boxes named, ${boxes.length} drawn`);
+  return { bytes, pages: laid.pages.length, boxes, named };
+}
+
+// the question a figure belongs to, for the instructor: "Question 3", and its opening words
+function figQuestion(path, words = false) {
+  const base = path.split("/").pop();
+  for (const q of AU.R.questions) {
+    const parts = q.parts.filter(p => p.words.includes(base)), inStem = q.stem.includes(base);
+    if (!parts.length && !inStem) continue;
+    const where = inStem || !parts.length || parts[0].label === null ? `Question ${q.qn}` : parts[0].name;
+    if (!words) return where;
+    const txt = (inStem ? q.stem : parts[0].words).replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\$[^$]*\$/g, "...").replace(/\s+/g, " ").trim();
+    return `${where}: "${txt.length > 110 ? txt.slice(0, 107) + "..." : txt}"`;
+  }
+  return "not found in the questions";
+}
+
+// the figures, marked on the instructor's own exam: every page of the exam file, each figure's rectangle drawn on it in
+// green and labelled. A figure without a rectangle (or picture) is drawn by dragging; any rectangle can be drawn again.
+// Each figure is then cut from the page at 300 dpi, exactly as printed, never redrawn. Where each came from is kept in
+// author\figures\where.json.
+async function figureScreen(pre) {
+  showPaste("", false); $("aPasteOpen").classList.add("hide"); $("aTable").classList.add("hide");   // this screen is the figures only
+  if (pre) { AU.R = { figures: [], questions: [], text: "" }; AU.figs = {}; AU.pdfs = await pdfsIn(AU.adir); }
+  const fd = await AU.adir.getDirectoryHandle("figures", { create: true });
+  let where = {}; try { where = JSON.parse(await (await (await fd.getFileHandle("where.json")).getFile()).text()); } catch (e) {}
+  const all = [...new Set(AU.R.figures.map(f => f.split("/").pop().replace(/\.(jpe?g)$/i, ".png")))];
+  const pic = n => !!(AU.figs[n] || AU.figs[n.replace(/\.png$/, ".jpg")] || AU.figs[n.replace(/\.png$/, ".jpeg")]);
+  const rects = {}; for (const n of all) if (where[n]) rects[n] = { ...where[n] };
+  const added = {};   // name: { qn, pi, part, where }: figures added on this screen
+  if (pre) { const chk = await boxedFigures(AU.adir); for (const f of (chk ? chk.figures : [])) { added[f.name] = { qn: f.question, part: f.part, pi: -1, where: whereOf(f) }; all.push(f.name); if (where[f.name]) rects[f.name] = { ...where[f.name] }; } }
+  const fq = (n, words) => added[n] ? (words ? added[n].where + ": added here" : added[n].where) : figQuestion("figures/" + n, words);
+  let pending = null;   // a rectangle drawn for a new figure, waiting for its question
+  const changed = new Set(), undo = [];   // undo: [{name, prev rectangle or null, cur before}]
+  let cur = all.find(n => !rects[n] && !pic(n)) || null;
+  $("aTitle").textContent = "Author: box every figure in your exam"; $("aTitle").className = "";
+  $("aRows").innerHTML = ""; $("aTotal").textContent = ""; $("aPages").innerHTML = ""; $("aApprove").classList.add("hide"); $("aProblems").innerHTML = "";
+  $("aText").innerHTML = pre ? "Go through every page of your exam below. For each figure (circuit, plot, drawing, picture): drag a rectangle around it (it stays blue), then type its question number, and its part if it belongs to one part, and press <b>Add a figure</b> (or Enter). The rectangle turns green. "
+    + "A slip? <b>Undo</b> (or Ctrl+Z); while dragging, Esc cancels; click a rectangle to draw it again. When every figure has a rectangle (or your exam has none), tick the box at the top and press <b>Use these figures</b>."
+    : "You know your exam's figures best: go through every page below and make sure each figure (circuit, plot, drawing, picture) has a rectangle. "
+    + "The names at the top are the figures your chat assistant found, a start only: it can miss one. "
+    + "<ul style=\"margin:6px 0 0;padding-left:22px;line-height:1.5\"><li><b>A listed figure:</b> click its name (or its rectangle on the page), then drag a rectangle around it.</li>"
+    + "<li><b>A figure not listed:</b> pick its question next to <b>Add a figure there</b>, press it, and drag its rectangle.</li>"
+    + "<li><b>A slip:</b> <b>Undo</b> (or Ctrl+Z); while dragging, Esc cancels.</li></ul>"
+    + "Then tick the box at the top and press <b>Use these figures</b>. Each figure is cut from your exam exactly as printed, never redrawn.";
+  const sel = "";
+  $("aFigs").innerHTML = `${sel}<div id="fsBar" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)">
+    <div id="fsNow" style="font-size:19px;margin-bottom:6px"></div><div id="fsChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+    <p id="fsWarn" class="err" style="margin:6px 0 0"></p><button id="fsUndo" class="quiet" style="padding:3px 10px;margin-top:6px" disabled>Undo the last rectangle</button>
+    ${pre ? `<span style="margin-left:14px">Figure for question <input id="fsQn" style="width:4em;padding:3px" inputmode="numeric"> part <input id="fsPart" style="width:4em;padding:3px" placeholder="(none)">
+    <button id="fsAdd" style="padding:3px 10px">Add a figure</button></span>` : `<span style="margin-left:14px">A figure in your exam not listed here? <select id="fsAddWhere" style="font:inherit;padding:3px">${AU.R.questions.flatMap(q => (q.parts.length && q.parts[0].label !== null ? q.parts.map((p, i) => [q.qn, i, p.name]) : [[q.qn, -1, "Question " + q.qn]])).map(([qn, pi, nm]) => `<option value="${qn}|${pi}|${esc(nm)}">${esc(nm)}</option>`).join("")}</select>
+    <button id="fsAdd" class="quiet" style="padding:3px 10px">Add a figure there</button></span>`}
+    <div><p id="fsLeft" style="margin:8px 0 4px"></p>
+    <p style="margin:0 0 6px"><label><input type="checkbox" id="fsAll" style="width:auto"> I went through every page of my exam, and every figure in it has a rectangle${pre ? " (or it has none)" : ""}</label></p>
+    <button id="fsUse" style="padding:6px 16px">Use these figures</button></div></div><div id="fsPages"></div>`;
+  const PALE = "#266041", CUR = "#022851";
+  const chips = () => {
+    $("fsNow").innerHTML = cur ? `Now drawing: the figure for <b>${esc(fq(cur))}</b> (${esc(cur)}). ${esc(fq(cur, true).replace(/^[^:]*: /, ""))}`
+      : pending ? "A new rectangle (blue): type its question (and part) and press <b>Add a figure</b>."
+      : pre ? (all.length ? `${all.length} figure(s) boxed. For the next one, drag its rectangle, then type its question (and part) and press <b>Add a figure</b>. When every figure is green, tick the box above and press <b>Use these figures</b>.`
+                          : "No figure boxed yet. Drag a rectangle around the first figure, then type its question (and part) and press <b>Add a figure</b>.")
+      : "Every figure is marked. Check each green rectangle against your exam, then tick the box above and press <b>Use these figures</b>.";
+    $("fsChips").innerHTML = all.map(n => { const st = rects[n] ? "marked" : pic(n) ? "your picture" : "not marked";
+      const col = n === cur ? CUR : rects[n] || pic(n) ? PALE : "#C10230";
+      return `<button class="quiet" data-fig="${esc(n)}" style="padding:3px 10px;border-color:${col};color:${col};${n === cur ? "background:#CDD6E0;font-weight:600" : ""}">${esc(n)} · ${esc(fq(n))} · ${st}</button>`; }).join("");
+    document.querySelectorAll("[data-fig]").forEach(b => b.onclick = () => { cur = b.dataset.fig; $("fsWarn").textContent = ""; chips(); paintAll(); });
+    const left = all.filter(n => !(rects[n] || pic(n)));
+    $("fsLeft").innerHTML = left.length ? `<span class="err">Not yet marked: ${left.map(n => esc(n) + " (" + esc(fq(n)) + ")").join(", ")}.</span>` : pending || (pre && !all.length) ? "" : `<span class="ok">Every figure ${pre ? "boxed so far" : ""} is marked.</span>`;
+    $("fsUse").disabled = left.length > 0 || !$("fsAll").checked;
+    $("fsUndo").disabled = !undo.length && !pending; $("fsUndo").textContent = pending ? "Remove the blue rectangle" : undo.length ? `Undo the last rectangle (${undo[undo.length - 1].name})` : "Undo the last rectangle";
+  };
+  const doUndo = () => {
+    if (pending) { pending = null; $("fsWarn").textContent = "The blue rectangle is gone."; chips(); paintAll(); return; }
+    const u = undo.pop(); if (!u) return;
+    if (u.added) { delete added[u.name]; delete rects[u.name]; all.splice(all.indexOf(u.name), 1); cur = all.find(n => !rects[n] && !pic(n)) || null; $("fsWarn").textContent = `Undone: the added figure ${u.name}.`; chips(); paintAll(); return; }
+    if (u.prev) rects[u.name] = u.prev; else delete rects[u.name];
+    cur = u.name; $("fsWarn").textContent = `Undone: ${u.name} (${fq(u.name)}). Drag its rectangle again.`; chips(); paintAll(); };
+  // the pages
+  let doc = null, pages = [];   // [{n, scale, canvas, base}]
+  const open = async () => {   // every PDF in the author folder, one after another: figures may be in a file of their own
+    pages = []; $("fsPages").innerHTML = "";
+    for (const h of AU.pdfs) {
+    if (AU.pdfs.length > 1) { const hd = document.createElement("h3"); hd.style.margin = "18px 0 0"; hd.textContent = h.name; $("fsPages").appendChild(hd); }
+    doc = await pdfjsLib.getDocument({ data: await fileBytes(h) }).promise;
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n), vp0 = page.getViewport({ scale: 1 }), scale = Math.min(1.4, 860 / vp0.width), vp = page.getViewport({ scale });
+      const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; c.style.cssText = "border:1px solid var(--line);cursor:crosshair;max-width:100%;display:block;margin:10px 0 2px";
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      const cap = document.createElement("div"); cap.className = "muted"; cap.textContent = (AU.pdfs.length > 1 ? h.name + ", page " : "Page ") + n;
+      $("fsPages").appendChild(c); $("fsPages").appendChild(cap);
+      const P = { n, file: h.name, scale, canvas: c, base: c.getContext("2d").getImageData(0, 0, c.width, c.height) }; pages.push(P); hook(P); paint(P);
+    } }
+  };
+  const label = (g, r, text, col) => { g.strokeStyle = col; g.lineWidth = 3; g.strokeRect(...r); g.font = "bold 14px Arial"; const w = g.measureText(text).width + 10;
+    g.fillStyle = col; g.fillRect(r[0], Math.max(0, r[1] - 20), w, 20); g.fillStyle = "#fff"; g.fillText(text, r[0] + 5, Math.max(0, r[1] - 20) + 15); };
+  const paint = (P, drag) => { const g = P.canvas.getContext("2d"); g.putImageData(P.base, 0, 0);
+    for (const [n, w] of Object.entries(rects)) if (w.file === P.file && w.page === P.n && !(drag && n === cur))
+      label(g, w.rect_pt.map(v => v * P.scale), `${n} · ${fq(n)}`, n === cur ? CUR : PALE);
+    if (pending && pending.page === P.n && pending.file === P.file && !drag) label(g, pending.rect_pt.map(v => v * P.scale), "new figure: which question?", "#0047BA");
+    if (drag) { g.strokeStyle = CUR; g.lineWidth = 2; g.strokeRect(...drag); } };
+  const paintAll = () => pages.forEach(P => paint(P));
+  const hook = P => {
+    const pos = e => { const r = P.canvas.getBoundingClientRect(); return [(e.clientX - r.left) * P.canvas.width / r.width, (e.clientY - r.top) * P.canvas.height / r.height]; };
+    let start = null, rect = null;
+    const hit = q => Object.entries(rects).find(([n, w]) => w.file === P.file && w.page === P.n && (r => q[0] >= r[0] && q[0] <= r[0] + r[2] && q[1] >= r[1] - 20 && q[1] <= r[1] + r[3])(w.rect_pt.map(v => v * P.scale)));
+    // a drag follows the mouse anywhere on the page, and scrolls the page when the mouse is near the bottom or top of the
+    // window (or with the mouse wheel), so a figure taller than the window can be boxed in one drag
+    let last = null, timer = null;
+    const clampPos = e => { const q = pos(e); return [Math.max(0, Math.min(P.canvas.width, q[0])), Math.max(0, Math.min(P.canvas.height, q[1]))]; };
+    const track = () => { if (!start || !last) return; const q = clampPos(last); rect = [Math.min(start[0], q[0]), Math.min(start[1], q[1]), Math.abs(q[0] - start[0]), Math.abs(q[1] - start[1])]; paint(P, rect); };
+    const mv = e => { last = { clientX: e.clientX, clientY: e.clientY }; track(); };
+    const stop = () => { clearInterval(timer); timer = null; window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); window.removeEventListener("scroll", track); };
+    const up = () => { stop(); P.canvas.onmouseup(); };
+    P.canvas.onmousedown = e => { e.preventDefault(); start = pos(e); rect = null; last = { clientX: e.clientX, clientY: e.clientY };
+      dragging = () => { stop(); start = null; rect = null; paint(P); };
+      window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up); window.addEventListener("scroll", track);
+      timer = setInterval(() => { if (!last) return; const top = $("fsBar").getBoundingClientRect().bottom;
+        const dy = last.clientY > innerHeight - 60 ? 18 : last.clientY < top + 40 ? -18 : 0; if (dy) { window.scrollBy(0, dy); track(); } }, 30); };
+    P.canvas.onmouseup = () => {
+      if (!start) return; const q0 = start; start = null; dragging = null;
+      if (!rect || rect[2] < 8 || rect[3] < 8) {   // a click, not a drag: on a rectangle, that figure is the one to draw again
+        const h = hit(q0); if (h) { cur = h[0]; $("fsWarn").textContent = `Drawing ${cur} (${fq(cur)}) again: drag its new rectangle.`; chips(); }
+        paintAll(); return; }
+      if (!cur) {   // a new figure: its rectangle stays (blue) until its question is given
+        pending = { file: P.file, page: P.n, rect_pt: rect.map(v => +(v / P.scale).toFixed(1)) };
+        $("fsWarn").textContent = ""; chips(); paintAll(); const q = $(pre ? "fsQn" : "fsAddWhere"); if (q) q.focus(); return; }
+      undo.push({ name: cur, prev: rects[cur] ? { ...rects[cur] } : null });
+      rects[cur] = { file: P.file, page: P.n, rect_pt: rect.map(v => +(v / P.scale).toFixed(1)) }; changed.add(cur);
+      // the same place as another figure: say so (it may be meant, but usually is a slip)
+      const ov = (a, b) => { const x = Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])), y = Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1])); return x * y / Math.min(a[2] * a[3], b[2] * b[3]); };
+      const dup = Object.entries(rects).find(([n, w]) => n !== cur && w.file === rects[cur].file && w.page === P.n && ov(w.rect_pt, rects[cur].rect_pt) > 0.5);
+      $("fsWarn").textContent = dup ? `${cur} (${fq(cur)}) is now in the same place as ${dup[0]} (${fq(dup[0])}). If that is a slip, click ${cur} and drag again.` : "";
+      cur = all.find(n => !rects[n] && !pic(n)) || null;
+      chips(); paintAll();
+    };
+  };
+  let dragging = null;   // set while the mouse is down: Esc cancels the rectangle being drawn
+  $("fsUndo").onclick = doUndo;
+  $("fsAll").onchange = () => chips();
+  $("fsAdd").onclick = () => {
+    let qn, pi, where, part = null;
+    if (pre) { qn = $("fsQn").value.trim(); part = $("fsPart").value.trim().replace(/[()]/g, "") || null;
+      if (!/^\d+$/.test(qn)) { $("fsWarn").textContent = "Type the question number first (for example 3), and the part if the figure belongs to one part (for example b)."; return; }
+      pi = -1; where = whereOf({ question: qn, part }); }
+    else [qn, pi, where] = $("fsAddWhere").value.split("|");
+    let name = `Q${qn}.png`; for (let k = 2; all.includes(name) || AU.figs[name]; k++) name = `Q${qn}_${k}.png`;
+    added[name] = { qn, pi: +pi, part, where }; all.push(name); undo.push({ name, added: true });
+    if (pending) { rects[name] = pending; changed.add(name); pending = null; cur = null; $("fsWarn").textContent = `${name}: ${where}.`; }
+    else { cur = name; $("fsWarn").textContent = `Added ${name} for ${where}: drag its rectangle on the page.`; }
+    if (pre) { $("fsQn").value = ""; $("fsPart").value = ""; }
+    chips(); paintAll();
+  };
+  document.onkeydown = e => { if ($("vA").classList.contains("hide") || !$("fsUndo")) return;
+    if (e.key === "Escape" && dragging) { dragging(); dragging = null; $("fsWarn").textContent = "Cancelled."; }
+    else if (e.key === "Escape" && pending) doUndo();
+    else if (e.key === "Enter" && pre && ["fsQn", "fsPart"].includes(document.activeElement?.id)) { e.preventDefault(); $("fsAdd").click(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !["TEXTAREA", "INPUT"].includes(document.activeElement?.tagName)) { e.preventDefault(); doUndo(); } };
+  $("fsUse").onclick = async () => {
+    $("fsUse").disabled = true; $("fsWarn").textContent = "";
+    const add = Object.entries(added).filter(([n]) => rects[n]);
+    if (add.length && !pre) {   // write the added figure lines into the author input, keeping the earlier file
+      let text = AU.R.text; const done = [];
+      for (const [n, a] of add) { const t2 = insertFigure(text, a.qn, a.pi, `![](figures/${n})`); if (t2) { text = t2; done.push(`${n} in ${a.where}`); } }
+      const old = await (await (await AU.adir.getFileHandle("author_input.md")).getFile()).text();
+      await putFile(AU.adir, "author_input_previous.md", old); await putFile(AU.adir, "author_input.md", text.trim() + "\n");
+      addedNote = `added the figure line(s) the chat assistant missed: ${done.join(", ")} (the earlier file is kept as author_input_previous.md)`; log("author: " + addedNote);
+    }
+    const cache = {};
+    for (const n of changed) {
+      if (!rects[n]) continue;
+      const w = rects[n], key = w.file + "#" + w.page;
+      if (!cache[key]) { const h = AU.pdfs.find(x => x.name === w.file), d = await pdfjsLib.getDocument({ data: await fileBytes(h) }).promise, page = await d.getPage(w.page), vp = page.getViewport({ scale: 300 / 72 });
+        const big = document.createElement("canvas"); big.width = vp.width; big.height = vp.height; await page.render({ canvasContext: big.getContext("2d"), viewport: vp }).promise; cache[key] = big; }
+      const f = 300 / 72, r = w.rect_pt, out = document.createElement("canvas"); out.width = Math.round(r[2] * f); out.height = Math.round(r[3] * f);
+      out.getContext("2d").drawImage(cache[key], r[0] * f, r[1] * f, out.width, out.height, 0, 0, out.width, out.height);
+      const blob = await new Promise(res => out.toBlob(res, "image/png"));
+      const fw = await (await fd.getFileHandle(n, { create: true })).createWritable(); await fw.write(blob); await fw.close();
+      where[n] = { ...w, taken: new Date().toISOString() };
+      log(`author: figure ${n} cut from ${w.file} page ${w.page} (${out.width} x ${out.height} px at 300 dpi)`);
+    }
+    const figs = all.map(n => { const m = (added[n] ? added[n].where : fq(n)).match(/Question (\d+)(?: \((.+)\))?/) || [];
+      return { name: n, question: m[1] ? +m[1] : null, part: m[2] || null, file: rects[n] ? rects[n].file : null, page: rects[n] ? rects[n].page : null }; });
+    await putFile(AU.adir, "figures_checked.json", JSON.stringify({ checked_at: new Date().toISOString(), figures: figs, note: "every page gone through and every figure boxed, in GradeLoop Author" }, null, 1));
+    const ww = await (await fd.getFileHandle("where.json", { create: true })).createWritable(); await ww.write(JSON.stringify(where, null, 1)); await ww.close();
+    if (pre) { log(`author: ${figs.length} figure(s) boxed before the chat assistant`); await step0(AU.adir);
+      $("s0Copied").innerHTML = '<span class="ok">Figures done. Next: press <b>Copy the prompt</b>.</span>'; $("s0Copy").scrollIntoView({ block: "center" }); $("s0Copy").focus(); return; }
+    AU.backToFigs = true; await author(AU.adir);
+  };
+  chips(); await open(); chips();
+}
+
+function paintBy() { const ok = $("a_by").value.trim().length > 1; $("a_by").className = ok ? "done" : "need"; $("aGo").disabled = !ok; }
+async function authorApprove() {
+  const by = $("a_by").value.trim(); if (!by || !AU || !AU.built) return;
+  $("aGo").disabled = true;
+  const s = await root.getDirectoryHandle("source", { create: true });
+  const others = (await pdfsIn(s)).filter(h => h.name !== "exam_pages.pdf");
+  if (others.length) { $("aText").innerHTML = `<span class="err"><code>source</code> also holds ${others.map(h => esc(h.name)).join(", ")}. When you use Author, your own exam file goes in the <code>author</code> folder; move it there in File Explorer, then press Approve again.</span>`; $("aGo").disabled = false; return; }
+  const put = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
+  const drop = async (dir, name) => { try { await dir.removeEntry(name); } catch (e) { /* not there */ } };
+  const R = AU.R;
+  await put(s, "exam_pages.pdf", AU.built.bytes);
+  await put(s, "author_boxes.json", JSON.stringify(AU.built.named, null, 1));
+  await put(s, "exam_details.json", JSON.stringify(R.examDetails, null, 1));
+  if (R.instructions) await put(s, "instructions.txt", R.instructions + "\n"); else await drop(s, "instructions.txt");
+  if (R.honor) await put(s, "honor_code.txt", R.honor + "\n"); else await drop(s, "honor_code.txt");
+  if (AU.refBytes) await put(await s.getDirectoryHandle("formula", { create: true }), "reference_sheets.pdf", AU.refBytes);
+  else { try { await drop(await s.getDirectoryHandle("formula"), "reference_sheets.pdf"); } catch (e) {} }
+  const rec = { approved_by: by, approved_at: new Date().toISOString(), author_input_sha256: await sha(new TextEncoder().encode(AU.raw)),
+                exam_pages_sha256: await sha(AU.built.bytes), pages: AU.built.pages, answer_boxes: AU.built.boxes.length, note: "content approved in GradeLoop Author; the print file is approved separately in Print" };
+  await put(AU.adir, "content_approval.json", JSON.stringify(rec, null, 1));
+  log(`author: content approved by ${by}; source\\exam_pages.pdf written (${AU.built.pages} pages)`);
+  authorPassed = true; await check();
+}
+
+(async () => {   // Continue with the folder chosen last
+  const h = (await GLDB.get("exam-folder")) || (await GLDB.get("print-root")); if (!h || !h.requestPermission) return;
+  $("resume").textContent = `Continue with ${h.name}`; $("resume").classList.remove("hide");
+  LOADED.then(async () => { $("resume").disabled = false;
+    try { if (!/[?&]noauto\b/.test(location.search) && (await h.queryPermission({ mode: "readwrite" })) === "granted") $("resume").click(); } catch (e) {}   // already allowed in this session: continue by itself
+  }, () => {});
+  $("resume").onclick = async () => {
+    $("err1").textContent = "";
+    let ok = "denied"; try { ok = await h.requestPermission({ mode: "readwrite" }); } catch (e) { /* moved or deleted */ }
+    if (ok !== "granted") { $("err1").innerHTML = `<span class="err">Chrome could not open ${esc(h.name)} (moved, renamed or permission refused). Press <b>Choose the exam folder</b>.</span>`; return; }
+    root = h; authorPassed = false; GLDB.set("exam-folder", root); GLDB.set("grade-package", null); await check();
+  };
+})();
+$("toAuthor").onclick = () => { authorPassed = false; if (AU && AU.adir) openAuthor(AU.adir); };
+
+$("aReload").onclick = () => AU && openAuthor(AU.adir);
+$("aGo").onclick = () => authorApprove();
+$("a_by").oninput = paintBy;
+</script>
+<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version 1.0.0, December 2026.</footer>
+</body>
+</html>
