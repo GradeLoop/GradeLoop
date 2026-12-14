@@ -2,7 +2,7 @@
 
 # GradeLoop
 
-**Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy: names and IDs stay on your computer, and the online AI service gets only cut-out answers, with no name, ID or booklet number, screened first on your computer for names written inside.
+**Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Other graders see answers by booklet number only.
 
 GradeLoop is free software from the University of California, developed at UC Davis, for instructors who examine on paper. It runs in your own web browser, on your own computer: there is no server to set up, no account to create, and no student file leaves your computer unless you send it.
 
@@ -104,7 +104,7 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 
 **Why it matters.** Frontier AI models, such as Gemini, ChatGPT and Claude, can now read handwriting, mathematics included, and can help prepare and grade exams. But graded exams are student records, protected in the United States by FERPA: a student's name, ID and graded work may go only where the institution allows. Sending scanned exams to an AI service sends student records outside the university.
 
-**How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built so that names and IDs stay on the instructor's computer, and student work goes out only as cut-out answers, when the instructor sends them to the AI reader:
+**How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Other graders see answers by booklet number only. In more detail:
 
 - **Frontier models see the exam, not the students.** The chat assistant that prepares the exam is given the questions only, never student work.
 - **No server holds student data.** Scans, class lists and grades stay in folders on the instructor's computer. No file leaves it unless a person sends it.

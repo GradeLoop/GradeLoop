@@ -4,6 +4,10 @@
 
 **What changed in each release.**
 
+## 1.1 (in preparation)
+
+- **The privacy sentence, one wording everywhere:** the Home page, the README and the video page now state the privacy promise in the canonical sentence, word for word. Root cause: the sentence was typed by hand in each place and nothing checked that the places agreed, so each edit let the wordings drift apart; `tests/check_privacy_sentence.py` now holds the canonical sentence once and fails on any place that states the promise in other words. Wording only, no change to screens, steps or files: safe to take mid-term.
+
 ## 1.0.0, December 2026
 
 The first public release, under the MIT License.
