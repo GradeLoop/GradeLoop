@@ -43,6 +43,6 @@ Measured on 12 December 2026 with the same model, instruction and rule:
 | set1 | 15 of 15 | 0 of 53 |
 | set2 | 14 of 14 | 0 of 10 traps |
 
-Time: about 43 seconds an answer on a laptop with no graphics card, and under a second an answer on an NVIDIA workstation card with 32 GB (RTX PRO 4500 Blackwell).
+Time: about 43 to 46 seconds an answer on a laptop with no graphics card, and under a second an answer on an NVIDIA workstation card with 32 GB (RTX PRO 4500 Blackwell). The output of the reruns of 13 December 2026, as printed, is in [results_2026-12-13.txt](results_2026-12-13.txt).
 
 **What this shows, and what it does not.** The check finds names, IDs and emails written to be found, in one person's handwriting, including hard cases, and it is not fooled by the traps. Real students write differently, and no check of handwriting is perfect; that is why GradeLoop also checks every typed reading on your computer when it comes back, and why a person decides on every answer that is held. Different hands, and your own traps, make the best test: use the sheet.

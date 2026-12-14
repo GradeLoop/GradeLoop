@@ -171,7 +171,7 @@
   <div id="loading" class="hide"><div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct"></div></div><div class="muted" id="loadText"></div></div>
   <h2 id="qTitle"></h2>
   <div class="qbox" id="qText"></div>
-  <p class="muted"><label><input type="checkbox" id="aiOn"> Show AI suggestions (outlined buttons)</label> · <label><input type="checkbox" id="readOn" checked> Show typed reading</label> · <label><input type="checkbox" id="readFirst" checked> Reading first</label></p>
+  <p class="muted"><label id="aiOnL"><input type="checkbox" id="aiOn"> Show AI suggestions (outlined buttons)</label> · <label id="readOnL"><input type="checkbox" id="readOn" checked> Show typed reading</label> · <label><input type="checkbox" id="readFirst" checked> Reading first</label></p>
   <div class="youdo hide" data-auto id="aiBar"></div>
   <p class="muted">Size: <button class="small quiet" data-size="1">One per row</button> <button class="small quiet" data-size="2">Two per row</button> <button class="small quiet" data-size="3">Three per row</button> · click an answer twice to see it full screen</p>
   <div class="grid" id="grid"></div>
@@ -364,6 +364,23 @@ async function readResultsIn(dir, i) {
 
 // what was opened: the instructor's exam folder (grading\ inside it), a grader package, or a grading folder of an earlier version
 let mode = "instructor", examRoot = null, pkg = null, pkgDrawn = false, pkgSig = "";
+// What other graders see of the AI's work, set by the instructor for this exam: grading\exam\grader_view.json
+// { reading, suggestions, set_by, set_at, history }. Missing: both shown. It goes into every grader package (exam\ folder),
+// a package carries only what it allows, and the grading page of a grader (not the instructor) obeys it.
+let VIEW = { reading: true, suggestions: true };
+async function loadView() { VIEW = { reading: true, suggestions: true };
+  try { const j = JSON.parse(await (await (await examDirH.getFileHandle("grader_view.json")).getFile()).text()); VIEW.reading = j.reading !== false; VIEW.suggestions = j.suggestions !== false; VIEW.set_by = j.set_by; VIEW.set_at = j.set_at; VIEW.history = j.history || []; } catch (e) {} }
+const forGrader = () => mode !== "instructor";
+// an answer's AI record with what graders may not see taken out
+function viewStrip(a) { if (!a) return a; const b = { ...a };
+  if (!VIEW.reading) { delete b.reading; delete b.reading_flags; delete b.read_at; }
+  if (!VIEW.suggestions) { delete b.met; delete b.verdicts; delete b.needs_review; delete b.review_reasons; delete b.suggested_at; }
+  return b; }
+function viewApply() {   // a grader's own switches: off, and not changeable, where the instructor has switched a view off
+  const fix = (cb, lab, allowed, what) => { const c = $(cb), l = $(lab); if (!c || !l) return;
+    if (forGrader() && !allowed) { c.checked = false; c.disabled = true; l.title = `The instructor has chosen not to show the ${what} for this exam.`; l.style.opacity = ".55"; }
+    else { c.disabled = false; l.title = ""; l.style.opacity = ""; } };
+  fix("aiOn", "aiOnL", VIEW.suggestions, "AI's suggestions"); fix("readOn", "readOnL", VIEW.reading, "typed readings"); }
 // Answers in doubt (held back for a possible name, or kept out because they show one) go neither to the online AI service nor to
 // other graders: the instructor grades them. A grader package leaves them out and lists them, by question and booklet number.
 let ALLEX = [], WITHHELD = new Set();
@@ -393,6 +410,7 @@ async function openFolder(h, kind) {
   try {
     examDirH = await root.getDirectoryHandle("exam");
     exam = JSON.parse(await (await (await examDirH.getFileHandle("exam.json")).getFile()).text());
+    await loadView(); viewApply();
     if (exam.crops) {           // answers already cut out, one image per answer: crops\<exam>\<region>.png
       cropDir = await root.getDirectoryHandle(exam.crops);
       for await (const [n, h] of cropDir.entries()) if (h.kind === "directory") exams.push(n);
@@ -500,9 +518,22 @@ async function plan(msg) {
   }).join("");
   $("graderNames").innerHTML = graders.map(g => `<option value="${esc(g)}">`).join("");
   $("planText").textContent = `${exam.course || ""} ${exam.code}: ${exams.length} exams, ${Q.length} questions. Every change is saved as you make it.`;
-  $("planPkg").innerHTML = `<div class="pkbox"><b>A grader sent their hand-back file?</b> <button class="quiet" id="hbAdd">Add a hand-back file…</button><p id="hbAddMsg" style="margin:6px 0 0"></p>
+  await loadView();
+  const vSince = made.filter(m => !m.replaced_by && (!m.grader_view || m.grader_view.reading !== VIEW.reading || m.grader_view.suggestions !== VIEW.suggestions));
+  $("planPkg").innerHTML = `<div class="pkbox" id="viewBox"><b>What other graders see of the AI's work</b> <span class="muted">(this exam; you, the instructor, always see both)</span>
+    <div class="row"><label><input type="checkbox" id="viewRead"${VIEW.reading ? " checked" : ""}> the AI's typed reading of each answer</label></div>
+    <div class="row"><label><input type="checkbox" id="viewSugg"${VIEW.suggestions ? " checked" : ""}> the AI's suggested rubric items (and so its suggested score)</label></div>
+    <p class="muted" style="margin:4px 0 0">Kept in the exam folder (<code>grading\\exam\\grader_view.json</code>), with who changed it and when. A grader package carries only what is ticked here, and a grader's page shows only that. ${VIEW.set_at ? `Last set by ${esc(VIEW.set_by || "?")} on ${esc(new Date(VIEW.set_at).toLocaleString())}.` : "Not changed yet: both are shown."}</p>
+    ${vSince.length ? `<p class="err" style="margin:6px 0 0">Made before this setting: the package(s) of ${[...new Set(vSince.map(m => esc(m.grader)))].join(", ")}. Make them again so that they follow it.</p>` : ""}</div>` +
+  `<div class="pkbox"><b>A grader sent their hand-back file?</b> <button class="quiet" id="hbAdd">Add a hand-back file…</button><p id="hbAddMsg" style="margin:6px 0 0"></p>
     <p class="muted" style="margin:6px 0 0">A grader package is a zip, in the exam folder's <code>handoff</code> folder, with the answers to that grader's questions by exam number, the approved rubrics and the AI readings, and no names.</p></div>`;
   $("hbAdd").onclick = addHandback;
+  const viewSave = async () => { const now = new Date().toISOString(), r = $("viewRead").checked, sg = $("viewSugg").checked;
+    const hist = [...(VIEW.history || []), { reading: r, suggestions: sg, set_by: me, set_at: now }];
+    const w = await (await examDirH.getFileHandle("grader_view.json", { create: true })).createWritable();
+    await w.write(JSON.stringify({ reading: r, suggestions: sg, set_by: me, set_at: now, history: hist }, null, 1)); await w.close();
+    log(`what other graders see: reading ${r ? "shown" : "hidden"}, suggestions ${sg ? "shown" : "hidden"} (set by ${me})`); plan(""); };
+  $("viewRead").onchange = viewSave; $("viewSugg").onchange = viewSave;
   document.querySelectorAll("[data-mk]").forEach(btn => btn.onclick = () => makePackage(btn.dataset.mk, qsOf(btn.dataset.mk), btn));
   document.querySelectorAll("[data-rub],[data-rubgo]").forEach(btn => btn.onclick = () => checkout(+(btn.dataset.rub ?? btn.dataset.rubgo), rubricQ));
   const setWho = async (i, v) => {
@@ -781,7 +812,8 @@ async function makePackage(who, qs, btn) {
     // and none of the answers in doubt, which stay with the instructor.
     const isDoubt = new Set(doubt.map(d => d.q + "|" + d.ex)), withheld = doubt.filter(d => qs.includes(d.q));
     const region = i => (Q[i].region_id || qid(i)).toLowerCase();
-    const entries = [{ name: "package.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_package: 1, id, project: (await GLW.project(examRoot)).name, exam: exam.code, course: exam.course || "", grader: who, questions: qs, withheld, made_by: me, made_at: new Date().toISOString() }, null, 1)) }];
+    await loadView();
+    const entries = [{ name: "package.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_package: 1, id, project: (await GLW.project(examRoot)).name, exam: exam.code, course: exam.course || "", grader: who, questions: qs, withheld, grader_view: { reading: VIEW.reading, suggestions: VIEW.suggestions }, made_by: me, made_at: new Date().toISOString() }, null, 1)) }];
     await filesIn(await root.getDirectoryHandle("exam"), "exam/", entries, n => n !== "exam/exam.json");
     const pexam = JSON.parse(JSON.stringify(exam)); pexam.crops = "crops"; pexam.boxes.forEach((b, i) => { b.region_id = region(i); });
     entries.push({ name: "exam/exam.json", data: new TextEncoder().encode(JSON.stringify(pexam, null, 1)) });
@@ -815,8 +847,10 @@ async function makePackage(who, qs, btn) {
     }
     for (const [sub, ext] of [["rubric", ".json"], ["ai", ".json"], ["results", ".csv"]])
       try { const d = await root.getDirectoryHandle(sub); for (const q of qs) try { const h = await d.getFileHandle(q + ext);
-        if (sub === "ai" && AIQ[q]) {   // the AI readings, without the answers in doubt
+        if (sub === "ai" && AIQ[q]) {   // the AI readings, without the answers in doubt, and only what the instructor lets graders see
+          if (!VIEW.reading && !VIEW.suggestions) continue;
           const j = JSON.parse(JSON.stringify(AIQ[q])); for (const w of withheld) if (w.q === q && j.answers) delete j.answers[w.ex];
+          for (const ex in (j.answers || {})) j.answers[ex] = viewStrip(j.answers[ex]);
           entries.push({ name: `ai/${q}.json`, data: new TextEncoder().encode(JSON.stringify(j, null, 1)) }); continue; }
         entries.push({ name: `${sub}/${q}${ext}`, data: async () => new Uint8Array(await (await h.getFile()).arrayBuffer()) }); } catch (e) {} } catch (e) {}
     const hd = await examRoot.getDirectoryHandle("handoff", { create: true }), fh = await hd.getFileHandle(id + ".zip", { create: true }), w = await fh.createWritable();
@@ -824,7 +858,7 @@ async function makePackage(who, qs, btn) {
     const r = await GLW.writeZip(w, entries); await w.close();
     let made = []; try { made = JSON.parse(await (await (await hd.getFileHandle("packages.json")).getFile()).text()); } catch (e) {}
     for (const m of made) if (m.grader === who && !m.handed_back && !m.replaced_by) m.replaced_by = id;   // an earlier package to this grader, not yet back: this one replaces it
-    made.push({ id, file: id + ".zip", grader: who, questions: qs, withheld, made_by: me, made_at: new Date().toISOString(), handed_back: null });
+    made.push({ id, file: id + ".zip", grader: who, questions: qs, withheld, grader_view: { reading: VIEW.reading, suggestions: VIEW.suggestions }, made_by: me, made_at: new Date().toISOString(), handed_back: null });
     const w2 = await (await hd.getFileHandle("packages.json", { create: true })).createWritable(); await w2.write(JSON.stringify(made, null, 1)); await w2.close();
     log(`grader package ${id}.zip: ${r.files} files, ${(r.bytes / 1048576).toFixed(1)} MB, for ${who}: ${qs.join(", ")}`);
     await plan();
@@ -1060,6 +1094,7 @@ async function openQ(i) {
   ai = {};    // typed reading and AI suggestion for this question, if the grading folder has them: ai\qNN.json
   aiOld = false;
   try { const f = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(qid(i) + ".json")).getFile()).text()); ai = f.answers || {};
+    if (forGrader()) { await loadView(); viewApply(); for (const ex in ai) ai[ex] = viewStrip(ai[ex]); }
     aiOld = !!(f.suggest && f.suggest.rubric !== undefined && f.suggest.rubric !== (rub.edited_at || rub.approved_at || "")); } catch (e) {}
   $("loading").classList.add("hide");
   grades = await readResults(i);

@@ -135,7 +135,8 @@ async function openFolder(h, kind) {
 }
 
 // ---------------------------------------------------------------- the switch: on unless the instructor turns it off; kept in the exam folder
-// grading\ai\name_check.json: { required, changed_at }. The AI reader reads it: while it is on, Read opens only for answers checked here.
+// grading\ai\name_check.json: { required, changed_at, history }. The AI reader reads it: while it is on, Read and Suggest send only
+// answers checked here. history keeps every change, with its time and the page that made it, so the record shows when it was on.
 let GATEJ = null;
 async function gateLoad() { GATEJ = await readJSON(await aiDir(), "name_check.json"); $("gate").checked = !(GATEJ && GATEJ.required === false); gateDraw(); }
 function gateDraw() {
@@ -148,7 +149,8 @@ function gateDraw() {
 }
 $("gate").onchange = async () => {
   const on = $("gate").checked;
-  GATEJ = { required: on, changed_at: new Date().toISOString() };
+  const now = new Date().toISOString(), history = [...((GATEJ && GATEJ.history) || (GATEJ ? [{ required: GATEJ.required !== false, changed_at: GATEJ.changed_at || null }] : [])), { required: on, changed_at: now }];
+  GATEJ = { required: on, changed_at: now, history };
   await writeFile(await aiDir(), "name_check.json", JSON.stringify(GATEJ, null, 1));
   log(`check for names before anything is sent: ${on ? "on" : "turned off by the instructor"}`); gateDraw(); summary();
 };

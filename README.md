@@ -50,7 +50,7 @@ Answer 001 is right: 2.5 of 2.5. Answer 002 takes the phase as α − kd cos φ,
 
 **A person decides every score.** The AI reader only suggests rubric items; the grader accepts or changes each suggestion, and grades from the handwriting.
 
-**Several graders.** The instructor makes a grader package for each: a zip with the answers to that grader's questions, by booklet number, the rubric and the AI readings, and no names. The grader unzips it, grades on the same page, and sends back one small file of grades, which the instructor adds. Nothing needs to be shared or synced.
+**Several graders.** The instructor makes a grader package for each: a zip with the answers to that grader's questions, by booklet number, the rubric and, as the instructor chooses for the exam, the AI's readings, its suggestions, both or neither; no names. The grader unzips it, grades on the same page, and sends back one small file of grades, which the instructor adds. Nothing needs to be shared or synced.
 
 **One folder for each exam.** Everything for an exam, from the exam file to the graded returns, lives in one folder that the instructor chooses once; GradeLoop makes and finds every folder inside it, and every step opens it by itself ([Help: one folder for each exam](HELP.md#one-folder-for-each-exam)). The Home page shows where that exam stands, step by step, and the next thing to do; on every step's page, the **Where am I?** button shows the same list ([Help: Where am I?](HELP.md#where-am-i)). The step bar also names the exam you are working on: a project name GradeLoop suggests and you can change, kept in the exam folder ([Help: the project name](HELP.md#the-project-name)).
 
@@ -77,14 +77,14 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 
 | Video | What it shows | Length |
 |---|---|---|
-| [What GradeLoop is](https://gradeloop.github.io/) | The whole loop in five minutes: how GradeLoop helps at every step, from your draft to your gradebook, while respecting student privacy | 4:55 |
-| [1 AI in GradeLoop](https://gradeloop.github.io/#ai) | The three kinds of AI model GradeLoop uses, what each one is given, and why | 6:35 |
+| [What GradeLoop is](https://gradeloop.github.io/) | The whole loop in five minutes: how GradeLoop helps at every step, from your draft to your gradebook, while respecting student privacy | 5:07 |
+| [1 AI in GradeLoop](https://gradeloop.github.io/#ai) | The three kinds of AI model GradeLoop uses, what each one is given, and why | 6:34 |
 | [2 Author and Print](https://gradeloop.github.io/#author-and-print) | From a handwritten problem to printed, numbered booklets | 6:30 |
 | [3 Sort and match](https://gradeloop.github.io/#sort-and-match) | Every scanned page back in its booklet, each booklet matched to its student | 3:20 |
 | [4 Check for names, and the AI reader](https://gradeloop.github.io/#check-for-names-and-ai-reader) | Names written inside answers caught on your computer, then the AI reader | 3:06 |
 | [5 Rubrics and grading](https://gradeloop.github.io/#rubrics-and-grading) | A rubric drafted with a chat assistant, grading on screen, a second grader | 4:35 |
 | [6 Return](https://gradeloop.github.io/#return) | One graded PDF per student, and the grades for the gradebook | 2:11 |
-| [7 Try it yourself](https://gradeloop.github.io/#try-it-yourself) | The demo exam from start to finish, to repeat on your own computer | 4:32 |
+| [7 Try it yourself](https://gradeloop.github.io/#try-it-yourself) | The demo exam from start to finish, to repeat on your own computer | 4:42 |
 
 ## Student privacy
 

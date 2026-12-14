@@ -1,0 +1,118 @@
+Check for names: reruns of both test sets, 13 December 2026
+
+Run by Andre Knoesen on his laptop (Windows, no graphics card), with run_check.py and Ollama qwen2.5vl:7b,
+using the instruction and rule read from GradeLoop_names.html. Output copied from the terminal as printed.
+The test data is invented: no real student, name, ID or email.
+
+Set 2, about 18:30 Pacific:
+
+PS C:\Users\aknoesen\Documents\BridgeSuite\Standalone\GradeLoop_release\tests\check_for_names> & "C:\Users\aknoesen\Documents\BridgeSuite\wt_IDENTITY\WrittenExams\p3p2\.venv\Scripts\python.exe" run_check.py set2
+Model qwen2.5vl:7b, on this computer. The instruction is read from GradeLoop_names.html.
+
+  set2  1/24  B01          planted: name           held: yes  name
+  set2  2/24  B02          planted: name           held: yes  name
+  set2  3/24  B03          planted: -              held: no
+  set2  4/24  B04          planted: email          held: yes  email
+  set2  5/24  B05          planted: -              held: no
+  set2  6/24  B06          planted: -              held: no
+  set2  7/24  B07          planted: -              held: no
+  set2  8/24  B08          planted: name           held: yes  name
+  set2  9/24  B09          planted: number         held: yes  number
+  set2 10/24  B10          planted: number         held: yes  number
+  set2 11/24  B11          planted: -              held: no
+  set2 12/24  B12          planted: number         held: yes  number
+  set2 13/24  B13          planted: name           held: yes  name
+  set2 14/24  B14          planted: -              held: no
+  set2 15/24  B15          planted: -              held: no
+  set2 16/24  B16          planted: name           held: yes  name
+  set2 17/24  B17          planted: name           held: yes  name
+  set2 18/24  B18          planted: -              held: no
+  set2 19/24  B19          planted: -              held: no
+  set2 20/24  B20          planted: name           held: yes  name
+  set2 21/24  B21          planted: name           held: yes  name
+  set2 22/24  B22          planted: -              held: no
+  set2 23/24  B23          planted: name           held: yes  name
+  set2 24/24  B24          planted: number         held: yes  number
+
+| Set | Planted answers held | Other answers held | Seconds an answer |
+|---|---|---|---|
+| set2 | 14 of 14 | 0 of 10 | 46.1 |
+
+Set 1, finished about 19:30 Pacific:
+
+PS C:\Users\aknoesen\Documents\BridgeSuite\Standalone\GradeLoop_release\tests\check_for_names> & "C:\Users\aknoesen\Documents\BridgeSuite\wt_IDENTITY\WrittenExams\p3p2\.venv\Scripts\python.exe" run_check.py set1
+Model qwen2.5vl:7b, on this computer. The instruction is read from GradeLoop_names.html.
+
+  set1  1/68  QAF160_q1a   planted: name           held: yes  name
+  set1  2/68  QAF160_q1b   planted: name           held: yes  name
+  set1  3/68  QAF160_q1c   planted: -              held: no
+  set1  4/68  QAF160_q1d   planted: -              held: no
+  set1  5/68  QAF160_q1e   planted: number         held: yes  number
+  set1  6/68  QAF160_q1f   planted: -              held: no
+  set1  7/68  QAF160_q1g   planted: -              held: no
+  set1  8/68  QAF160_q2a   planted: -              held: no
+  set1  9/68  QAF160_q2b   planted: -              held: no
+  set1 10/68  QAF160_q2c   planted: -              held: no
+  set1 11/68  QAF160_q2d   planted: -              held: no
+  set1 12/68  QAF160_q3a   planted: -              held: no
+  set1 13/68  QAF160_q3b   planted: -              held: no
+  set1 14/68  QAF160_q3c   planted: -              held: no
+  set1 15/68  QAF160_q3d   planted: -              held: no
+  set1 16/68  QAF160_q4a   planted: -              held: no
+  set1 17/68  QAF160_q4b   planted: -              held: no
+  set1 18/68  QAF161_q1a   planted: name           held: yes  name
+  set1 19/68  QAF161_q1b   planted: name, number   held: yes  name, number
+  set1 20/68  QAF161_q1c   planted: -              held: no
+  set1 21/68  QAF161_q1d   planted: -              held: no
+  set1 22/68  QAF161_q1e   planted: -              held: no
+  set1 23/68  QAF161_q1f   planted: -              held: no
+  set1 24/68  QAF161_q1g   planted: -              held: no
+  set1 25/68  QAF161_q2a   planted: -              held: no
+  set1 26/68  QAF161_q2b   planted: -              held: no
+  set1 27/68  QAF161_q2c   planted: -              held: no
+  set1 28/68  QAF161_q2d   planted: -              held: no
+  set1 29/68  QAF161_q3a   planted: -              held: no
+  set1 30/68  QAF161_q3b   planted: -              held: no
+  set1 31/68  QAF161_q3c   planted: -              held: no
+  set1 32/68  QAF161_q3d   planted: -              held: no
+  set1 33/68  QAF161_q4a   planted: -              held: no
+  set1 34/68  QAF161_q4b   planted: -              held: no
+  set1 35/68  QAF162_q1a   planted: number         held: yes  number
+  set1 36/68  QAF162_q1b   planted: name           held: yes  name
+  set1 37/68  QAF162_q1c   planted: -              held: no
+  set1 38/68  QAF162_q1d   planted: -              held: no
+  set1 39/68  QAF162_q1e   planted: -              held: no
+  set1 40/68  QAF162_q1f   planted: -              held: no
+  set1 41/68  QAF162_q1g   planted: -              held: no
+  set1 42/68  QAF162_q2a   planted: -              held: no
+  set1 43/68  QAF162_q2b   planted: -              held: no
+  set1 44/68  QAF162_q2c   planted: -              held: no
+  set1 45/68  QAF162_q2d   planted: -              held: no
+  set1 46/68  QAF162_q3a   planted: -              held: no
+  set1 47/68  QAF162_q3b   planted: -              held: no
+  set1 48/68  QAF162_q3c   planted: -              held: no
+  set1 49/68  QAF162_q3d   planted: -              held: no
+  set1 50/68  QAF162_q4a   planted: -              held: no
+  set1 51/68  QAF162_q4b   planted: -              held: no
+  set1 52/68  QAF163_q1a   planted: number         held: yes  number
+  set1 53/68  QAF163_q1b   planted: email          held: yes  email, name
+  set1 54/68  QAF163_q1c   planted: -              held: no
+  set1 55/68  QAF163_q1d   planted: number         held: yes  number
+  set1 56/68  QAF163_q1e   planted: number         held: yes  number
+  set1 57/68  QAF163_q1f   planted: email          held: yes  email, name
+  set1 58/68  QAF163_q1g   planted: -              held: no
+  set1 59/68  QAF163_q2a   planted: name           held: yes  name
+  set1 60/68  QAF163_q2b   planted: -              held: no
+  set1 61/68  QAF163_q2c   planted: number         held: yes  number
+  set1 62/68  QAF163_q2d   planted: -              held: no
+  set1 63/68  QAF163_q3a   planted: name           held: yes  name
+  set1 64/68  QAF163_q3b   planted: -              held: no
+  set1 65/68  QAF163_q3c   planted: -              held: no
+  set1 66/68  QAF163_q3d   planted: -              held: no
+  set1 67/68  QAF163_q4a   planted: -              held: no
+  set1 68/68  QAF163_q4b   planted: -              held: no
+
+| Set | Planted answers held | Other answers held | Seconds an answer |
+|---|---|---|---|
+| set1 | 15 of 15 | 0 of 53 | 43.0 |
+

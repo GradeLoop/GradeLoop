@@ -379,7 +379,8 @@ async function prepare(step) {
   const runs = step === "suggest" ? 2 : 1;
   await gateLoad();
   const unchecked = work.filter(w => { const a = AI[w.i].answers[w.ex] || {}; return !a.local && !a.cleared; }).length;   // a person clearing an answer decides for it
-  if (step === "read" && GATE && unchecked) { $("err2").innerHTML = `${unchecked} of the answers to read have not been checked for names. Check them first in <a href="GradeLoop_names.html">3 Check for names</a>, or switch the check off there if you decide to send without it.`; return; }
+  // the same rule for Read and Suggest: while the check is on, only answers checked on this computer (or cleared by a person) are sent
+  if (GATE && unchecked) { $("err2").innerHTML = `${unchecked} of the answers to ${step === "read" ? "read" : "suggest items for"} have not been checked for names. Check them first in <a href="GradeLoop_names.html">3 Check for names</a>, or switch the check off there if you decide to send without it.`; return; }
   if (unchecked) skipped.push(`${unchecked} of these answers have not been checked for names on this computer: the check for names was turned off`);
   plan = { step, svc, work, qs: [...new Set(work.map(w => w.i))], runs };
   $("cTitle").textContent = step === "read" ? "Read: before anything is sent" : "Suggest: before anything is sent";
@@ -457,7 +458,7 @@ $("send").onclick = async () => {
   show(4); stopping = false; $("rDone").classList.add("hide"); $("stop").classList.remove("hide"); $("rErr").textContent = "";
   $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${work.length} answers, ${svc.label}`;
   const run = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
-    name_check: GATE ? "required (3 Check for names, on this computer)" : "turned off by the instructor" };
+    name_check: GATE ? "required (3 Check for names, on this computer)" : "turned off by the instructor", name_check_set_at: GATESET };
   let done = 0, failed = 0, tin = 0, tout = 0, next = 0, fatal = null, doubtful = 0, unsureN = 0;
   const dirty = new Set();
   const tick = () => { $("fill").style.width = (100 * done / work.length) + "%";
@@ -474,7 +475,7 @@ $("send").onclick = async () => {
     for (let k = 0; k < runs; k++) {
       const r = await call(svc, PROMPT[step].text, content, step === "read" ? 4000 : 2000);
       tin += +(r.usage.input_tokens || 0); tout += +(r.usage.output_tokens || 0); outs.push(r);
-      await callLog({ time: new Date().toISOString(), step, run: k + 1, question: b.name, exam_number: ex, service: svc.prov, endpoint: svc.url, model: svc.model,
+      await callLog({ time: new Date().toISOString(), step, run: k + 1, question: b.name, exam_number: ex, name_check: GATE ? "on" : "off", name_checked_at: (a.local && a.local.at) || null, service: svc.prov, endpoint: svc.url, model: svc.model,
         prompt_sha256: PROMPT[step].sha, text_sent: text, question_image_sha256: qimg ? await sha256(qimg) : null, answer_image_sha256: await sha256(u8),
         status: r.status, stop_reason: r.stop, input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens, reply: r.text });
     }
@@ -582,14 +583,14 @@ $("addList").onclick = async () => {
 
 // ---------------------------------------------------------------- the check for names (3): its switch and where it stands
 // grading\ai\name_check.json holds the switch, written on the 3 page; on unless the instructor turned it off.
-let GATE = true;
-async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.json"); GATE = !(j && j.required === false); nameBox(); }
+let GATE = true, GATESET = null;
+async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.json"); GATE = !(j && j.required === false); GATESET = j && j.changed_at || null; nameBox(); }
 function nameBox() {
   let tot = 0, chk = 0, held = 0;
   for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
   $("nameBox").innerHTML = `<b>Check for names</b> (<a href="GradeLoop_names.html">3</a>): ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. ` +
     `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${tot} answers checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
-    (GATE && chk < tot ? ` Read sends only checked answers: <a href="GradeLoop_names.html">check the rest in 3</a>.` : "");
+    (GATE && chk < tot ? ` Read and Suggest send only checked answers: <a href="GradeLoop_names.html">check the rest in 3</a>.` : "");
 }
 window.addEventListener("beforeunload", e => { if ((!$("v4").classList.contains("hide") && $("rDone").classList.contains("hide"))) { e.preventDefault(); e.returnValue = ""; return; } $("key").value = ""; });   // calls in flight: ask before leaving
 </script>
