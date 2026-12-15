@@ -134,6 +134,14 @@ def main(argv):
         print("    " + line)
     for name in named:
         print("    new  " + name)
+    # Every change to the allowlist is an exception to the no-student-data rule: say so before the yes
+    # (a warning, not a stop; ruling by the lead maintainer, 14 December 2026).
+    # Paths from git diff --name-only: a name per line, with no status column to misread.
+    _, changed, _ = git("diff", "--name-only", "HEAD", cwd=top)
+    paths = changed.splitlines() + [os.path.relpath(os.path.abspath(name), top) for name in named]
+    if ALLOWLIST.replace(os.sep, "/") in [p.replace(os.sep, "/") for p in paths]:
+        print("ALLOWLIST CHANGED: .githooks/student_data_allowlist.txt. This is an exception to the student-data "
+              "rule and needs the lead maintainer's yes.")
     try:
         answer = input("Type yes to commit these: ").strip().lower()
     except EOFError:

@@ -25,6 +25,8 @@ The cases, each must hold:
   8. The two guard copies differ: ship stops, run in either repository; nothing is committed.
   9. A file already moved aside, .git/stale-123-HEAD.lock (over 60 seconds old): left where it is and not
      reported, and the commit is made.
+ 10. A change to .githooks/student_data_allowlist.txt: the ALLOWLIST CHANGED warning is printed before the yes,
+     and after "yes" the change is committed; an ordinary change shows no warning.
 It ends with PASS (exit 0) or FAIL (exit 1), with one line per case.
 """
 import os
@@ -178,6 +180,20 @@ def main():
         ok = (code == 0 and os.path.exists(set_aside) and "stale-123" not in out
               and "3 Lock files: done (none)" in out and git(repo, "rev-parse", "HEAD^") == head)
         results.append(("9 set-aside file left alone, not reported", ok, out))
+
+        # 10. An allowlist change: warned, then committed; an ordinary change: no warning.
+        warning = ("ALLOWLIST CHANGED: .githooks/student_data_allowlist.txt. This is an exception to the "
+                   "student-data rule and needs the lead maintainer's yes.")
+        write(repo, "README.md", "An ordinary change.\n")
+        code_a, out_a = ship(repo, "Ordinary change")
+        with open(os.path.join(repo, ".githooks", "student_data_allowlist.txt"), "a", encoding="utf-8") as f:
+            f.write("# A comment added by tests/check_ship.py\n")
+        head = git(repo, "rev-parse", "HEAD")
+        code_b, out_b = ship(repo, "Allowlist change")
+        ok = (code_a == 0 and warning not in out_a and code_b == 0 and warning in out_b
+              and out_b.index(warning) < out_b.index("Type yes") and git(repo, "rev-parse", "HEAD^") == head
+              and committed(repo) == [".githooks/student_data_allowlist.txt"])
+        results.append(("10 allowlist change warned and committed; ordinary change not warned", ok, out_a + out_b))
     finally:
         remove_tree(base)
 
@@ -186,7 +202,7 @@ def main():
         print("\n%s  %s" % ("PASS" if ok else "FAIL", name))
         for line in out.strip().splitlines():
             print("    | " + line.replace(base, "<temporary folder>"))
-    passed = len(results) == 9 and all(ok for _, ok, _ in results)
+    passed = len(results) == 10 and all(ok for _, ok, _ in results)
     print("\nthrow-away repositories removed: %s" % (not os.path.exists(base)))
     print("PASS" if passed else "FAIL")
     return 0 if passed else 1
