@@ -60,11 +60,13 @@
   <div id="lmsOut"></div>
   <div class="youdo" data-auto id="sentBox"><b>Last, yourself:</b> import the file into your learning system (check its preview, then save), and give each student their graded PDF. Then tick here, so <b>Where am I?</b> shows this exam as finished.
     <label class="youdo-tick" style="margin-top:6px"><input type="checkbox" id="sentTick"> Done: the grades and the graded exams are with the students</label> <span id="sentMsg" class="muted"></span></div>
+  <div id="recordBox" style="margin-top:14px"></div>
 </section>
 
 <details><summary>Details</summary><pre id="log"></pre></details>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
 <script src="gl_transform.js"></script>
 <script src="lib/pyodide/pyodide.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
@@ -117,6 +119,7 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   await checkFolder();
 } });
 let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [];
+GLR.mount($("recordBox"), () => root, s => log(s));
 
 async function checkFolder() {
   $("err").textContent = "";
