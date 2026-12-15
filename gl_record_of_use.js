@@ -122,7 +122,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     return { logs, contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
       questionCheck: exam && await json(exam, "question_check.json"), examCode: ex && ex.code || "" };
   }
-  const pageVersion = () => { const m = (document.querySelector("footer") || {}).textContent?.match(/Version\s+([^.]+(?:\.\d+)*)/); return m ? m[1].replace(/,$/, "") : "unknown"; };
+  const pageVersion = () => (root.GL_VERSION ? `${root.GL_VERSION.version} (${root.GL_VERSION.date})` : "unknown");   // gl_version.js, the one place
 
   // mount(el, getExamFolder, log): the "Your record of use" box, on the AI reader page and the Return page.
   function mount(el, getExamFolder, log = () => {}) {

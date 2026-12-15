@@ -27,6 +27,9 @@
 //     nowhere else that writes approval.json.
 //  6. The AI reader (GradeLoop_reader.html, planWork, run here as written there): a box graded by people only is never
 //     sent, to read or to suggest. Fails when that refusal is planted out.
+//  7. Print reopened (GradeLoop_print.html, restorePeople, run here as written there): a box kept "people only" in
+//     exam\exam.json, or by a "never send" question in exam\question_check.json, is ticked again when Print rebuilds its
+//     boxes; Print's Confirm step calls restorePeople before it draws the boxes. Fails when that is planted out.
 // It ends with PASS or FAIL, one line per check.
 "use strict";
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -163,6 +166,25 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
     check("6 AI reader: a question graded by people only is never sent, to read or to suggest, and the page says so",
       r1.work.length === 2 && r1.work.every(w => w.i === 0) && r2.work.length === 2 && r2.work.every(w => w.i === 0)
       && r1.skipped.some(t => /Q2: graded by people only/.test(t)), JSON.stringify({ read: r1.work, suggest: r2.work }));
+  }
+
+  // 7. Print reopened: the people-only choices read back.
+  const ph = fs.readFileSync(path.join(ROOT, "GradeLoop_print.html"), "utf8");
+  const r0 = ph.indexOf("// restorePeople: begin"), r1 = ph.indexOf("// restorePeople: end");
+  if (r0 < 0 || r1 < r0) check("7 Print: restorePeople found between its markers", false);
+  else {
+    const restorePeople = new Function(ph.slice(r0, r1) + "\nreturn restorePeople;")();
+    const examJson = JSON.parse(fs.readFileSync(path.join(ROOT, "demo/DEMO101_exam/exam/exam.json"), "utf8"));
+    examJson.boxes = examJson.boxes.map(b => ({ ...b, people_only: b.name === "Q4" }));             // Q4 kept people only at the last print
+    const rebuilt = () => examJson.boxes.map(e => ({ page: e.page - 2, x0: e.rect_mm[0] + 0.1, y0: e.rect_mm[1], x1: e.rect_mm[2], y1: e.rect_mm[3], name: e.name }));   // as Print rebuilds them from the PDF
+    const fromExam = rebuilt(), back1 = restorePeople(fromExam, examJson, null);
+    const fromCheck = rebuilt(), back2 = restorePeople(fromCheck, null, { questions: [{ decision: "never send", never_send_boxes: ["2(a)", "2(b)"] }, { decision: "confirmed" }] });
+    check("7a Print reopened: a box people only in exam.json is ticked again, and no other",
+      JSON.stringify(back1) === '["Q4"]' && fromExam.filter(b => b.people).map(b => b.name).join() === "Q4", JSON.stringify(back1));
+    check("7b Print reopened: the boxes of a \"never send\" question are ticked again, from the question check's record",
+      JSON.stringify(back2) === '["2(a)","2(b)"]', JSON.stringify(back2));
+    const tc = ph.slice(ph.indexOf('$("toConfirm").onclick'), ph.indexOf('$("rows").innerHTML'));
+    check("7c Print's Confirm step reads them back (restorePeople) before it draws the boxes", /restorePeople\(boxes, ex, await readCheck\(\)\)/.test(tc));
   }
 
   let pass = true;

@@ -113,6 +113,14 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 - **The student ID is read from bubbles, not handwriting, with no AI involved.** Anything uncertain is shown to a person, never guessed.
 - **When an AI model reads answers** (the AI reader), it sees one cut-out answer at a time and the question it answers, with no name and no booklet number, through an online AI service the instructor chooses, which should be one the institution approves for this kind of student work. The instructor sees the prompt and what will be sent, and confirms, before any call.
 
+### What GradeLoop never sends
+
+- **The front page, and any page with a name, ID or signature, never goes to an AI service.** Only cut-out answers are sent, and only from the answer pages ([VERIFYING.md, claims 6 and 13](VERIFYING.md#the-claims)).
+- **Matching scans to students happens on your computer, with no AI service.** Sort and match reads the booklet number and the student ID bubbles itself; the page cannot connect anywhere else ([claim 1](VERIFYING.md#the-claims)).
+- **Only cut-out answers are sent, one at a time, with no name, ID or booklet number** ([claim 6](VERIFYING.md#the-claims)).
+- **Each answer is first checked on your computer for a name, student ID or email written inside,** and held back if one is found. The check is on unless you switch it off, and switching it off is recorded ([claim 7](VERIFYING.md#the-claims)).
+- **GradeLoop itself keeps nothing online.** It has no server, no account and no cloud storage; student data stays in your exam folder ([claims 4 and 9](VERIFYING.md#the-claims)).
+
 ### Names written inside answers
 
 Taking the front page off is not enough. Students sometimes write their name, student ID or email inside an answer, out of habit or to be sure the page is credited to them, and that answer then identifies the student wherever it goes, including to an AI service. Removing names from the identity pages alone does not catch this. GradeLoop deals with it in layers, because no single step catches everything:
@@ -131,7 +139,7 @@ For handwriting no check is perfect, which is why the first two layers matter.
 
 ## What is in this release
 
-GradeLoop 1.0.0, December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
+GradeLoop 1.1, 21 December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
 
 | Step | Status |
 |---|---|

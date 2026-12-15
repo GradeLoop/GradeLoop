@@ -951,11 +951,29 @@ async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFi
   }
 }
 
-$("toConfirm").onclick = () => {
+// restorePeople: begin. Print rebuilds its boxes from the exam PDF each time it opens; the "people only" choices are kept
+// only in the files Print and the question check wrote. Read them back here, so the screen shows what the files hold:
+// exam\exam.json (people_only, a box matched by page and position) and exam\question_check.json (the boxes of a question
+// kept with "never send its answers"). A box is only ever marked people only here, never unmarked. Returns the names marked.
+function restorePeople(boxes, examJson, check) {
+  const marked = [];
+  const near = (e, b) => e.page === b.page + 2 && Array.isArray(e.rect_mm) && [b.x0, b.y0, b.x1, b.y1].every((v, k) => Math.abs(e.rect_mm[k] - v) < 0.5);
+  for (const b of boxes) {
+    const fromExam = examJson && Array.isArray(examJson.boxes) && examJson.boxes.some(e => e.people_only && near(e, b));
+    const fromCheck = check && Array.isArray(check.questions) && check.questions.some(q => q.decision === "never send" && (q.never_send_boxes || []).includes(b.name));
+    if ((fromExam || fromCheck) && !b.people) { b.people = true; marked.push(b.name); }
+  }
+  return marked;
+}
+// restorePeople: end
+$("toConfirm").onclick = async () => {
   boxes = A.pages.flatMap(p => p.boxes.map(b => ({ ...b, page: p.index })));
   if (authorBoxes && authorBoxes.length === boxes.length)
     boxes.forEach((b, j) => { b.name = authorBoxes[j].name; b.wording = authorBoxes[j].wording; b.points = authorBoxes[j].points; });
   else if (authorBoxes) log(`author_boxes.json lists ${authorBoxes.length} boxes but the PDF has ${boxes.length}: names and points not taken from it`);
+  { let ex = null; try { ex = JSON.parse(await (await (await (await root.getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()); } catch (e) { /* not printed yet */ }
+    const back = restorePeople(boxes, ex, await readCheck());
+    if (back.length) log(`people only, as kept in the exam folder: ${back.join(", ")}`); }
   $("rows").innerHTML = boxes.map((b, j) => `<tr><td>${j + 1}</td><td>${b.page}</td>
     <td><input type="text" data-j="${j}" data-f="name" value="${esc(b.name)}"></td>
     <td><input type="text" data-j="${j}" data-f="wording" value="${esc(b.wording || b.name)}"></td>
@@ -1701,6 +1719,7 @@ $("aReload").onclick = () => AU && openAuthor(AU.adir);
 $("aGo").onclick = () => authorApprove();
 $("a_by").oninput = paintBy;
 </script>
-<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version 1.0.0, December 2026.</footer>
+<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<script src="gl_version.js"></script>
 </body>
 </html>
