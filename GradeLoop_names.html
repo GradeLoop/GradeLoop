@@ -90,6 +90,7 @@
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_answer_pages.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script>
 "use strict";
@@ -193,8 +194,8 @@ async function cutAnswer(i, ex) {
   if (cropDir) {
     try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle((b.region_id || qid(i)).toLowerCase() + ".png")).getFile(); return await toJPEG(await createImageBitmap(f)); } catch (e) { return null; }
   }
-  const order = []; for (let k = 1; k <= exam.pages; k++) if (!exam.identity.includes(k)) order.push(k);
-  const pageNo = 1 + order.indexOf(b.page) + 1;          // the cover is page 1 of each answer-page PDF
+  const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule
+  if (!pageNo) return null;                              // a box on a page with a name, ID or signature: never cut
   const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) }).promise;
   try {
     const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 });

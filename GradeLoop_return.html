@@ -66,6 +66,7 @@
 <details><summary>Details</summary><pre id="log"></pre></details>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_answer_pages.js"></script>
 <script src="gl_record_of_use.js"></script>
 <script src="gl_transform.js"></script>
 <script src="lib/pyodide/pyodide.js"></script>
@@ -222,7 +223,7 @@ async function makeReturns() {
   const fr = await fetch("lib/fonts/LiberationSans-Regular.ttf"); if (!fr.ok) throw new Error("lib/fonts/LiberationSans-Regular.ttf could not be loaded (" + fr.status + "): start GradeLoop again, then reload this page");
   const fontBytes = new Uint8Array(await fr.arrayBuffer());
   const ret = await root.getDirectoryHandle("return", { create: true });
-  const order = []; for (let k = 1; k <= exam.pages; k++) if (!exam.identity.includes(k)) order.push(k);
+  const order = GLP.answerPages(exam);                  // gl_answer_pages.js: the booklet pages in each answer-page PDF, in order
   const max = exam.boxes.reduce((s, b) => s + b.points, 0);
   const totals = {}, byQ = {}, proj = (await GLW.project(root)).name;
   for (const [j, x] of toReturn.entries()) {

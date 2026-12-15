@@ -107,8 +107,7 @@ async function buildBody(PDFLib, srcDocs, exam, pages, layout, identity, nPages)
   const cover = out.addPage([W, H]);
   text(cover, ["Exam number (for matching only; graders: nothing to grade on this page)", exam, "Layout " + layout], 83);
   const present = [], missing = [];
-  for (let k = 1; k <= nPages; k++) {
-    if (identity.includes(k)) continue;
+  for (const k of GLP.answerPages({ pages: nPages, identity })) {   // gl_answer_pages.js: the one answer-page rule; identity pages never written
     if (pages[k]) {
       const [s, i, rot] = pages[k];
       if (rot) {                         // fed upside down: drawn turned, so the page reads the right way up everywhere
@@ -132,6 +131,7 @@ async function buildBody(PDFLib, srcDocs, exam, pages, layout, identity, nPages)
 if (false && typeof module !== "undefined") module.exports = { buildBody };
 </script>
 <script src="gl_workspace.js"></script>
+<script src="gl_answer_pages.js"></script>
 <script src="gl_transform.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/zxing/index.js"></script>

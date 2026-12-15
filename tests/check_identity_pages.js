@@ -7,9 +7,10 @@
 // Step: 2 Sort and match, and 4 AI reader. Invariants: 1 and 2.
 // Why: the AI reader cuts each answer from an exam's answer-page PDF (grading\bodies). Two pieces of code keep the
 // front page and page 2 (name, ID and signature) out of every request: Sort and match's buildBody, which never writes
-// an identity page into that PDF, and the AI reader's bodyPage, which maps each answer box to its page there. This test
-// runs both as written in GradeLoop_scan_in.html and GradeLoop_reader.html, with an invented booklet, and fails if any
-// page an answer box can be cut from holds an identity page.
+// an identity page into that PDF, and bodyPage, which maps each answer box to its page there. Both rest on one rule,
+// gl_answer_pages.js, used by every page that writes, cuts or returns answer pages. This test runs buildBody as written
+// in GradeLoop_scan_in.html, and the rule as written in gl_answer_pages.js, with an invented booklet, and fails if any
+// page an answer box can be cut from holds an identity page, or if any page carries its own copy of the rule.
 //
 // What it does, with the demo exam's layout (exam\exam.json: 6 pages, identity pages 1 and 2, 5 answer boxes):
 //  1. Makes a scanned booklet of 6 pages whose text says which page it is: "IDENTITY PAGE k" on pages 1 and 2,
@@ -18,6 +19,9 @@
 //     booklet number; then answer pages 3 to 6, in order.
 //  3. For every answer box, bodyPage gives the answer-page PDF's page holding that box's own booklet page; a box placed
 //     on page 1 or 2 gets no page at all, so nothing is cut.
+//  4. One rule: no page or script but gl_answer_pages.js defines it (the copies were: a loop skipping exam.identity, and
+//     "order.indexOf(b.page)"), and the five pages that use it (Sort and match, Check for names, AI reader, Grade, Return)
+//     load gl_answer_pages.js and call it.
 // It ends with PASS or FAIL, one line per check.
 "use strict";
 const fs = require("fs"), path = require("path");
@@ -33,13 +37,11 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   pdfjs.GlobalWorkerOptions.workerSrc = path.join(ROOT, "lib/pdfjs/pdf.worker.min.js");
   const exam = JSON.parse(fs.readFileSync(path.join(ROOT, "demo/DEMO101_exam/exam/exam.json"), "utf8"));
 
-  // the two pieces of code, as written in the pages
+  // the two pieces of code, as written: buildBody in Sort and match's page, and the one answer-page rule
+  const GLP = require(path.join(ROOT, "gl_answer_pages.js")), bodyPage = GLP.bodyPage;
   const scan = fs.readFileSync(path.join(ROOT, "GradeLoop_scan_in.html"), "utf8");
   const a = scan.indexOf("async function buildBody("), z = scan.indexOf("if (false && typeof module", a);
-  const buildBody = new Function(scan.slice(a, z) + "\nreturn buildBody;")();
-  const reader = fs.readFileSync(path.join(ROOT, "GradeLoop_reader.html"), "utf8");
-  const b0 = reader.indexOf("// bodyPage: begin"), b1 = reader.indexOf("// bodyPage: end");
-  const bodyPage = new Function(reader.slice(b0, b1) + "\nreturn bodyPage;")();
+  const buildBody = new Function("GLP", scan.slice(a, z) + "\nreturn buildBody;")(GLP);
 
   // 1. An invented scanned booklet.
   const scanDoc = await PDFLib.PDFDocument.create(), font = await scanDoc.embedFont(PDFLib.StandardFonts.Helvetica);
@@ -67,6 +69,19 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   const reach = new Set(exam.boxes.concat(exam.identity.map(k => ({ ...exam.boxes[0], page: k }))).map(bx => bodyPage(bx, exam)).filter(Boolean));
   check("3c no page an answer can be cut from holds an identity page", [...reach].every(p => !/IDENTITY/.test(text[p] || "")));
   await doc.destroy();
+
+  // 4. One rule.
+  const files = fs.readdirSync(ROOT).filter(n => /\.html$/.test(n) || (/^gl_.*\.js$/.test(n) && n !== "gl_answer_pages.js"));
+  const copies = [];
+  for (const n of files) {
+    const t = fs.readFileSync(path.join(ROOT, n), "utf8");
+    for (const [re, what] of [[/identity\.includes\(k\)/g, "a loop skipping exam.identity"], [/order\.indexOf\(b\.page\)/g, "order.indexOf(b.page)"], [/function (bodyPage|answerPages)\b/g, "its own bodyPage or answerPages"]])
+      for (const m of t.matchAll(re)) copies.push(`${n}:${t.slice(0, m.index).split("\n").length} (${what})`);
+  }
+  check("4a one rule: no page or script but gl_answer_pages.js carries its own copy", !copies.length, copies.join("; "));
+  const users = ["GradeLoop_scan_in.html", "GradeLoop_names.html", "GradeLoop_reader.html", "GradeLoop_grade.html", "GradeLoop_return.html"];
+  const loose = users.filter(n => { const t = fs.readFileSync(path.join(ROOT, n), "utf8"); return !t.includes('<script src="gl_answer_pages.js"></script>') || !/GLP\.(bodyPage|answerPages)\(/.test(t); });
+  check("4b the five pages that write, cut or return answer pages load gl_answer_pages.js and use it", !loose.length, loose.join(", "));
 
   let pass = true;
   console.log("GradeLoop identity pages test, from the files in", ROOT);

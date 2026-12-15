@@ -137,6 +137,7 @@
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_answer_pages.js"></script>
 <script src="gl_record_of_use.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script>
@@ -317,24 +318,13 @@ function answerImage(i, ex) { return queued(async () => { const c = await cutAns
 // (GLW.trimBlank, gl_workspace.js), at the cut-out's own scale. For viewing only; the answer sent is never trimmed.
 function answerView(i, ex) { return queued(async () => { const c = await cutAnswer(i, ex); if (!c) return null;
   const t = GLW.trimBlank(c, PX); return { url: t.canvas.toDataURL("image/jpeg", 0.9), cut: t.cut }; }); }
-// bodyPage: begin. The page of an exam's answer-page PDF (grading\bodies, written by Sort and match's buildBody) that
-// holds a box: page 1 is a cover with the booklet number only; then the booklet's pages in order, leaving out every page
-// in exam.identity (the front page, and page 2 with the signature), which Sort and match never writes there. A box on an
-// identity page has no answer page: null, and nothing is cut or sent.
-function bodyPage(b, exam) {
-  if (exam.identity.includes(b.page)) return null;
-  const order = []; for (let k = 1; k <= exam.pages; k++) if (!exam.identity.includes(k)) order.push(k);
-  const at = order.indexOf(b.page);
-  return at < 0 ? null : at + 2;
-}
-// bodyPage: end
 // One answer, cut out of the scan at PX pixels per mm (as on the grading page), as a canvas or image; null if not found.
 async function cutAnswer(i, ex) {
   const b = Q[i];
   if (cropDir) {
     try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle((b.region_id || qid(i)).toLowerCase() + ".png")).getFile(); return await createImageBitmap(f); } catch (e) { return null; }
   }
-  const pageNo = bodyPage(b, exam);
+  const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule
   if (!pageNo) return null;                              // a box on a page with a name, ID or signature: never cut, never sent
   const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) }).promise;
   try {

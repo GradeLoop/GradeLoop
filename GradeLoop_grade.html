@@ -267,6 +267,7 @@
 <details><summary>Details</summary><pre id="log"></pre></details>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_answer_pages.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/katex/katex.min.js"></script>
 <script src="lib/katex/auto-render.min.js"></script>
@@ -823,7 +824,6 @@ async function makePackage(who, qs, btn) {
       for (const ex of exams) for (const i of qi) { if (isDoubt.has(qid(i) + "|" + ex)) continue;
         try { const h = await (await cd.getDirectoryHandle(ex)).getFileHandle(region(i) + ".png"); entries.push({ name: `crops/${ex}/${region(i)}.png`, data: async () => new Uint8Array(await (await h.getFile()).arrayBuffer()) }); } catch (e) {} }
     } else {   // whole answer pages: cut each answer out here, as the grading page does, one booklet at a time
-      const order = []; for (let k = 1; k <= exam.pages; k++) if (!exam.identity.includes(k)) order.push(k);
       for (const [j, ex] of exams.entries()) {
         const want = qi.filter(i => !isDoubt.has(qid(i) + "|" + ex)); if (!want.length) continue;
         msg(`Cutting out the answers for ${esc(who)}: booklet ${j + 1} of ${exams.length}…`);
@@ -831,7 +831,8 @@ async function makePackage(who, qs, btn) {
         try {
           const pages = {};
           for (const i of want) {
-            const b = Q[i], pageNo = 1 + order.indexOf(b.page) + 1;          // the cover is page 1 of each answer-page PDF
+            const b = Q[i], pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule
+            if (!pageNo) continue;                                           // a box on a page with a name, ID or signature: never cut
             if (!pages[pageNo]) { const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 });
               const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
               const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); await page.render({ canvasContext: ctx, viewport: vp }).promise; pages[pageNo] = c; }
@@ -1065,8 +1066,7 @@ async function openQ(i) {
   $("holdText").innerHTML = `You have <b>${esc(Q[i].name)}</b>. No one else can open it until you hand it back. Every grade is saved as you go.` + keptNote(i);
   // cut out this question's answers only
   const b = Q[i]; crops = {};
-  const order = []; for (let k = 1; k <= exam.pages; k++) if (!exam.identity.includes(k)) order.push(k);
-  const pageNo = 1 + order.indexOf(b.page) + 1;          // the cover is page 1 of each answer-page PDF
+  const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule; null for a box on a page with a name, ID or signature
   $("loading").classList.remove("hide"); $("grid").innerHTML = "";
   const prog = (j, ex) => { $("fill").style.width = (100 * (j + 1) / exams.length) + "%"; $("pct").textContent = Math.floor(100 * (j + 1) / exams.length) + "%";
     $("loadText").textContent = `Loading the answers to ${b.name}: ${ex} (${j + 1} of ${exams.length})`; };
@@ -1077,7 +1077,8 @@ async function openQ(i) {
       catch (e) { crops[ex] = ""; log(`${ex}: no crop for ${b.name}`); }
       if (j % 10 === 9 || j === exams.length - 1) prog(j, ex);
     }
-  } else for (const [j, ex] of exams.entries()) {
+  } else if (!pageNo) log(`${b.name} is on a page with a name, ID or signature: its answers are not cut`);
+  else for (const [j, ex] of exams.entries()) {
     const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) }).promise;
     const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 });
     const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
