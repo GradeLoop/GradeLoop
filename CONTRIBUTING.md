@@ -19,6 +19,17 @@ Fixes, improvements and new learning-system transformers are welcome.
 - **Comments say why, not what, in plain words.** Old code is deleted, not left commented out.
 - **Behavior and documents change together:** a change in what GradeLoop does updates [HELP.md](HELP.md), [VERIFYING.md](VERIFYING.md) when a privacy claim changes, and the CHANGELOG line, in the same change.
 
+## The check-in
+
+The check-in is the set of pages an instructor fills in before GradeLoop does anything for an exam; it writes one file, `checkin.json`, into the exam folder. The design of record is `docs/CHECKIN_DESIGN_v1_2026-12-15.md`. In this first phase nothing else in GradeLoop reads `checkin.json`; each existing page will read it in a later change of its own.
+
+- **Where the rules are.** Every rule of the check-in that is not drawing is in `gl_checkin.js` (GLC): the defaults, which rows apply (`show`), what is required (`REQUIRED`), the two-chat rule, the privacy badge, what may never be in `checkin.json` (`forbidden`), the changes a chat assistant proposes (`diff`, `applyChanges`), the agreement, the calendar file and the board. `GradeLoop_checkin.html` draws the pages and calls these. The six protections and the rule for which are on are in `gl_record_of_use.js` (`PROTECTIONS`, `protectionsOn`), because the record of use reads them too; `gl_checkin.js` takes them from there.
+- **Adding a row.** Add its field to `blank()` with its default, its name and page to `LABEL`, any condition to `show`, a line to `REQUIRED` if it is required, and its control to the page with a `<label>` holding the row's name. `tests/check_checkin.js` checks that every row the design names has a control with that name.
+- **Never in `checkin.json`:** an API key, anything from the class list or the scans, or a full path outside the exam folder. `serialize` refuses to write a file that `forbidden` finds any of these in, and a reply pasted from a chat assistant is checked before anything is shown. The class list is read in the page's memory only, to check against.
+- **Fields a later version adds** are kept on save, not dropped (`merge`).
+- **The record of use** shows five check-in fields (`checkinFacts`); the bug-report summary shows them without any name (`SUMMARY_FIELDS.checkin`).
+- **Tests:** `node tests/check_checkin.js`. It runs no browser: the page is checked from its source.
+
 ## Committing a change
 
 Run `python tools/ship.py "<what changed, and why>"`, naming any new file after the message: `python tools/ship.py "<message>" docs/new_page.md` (in the video page repository, `python ..\GradeLoop\tools\ship.py "<message>"`). ship commits every change to files git already tracks, plus the new files named, and never a folder. ship checks the branch and that the two copies of the student-data guard are identical, moves an old git lock file aside, lists the files and asks for yes, runs the guard, commits, and prints the push command. ship stops with a plain message at the first failure and never pushes; pushing is the lead maintainer's.

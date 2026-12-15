@@ -4,6 +4,10 @@
 
 **What changed in each release.**
 
+## Unreleased
+
+- **The check-in, new:** five short pages (Persona, Services, Student privacy, Exam Profile, Grading Profile), the Before Scan in page, the agreement the instructor signs, and the board, reached from the Home page by **Check-in**. They ask once, up front, the questions GradeLoop 1.1 asks page by page, and keep the answers in one file in the exam folder, `checkin.json`, with the signed `agreement.html` beside it. The record of use gains five fields from it: when the check-in was saved and by whom, the privacy level, each protection that is off, the date you delete the full scans, and the agreement signed; the bug-report summary shows them without any name. Design reason: one place for the answers that every later page can read, decided by the lead maintainer on 15 December 2026. Safe to take mid-term: it changes no existing page; no step reads `checkin.json` yet.
+
 ## 1.1, Tuesday 15 December 2026
 
 - **The privacy sentence, one wording everywhere:** the Home page, the README and the video page now state the privacy promise in the canonical sentence, word for word. Root cause: the sentence was typed by hand in each place and nothing checked that the places agreed, so each edit let the wordings drift apart; `tests/check_privacy_sentence.py` now holds the canonical sentence once and fails on any place that states the promise in other words, and also fails when a required place (the README twice, the Home page, principle 2) no longer states the promise. Wording only, no change to screens, steps or files: safe to take mid-term.
