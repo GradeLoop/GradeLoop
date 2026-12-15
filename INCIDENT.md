@@ -35,7 +35,7 @@ Close the AI reader page. Do not press Read or Suggest again for this exam. Clos
 
 ## 2. Keep the record
 
-Delete nothing. Keep the exam folder as it is, including the `ai` folder. Open your record of use ([HELP.md](HELP.md), "Your record of use"): it lists what GradeLoop sent, when, and to which service, and every sign-off you made. Note which answer or question held the personal information, by booklet number and question.
+Delete nothing. Keep the exam folder as it is, including the `grading\ai` folder. Open your record of use ([HELP.md](HELP.md), "Your record of use"): it lists what GradeLoop sent, when, and to which service, and every sign-off you made. Note which answer or question held the personal information, by booklet number and question.
 
 ## 3. Report it, the same day
 
