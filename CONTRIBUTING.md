@@ -19,4 +19,8 @@ Fixes, improvements and new learning-system transformers are welcome.
 - **Comments say why, not what, in plain words.** Old code is deleted, not left commented out.
 - **Behavior and documents change together:** a change in what GradeLoop does updates [HELP.md](HELP.md), [VERIFYING.md](VERIFYING.md) when a privacy claim changes, and the CHANGELOG line, in the same change.
 
+## Committing a change
+
+Run `python tools/ship.py "<what changed, and why>"`, naming any new file after the message: `python tools/ship.py "<message>" docs/new_page.md` (in the video page repository, `python ..\GradeLoop\tools\ship.py "<message>"`). ship commits every change to files git already tracks, plus the new files named, and never a folder. ship checks the branch and that the two copies of the student-data guard are identical, moves an old git lock file aside, lists the files and asks for yes, runs the guard, commits, and prints the push command. ship stops with a plain message at the first failure and never pushes; pushing is the lead maintainer's.
+
 By contributing, you agree that your contribution is published under the [MIT License](LICENSE), like the rest of GradeLoop.
