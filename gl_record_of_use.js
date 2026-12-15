@@ -1,0 +1,156 @@
+// GradeLoop: the record of use, and the bug-report summary made from it.
+//
+// Step: 4 AI reader, and Finishing an exam (6 Return). Invariants: 1, 2 and 7. The record of use is the instructor's
+// readable account of what GradeLoop sent, when, and to which service, and of every sign-off. It is built on demand,
+// from what GradeLoop already records in the exam folder, into record_of_use.html in the exam folder, and it stays on
+// the instructor's computer: GradeLoop sends it nowhere and has no reporting function.
+//
+// The bug-report summary is the one part meant to leave the computer, copied by the instructor into a bug report.
+// It is built ONLY from the fields named in SUMMARY_FIELDS below: GradeLoop's version, the browser, and per run the
+// step, settings, counts, timings and error messages (with numbers and email addresses masked). Everything else the
+// record knows (answers, AI replies, names, booklet numbers, the exam folder's name and paths) is left out because it
+// is not on the list, not because it was looked for. To add a field to the summary, add it to SUMMARY_FIELDS.
+//
+// What the record is built from, in the exam folder:
+//   grading\ai\log\*.jsonl         the AI reader's call log: a "run" line per run, one line per call, an "error" line
+//                                  per failed call (logs from 1.0.0 have the calls only: their held-back count says so)
+//   author\content_approval.json   Author's content approval;  exam\approval.json  Print's approval
+//   exam\question_check.json       the question check's sign-off (from 1.1)
+//
+// Runs in the browser (window.GLR) and in Node (module.exports), unchanged; no outside library.
+"use strict";
+(function (root) {
+  // The only fields the bug-report summary may hold. "about" is GradeLoop and the browser; "run" is each AI reader run.
+  const SUMMARY_FIELDS = {
+    about: ["gradeloop_version", "browser", "made_at", "runs"],
+    run: ["step", "service", "model", "name_check", "runs_per_answer", "started_at", "duration_seconds",
+          "answers_sent", "calls", "calls_failed", "held_back", "kept_out", "error_messages"],
+  };
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const parseLines = text => String(text || "").split("\n").map(l => l.trim()).filter(Boolean)
+    .map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean);
+
+  // An error message, for the summary: booklet numbers, every run of three or more digits, and email addresses masked.
+  function mask(message, booklets) {
+    let m = String(message || "");
+    for (const b of [...booklets].sort((x, y) => String(y).length - String(x).length)) if (b) m = m.split(String(b)).join("[booklet]");
+    return m.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]").replace(/\d{3,}/g, "[number]").slice(0, 200);
+  }
+
+  // Everything the record knows, as facts. logs: [{ name, text }]; the approvals as parsed JSON (or null).
+  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, examCode = "", version = "", browser = "", madeAt = "" }) {
+    const runs = logs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(log => {
+      const lines = parseLines(log.text), head = lines.find(l => l.type === "run") || null;
+      const calls = lines.filter(l => !l.type), errors = lines.filter(l => l.type === "error");
+      const times = lines.map(l => l.time).filter(Boolean).sort();
+      const first = head || calls[0] || errors[0] || {};
+      const byQuestion = {};
+      for (const c of calls) (byQuestion[c.question] ||= new Set()).add(String(c.exam_number));
+      const booklets = new Set([...calls, ...errors].map(c => String(c.exam_number)).filter(x => x && x !== "undefined"));
+      return {
+        // on the summary list
+        step: first.step || (log.name.match(/_(read|suggest)\.jsonl$/) || [])[1] || "unknown",
+        service: first.service || "", model: first.model || "", name_check: first.name_check || "",
+        runs_per_answer: head ? head.runs : Math.max(1, ...calls.map(c => +c.run || 1)),
+        started_at: times[0] || "", duration_seconds: times.length > 1 ? Math.round((Date.parse(times[times.length - 1]) - Date.parse(times[0])) / 1000) : 0,
+        answers_sent: Object.values(byQuestion).reduce((n, s) => n + s.size, 0), calls: calls.length, calls_failed: errors.length,
+        held_back: head ? head.held_back : "not recorded (a log from GradeLoop 1.0.0)", kept_out: head ? head.kept_out : "not recorded (a log from GradeLoop 1.0.0)",
+        error_messages: [...new Set(errors.map(e => (e.status ? `HTTP ${e.status}: ` : "") + mask(e.error, booklets)))],
+        // the record's own: never in the summary
+        log_file: log.name, endpoint: first.endpoint || "",
+        booklets_by_question: Object.fromEntries(Object.entries(byQuestion).map(([q, s]) => [q, [...s].sort()])),
+        errors: errors.map(e => ({ question: e.question, exam_number: e.exam_number, status: e.status || null, error: e.error })),
+        text_sent: calls.map(c => c.text_sent).filter(Boolean), replies: calls.map(c => c.reply).filter(Boolean),
+      };
+    });
+    const signoffs = [];
+    if (contentApproval) signoffs.push({ what: "Author: content approved", by: contentApproval.approved_by, at: contentApproval.approved_at, detail: `${contentApproval.pages || "?"} pages, ${contentApproval.answer_boxes || "?"} answer boxes` });
+    if (questionCheck) signoffs.push({ what: "Questions checked and signed off", by: questionCheck.signed_by, at: questionCheck.signed_at,
+      detail: (questionCheck.questions || []).filter(q => q.decision !== "no flag").map(q => `${q.label}: ${q.decision || "no decision"}`).join("; ") || "no question flagged" });
+    if (approval) signoffs.push({ what: "Print: print file approved", by: approval.approved_by, at: approval.approved_at, detail: `${approval.booklets || "?"} booklets, ${approval.print_file || ""}` });
+    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs };
+  }
+
+  // The bug-report summary: only SUMMARY_FIELDS, in order, one "field: value" per line.
+  function bugSummary(f) {
+    const value = v => Array.isArray(v) ? (v.length ? v.join(" | ") : "none") : String(v ?? "");
+    const lines = ["GradeLoop bug-report summary (no answers, no AI replies, no names, no booklet numbers)"];
+    for (const k of SUMMARY_FIELDS.about) lines.push(`${k}: ${value(f.about[k])}`);
+    f.runs.forEach((r, i) => { lines.push(`run ${i + 1}`); for (const k of SUMMARY_FIELDS.run) lines.push(`  ${k}: ${value(r[k])}`); });
+    return lines.join("\n");
+  }
+
+  // record_of_use.html: a page with no script and no outside link, readable in any browser, offline.
+  function recordHTML(f) {
+    const runRows = f.runs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.started_at.replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))}</td><td>${esc(r.step === "read" ? "Read (OCR)" : r.step === "suggest" ? "Suggest (AI grading)" : r.step)}</td>
+      <td>${esc(r.service)}<br><span class="m">${esc(r.model)}</span></td><td>${r.answers_sent}</td><td>${r.calls}</td><td>${esc(r.held_back)}</td><td>${r.calls_failed}</td></tr>
+      <tr><td></td><td colspan="7"><span class="m">Answers sent, by question and booklet number:</span> ${Object.entries(r.booklets_by_question).map(([q, b]) => `<b>${esc(q)}</b>: ${b.map(esc).join(", ")}`).join("; ") || "none"}
+      ${r.errors.length ? `<br><span class="m">Errors:</span> ${r.errors.map(e => `${esc(e.question)} ${esc(e.exam_number)}: ${esc(e.error)}`).join("; ")}` : ""}
+      <br><span class="m">Check for names: ${esc(r.name_check || "not recorded")}; answers kept out by you: ${esc(r.kept_out)}; call log: grading\\ai\\log\\${esc(r.log_file)}</span></td></tr>`).join("");
+    const signRows = f.signoffs.map(s => `<tr><td>${esc(s.what)}</td><td>${esc(s.by)}</td><td>${esc(String(s.at || "").replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))}</td><td>${esc(s.detail)}</td></tr>`).join("");
+    return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>GradeLoop record of use${f.about.exam_code ? ": " + esc(f.about.exam_code) : ""}</title>
+<style>body{font:15px/1.5 Arial,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1d1d1f}h1{font-size:21px}h2{font-size:17px;margin-top:26px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #ddd;padding:5px 7px;text-align:left;vertical-align:top}.m{color:#555}
+.note{background:#f5f6f8;border-left:4px solid #022851;padding:8px 12px}pre{background:#f5f6f8;padding:10px;white-space:pre-wrap;font-size:13px}</style></head><body>
+<h1>GradeLoop record of use${f.about.exam_code ? ": " + esc(f.about.exam_code) : ""}</h1>
+<p class="note">This record is yours. It stays on this computer, in the exam folder; GradeLoop sends it nowhere and has no reporting function. It holds booklet numbers, so keep it with the exam folder. Made ${esc(String(f.about.made_at).replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))} by GradeLoop ${esc(f.about.gradeloop_version)}, from the files GradeLoop keeps in the exam folder.</p>
+<h2>What GradeLoop sent to an online AI service</h2>
+${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><th>Service and model</th><th>Answers sent</th><th>Calls</th><th>Held back by Check for names</th><th>Failed calls</th></tr></thead><tbody>${runRows}</tbody></table>`
+  : "<p>Nothing: the AI reader has not sent anything from this exam folder.</p>"}
+<p class="m">Each call carried the prompt, the question as printed, and one cut-out answer with no name, ID or booklet number on it or sent with it. The booklet numbers above are from GradeLoop's own log on this computer.</p>
+<h2>Sign-offs</h2>
+${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><th>Detail</th></tr></thead><tbody>${signRows}</tbody></table>` : "<p>None recorded yet.</p>"}
+<h2>For a bug report</h2>
+<p class="m">The text below holds no answers, no AI replies, no names and no booklet numbers. It is what <b>Copy for a bug report</b> copies; paste it into a bug report if you wish.</p>
+<pre>${esc(bugSummary(f))}</pre>
+</body></html>
+`;
+  }
+
+  // ------------------------------------------------------------------ in the browser: the buttons, and the files
+  async function readAll(examFolder) {
+    const json = async (dir, name) => { try { return JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text()); } catch (e) { return null; } };
+    const sub = async (dir, ...names) => { try { for (const n of names) dir = await dir.getDirectoryHandle(n); return dir; } catch (e) { return null; } };
+    const logs = [], logDir = await sub(examFolder, "grading", "ai", "log");
+    if (logDir) for await (const [n, h] of logDir.entries()) if (h.kind === "file" && /\.jsonl$/i.test(n)) logs.push({ name: n, text: await (await h.getFile()).text() });
+    const author = await sub(examFolder, "author"), exam = await sub(examFolder, "exam");
+    const ex = exam && await json(exam, "exam.json");
+    return { logs, contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
+      questionCheck: exam && await json(exam, "question_check.json"), examCode: ex && ex.code || "" };
+  }
+  const pageVersion = () => { const m = (document.querySelector("footer") || {}).textContent?.match(/Version\s+([^.]+(?:\.\d+)*)/); return m ? m[1].replace(/,$/, "") : "unknown"; };
+
+  // mount(el, getExamFolder, log): the "Your record of use" box, on the AI reader page and the Return page.
+  function mount(el, getExamFolder, log = () => {}) {
+    el.innerHTML = `<b>Your record of use.</b> What GradeLoop sent to an online AI service, when, and to which service, and every sign-off, in one page in the exam folder (<code>record_of_use.html</code>). The record stays on this computer: GradeLoop sends it nowhere.
+      <p style="margin:8px 0 0"><button class="quiet" data-glr="make">Make the record of use</button> <button class="quiet" data-glr="copy">Copy for a bug report</button> <span data-glr="msg" class="muted"></span></p>`;
+    const msg = t => { el.querySelector('[data-glr="msg"]').textContent = t; };
+    const build = async () => {
+      const dir = getExamFolder();
+      if (!dir) { msg("Open the exam folder first: the record is made from it."); return null; }
+      const f = facts({ ...(await readAll(dir)), version: pageVersion(), browser: navigator.userAgent, madeAt: new Date().toISOString() });
+      return { dir, f };
+    };
+    el.querySelector('[data-glr="make"]').onclick = async () => {
+      const b = await build(); if (!b) return;
+      const html = recordHTML(b.f);
+      const w = await (await b.dir.getFileHandle("record_of_use.html", { create: true })).createWritable(); await w.write(html); await w.close();
+      window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank");
+      msg(`Written: record_of_use.html in the exam folder (${b.f.runs.length} run(s), ${b.f.signoffs.length} sign-off(s)).`); log("record of use written: record_of_use.html");
+    };
+    el.querySelector('[data-glr="copy"]').onclick = async () => {
+      const b = await build(); if (!b) return;
+      const t = bugSummary(b.f);
+      try { await navigator.clipboard.writeText(t); msg("Copied: the summary holds no answers, no AI replies, no names and no booklet numbers."); }
+      catch (e) { msg("The browser did not allow copying: make the record of use and copy the summary at its end."); }
+      log("bug-report summary copied");
+    };
+  }
+
+  const GLR = { SUMMARY_FIELDS, mask, facts, bugSummary, recordHTML, readAll, mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = GLR; else root.GLR = GLR;
+})(typeof window !== "undefined" ? window : globalThis);

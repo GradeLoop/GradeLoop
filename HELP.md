@@ -51,7 +51,17 @@ Every page shows which exam you are working on, in the step bar at the top: **Pr
 
 ## Finishing an exam
 
-The last line of **Where am I?** is yours: **You: grades and graded exams to your students**. When you have imported the grades into your learning system and given each student their graded PDF, tick **Done** at the bottom of the Return page. GradeLoop writes `return\sent_to_lms.json` in the exam folder, and the Home page and **Where am I?** then say the exam is finished. If you make the returns again later (a grade changed), the line turns red again until you send the new grades and tick again. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it.
+The last line of **Where am I?** is yours: **You: grades and graded exams to your students**. When you have imported the grades into your learning system and given each student their graded PDF, tick **Done** at the bottom of the Return page. GradeLoop writes `return\sent_to_lms.json` in the exam folder, and the Home page and **Where am I?** then say the exam is finished. If you make the returns again later (a grade changed), the line turns red again until you send the new grades and tick again. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it. Below the tick, **Make the record of use** writes your record of what GradeLoop sent and every sign-off (see **Your record of use**).
+
+## Your record of use
+
+**What it is.** One page, `record_of_use.html` in the exam folder, that says what GradeLoop sent to an online AI service, when, and to which service, and every sign-off: Author's content approval, the question check, and the print file's approval. For each run of the AI reader: the date and time, the step (Read or Suggest), the service and model, how many answers were sent, listed by question and booklet number, how many the check for names held back, and any calls that failed.
+
+**Where.** Press **Make the record of use**, in the box on the AI reader page (4) or at the bottom of the Return page (6), under **Finishing an exam**. GradeLoop builds the page from what it already keeps in the exam folder (the AI reader's call log in `grading\ai\log`, and the approvals) and opens it. Make it again at any time: it is rebuilt from the files each time.
+
+**It stays with you.** The record stays on this computer, in the exam folder; GradeLoop sends it nowhere and has no reporting function. It lists booklet numbers, so keep it with the exam folder, under the same rules.
+
+**For a bug report.** **Copy for a bug report** copies a short summary made from the record: GradeLoop's version, the browser, and for each run the step, the settings, the counts, the timings and any error messages (with numbers and email addresses masked). It holds no answers, no AI replies, no names and no booklet numbers. Paste it into a bug report if you wish; the same summary is at the end of the record. Runs made by GradeLoop 1.0.0 show their held-back count as "not recorded": 1.0.0 did not log it.
 
 ## Coming back to an exam
 

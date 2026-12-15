@@ -57,6 +57,7 @@
 <!-- 2 the service and the questions -->
 <section id="v2" class="hide">
   <p id="examLine"></p>
+  <div class="box" id="recordBox"></div>
   <div class="box" id="nameBox"></div>
 
   <h2>The online AI service</h2>
@@ -136,6 +137,7 @@
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version 1.0.0, December 2026.</footer>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script>
 "use strict";
@@ -150,7 +152,7 @@ const PARALLEL = +(P.get("parallel") || 4);
 const qid = i => "q" + String(i).padStart(2, "0");
 const show = n => [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n));
 
-let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
+let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null;   // examFolder: null when a grading folder is opened on its own
 let AI = {}, RUB = {}, PROMPT = {}, CLASS = null, job = null, stopping = false;
 
 // ---------------------------------------------------------------- files
@@ -158,6 +160,7 @@ async function readJSON(dir, name) { try { return JSON.parse(await (await (await
 async function writeFile(dir, name, data) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); }
 async function sha256(data) { const b = typeof data === "string" ? new TextEncoder().encode(data) : data; return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); }
 const aiDir = () => root.getDirectoryHandle("ai", { create: true });
+GLR.mount($("recordBox"), () => examFolder, s => log(s));
 async function saveAI(i) { AI[i].updated = new Date().toISOString(); await writeFile(await aiDir(), qid(i) + ".json", JSON.stringify(AI[i], null, 1)); }
 let logLines = [], logName = "";
 async function callLog(entry) {     // ai\log\<run>.jsonl: one line per call, what was sent and what came back (no key)
@@ -169,6 +172,7 @@ async function callLog(entry) {     // ai\log\<run>.jsonl: one line per call, wh
 GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => $("v4").classList.contains("hide") && $("v3").classList.contains("hide"), onOpen: openFolder });
 async function openFolder(h, kind) {
   $("err1").textContent = "";
+  examFolder = kind === "exam" ? h : null;
   if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
   else root = h;
   for (const k in QIMG) delete QIMG[k]; AI = {}; RUB = {};
@@ -354,6 +358,7 @@ function userText(step, b, reading, hasQ = true) {
 // question check marked "keep the question, but never send its answers") is never sent, to read or to suggest.
 function planWork(step, qs, again) {
   const work = [], skipped = [];
+  let heldN = 0;   // held back by the check for names, in the ticked questions: written in the run's log line
   for (const i of qs) {
     const A = AI[i].answers;
     if (Q[i].people_only) { skipped.push(`${Q[i].name}: graded by people only: its answers are never sent to an online AI service`); continue; }
@@ -369,12 +374,12 @@ function planWork(step, qs, again) {
       }
       work.push({ i, ex });
     }
-    { const nh = exams.filter(ex => A[ex] && A[ex].held && !A[ex].cleared).length;
+    { const nh = exams.filter(ex => A[ex] && A[ex].held && !A[ex].cleared).length; heldN += nh;
       if (nh) skipped.push(`${Q[i].name}: ${nh} answer(s) held back for a possible name; clear them below to include them`); }
     if (step === "suggest") { const nu = exams.filter(ex => !isRead(A[ex])).length;
       if (nu) skipped.push(`${Q[i].name}: ${nu} answer(s) not read yet`); }
   }
-  return { work, skipped };
+  return { work, skipped, held: heldN };
 }
 // planWork: end
 let plan = null;
@@ -385,7 +390,7 @@ async function prepare(step) {
   table(); document.querySelectorAll("[data-q]").forEach(c => c.checked = qs.includes(+c.dataset.q));
   if (!qs.length) { $("err2").textContent = "Tick at least one question."; return; }
   let svc; try { svc = service(); } catch (e) { $("err2").textContent = e.message; return; }
-  const again = $("again").checked, { work, skipped } = planWork(step, qs, again);
+  const again = $("again").checked, { work, skipped, held: heldN } = planWork(step, qs, again);
   if (!work.length) { $("err2").innerHTML = "Nothing to send." + (skipped.length ? "<br>" + skipped.map(esc).join("<br>") : "") + (step === "read" ? " Every ticked answer is read; tick <i>again</i> to read them again." : ""); return; }
   const runs = step === "suggest" ? 2 : 1;
   await gateLoad();
@@ -393,7 +398,7 @@ async function prepare(step) {
   // the same rule for Read and Suggest: while the check is on, only answers checked on this computer (or cleared by a person) are sent
   if (GATE && unchecked) { $("err2").innerHTML = `${unchecked} of the answers to ${step === "read" ? "read" : "suggest items for"} have not been checked for names. Check them first in <a href="GradeLoop_names.html">3 Check for names</a>, or switch the check off there if you decide to send without it.`; return; }
   if (unchecked) skipped.push(`${unchecked} of these answers have not been checked for names on this computer: the check for names was turned off`);
-  plan = { step, svc, work, qs: [...new Set(work.map(w => w.i))], runs };
+  plan = { step, svc, work, qs: [...new Set(work.map(w => w.i))], runs, held: heldN, ticked: qs };
   $("cTitle").textContent = step === "read" ? "Read: before anything is sent" : "Suggest: before anything is sent";
   const perQ = plan.qs.map(i => `${esc(Q[i].name)}: ${work.filter(w => w.i === i).length} answers`).join("; ");
   $("cWhat").innerHTML = `<p style="margin:0 0 6px"><b>${work.length * runs} API calls</b> to <b>${esc(svc.label)}</b>${runs > 1 ? ` (each answer twice: where the two disagree, the answer is marked Unsure for the grader)` : ""}.</p>
@@ -466,6 +471,9 @@ $("send").onclick = async () => {
   for (const i of plan.qs) await saveAI(i);
   const work = plan.work.filter(w => !(AI[w.i].answers[w.ex] || {}).kept_out), { step, svc, runs } = plan;
   logName = new Date().toISOString().replace(/[:.]/g, "-") + "_" + step + ".jsonl"; logLines = [];
+  // the run's own line, for the record of use: what was planned, and what stayed on this computer
+  await callLog({ type: "run", time: new Date().toISOString(), step, service: svc.prov, endpoint: svc.url, model: svc.model, answers: work.length, runs, calls: work.length * runs,
+    held_back: plan.held, kept_out: plan.ticked.reduce((n, i) => n + exams.filter(ex => (AI[i].answers[ex] || {}).kept_out).length, 0), name_check: GATE ? "on" : "off" });
   show(4); stopping = false; $("rDone").classList.add("hide"); $("stop").classList.remove("hide"); $("rErr").textContent = "";
   $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${work.length} answers, ${svc.label}`;
   const run = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
@@ -512,6 +520,7 @@ $("send").onclick = async () => {
       const w = work[next++];
       try { await one(w); }
       catch (e) { failed++; log(`${Q[w.i].name} ${w.ex}: ${e.message}`);
+        await callLog({ type: "error", time: new Date().toISOString(), step, question: Q[w.i].name, exam_number: w.ex, service: svc.prov, model: svc.model, status: e.status || null, error: String(e.message || e) });
         if (e.status === 400 || e.status === 401 || e.status === 403 || e.status === 404 || /could not be reached/.test(e.message)) fatal = fatal || e; }
       done++; tick(); if (done % 5 === 0) save();
     }
