@@ -16,6 +16,9 @@
 //                                  per failed call (logs from 1.0.0 have the calls only: their held-back count says so)
 //   author\content_approval.json   Author's content approval;  exam\approval.json  Print's approval
 //   exam\question_check.json       the question check's sign-off (from 1.1)
+//   checkin.json                   the check-in: when it was saved and by whom, the privacy level, each protection that
+//                                  is off, the date the instructor deletes the full scans, the agreement signed (the
+//                                  summary carries these without any name)
 //
 // Runs in the browser (window.GLR) and in Node (module.exports), unchanged; no outside library.
 "use strict";
@@ -25,7 +28,30 @@
     about: ["gradeloop_version", "browser", "made_at", "runs"],
     run: ["step", "service", "model", "name_check", "runs_per_answer", "started_at", "duration_seconds",
           "answers_sent", "calls", "calls_failed", "held_back", "kept_out", "error_messages"],
+    checkin: ["checkin_saved_at", "privacy_level", "protections_off", "delete_scans_on", "agreement_signed_at"],
   };
+
+  // The check-in's six protections (checkin.json, privacy), and the one rule for which are on: Maximum turns every
+  // protection on; "Hold back unsure pages" needs "Look for names in answers". gl_checkin.js uses the same rule, from here.
+  const PROTECTIONS = [
+    ["check_questions", "Check the questions"], ["names_check", "Look for names in answers"], ["hold_unsure", "Hold back unsure pages"],
+    ["ai_keeps_nothing", "Only an AI service that keeps nothing"], ["one_class_list", "One copy of the class list"],
+    ["keep_scans", "Keep full scans safe for grade challenges"],
+  ];
+  function protectionsOn(privacy) {
+    const p = privacy || {}, on = {};
+    for (const [k] of PROTECTIONS) on[k] = p.level === "maximum" ? true : p[k] !== false;
+    if (!on.names_check) on.hold_unsure = false;
+    return on;
+  }
+  // The record's five check-in fields, from checkin.json (null when the exam has no check-in).
+  function checkinFacts(c) {
+    if (!c || typeof c !== "object") return null;
+    const p = c.privacy || {}, on = protectionsOn(p), a = c.agreement || null, fmt = !!(c.services && c.services.format_only);
+    return { checkin_saved_at: c.saved_at || "", checkin_saved_by: c.saved_by || "",
+      privacy_level: fmt ? "" : p.level || "", protections_off: fmt ? [] : PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l),
+      delete_scans_on: fmt ? "" : p.delete_scans_on || "", agreement_signed_at: a ? a.signed_at || "" : "", agreement_signed_by: a ? a.signed_by || "" : "" };
+  }
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const parseLines = text => String(text || "").split("\n").map(l => l.trim()).filter(Boolean)
@@ -39,7 +65,7 @@
   }
 
   // Everything the record knows, as facts. logs: [{ name, text }]; the approvals as parsed JSON (or null).
-  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, examCode = "", version = "", browser = "", madeAt = "" }) {
+  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, checkin = null, examCode = "", version = "", browser = "", madeAt = "" }) {
     const runs = logs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(log => {
       const lines = parseLines(log.text), head = lines.find(l => l.type === "run") || null;
       const calls = lines.filter(l => !l.type), errors = lines.filter(l => l.type === "error");
@@ -69,7 +95,7 @@
     if (questionCheck) signoffs.push({ what: "Questions checked and signed off", by: questionCheck.signed_by, at: questionCheck.signed_at,
       detail: (questionCheck.questions || []).filter(q => q.decision !== "no flag").map(q => `${q.label}: ${q.decision || "no decision"}`).join("; ") || "no question flagged" });
     if (approval) signoffs.push({ what: "Print: print file approved", by: approval.approved_by, at: approval.approved_at, detail: `${approval.booklets || "?"} booklets, ${approval.print_file || ""}` });
-    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs };
+    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, checkin: checkinFacts(checkin) };
   }
 
   // The bug-report summary: only SUMMARY_FIELDS, in order, one "field: value" per line.
@@ -78,10 +104,12 @@
     const lines = ["GradeLoop bug-report summary (no answers, no AI replies, no names, no booklet numbers)"];
     for (const k of SUMMARY_FIELDS.about) lines.push(`${k}: ${value(f.about[k])}`);
     f.runs.forEach((r, i) => { lines.push(`run ${i + 1}`); for (const k of SUMMARY_FIELDS.run) lines.push(`  ${k}: ${value(r[k])}`); });
+    if (f.checkin) { lines.push("check-in"); for (const k of SUMMARY_FIELDS.checkin) lines.push(`  ${k}: ${value(f.checkin[k])}`); }
     return lines.join("\n");
   }
 
   // record_of_use.html: a page with no script and no outside link, readable in any browser, offline.
+  const when = t => String(t || "").replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC");
   function recordHTML(f) {
     const runRows = f.runs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.started_at.replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))}</td><td>${esc(r.step === "read" ? "Read (OCR)" : r.step === "suggest" ? "Suggest (AI grading)" : r.step)}</td>
       <td>${esc(r.service)}<br><span class="m">${esc(r.model)}</span></td><td>${r.answers_sent}</td><td>${r.calls}</td><td>${esc(r.held_back)}</td><td>${r.calls_failed}</td></tr>
@@ -102,6 +130,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 ${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><th>Service and model</th><th>Answers sent</th><th>Calls</th><th>Held back by Check for names</th><th>Failed calls</th></tr></thead><tbody>${runRows}</tbody></table>`
   : "<p>Nothing: the AI reader has not sent anything from this exam folder.</p>"}
 <p class="m">Each call carried the prompt, the question as printed, and one cut-out answer with no name, ID or booklet number on it or sent with it. The booklet numbers above are from GradeLoop's own log on this computer.</p>
+${f.checkin ? `<h2>Check-in</h2>
+<table><tbody><tr><td>Check-in saved</td><td>${esc(when(f.checkin.checkin_saved_at))}${f.checkin.checkin_saved_by ? ", by " + esc(f.checkin.checkin_saved_by) : ""}</td></tr>
+<tr><td>Privacy level</td><td>${esc(f.checkin.privacy_level || "not set (format only)")}</td></tr>
+<tr><td>Protections off</td><td>${f.checkin.protections_off.length ? f.checkin.protections_off.map(esc).join("; ") : "none: every protection is on"}</td></tr>
+<tr><td>You delete the full scans on</td><td>${esc(f.checkin.delete_scans_on || "not set")}</td></tr>
+<tr><td>Agreement signed</td><td>${f.checkin.agreement_signed_at ? esc(when(f.checkin.agreement_signed_at)) + (f.checkin.agreement_signed_by ? ", by " + esc(f.checkin.agreement_signed_by) : "") : "not signed"}</td></tr></tbody></table>` : ""}
 <h2>Sign-offs</h2>
 ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><th>Detail</th></tr></thead><tbody>${signRows}</tbody></table>` : "<p>None recorded yet.</p>"}
 <h2>For a bug report</h2>
@@ -119,7 +153,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     if (logDir) for await (const [n, h] of logDir.entries()) if (h.kind === "file" && /\.jsonl$/i.test(n)) logs.push({ name: n, text: await (await h.getFile()).text() });
     const author = await sub(examFolder, "author"), exam = await sub(examFolder, "exam");
     const ex = exam && await json(exam, "exam.json");
-    return { logs, contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
+    return { logs, checkin: await json(examFolder, "checkin.json"), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
       questionCheck: exam && await json(exam, "question_check.json"), examCode: ex && ex.code || "" };
   }
   const pageVersion = () => (root.GL_VERSION ? `${root.GL_VERSION.version} (${root.GL_VERSION.date})` : "unknown");   // gl_version.js, the one place
@@ -151,6 +185,6 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     };
   }
 
-  const GLR = { SUMMARY_FIELDS, mask, facts, bugSummary, recordHTML, readAll, mount };
+  const GLR = { SUMMARY_FIELDS, PROTECTIONS, protectionsOn, checkinFacts, mask, facts, bugSummary, recordHTML, readAll, mount };
   if (typeof module !== "undefined" && module.exports) module.exports = GLR; else root.GLR = GLR;
 })(typeof window !== "undefined" ? window : globalThis);
