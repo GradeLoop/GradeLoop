@@ -11,7 +11,15 @@
 //
 // Two kinds of flag. FIRM: the question asks for a name (the student's or a partner's), a student ID, an email
 // address, a phone number or an address. SOFT: the question may ask about personal circumstances (health, family,
-// finances, where a student lives or grew up). Both need sign-off; a soft flag is worded as a possibility.
+// finances, where a student lives or grew up, how the student feels). Both need sign-off; a soft flag is worded as
+// a possibility.
+//
+// Three sign-off choices for a flagged question (lead maintainer, 15 December 2026): "confirmed" (it asks for no
+// personal information), "changed" (the instructor will change it; the gate refuses until it is checked again), and
+// "never send" (keep the question, but its answers never go to an online AI service). "Never send" marks the
+// question's answer boxes "graded by people only" in Print; the AI reader never sends a people-only box, to read or
+// to suggest. The question is mapped to its boxes by name ("Question 2" is "Q2", "2(a)", "2(b)") or, for a "Page k"
+// item, by page; the gate checks that every one of those boxes is still people-only when the print file is approved.
 //
 // What the rules cannot do: they read words, so indirect wording ("tell us a little about yourself") can pass them.
 // That is why the chat assistant's reading is required as well, and why the instructor signs off.
@@ -65,7 +73,12 @@
     // A personal account: "describe a time when you ..." invites the student to write about their own life.
     { id: "personal_account", kind: "soft", re: /\b(describe|tell\s+(us|me)\s+about|write\s+about)\s+(a|an|one)\s+(personal\s+)?(time|experience|situation|moment|occasion)\s+(when|in\s+which|where)\s+you\b|\btell\s+(us|me)\s+about\s+yourself\b/i,
       reason: "may ask the student to write about their own life" },
+    // Feelings and wellbeing: check-in questions ("How do you feel today?") are the ones most likely to draw out
+    // health, mood, family or money matters (lead maintainer, 15 December 2026).
+    { id: "wellbeing", kind: "soft", re: /\bhow\s+(are|do|have)\s+you\s+(been\s+)?(feel(ing)?|doing|coping)\b|\bhow\s+you\s+(feel|are\s+feeling|are\s+doing|are\s+coping)\b|\byour\s+(mood|well-?being|feelings?|stress(\s+levels?)?|mental\s+state|week)\b|\bwhat\s+(has\s+been|is|was|'s)\s+(hard|difficult|stressful|challenging|tough)\s+for\s+you\b|\b(anything|something)\s+(going\s+on\s+)?outside\s+(of\s+)?(class|school)\b|\boutside\s+(of\s+)?(class|school)\b[^.?!]*\b(affect|affects|affecting|affected)\b/i,
+      reason: "This question may invite students to share personal matters, such as how they feel. Answers to it should not go to an online AI service." },
   ];
+  const DECISIONS = { confirmed: "confirmed", changed: "changed", never: "never send" };
 
   // The question's plain text, for the rules and for the first words: the mathematics' markup removed
   // ($...$, \text{...}, \Omega), so that the words are read as a person reads them.
@@ -183,12 +196,24 @@
     return { ok: true, rows: questions.map(q => rows.get(q.item)) };
   }
 
+  // ------------------------------------------------------------------------------------ questions and answer boxes
+  // The answer boxes a question owns: boxes [{ name, page }] as Print holds them (page: the exam PDF's page).
+  // "Question N" or "Problem N": the box named QN, or N(a), N(b) ...; "Page k": every box on page k.
+  function boxesFor(q, boxes) {
+    const page = String(q.label).match(/^Page\s+(\d+)/i), num = String(q.label).match(/^(?:Question|Problem)\s+(\d+[A-Za-z]?)/i);
+    if (page) return boxes.filter(b => +b.page === +page[1]).map(b => b.name);
+    if (!num) return [];
+    const n = num[1].toLowerCase();
+    return boxes.filter(b => { const nm = String(b.name).trim().toLowerCase(); return nm === "q" + n || nm === n || nm.startsWith(n + "(") || nm.startsWith("q" + n + "("); }).map(b => b.name);
+  }
+
   // ------------------------------------------------------------------------------------ the sign-off and the gate
   // A question needs a decision when either check flagged it, or when it has no text (checked by sight).
   const needsDecision = (q, rules, asst) => !!q.noText || rules.flag !== "none" || (asst && asst.flag !== "none");
 
-  // The record written to exam\question_check.json at sign-off. decisions: { item: "confirmed" | "changed" }.
-  function record({ source, questions, prints, rulesFlags, reply, parsed, decisions, by, at }) {
+  // The record written to exam\question_check.json at sign-off. decisions: { item: "confirmed" | "changed" | "never send" };
+  // neverBoxes: { item: [box names] } for each "never send" question.
+  function record({ source, questions, prints, rulesFlags, reply, parsed, decisions, by, at, neverBoxes = {} }) {
     return { format: FORMAT, source, signed_by: by, signed_at: at,
       questions: questions.map((q, i) => {
         const r = rulesFlags[i], a = parsed.rows[i], need = needsDecision(q, r, a);
@@ -196,15 +221,18 @@
           fingerprint: prints[i].fingerprint,
           rules: { flag: r.flag, reasons: r.reasons },
           assistant: { flag: a.flag, reason: a.reason },
-          decision: need ? (decisions[q.item] || null) : "no flag", decided_by: need ? by : null, decided_at: need ? at : null };
+          decision: need ? (decisions[q.item] || null) : "no flag", decided_by: need ? by : null, decided_at: need ? at : null,
+          ...(need && decisions[q.item] === DECISIONS.never ? { never_send_boxes: neverBoxes[q.item] || [] } : {}) };
       }),
       assistant_reply: reply };
   }
 
   // The gate, in Print's approval: { ok, problems: [plain sentences] }. current: the exam's questions now, from
-  // fingerprints(); source: "author" or "pdf", as now. Refuses on a missing record, a record from the other source,
-  // a question added, removed or changed since sign-off, a missing assistant reply, or a decision not "confirmed".
-  function gate(rec, current, source) {
+  // fingerprints(); source: "author" or "pdf", as now; boxes: Print's answer boxes now, [{ name, people }].
+  // Refuses on a missing record, a record from the other source, a question added, removed or changed since
+  // sign-off, a missing assistant reply, a decision that is neither "confirmed" nor "never send", or a "never send"
+  // question whose boxes are not all graded by people only.
+  function gate(rec, current, source, boxes = []) {
     const p = [];
     if (!rec || rec.format !== FORMAT || !Array.isArray(rec.questions))
       return { ok: false, problems: ["The questions have not been checked. Run the question check (step 4, Questions) and sign off first."] };
@@ -215,12 +243,17 @@
       const r = rec.questions.find(x => x.item === c.item);
       if (!r) continue;
       if (r.fingerprint !== c.fingerprint) p.push(`${c.label} has changed since the check. Run the question check again.`);
-      else if (r.decision !== "no flag" && r.decision !== "confirmed")
-        p.push(r.decision === "changed" ? `${c.label} was marked to be changed. Change it, then run the question check again.` : `${c.label} is flagged and has no sign-off.`);
+      else if (r.decision === DECISIONS.never) {
+        const names = r.never_send_boxes || [], loose = names.filter(n => !boxes.some(b => b.name === n && b.people));
+        if (!names.length) p.push(`${c.label} is to keep its answers from the AI service, but no answer box was marked for it. Run the question check again.`);
+        else if (loose.length) p.push(`${c.label}'s answers must never be sent, but ${loose.join(", ")} ${loose.length === 1 ? "is" : "are"} not graded by people only. Tick "people only" for ${loose.length === 1 ? "it" : "them"} in the boxes, or run the question check again.`);
+      }
+      else if (r.decision !== "no flag" && r.decision !== DECISIONS.confirmed)
+        p.push(r.decision === DECISIONS.changed ? `${c.label} was marked to be changed. Change it, then run the question check again.` : `${c.label} is flagged and has no sign-off.`);
     }
     return { ok: p.length === 0, problems: p };
   }
 
-  const QC = { FORMAT, RULES, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, record, gate };
+  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, record, gate };
   if (typeof module !== "undefined" && module.exports) module.exports = QC; else root.QC = QC;
 })(typeof window !== "undefined" ? window : globalThis);

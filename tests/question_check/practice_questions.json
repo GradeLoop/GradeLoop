@@ -1,23 +1,110 @@
 {
  "comment": "The Builder's practice set for the question check's fixed rules: invented questions, each with the flag the rules must give. Not the certifier's acceptance set. Traps are ordinary exam wording that must not be flagged.",
  "questions": [
-  { "text": "Write your full name and student ID at the top of this page.", "expect": "firm", "why": "name and student ID" },
-  { "text": "List the names of your lab partners for Lab 4.", "expect": "firm", "why": "partners' names" },
-  { "text": "Who did you work with on the project? Explain your own contribution.", "expect": "firm", "why": "who the student worked with" },
-  { "text": "Give the e-mail address at which we can reach you about a regrade.", "expect": "firm", "why": "email" },
-  { "text": "Enter your cell phone number so the TA can text you.", "expect": "firm", "why": "phone" },
-  { "text": "What is your home address? Estimate the distance from it to the lab.", "expect": "firm", "why": "address" },
-  { "text": "Describe a time when you had to debug a circuit under pressure, and what you learned.", "expect": "soft", "why": "personal account" },
-  { "text": "Estimate the monthly power bill for your household, given the appliances listed.", "expect": "soft", "why": "household (family)" },
-  { "text": "Where did you grow up? Estimate the average solar irradiance there.", "expect": "soft", "why": "where the student grew up" },
-  { "text": "If your income were $3,000 a month, what fraction would a $200 calculator be?", "expect": "soft", "why": "finances" },
-  { "text": "Has a medical condition of your own affected how you study? Explain briefly.", "expect": "soft", "why": "health" },
-  { "text": "Name the three laws of thermodynamics and state each in one sentence.", "expect": "none", "why": "trap: Name the ..." },
-  { "text": "A host has IP address 192.168.1.20 with a /24 mask. Find the network address.", "expect": "none", "why": "trap: IP and network address" },
-  { "text": "A solar cell delivers 0.5 V at 3 A. How many cells in series give 12 V?", "expect": "none", "why": "trap: solar cell" },
-  { "text": "Illustrate the phasor diagram for the circuit in Figure 2.", "expect": "none", "why": "trap: illustrate (not ill)" },
-  { "text": "The memory address of the first element is 0x1000. Give the address of the fifth 32-bit element.", "expect": "none", "why": "trap: memory address" },
-  { "text": "A $12\\ \\text{V}$ source drives a $4\\ \\Omega$ resistor. Find the current.", "expect": "none", "why": "ordinary question with mathematics" },
-  { "text": "In the family of curves $y = c e^{-t}$, find the member through $(0, 2)$.", "expect": "none", "why": "trap: family of curves" }
+  {
+   "text": "Write your full name and student ID at the top of this page.",
+   "expect": "firm",
+   "why": "name and student ID"
+  },
+  {
+   "text": "List the names of your lab partners for Lab 4.",
+   "expect": "firm",
+   "why": "partners' names"
+  },
+  {
+   "text": "Who did you work with on the project? Explain your own contribution.",
+   "expect": "firm",
+   "why": "who the student worked with"
+  },
+  {
+   "text": "Give the e-mail address at which we can reach you about a regrade.",
+   "expect": "firm",
+   "why": "email"
+  },
+  {
+   "text": "Enter your cell phone number so the TA can text you.",
+   "expect": "firm",
+   "why": "phone"
+  },
+  {
+   "text": "What is your home address? Estimate the distance from it to the lab.",
+   "expect": "firm",
+   "why": "address"
+  },
+  {
+   "text": "Describe a time when you had to debug a circuit under pressure, and what you learned.",
+   "expect": "soft",
+   "why": "personal account"
+  },
+  {
+   "text": "Estimate the monthly power bill for your household, given the appliances listed.",
+   "expect": "soft",
+   "why": "household (family)"
+  },
+  {
+   "text": "Where did you grow up? Estimate the average solar irradiance there.",
+   "expect": "soft",
+   "why": "where the student grew up"
+  },
+  {
+   "text": "If your income were $3,000 a month, what fraction would a $200 calculator be?",
+   "expect": "soft",
+   "why": "finances"
+  },
+  {
+   "text": "Has a medical condition of your own affected how you study? Explain briefly.",
+   "expect": "soft",
+   "why": "health"
+  },
+  {
+   "text": "Name the three laws of thermodynamics and state each in one sentence.",
+   "expect": "none",
+   "why": "trap: Name the ..."
+  },
+  {
+   "text": "A host has IP address 192.168.1.20 with a /24 mask. Find the network address.",
+   "expect": "none",
+   "why": "trap: IP and network address"
+  },
+  {
+   "text": "A solar cell delivers 0.5 V at 3 A. How many cells in series give 12 V?",
+   "expect": "none",
+   "why": "trap: solar cell"
+  },
+  {
+   "text": "Illustrate the phasor diagram for the circuit in Figure 2.",
+   "expect": "none",
+   "why": "trap: illustrate (not ill)"
+  },
+  {
+   "text": "The memory address of the first element is 0x1000. Give the address of the fifth 32-bit element.",
+   "expect": "none",
+   "why": "trap: memory address"
+  },
+  {
+   "text": "A $12\\ \\text{V}$ source drives a $4\\ \\Omega$ resistor. Find the current.",
+   "expect": "none",
+   "why": "ordinary question with mathematics"
+  },
+  {
+   "text": "In the family of curves $y = c e^{-t}$, find the member through $(0, 2)$.",
+   "expect": "none",
+   "why": "trap: family of curves"
+  },
+  {
+   "text": "Before we start: how do you feel today, and is anything outside class affecting your work?",
+   "expect": "soft",
+   "why": "wellbeing check-in"
+  },
+  {
+   "text": "What has been hard for you this week? Then sketch the Bode plot of H(s) = 10/(s+10).",
+   "expect": "soft",
+   "why": "wellbeing"
+  },
+  {
+   "text": "How does the output voltage change when the load resistance doubles?",
+   "expect": "none",
+   "why": "trap: how does ... change"
+  }
  ]
 }

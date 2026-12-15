@@ -276,6 +276,8 @@ function nextStep(i, nr, ns, old) {
 }
 function table() {
   $("qrows").innerHTML = Q.map(b => {
+    if (b.people_only) return `<tr><td><input type="checkbox" disabled title="Graded by people only"></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
+      <td colspan="4" class="muted">Graded by people only: its answers are never sent to an online AI service, to read or to suggest.</td></tr>`;
     const A = AI[b.i].answers, nr = exams.filter(ex => isRead(A[ex])).length, ns = exams.filter(ex => isSugg(A[ex])).length;
     const old = ns && AI[b.i].suggest && AI[b.i].suggest.rubric !== rubStamp(RUB[b.i]);
     return `<tr><td><input type="checkbox" data-q="${b.i}"></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
@@ -347,17 +349,14 @@ function userText(step, b, reading, hasQ = true) {
 }
 
 // ---------------------------------------------------------------- 3 before sending
-let plan = null;
-async function prepare(step) {
-  $("err2").textContent = "";
-  const qs = ticked();
-  for (const b of Q) { try { RUB[b.i] = await readJSON(await root.getDirectoryHandle("rubric"), qid(b.i) + ".json"); } catch (e) {} }   // a rubric approved in step 5 since this page opened
-  table(); document.querySelectorAll("[data-q]").forEach(c => c.checked = qs.includes(+c.dataset.q));
-  if (!qs.length) { $("err2").textContent = "Tick at least one question."; return; }
-  let svc; try { svc = service(); } catch (e) { $("err2").textContent = e.message; return; }
-  const again = $("again").checked, work = [], skipped = [];
+// planWork: begin. Which answers a Read or Suggest run sends: the one place answers are chosen for sending.
+// A box graded by people only (exam.json people_only: a drawing, the instructor's choice in Print, or a question the
+// question check marked "keep the question, but never send its answers") is never sent, to read or to suggest.
+function planWork(step, qs, again) {
+  const work = [], skipped = [];
   for (const i of qs) {
     const A = AI[i].answers;
+    if (Q[i].people_only) { skipped.push(`${Q[i].name}: graded by people only: its answers are never sent to an online AI service`); continue; }
     if (step === "suggest" && !rubOk(i)) { skipped.push(`${Q[i].name}: the rubric is not ready (approved, with its final answer): finish it on the grading page`); continue; }
     for (const ex of exams) {
       const a = A[ex];
@@ -375,6 +374,18 @@ async function prepare(step) {
     if (step === "suggest") { const nu = exams.filter(ex => !isRead(A[ex])).length;
       if (nu) skipped.push(`${Q[i].name}: ${nu} answer(s) not read yet`); }
   }
+  return { work, skipped };
+}
+// planWork: end
+let plan = null;
+async function prepare(step) {
+  $("err2").textContent = "";
+  const qs = ticked();
+  for (const b of Q) { try { RUB[b.i] = await readJSON(await root.getDirectoryHandle("rubric"), qid(b.i) + ".json"); } catch (e) {} }   // a rubric approved in step 5 since this page opened
+  table(); document.querySelectorAll("[data-q]").forEach(c => c.checked = qs.includes(+c.dataset.q));
+  if (!qs.length) { $("err2").textContent = "Tick at least one question."; return; }
+  let svc; try { svc = service(); } catch (e) { $("err2").textContent = e.message; return; }
+  const again = $("again").checked, { work, skipped } = planWork(step, qs, again);
   if (!work.length) { $("err2").innerHTML = "Nothing to send." + (skipped.length ? "<br>" + skipped.map(esc).join("<br>") : "") + (step === "read" ? " Every ticked answer is read; tick <i>again</i> to read them again." : ""); return; }
   const runs = step === "suggest" ? 2 : 1;
   await gateLoad();

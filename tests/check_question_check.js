@@ -19,9 +19,13 @@
 //     exam does not have, or whose first words do not match; accepted in the format, also inside a code fence.
 //  4. The gate (QC.gate): refuses with no record, with a flagged question not confirmed, with one marked "changed",
 //     with no reply, with the other source, and after a question is edited following sign-off; passes when signed off.
+//     The third choice, "keep the question, but never send its answers": resolved when the question's boxes are graded
+//     by people only; refused when one of them is not, or when no box was marked. The question-to-box mapping.
 //  5. The wiring: Print loads gl_question_check.js; Print's approval asks questionGate() first and returns, before
 //     anything is built or written, when the gate refuses; questionGate() uses QC.gate. One gate: QC.gate is called
 //     nowhere else that writes approval.json.
+//  6. The AI reader (GradeLoop_reader.html, planWork, run here as written there): a box graded by people only is never
+//     sent, to read or to suggest. Fails when that refusal is planted out.
 // It ends with PASS or FAIL, one line per check.
 "use strict";
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
@@ -86,7 +90,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   const parsed = QC.parseReply(reply, flagged), prints = await QC.fingerprints(flagged, sha256);
   const rulesFlags = flagged.map(q => QC.checkQuestion(q.text));
   const rec = decisions => JSON.parse(JSON.stringify(QC.record({ source: "author", questions: flagged, prints, rulesFlags, reply, parsed, decisions, by: "Test Person", at: "2026-12-15T15:00:00Z" })));
-  const gate = (r, cur = prints, src = "author") => QC.gate(r, cur, src);
+  const gate = (r, cur = prints, src = "author", boxes = []) => QC.gate(r, cur, src, boxes);
   const signed = rec({ 5: "confirmed" });
   check("4a gate passes: every flagged question confirmed, nothing changed", parsed.ok && gate(signed).ok, gate(signed).problems.join(" "));
   check("4b gate refuses: no record", !gate(null).ok && /not been checked/.test(gate(null).problems[0]));
@@ -103,6 +107,21 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   const g2 = gate((() => { const r = JSON.parse(JSON.stringify(signed)); return r; })(), await QC.fingerprints(QC.questionsFromAuthor(mdEdited).concat(flagged[4]), sha256));
   check("4h gate refuses: the author input edited after sign-off", !g2.ok && /Question 2 has changed/.test(g2.problems.join(" ")), g2.problems.join(" "));
 
+  // 4i-4m. The third choice, and the boxes.
+  const bx = [{ name: "Q1", page: 1 }, { name: "2(a)", page: 2 }, { name: "2(b)", page: 2 }, { name: "Q3", page: 3 }, { name: "Q4", page: 4 }, { name: "Q5", page: 4 }];
+  check("4i boxes: Question 2 owns 2(a) and 2(b); Question 5 owns Q5; Page 2 owns its boxes; an unknown question owns none",
+    JSON.stringify(QC.boxesFor({ label: "Question 2" }, bx)) === '["2(a)","2(b)"]' && JSON.stringify(QC.boxesFor({ label: "Question 5" }, bx)) === '["Q5"]'
+    && JSON.stringify(QC.boxesFor({ label: "Page 2 (no text layer)" }, bx)) === '["2(a)","2(b)"]' && QC.boxesFor({ label: "Question 9" }, bx).length === 0);
+  const never = JSON.parse(JSON.stringify(QC.record({ source: "author", questions: flagged, prints, rulesFlags, reply, parsed, decisions: { 5: QC.DECISIONS.never }, by: "Test Person", at: "2026-12-15T15:00:00Z", neverBoxes: { 5: ["Q5"] } })));
+  const peopleQ5 = bx.map(b => ({ ...b, people: b.name === "Q5" })), notPeople = bx.map(b => ({ ...b, people: false }));
+  check("4j gate passes: \"never send\" recorded, its box graded by people only", never.questions[4].decision === "never send" && JSON.stringify(never.questions[4].never_send_boxes) === '["Q5"]'
+    && gate(never, prints, "author", peopleQ5).ok, gate(never, prints, "author", peopleQ5).problems.join(" "));
+  const g3 = gate(never, prints, "author", notPeople);
+  check("4k gate refuses: \"never send\" but its box is not graded by people only", !g3.ok && /Q5 is not graded by people only/.test(g3.problems.join(" ")), g3.problems.join(" "));
+  const noBox = JSON.parse(JSON.stringify(never)); noBox.questions[4].never_send_boxes = [];
+  check("4l gate refuses: \"never send\" with no box marked", !gate(noBox, prints, "author", peopleQ5).ok);
+  check("4m gate: the third choice is one of three decisions, named in one place", JSON.stringify(Object.values(QC.DECISIONS)) === '["confirmed","changed","never send"]');
+
   // 5. The wiring in Print.
   const html = fs.readFileSync(path.join(ROOT, "GradeLoop_print.html"), "utf8");
   check("5a Print loads gl_question_check.js", /<script src="gl_question_check\.js"><\/script>/.test(html));
@@ -113,8 +132,25 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   check("5b Print's approval asks the gate first and returns when it refuses, before anything is built or written",
         start >= 0 && gateAt >= 0 && gateAt < firstWork, `gate at ${gateAt}, first work at ${firstWork}`);
   const qg = html.slice(html.indexOf("async function questionGate()"), html.indexOf("async function questionGate()") + 300);
-  check("5c questionGate() decides with QC.gate on the exam's current questions", /QC\.gate\(await readCheck\(\), await QC\.fingerprints\(cur\.questions, shaText\), cur\.source\)/.test(qg));
+  check("5c questionGate() decides with QC.gate on the exam's current questions and boxes", /QC\.gate\(await readCheck\(\), await QC\.fingerprints\(cur\.questions, shaText\), cur\.source, boxState\(\)\)/.test(qg));
   check("5d one gate: approval.json is written only in Print's approval", (html.match(/"approval\.json"/g) || []).length === 1 && body.includes('"approval.json"'));
+
+  // 6. The AI reader: planWork, as written in GradeLoop_reader.html, run with an invented exam.
+  const rd = fs.readFileSync(path.join(ROOT, "GradeLoop_reader.html"), "utf8");
+  const a6 = rd.indexOf("// planWork: begin"), b6 = rd.indexOf("// planWork: end");
+  if (a6 < 0 || b6 < a6) check("6 AI reader: planWork found between its markers", false);
+  else {
+    const src = rd.slice(a6, b6);
+    const make = new Function("Q", "AI", "exams", "isRead", "isSugg", "rubOk", "rubStamp", "RUB", src + "\nreturn planWork;");
+    const read = a => a && typeof a.reading === "string", sugg = a => a && Array.isArray(a.met);
+    const Qs = [{ i: 0, name: "Q1", people_only: false }, { i: 1, name: "Q2", people_only: true }];
+    const AIs = { 0: { answers: { "001": { reading: "I = 1 A" }, "002": { reading: "I = 2 A" } } }, 1: { answers: { "001": { reading: "x" }, "002": { reading: "y" } } } };
+    const pw = make(Qs, AIs, ["001", "002"], read, sugg, () => true, () => "r", {});
+    const r1 = pw("read", [0, 1], true), r2 = pw("suggest", [0, 1], false);
+    check("6 AI reader: a question graded by people only is never sent, to read or to suggest, and the page says so",
+      r1.work.length === 2 && r1.work.every(w => w.i === 0) && r2.work.length === 2 && r2.work.every(w => w.i === 0)
+      && r1.skipped.some(t => /Q2: graded by people only/.test(t)), JSON.stringify({ read: r1.work, suggest: r2.work }));
+  }
 
   let pass = true;
   console.log("GradeLoop question check test, from the files in", ROOT);

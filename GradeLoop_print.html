@@ -142,7 +142,7 @@
   <p id="qReplyMsg"></p>
   <div id="qSignBlock" class="hide">
     <h3>3. Your sign-off</h3>
-    <p class="muted">Both checks side by side. For every flagged question, choose: <b>confirmed</b>, it asks for no personal information; or <b>changed</b>, you will change it (then change it in your exam and press <b>Read the questions again</b>).</p>
+    <p class="muted">Both checks side by side. For every flagged question, choose: <b>confirmed</b>, it asks for no personal information; <b>changed</b>, you will change it (then change it in your exam and press <b>Read the questions again</b>); or <b>keep the question, but never send its answers</b>: its answer boxes are graded by people only, and the AI reader never sends them.</p>
     <table><thead><tr><th>Item</th><th>First words</th><th>GradeLoop's rules</th><th>Chat assistant</th><th>Your decision</th></tr></thead><tbody id="qRows"></tbody></table>
     <div class="form" style="grid-template-columns:1fr"><div><label><b>Questions checked by (your name):</b> every flagged question read and decided.</label><input id="q_by" autocomplete="name" class="need"></div></div>
     <p><button id="qSign" disabled>Sign off and save</button></p>
@@ -1031,7 +1031,8 @@ $("toProof").onclick = async () => {
 let proofParts = null;
 async function drawProof() {
   show(4);
-  await drawPages($("proof"), proofParts.one.printBytes.slice(), null, 1.6, proofParts.labels, GL.STRIP);
+  const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });   // now: the question check may have marked boxes people only
+  await drawPages($("proof"), proofParts.one.printBytes.slice(), null, 1.6, labels, GL.STRIP);
   log(`proof made: ${cfg.code}, layout ${cfg.layout}`);
 }
 $("back").onclick = () => show(3);
@@ -1149,9 +1150,10 @@ async function currentQuestions() {
 async function readCheck() {
   try { return JSON.parse(await (await (await (await root.getDirectoryHandle("exam")).getFileHandle("question_check.json")).getFile()).text()); } catch (e) { return null; }
 }
+const boxState = () => boxes.map(b => ({ name: b.name, page: b.page, people: !!b.people }));   // Print's answer boxes now, for the gate
 async function questionGate() {
   const cur = await currentQuestions();
-  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source);
+  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState());
 }
 const FLAG = { firm: '<b class="err">firm</b>', soft: '<b style="color:#B35C00">soft</b>', none: '<span class="ok">none</span>' };
 async function questionCheck() {
@@ -1168,7 +1170,7 @@ async function questionCheck() {
   $("qCopy").onclick = () => copyText(prompt, $("qCopied"));
   $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide"); $("qSign").disabled = true;
   let parsed = null;
-  const decisions = {};
+  const decisions = {}, owned = qs.map(q => QC.boxesFor(q, boxState()));   // the answer boxes each question owns
   const paintSign = () => {
     const need = qs.filter((q, i) => QC.needsDecision(q, rules[i], parsed.rows[i]));
     const ok = $("q_by").value.trim().length > 1 && need.every(q => decisions[q.item]);
@@ -1183,20 +1185,26 @@ async function questionCheck() {
       return `<tr${differ ? ' style="background:rgba(241,138,0,.12)"' : ""}><td>${q.item}</td><td>${q.noText ? esc(q.label) : esc(QC.firstWords(q.text))}</td>
         <td>${q.noText ? '<b class="err">no text</b>' : FLAG[r.flag]}${r.reasons.length ? "<br>" + esc(r.reasons.join("; ")) : ""}</td>
         <td>${FLAG[a.flag]}<br>${esc(a.reason)}</td>
-        <td>${need ? `<label><input type="radio" name="qd${q.item}" value="confirmed" style="width:auto"> confirmed: asks for no personal information</label><br><label><input type="radio" name="qd${q.item}" value="changed" style="width:auto"> changed</label>` : '<span class="muted">no flag</span>'}</td></tr>`; }).join("");
+        <td>${need ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.confirmed}" style="width:auto"> confirmed: asks for no personal information</label><br><label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.changed}" style="width:auto"> changed</label><br>` +
+          (owned[i].length ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.never}" style="width:auto"> keep the question, but never send its answers</label> <span class="muted">(marks ${owned[i].map(esc).join(", ")} people only)</span>`
+                           : '<span class="muted">keep, but never send its answers: no answer box found for this question</span>') : '<span class="muted">no flag</span>'}</td></tr>`; }).join("");
     document.querySelectorAll("#qRows input[type=radio]").forEach(x => x.onchange = () => { decisions[+x.name.slice(2)] = x.value; paintSign(); });
     $("q_by").oninput = paintSign; $("qSignBlock").classList.remove("hide"); paintSign();
     log(`question check: reply read, ${qs.length} items`);
   };
   $("qSign").onclick = async () => {
     const by = $("q_by").value.trim(), at = new Date().toISOString();
-    const rec = QC.record({ source: cur.source, questions: qs, prints, rulesFlags: rules, reply: $("qReply").value, parsed, decisions, by, at });
+    // "never send": the question's boxes are graded by people only, so the AI reader never sends them
+    const neverBoxes = {};
+    qs.forEach((q, i) => { if (decisions[q.item] === QC.DECISIONS.never) { neverBoxes[q.item] = owned[i]; for (const b of boxes) if (owned[i].includes(b.name)) b.people = true; } });
+    document.querySelectorAll('#rows input[data-f="people"]').forEach(inp => { inp.checked = !!boxes[+inp.dataset.j].people; });
+    const rec = QC.record({ source: cur.source, questions: qs, prints, rulesFlags: rules, reply: $("qReply").value, parsed, decisions, by, at, neverBoxes });
     await putFile(await root.getDirectoryHandle("exam", { create: true }), "question_check.json", JSON.stringify(rec, null, 1));
     log(`question check: signed off by ${by}; exam\\question_check.json written`);
     await paintGate();
   };
   const paintGate = async () => {
-    const g = QC.gate(await readCheck(), prints, cur.source);
+    const g = QC.gate(await readCheck(), prints, cur.source, boxState());
     $("qStatus").className = g.ok ? "ok" : "err";
     $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue to the proof." : "<b>Before the proof:</b> " + g.problems.map(esc).join(" ");
     $("qProof").disabled = !g.ok;

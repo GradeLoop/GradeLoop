@@ -112,16 +112,16 @@ A question that asks students for personal information puts that information int
 **What GradeLoop checks.** Every question's text: from your author input when you used Author, otherwise from the PDF's text layer. A page whose PDF has no text layer (a scan, or pages drawn as pictures) cannot be read: GradeLoop says so, and you check that page by sight. Two kinds of flag:
 
 - **Firm:** the question asks for a name (the student's own, or a partner's or group member's), a student ID, an email address, a phone number or an address.
-- **Soft:** the question *may* ask about personal circumstances: health, family, money, where the student lives or grew up.
+- **Soft:** the question *may* ask about personal circumstances: health, family, money, where the student lives or grew up, or how the student feels. Check-in questions ("How do you feel today?", "What has been hard for you this week?") are flagged too: answers to them can hold health, mood, family or money matters, and should not go to an online AI service.
 
 **What you do, at the Questions step:**
 
 1. Read GradeLoop's flags: these come from fixed rules that look for words.
 2. **Copy the prompt** and paste it into a chat assistant of your choice. Paste its whole reply back and press **Read the reply**. This is required: the rules read words only, and the chat assistant reads each question as a student would.
-3. For every question either check flags, choose **confirmed** (it asks for no personal information) or **changed** (you will change it). Type your name and press **Sign off and save**.
+3. For every question either check flags, choose one of three: **confirmed** (it asks for no personal information); **changed** (you will change it); or **keep the question, but never send its answers** (the question stays on the exam, and its answer boxes are marked *graded by people only*, as the table shows; the AI reader never sends a people-only box, to read or to suggest, so the question is graded by hand, or not at all). Type your name and press **Sign off and save**.
 4. If you changed a question, change it in your exam, press **Read the questions again**, and check again.
 
-**The gate.** **Approve and make the print file** is refused while the questions are not signed off, a flagged question is not confirmed, or any question has changed since you signed off. Editing a question after sign-off brings the check back.
+**The gate.** **Approve and make the print file** is refused while the questions are not signed off, a flagged question is neither confirmed nor kept with its answers never sent, a question kept that way has a box no longer graded by people only, or any question has changed since you signed off. Editing a question after sign-off brings the check back.
 
 **What the check cannot do.** The rules miss indirect wording ("tell us a little about yourself"); that is why the chat assistant's reading is required, and why you decide. GradeLoop cannot prove that the reply you paste came from a chat assistant: pasting a real reply is your responsibility, and the record keeps the reply exactly as you pasted it. The check reads questions only: Check for names (step 3) still checks every answer before anything is sent.
 
@@ -170,6 +170,8 @@ Tested in December 2026 on invented exams, written by hand with planted names, I
 **The online AI service.** Type the model ID and paste your API key. The key stays in the page's memory only: it is never written to a file or to the browser's storage, and closing the page forgets it. **Test the connection** sends one line of text, no student work.
 
 **Read first.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page shows the prompt in full (it is the file `prompts\read.md` in the GradeLoop folder), what each call carries (the question as printed and one cut-out answer; no names, no booklet numbers), and how many calls it makes. If you wish, **Look at the answers before they are sent** shows every answer: click any one you want kept, and it stays on your computer. Tick the confirmation and press **Send**. Reading needs no rubric.
+
+**Graded by people only.** A question whose boxes are graded by people only (a box with a drawing, a box you ticked *people only* in Print, or a question you kept with its answers never sent) is never sent, to read or to suggest: its row says so and cannot be ticked.
 
 **Check for names first** (3). While the check for names is on, Read sends only answers checked in 3 Check for names; the box at the top of this page says how many are checked and links to it.
 
