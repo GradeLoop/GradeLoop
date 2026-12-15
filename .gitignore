@@ -53,3 +53,6 @@ lib/*
 node_modules/
 package.json
 package-lock.json
+
+# Files set aside for the lead maintainer to delete: never committed (ruling by the lead maintainer, 14 December 2026).
+_to_delete/

@@ -1,10 +1,13 @@
 """Commit a GradeLoop change in one command, stopping with a plain message at the first failure.
 
-    python tools/ship.py "<commit message>"      (Windows: py tools\\ship.py "<commit message>"; Python 3.8 or later)
+    python tools/ship.py "<commit message>" [new file ...]      (Windows: py tools\\ship.py ...; Python 3.8 or later)
 
-Run in the GradeLoop repository, or by path in the video page repository
-(python ..\\GradeLoop\\tools\\ship.py "<message>"). Commits only what is already staged with `git add`
-(ruling by the lead maintainer, 14 December 2026), so nothing is swept into a commit by accident.
+Run in the GradeLoop repository, or by path in the video page repository:
+    python ..\\GradeLoop\\tools\\ship.py "<commit message>" [new file ...]
+
+What is committed (ruling by the lead maintainer, 14 December 2026): every change to files git already tracks,
+plus the new files named on the command line, and nothing else. A folder may not be named, and an untracked file
+that is not named is never committed, so nothing is swept into a commit by accident.
 
 Step: none of the six GradeLoop steps; ship is for maintainers committing a change.
 Invariants: invariant 9 (no student data in the repository). ship runs the student-data guard on what is staged
@@ -14,16 +17,23 @@ Why: committing by hand, step by step, failed in many ways (a stale lock file, t
 from the wrong folder), with no one place that knew the order. ship does every step in order and stops at the
 first failure. ship never pushes, forces or deletes: the last line is the push command, for the lead maintainer.
 
+Why the guard copies are compared: the GradeLoop repository and the video page repository each keep a copy of the
+guard, .githooks/student_data_guard.py. Two copies kept by hand drift apart, so ship stops when the copies differ
+(ruling by the lead maintainer, 14 December 2026). The copies are: the repository being committed, the GradeLoop
+repository that holds this ship.py, and the video page repository beside that GradeLoop folder, when there is one.
+
 The steps, each printing one line, done or the reason for stopping:
   1. The folder is a GradeLoop repository (the guard and its allowlist in .githooks/) on branch main.
-  2. A git lock file left from an earlier git command (over 60 seconds old) is moved aside, never deleted.
+  2. Every copy of the guard has the same SHA-256.
+  3. A git lock file left from an earlier git command (over 60 seconds old) is moved aside, never deleted.
      A newer lock may belong to a git command still running, so ship stops instead.
-  3. The staged files are listed, and ship asks for "yes".
-  4. The student-data guard checks what is staged.
-  5. The commit is made with the message given.
-  6. One line is printed: cd to the repository, then git push.
+  4. The files to commit are listed, ship asks for "yes", then stages them.
+  5. The student-data guard checks what is staged.
+  6. The commit is made with the message given.
+  7. One line is printed: cd to the repository, then git push.
 Exit status: 0 committed, 1 stopped (nothing committed).
 """
+import hashlib
 import os
 import subprocess
 import sys
@@ -32,11 +42,18 @@ import time
 STALE_SECONDS = 60
 GUARD = os.path.join(".githooks", "student_data_guard.py")
 ALLOWLIST = os.path.join(".githooks", "student_data_allowlist.txt")
+VIDEO_PAGE_FOLDER = "gradeloop.github.io"
+SHIP_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def git(*args, cwd=None):
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
     return r.returncode, r.stdout.strip(), r.stderr.strip()
+
+
+def sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
 
 
 def done(step, text="done"):
@@ -50,9 +67,9 @@ def stop(step, reason):
 
 
 def main(argv):
-    if len(argv) != 1 or not argv[0].strip():
-        stop("0 Commit message", 'Give the message in quotes: python tools/ship.py "What changed, and why"')
-    message = argv[0].strip()
+    if not argv or not argv[0].strip():
+        stop("0 Commit message", 'Give the message in quotes: python tools/ship.py "What changed, and why" [new file ...]')
+    message, named = argv[0].strip(), argv[1:]
 
     step = "1 Repository and branch"
     code, top, _ = git("rev-parse", "--show-toplevel")
@@ -61,12 +78,28 @@ def main(argv):
     top = os.path.normpath(top)
     if not (os.path.isfile(os.path.join(top, GUARD)) and os.path.isfile(os.path.join(top, ALLOWLIST))):
         stop(step, "%s is not a GradeLoop repository: %s and %s are missing." % (top, GUARD, ALLOWLIST))
-    code, branch, _ = git("symbolic-ref", "--short", "-q", "HEAD", cwd=top)
+    _, branch, _ = git("symbolic-ref", "--short", "-q", "HEAD", cwd=top)
     if branch != "main":
         stop(step, "The branch is %s, not main. Run: git switch main" % (branch or "not a branch (detached)"))
     done(step, "done (%s, branch main)" % top)
 
-    step = "2 Lock files"
+    step = "2 Guard copies"
+    copies = {}
+    for repo in (top, SHIP_REPO, os.path.join(os.path.dirname(SHIP_REPO), VIDEO_PAGE_FOLDER)):
+        path = os.path.join(repo, GUARD)
+        if os.path.isfile(path):
+            copies.setdefault(os.path.normcase(os.path.realpath(path)), path)
+    hashes = {path: sha256(path) for path in copies.values()}
+    if len(set(hashes.values())) != 1:
+        print("%s: the copies differ:" % step)
+        for path, digest in hashes.items():
+            print("    %s  %s" % (digest, path))
+        stop(step, "The guard copies must be identical. Copy the GradeLoop repository's %s over the other copy, "
+             "then run ship again in the repository whose copy changed: the copies then match, and ship commits the "
+             "corrected copy." % GUARD)
+    done(step, "done (%d copies, SHA-256 %s)" % (len(hashes), next(iter(hashes.values()))[:12]))
+
+    step = "3 Lock files"
     _, git_dir, _ = git("rev-parse", "--absolute-git-dir", cwd=top)
     locks = []
     for folder, _, files in os.walk(git_dir):
@@ -84,23 +117,36 @@ def main(argv):
         moved.append("%s moved to %s" % (os.path.relpath(p, top), os.path.relpath(target, top)))
     done(step, "; ".join(moved) + " (old lock files, moved aside, not deleted)" if moved else "done (none)")
 
-    step = "3 Files to commit"
-    _, staged, _ = git("diff", "--cached", "--name-status", cwd=top)
-    if not staged:
-        stop(step, "Nothing is staged. Stage the files to commit with: git add <file> ... then run ship again.")
-    lines = staged.splitlines()
-    print("%s: %d staged:" % (step, len(lines)))
-    for line in lines:
-        print("    " + line.replace("\t", "  "))
+    step = "4 Files to commit"
+    for name in named:
+        if os.path.isdir(name):
+            stop(step, "%s is a folder. Name new files one by one; a folder is never committed whole." % name)
+        if not os.path.isfile(name):
+            stop(step, "%s is not a file here." % name)
+    _, status, _ = git("status", "--porcelain", "--untracked-files=no", cwd=top)
+    tracked = [line for line in status.splitlines() if line.strip()]
+    if not tracked and not named:
+        stop(step, "Nothing to commit: no changed tracked file, and no new file named.")
+    print("%s: %d changed tracked, %d new named:" % (step, len(tracked), len(named)))
+    for line in tracked:
+        print("    " + line)
+    for name in named:
+        print("    new  " + name)
     try:
-        answer = input("Type yes to commit %s: " % ("this file" if len(lines) == 1 else "these %d files" % len(lines))).strip().lower()
+        answer = input("Type yes to commit these: ").strip().lower()
     except EOFError:
         answer = ""
     if answer != "yes":
-        stop(step, "No yes given. The files stay staged.")
+        stop(step, "No yes given. Nothing was staged by ship.")
+    code, _, err = git("add", "-u", cwd=top)
+    if code == 0 and named:
+        code, _, err = git("add", "--", *named)
+    if code != 0:
+        stop(step, "git add failed: %s (a file in .gitignore is never committed). What ship staged stays staged; "
+             "to unstage: git restore --staged <file>" % err)
     done(step)
 
-    step = "4 Student-data guard"
+    step = "5 Student-data guard"
     r = subprocess.run([sys.executable, os.path.join(top, GUARD), "--staged"], cwd=top, capture_output=True, text=True)
     if r.returncode != 0:
         out = (r.stdout + r.stderr).strip()
@@ -111,14 +157,14 @@ def main(argv):
              "then run ship again. An exception needs the lead maintainer." % r.returncode)
     done(step, "done (passed)")
 
-    step = "5 Commit"
+    step = "6 Commit"
     code, out, err = git("commit", "-q", "-m", message, cwd=top)
     if code != 0:
         stop(step, "git commit failed: %s" % (err or out))
     _, head, _ = git("rev-parse", "--short", "HEAD", cwd=top)
     done(step, "done (%s)" % head)
 
-    print('6 To publish, run: cd "%s"; git push' % top)
+    print('7 To publish, run: cd "%s"; git push' % top)
     return 0
 
 
