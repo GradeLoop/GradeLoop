@@ -15,12 +15,16 @@ The cases, each must hold:
   1. A clean commit: a changed tracked file and a new file named on the command line are committed; an untracked
      file not named, and a file in an untracked folder, are not.
   2. A planted class list, named: the guard refuses; nothing is committed.
-  3. A folder named on the command line: ship stops; nothing is staged or committed.
+  3. A folder named on the command line: ship stops with the folder message ("is a folder"), so the folder check
+     itself is proved and not only the "is a file" check behind it (ruling by the lead maintainer, 14 December
+     2026); nothing is staged or committed.
   4. The wrong branch: ship stops; nothing is committed.
   5. A lock file older than 60 seconds: moved aside, not deleted, and the commit is made.
   6. A lock file under 60 seconds old: ship stops and leaves the lock; nothing is committed.
   7. In the video page repository, ship run by path from GradeLoop: the commit is made.
   8. The two guard copies differ: ship stops, run in either repository; nothing is committed.
+  9. A file already moved aside, .git/stale-123-HEAD.lock (over 60 seconds old): left where it is and not
+     reported, and the commit is made.
 It ends with PASS (exit 0) or FAIL (exit 1), with one line per case.
 """
 import os
@@ -108,7 +112,8 @@ def main():
         # 3. A folder named.
         head = git(repo, "rev-parse", "HEAD")
         code, out = ship(repo, "Should not commit", "_to_delete")
-        ok = (code == 1 and git(repo, "rev-parse", "HEAD") == head and "4 Files to commit: STOPPED" in out
+        ok = (code == 1 and git(repo, "rev-parse", "HEAD") == head
+              and "4 Files to commit: STOPPED. _to_delete is a folder." in out
               and git(repo, "diff", "--cached", "--name-only") == "")
         results.append(("3 folder named, stopped", ok, out))
 
@@ -141,7 +146,7 @@ def main():
         code, out = ship(repo, "Should wait")
         ok = code == 1 and os.path.exists(lock) and git(repo, "rev-parse", "HEAD") == head and "3 Lock files: STOPPED" in out
         results.append(("6 new lock left alone, stopped", ok, out))
-        os.replace(lock, os.path.join(git_dir, "test-moved-index.lock"))
+        os.replace(lock, os.path.join(git_dir, "index.lock-from-case-6"))
         git(repo, "checkout", "-q", "--", "README.md")
 
         # 7. The video page repository, ship run by path.
@@ -161,6 +166,18 @@ def main():
         ok = (code1 == 1 and code2 == 1 and "2 Guard copies: STOPPED" in out1 and "2 Guard copies: STOPPED" in out2
               and (git(repo, "rev-parse", "HEAD"), git(video, "rev-parse", "HEAD")) == heads)
         results.append(("8 guard copies differ, stopped in both repositories", ok, out1 + out2))
+        shutil.copy(os.path.join(repo, ".githooks", "student_data_guard.py"),
+                    os.path.join(video, ".githooks", "student_data_guard.py"))
+
+        # 9. A file already moved aside is not a lock: left alone, not reported.
+        set_aside = os.path.join(git_dir, "stale-123-HEAD.lock")
+        write(git_dir, "stale-123-HEAD.lock", "moved aside earlier, by hand\n")
+        os.utime(set_aside, (old, old))
+        head = git(repo, "rev-parse", "HEAD")
+        code, out = ship(repo, "After a set-aside file")
+        ok = (code == 0 and os.path.exists(set_aside) and "stale-123" not in out
+              and "3 Lock files: done (none)" in out and git(repo, "rev-parse", "HEAD^") == head)
+        results.append(("9 set-aside file left alone, not reported", ok, out))
     finally:
         remove_tree(base)
 
@@ -169,7 +186,7 @@ def main():
         print("\n%s  %s" % ("PASS" if ok else "FAIL", name))
         for line in out.strip().splitlines():
             print("    | " + line.replace(base, "<temporary folder>"))
-    passed = len(results) == 8 and all(ok for _, ok, _ in results)
+    passed = len(results) == 9 and all(ok for _, ok, _ in results)
     print("\nthrow-away repositories removed: %s" % (not os.path.exists(base)))
     print("PASS" if passed else "FAIL")
     return 0 if passed else 1

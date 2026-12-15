@@ -26,7 +26,8 @@ The steps, each printing one line, done or the reason for stopping:
   1. The folder is a GradeLoop repository (the guard and its allowlist in .githooks/) on branch main.
   2. Every copy of the guard has the same SHA-256.
   3. A git lock file left from an earlier git command (over 60 seconds old) is moved aside, never deleted.
-     A newer lock may belong to a git command still running, so ship stops instead.
+     A newer lock may belong to a git command still running, so ship stops instead. A file whose name starts
+     "stale-" has already been moved aside and is left alone.
   4. The files to commit are listed, ship asks for "yes", then stages them.
   5. The student-data guard checks what is staged.
   6. The commit is made with the message given.
@@ -103,7 +104,8 @@ def main(argv):
     _, git_dir, _ = git("rev-parse", "--absolute-git-dir", cwd=top)
     locks = []
     for folder, _, files in os.walk(git_dir):
-        locks += [os.path.join(folder, f) for f in files if f.endswith(".lock")]
+        # A name starting "stale-" was moved aside earlier, by ship or by hand: never a live lock.
+        locks += [os.path.join(folder, f) for f in files if f.endswith(".lock") and not f.startswith("stale-")]
     now = time.time()
     young = [p for p in locks if now - os.path.getmtime(p) < STALE_SECONDS]
     if young:
