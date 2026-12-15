@@ -58,7 +58,7 @@
   @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
 </style>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html" aria-current="step" title="Start this page over">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
-<div class="steps"><span id="s1" class="now">1 Your exam</span><span id="s2">2 Check</span><span id="s3">3 Confirm</span><span id="s4">4 Proof</span><span id="s5">5 Print file</span></div>
+<div class="steps"><span id="s1" class="now">1 Your exam</span><span id="s2">2 Check</span><span id="s3">3 Confirm</span><span id="sQ">4 Questions</span><span id="s4">5 Proof</span><span id="s5">6 Print file</span></div>
 
 <section id="v1">
   <h2>Choose the exam folder</h2>
@@ -125,6 +125,30 @@
   </div>
   <p class="muted">The booklet: front page, page 2 (instructions, statement and signature, points table), your exam pages, your formula sheets (from <code>source\formula</code>), then the scratch page. Booklets are printed double-sided, so when the page count is odd a second scratch page is added: every page carries its code. Pages 1 and 2 carry the student's name and signature, so graders never see them.</p>
   <button id="toProof">Make the proof</button>
+</section>
+
+<section id="vQ" class="hide">
+  <h2>Check the questions</h2>
+  <p class="muted">A question that asks students for personal information (a name, an ID, an email address, a phone number, an address, or their health, family, money or where they live) puts that information into the answers. Before the print file is made, every question is checked: GradeLoop's rules first, then your own chat assistant, then you sign off on every question either check flags. <span id="qSource"></span></p>
+  <h3>1. GradeLoop's rules</h3>
+  <div id="qRules"></div>
+  <h3>2. Your chat assistant (required)</h3>
+  <p class="muted">Copy the prompt (it holds this exam's questions), paste it into a chat assistant of your choice, and paste its whole reply back here. The rules read words only and can miss indirect wording; the chat assistant reads the questions as a student would. GradeLoop cannot tell whether a reply came from a chat assistant: pasting a real reply is your responsibility.</p>
+  <p><button id="qCopy">Copy the prompt</button> <span id="qCopied" class="muted"></span></p>
+  <details><summary>Show the prompt</summary><pre id="qPrompt"></pre></details>
+  <label for="qReply" style="display:block;margin:12px 0 6px"><b>Paste the chat assistant's whole reply here</b></label>
+  <textarea id="qReply" rows="8" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;font-family:ui-monospace,Consolas,monospace;font-size:13px" placeholder="The reply starts with a line BEGIN QUESTION CHECK"></textarea>
+  <p><button id="qRead">Read the reply</button></p>
+  <p id="qReplyMsg"></p>
+  <div id="qSignBlock" class="hide">
+    <h3>3. Your sign-off</h3>
+    <p class="muted">Both checks side by side. For every flagged question, choose: <b>confirmed</b>, it asks for no personal information; or <b>changed</b>, you will change it (then change it in your exam and press <b>Read the questions again</b>).</p>
+    <table><thead><tr><th>Item</th><th>First words</th><th>GradeLoop's rules</th><th>Chat assistant</th><th>Your decision</th></tr></thead><tbody id="qRows"></tbody></table>
+    <div class="form" style="grid-template-columns:1fr"><div><label><b>Questions checked by (your name):</b> every flagged question read and decided.</label><input id="q_by" autocomplete="name" class="need"></div></div>
+    <p><button id="qSign" disabled>Sign off and save</button></p>
+  </div>
+  <p id="qStatus"></p>
+  <button id="qProof" disabled>Continue to the proof</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to the boxes</button>
 </section>
 
 <section id="v4" class="hide">
@@ -479,6 +503,7 @@ const GL = (() => {
 if (false && typeof module !== "undefined") module.exports = GL;
 </script>
 <script src="gl_workspace.js"></script>
+<script src="gl_question_check.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/pdf-lib/pdf-lib.min.js"></script>
 <script src="lib/qrcode/qrcode.js"></script>
@@ -815,13 +840,15 @@ const LOADED = Promise.race([(async () => {
   await GLA.fontCSS(); await Promise.all([...document.fonts].map(f => f.load()));   // the KaTeX style sheet and fonts, for Author
   for (const [k, f] of [["author", "PROMPT_author_input.md"], ["check", "PROMPT_check_author_input.md"]]) {   // the prompts Author hands out; the one copy is in examples
     const r = await fetch("examples/" + f, { cache: "no-store" }); if (!r.ok) throw new Error("examples/" + f + " not found"); PROMPTS[k] = await r.text(); }
+  { const r = await fetch("prompts/question_check.md", { cache: "no-store" }); if (!r.ok) throw new Error("prompts/question_check.md not found"); PROMPTS.questions = await r.text(); }
 })(), new Promise((_, no) => setTimeout(() => no(new Error("not all files arrived within 60 s")), 60000))]);
 LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's window"), e => {
   const m = "GradeLoop could not load its files (" + (e && e.message ? e.message : e) + "). Start GradeLoop again, then reload this page.";
   log(m); document.querySelectorAll("button").forEach(b => { b.disabled = true; });
   document.body.insertAdjacentHTML("afterbegin", '<p style="margin:0;padding:12px 16px;background:#fde8e8;color:#79242F;font-weight:600">' + m + '</p>');
 });
-function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAuthor").classList.toggle("hide", !(AU && AU.adir && !AU.step0)); for (let i = 1; i <= 5; i++) { $("v" + i).classList.toggle("hide", i !== n); $("s" + i).className = i < n ? "done" : i === n ? "now" : ""; } }
+const VIEWS = [1, 2, 3, "Q", 4, 5];   // in the order the instructor meets them; "Q" is the question check
+function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAuthor").classList.toggle("hide", !(AU && AU.adir && !AU.step0)); const at = VIEWS.indexOf(n); VIEWS.forEach((v, i) => { $("v" + v).classList.toggle("hide", v !== n); $("s" + v).className = i < at ? "done" : i === at ? "now" : ""; }); }
 const sha = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -998,16 +1025,31 @@ $("toProof").onclick = async () => {
     $("fieldStatus").className = "err"; return;
   }
   const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });
-  show(4);
-  await drawPages($("proof"), one.printBytes.slice(), null, 1.6, labels, GL.STRIP);
-  log(`proof made: ${cfg.code}, layout ${cfg.layout}`);
+  proofParts = { one, labels };
+  show("Q"); await questionCheck();
 };
+let proofParts = null;
+async function drawProof() {
+  show(4);
+  await drawPages($("proof"), proofParts.one.printBytes.slice(), null, 1.6, proofParts.labels, GL.STRIP);
+  log(`proof made: ${cfg.code}, layout ${cfg.layout}`);
+}
 $("back").onclick = () => show(3);
 $("f_by").oninput = () => { const ok = !!$("f_by").value.trim(); $("approve").disabled = !ok;
   $("f_by").classList.toggle("need", !ok); $("f_by").classList.toggle("done", ok);
   $("byStatus").className = ok ? "ok" : "err"; $("byStatus").textContent = ok ? "Name entered. Press Approve and make the print file." : "Type your name above to approve."; };
 
 $("approve").onclick = async () => {
+  // The one gate (gl_question_check.js, QC.gate): no print file while the questions are unchecked, a flagged question
+  // is not confirmed, or a question has changed since sign-off. Checked here, before anything is built or written.
+  const g = await questionGate();
+  if (!g.ok) {
+    $("byStatus").className = "err";
+    $("byStatus").innerHTML = "<b>Not approved:</b> " + g.problems.map(esc).join(" ") + ' <button class="quiet" id="toQuestions" style="padding:3px 10px">Go to the question check</button>';
+    $("toQuestions").onclick = async () => { show("Q"); await questionCheck(); };
+    log("approval refused by the question check: " + g.problems.join(" "));
+    return;
+  }
   show(5);
   const bar = f => { $("fill").style.width = (100 * f).toFixed(1) + "%"; $("pct").textContent = Math.floor(100 * f) + "%"; };
   $("buildTitle").textContent = `Making ${cfg.n} booklets`;
@@ -1088,6 +1130,82 @@ $("approve").onclick = async () => {
   $("openPrint").onclick = () => openPdf(built.printBytes); $("openKey").onclick = () => openPdf(keyBytes);
   log("approval: " + JSON.stringify(approval));
 };
+// ---------------------------------------------------------------- the question check (step 4, Questions)
+// The rules, the prompt, the reply and the gate are in gl_question_check.js (QC); this is the screen and the files.
+const shaText = s => sha(new TextEncoder().encode(s));
+// The exam's questions now: from GradeLoop Author's input when the exam folder has one, else from the PDF's text layer.
+async function currentQuestions() {
+  let md = null;
+  try { md = await (await (await (await root.getDirectoryHandle("author")).getFileHandle("author_input.md")).getFile()).text(); } catch (e) { /* no Author */ }
+  if (md !== null) { const qs = QC.questionsFromAuthor(md); if (qs.length) return { source: "author", questions: qs }; }
+  const doc = await pdfjsLib.getDocument({ data: srcBytes.slice() }).promise, pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const tc = await (await doc.getPage(i)).getTextContent();
+    pages.push({ page: i, text: tc.items.map(t => t.str + (t.hasEOL ? "\n" : " ")).join("") });
+  }
+  await doc.destroy();
+  return { source: "pdf", questions: QC.questionsFromPdf(pages) };
+}
+async function readCheck() {
+  try { return JSON.parse(await (await (await (await root.getDirectoryHandle("exam")).getFileHandle("question_check.json")).getFile()).text()); } catch (e) { return null; }
+}
+async function questionGate() {
+  const cur = await currentQuestions();
+  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source);
+}
+const FLAG = { firm: '<b class="err">firm</b>', soft: '<b style="color:#B35C00">soft</b>', none: '<span class="ok">none</span>' };
+async function questionCheck() {
+  const cur = await currentQuestions(), qs = cur.questions;
+  const prints = await QC.fingerprints(qs, shaText), rules = qs.map(q => q.noText ? { flag: "none", reasons: [], rules: [] } : QC.checkQuestion(q.text));
+  const noText = qs.filter(q => q.noText).length;
+  $("qSource").textContent = cur.source === "author"
+    ? `The ${qs.length} questions are read from your author input (author\\author_input.md).`
+    : `The ${qs.length} items are read from the PDF's text layer.` + (noText ? ` ${noText} page(s) have no text layer: GradeLoop cannot read them, so you check them by sight and sign off on each.` : "");
+  $("qRules").innerHTML = `<table><thead><tr><th>Item</th><th>Question</th><th>Flag</th><th>Reason</th></tr></thead><tbody>${qs.map((q, i) =>
+    `<tr><td>${q.item}</td><td>${esc(q.label)}${q.noText ? "" : `: <span class="muted">${esc(QC.firstWords(q.text))} ...</span>`}</td><td>${q.noText ? '<b class="err">no text</b>' : FLAG[rules[i].flag]}</td><td>${q.noText ? "no text layer: check this page by sight" : esc(rules[i].reasons.join("; ")) || '<span class="muted">nothing found</span>'}</td></tr>`).join("")}</tbody></table>`;
+  const prompt = QC.fillPrompt(PROMPTS.questions, qs);
+  $("qPrompt").textContent = prompt; $("qCopied").textContent = "";
+  $("qCopy").onclick = () => copyText(prompt, $("qCopied"));
+  $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide"); $("qSign").disabled = true;
+  let parsed = null;
+  const decisions = {};
+  const paintSign = () => {
+    const need = qs.filter((q, i) => QC.needsDecision(q, rules[i], parsed.rows[i]));
+    const ok = $("q_by").value.trim().length > 1 && need.every(q => decisions[q.item]);
+    $("q_by").className = $("q_by").value.trim().length > 1 ? "done" : "need"; $("qSign").disabled = !ok;
+  };
+  $("qRead").onclick = () => {
+    parsed = QC.parseReply($("qReply").value, qs);
+    if (!parsed.ok) { $("qReplyMsg").className = "err"; $("qReplyMsg").textContent = parsed.message; $("qSignBlock").classList.add("hide"); log("question check: reply refused: " + parsed.message); return; }
+    $("qReplyMsg").className = "ok"; $("qReplyMsg").textContent = `Reply read: ${qs.length} items answered.`;
+    $("qRows").innerHTML = qs.map((q, i) => {
+      const r = rules[i], a = parsed.rows[i], need = QC.needsDecision(q, r, a), differ = !q.noText && r.flag !== a.flag;
+      return `<tr${differ ? ' style="background:rgba(241,138,0,.12)"' : ""}><td>${q.item}</td><td>${q.noText ? esc(q.label) : esc(QC.firstWords(q.text))}</td>
+        <td>${q.noText ? '<b class="err">no text</b>' : FLAG[r.flag]}${r.reasons.length ? "<br>" + esc(r.reasons.join("; ")) : ""}</td>
+        <td>${FLAG[a.flag]}<br>${esc(a.reason)}</td>
+        <td>${need ? `<label><input type="radio" name="qd${q.item}" value="confirmed" style="width:auto"> confirmed: asks for no personal information</label><br><label><input type="radio" name="qd${q.item}" value="changed" style="width:auto"> changed</label>` : '<span class="muted">no flag</span>'}</td></tr>`; }).join("");
+    document.querySelectorAll("#qRows input[type=radio]").forEach(x => x.onchange = () => { decisions[+x.name.slice(2)] = x.value; paintSign(); });
+    $("q_by").oninput = paintSign; $("qSignBlock").classList.remove("hide"); paintSign();
+    log(`question check: reply read, ${qs.length} items`);
+  };
+  $("qSign").onclick = async () => {
+    const by = $("q_by").value.trim(), at = new Date().toISOString();
+    const rec = QC.record({ source: cur.source, questions: qs, prints, rulesFlags: rules, reply: $("qReply").value, parsed, decisions, by, at });
+    await putFile(await root.getDirectoryHandle("exam", { create: true }), "question_check.json", JSON.stringify(rec, null, 1));
+    log(`question check: signed off by ${by}; exam\\question_check.json written`);
+    await paintGate();
+  };
+  const paintGate = async () => {
+    const g = QC.gate(await readCheck(), prints, cur.source);
+    $("qStatus").className = g.ok ? "ok" : "err";
+    $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue to the proof." : "<b>Before the proof:</b> " + g.problems.map(esc).join(" ");
+    $("qProof").disabled = !g.ok;
+  };
+  await paintGate();
+}
+$("qProof").onclick = () => drawProof();
+$("qAgain").onclick = () => questionCheck();
+$("qBack").onclick = () => show(3);
 // ---------------------------------------------------------------- Author: the screen (step 0 of Print)
 // Used when the exam folder holds an author folder with author_input.md (the chat assistant's file), the exam file it was made from,
 // and, optionally, figures\ with the figures as pictures. Without an author folder, Print works as before from source\.
@@ -1209,7 +1327,7 @@ $("aPasteOpen").onclick = () => { showPaste("Paste the corrected reply from your
 const fileBytes = async h => new Uint8Array(await (await h.getFile()).arrayBuffer());
 const toDataURL = (bytes, type) => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(new Blob([bytes], { type })); });
 const pdfsIn = async dir => { const a = []; for await (const [n, h] of dir.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) a.push(h); return a.sort((x, y) => x.name.localeCompare(y.name)); };
-function showA() { window.scrollTo(0, 0); for (let i = 1; i <= 5; i++) $("v" + i).classList.add("hide"); $("vA").classList.remove("hide"); $("s1").className = "now"; for (let i = 2; i <= 5; i++) $("s" + i).className = ""; }
+function showA() { window.scrollTo(0, 0); for (const v of VIEWS) $("v" + v).classList.add("hide"); $("vA").classList.remove("hide"); $("s1").className = "now"; for (const v of VIEWS.slice(1)) $("s" + v).className = ""; }
 
 async function author(adir) {
   showA();

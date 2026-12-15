@@ -58,7 +58,7 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 - **Start GradeLoop the same way.** Each step reads what is already in the exam folder: nothing done is lost, and nothing is asked twice.
 - **Every step offers to continue** with the exam folder you had open last (the button names it); Chrome asks once for permission again. For another exam, press **Choose another folder** and choose its exam folder.
 - **A new exam is a new folder.** To build on an earlier exam, copy its `author` folder into the new exam's folder: Author reads it, and you change what differs (through your chat assistant, in the same way) and approve again.
-- **Nothing is written until you approve.** Closing a tab before **Use these figures**, **Approve the content and continue**, **Approve and make the print file** or **Confirm these calls and write** loses nothing.
+- **Nothing is written until you approve.** Closing a tab before **Use these figures**, **Approve the content and continue**, **Sign off and save**, **Approve and make the print file** or **Confirm these calls and write** loses nothing.
 
 ## 1 Author and Print
 
@@ -70,7 +70,7 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 2. **Box the figures:** drag a rectangle around each figure, type its question (and part), press **Add a figure**. Tick that every figure is boxed and press **Use these figures**, both at the top.
 3. **Copy the prompt** and paste it into a new chat in your chat assistant, with your exam file attached.
 4. **Paste the chat assistant's whole reply** in the box and press **Save**. If Author lists things only your chat assistant can fix, copy the list into the same chat, and paste the corrected reply back: one round each time.
-5. **Read every exam page** against your exam, type your name and **Approve the content and continue**. Print continues: check, confirm, proof, print file.
+5. **Read every exam page** against your exam, type your name and **Approve the content and continue**. Print continues: check, confirm, questions, proof, print file.
 
 **Without Author:** put your own exam pages as one PDF in `source` (8.5 x 13 in pages, the top 50 mm empty, every answer area a drawn rectangle) and any reference sheets in `source\formula`, then choose the exam folder. Templates that follow these rules, for LaTeX and Word, are in the `templates` folder in the GradeLoop folder.
 
@@ -94,11 +94,36 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 | Check | Back to Author (outlined) | Back to Author's content check, to change the exam pages; your name stays filled in | After Author, to change something |
 | | **Continue** | Goes on to the answer boxes. Shown only when the check passes | Check passed |
 | | Check again (outlined) | Reads the PDF again after you fixed the exam in Word or LaTeX | After fixing a problem |
-| Confirm | **Make the proof** | Builds booklet 1 exactly as booklet 1 will print, with each box labelled | After checking names, points, "people only", the instructions and statement for page 2, the scratch-page tick, and the exam code (the line under the form shows the booklet numbers, for example EXAMFN001 to EXAMFN200) |
-| Proof | **Approve and make the print file** | Builds every booklet, checks every page of every booklet, and writes the print file and the key copy. Needs your name in "Approved by" | Only after reading every proof page |
+| Confirm | **Make the proof** | Checks the boxes and page 2, then opens the question check; the proof follows it | After checking names, points, "people only", the instructions and statement for page 2, the scratch-page tick, and the exam code (the line under the form shows the booklet numbers, for example EXAMFN001 to EXAMFN200) |
+| Questions | **Copy the prompt** | Copies the question-check prompt, with this exam's questions, for a chat assistant of your choice | Every exam, before the proof |
+| | **Read the reply** | Reads the chat assistant's whole reply, pasted in the box, and shows its flags beside GradeLoop's. Refuses a reply that is blank, not in the format, missing a question, or for another exam, and says which | After pasting the reply |
+| | **Sign off and save** | Writes `exam\question_check.json`: every question's fingerprint, both checks' flags and reasons, your decision on each flagged question, your name and the time, and the reply as pasted. Needs your name in "Questions checked by" and a decision on every flagged question | After deciding every flagged question |
+| | **Continue to the proof** | Builds booklet 1 exactly as booklet 1 will print, with each box labelled. Shown only when the questions are signed off and none has changed since | Questions signed off |
+| | Read the questions again (outlined) | Reads the questions again, after you changed one in your exam | After changing a question |
+| Proof | **Approve and make the print file** | First checks `exam\question_check.json`: refused while the questions are not signed off, a flagged question is not confirmed, or a question changed after sign-off. Then builds every booklet, checks every page of every booklet, and writes the print file and the key copy. Needs your name in "Approved by" | Only after reading every proof page |
 | | Back to the boxes (outlined) | Returns to Confirm to change names, points or the code | Something on the proof is wrong |
 
 Send `print\print_<code>_LEGAL.pdf` to print, **double-sided** (flip on the long edge), on Legal paper. **Never send** `key_<code>_NOT_FOR_STUDENTS.pdf`: the key copy is for you and the graders.
+
+### Checking the questions before printing
+
+A question that asks students for personal information puts that information into their answers, and from there it could reach an AI model. So before the print file is made, GradeLoop checks every question, and you decide.
+
+**What GradeLoop checks.** Every question's text: from your author input when you used Author, otherwise from the PDF's text layer. A page whose PDF has no text layer (a scan, or pages drawn as pictures) cannot be read: GradeLoop says so, and you check that page by sight. Two kinds of flag:
+
+- **Firm:** the question asks for a name (the student's own, or a partner's or group member's), a student ID, an email address, a phone number or an address.
+- **Soft:** the question *may* ask about personal circumstances: health, family, money, where the student lives or grew up.
+
+**What you do, at the Questions step:**
+
+1. Read GradeLoop's flags: these come from fixed rules that look for words.
+2. **Copy the prompt** and paste it into a chat assistant of your choice. Paste its whole reply back and press **Read the reply**. This is required: the rules read words only, and the chat assistant reads each question as a student would.
+3. For every question either check flags, choose **confirmed** (it asks for no personal information) or **changed** (you will change it). Type your name and press **Sign off and save**.
+4. If you changed a question, change it in your exam, press **Read the questions again**, and check again.
+
+**The gate.** **Approve and make the print file** is refused while the questions are not signed off, a flagged question is not confirmed, or any question has changed since you signed off. Editing a question after sign-off brings the check back.
+
+**What the check cannot do.** The rules miss indirect wording ("tell us a little about yourself"); that is why the chat assistant's reading is required, and why you decide. GradeLoop cannot prove that the reply you paste came from a chat assistant: pasting a real reply is your responsibility, and the record keeps the reply exactly as you pasted it. The check reads questions only: Check for names (step 3) still checks every answer before anything is sent.
 
 ## 2 Sort and match
 
