@@ -27,6 +27,8 @@ The cases, each must hold:
      reported, and the commit is made.
  10. A change to .githooks/student_data_allowlist.txt: the ALLOWLIST CHANGED warning is printed before the yes,
      and after "yes" the change is committed; an ordinary change shows no warning.
+ 11. Two changed tracked files: the printed list shows the same status column for both (" M"), the first
+     file included.
 It ends with PASS (exit 0) or FAIL (exit 1), with one line per case.
 """
 import os
@@ -194,6 +196,14 @@ def main():
               and out_b.index(warning) < out_b.index("Type yes") and git(repo, "rev-parse", "HEAD^") == head
               and committed(repo) == [".githooks/student_data_allowlist.txt"])
         results.append(("10 allowlist change warned and committed; ordinary change not warned", ok, out_a + out_b))
+
+        # 11. Two changed tracked files: the same status column for both.
+        write(repo, "README.md", "Changed for case 11.\n")
+        write(repo, "notes.md", "Changed for case 11.\n")
+        code, out = ship(repo, "Two tracked changes")
+        lines = out.splitlines()
+        ok = code == 0 and "     M README.md" in lines and "     M notes.md" in lines
+        results.append(("11 two tracked changes listed with the same status column", ok, out))
     finally:
         remove_tree(base)
 
@@ -202,7 +212,7 @@ def main():
         print("\n%s  %s" % ("PASS" if ok else "FAIL", name))
         for line in out.strip().splitlines():
             print("    | " + line.replace(base, "<temporary folder>"))
-    passed = len(results) == 10 and all(ok for _, ok, _ in results)
+    passed = len(results) == 11 and all(ok for _, ok, _ in results)
     print("\nthrow-away repositories removed: %s" % (not os.path.exists(base)))
     print("PASS" if passed else "FAIL")
     return 0 if passed else 1

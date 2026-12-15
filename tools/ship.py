@@ -48,8 +48,10 @@ SHIP_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def git(*args, cwd=None):
+    # Only the trailing newline is removed: git status --porcelain lines start with a space that is part of
+    # the status column, and stripping it would misreport the first file.
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
-    return r.returncode, r.stdout.strip(), r.stderr.strip()
+    return r.returncode, r.stdout.rstrip("\r\n"), r.stderr.rstrip("\r\n")
 
 
 def sha256(path):
