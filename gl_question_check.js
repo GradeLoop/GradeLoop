@@ -10,8 +10,8 @@
 // the instructor's sign-off on every flagged question. The instructor decides; GradeLoop flags and records.
 //
 // Two kinds of flag. FIRM: the question asks for a name (the student's or a partner's), a student ID, an email
-// address, a phone number or an address. SOFT: the question may ask about personal circumstances (health, family,
-// finances, where a student lives or grew up, how the student feels). Both need sign-off; a soft flag is worded as
+// address, a phone number, an address or a date of birth. SOFT: the question may ask about personal circumstances (health, family,
+// finances, where a student lives or grew up, how the student feels, the student's age). Both need sign-off; a soft flag is worded as
 // a possibility.
 //
 // Three sign-off choices for a flagged question (lead maintainer, 15 December 2026): "confirmed" (it asks for no
@@ -67,9 +67,12 @@
     // Where the student lives or comes from.
     { id: "home", kind: "soft", re: /\bwhere\s+(do\s+|did\s+)?you\s+(live|grew\s+up|grow\s+up|are\s+from|come\s+from|were\s+born)\b|\byour\s+(home\s*town|neighbou?rhood|birthplace|place\s+of\s+birth|country\s+of\s+origin|nationality|dorm|residence|apartment)\b/i,
       reason: "may ask where the student lives or grew up" },
-    // Age and date of birth: identifying, but not on the firm list the lead maintainer ruled; flagged softly.
-    { id: "birth", kind: "soft", re: /\b(date\s+of\s+birth|birth\s*day|birth\s*date|your\s+age|how\s+old\s+are\s+you)\b/i,
-      reason: "may ask for the student's age or date of birth" },
+    // Date of birth identifies a student, with a name or without (lead maintainer, 15 December 2026, 07:09: firm).
+    { id: "birth_date", kind: "firm", re: /\b(date\s+of\s+birth|birth\s*day|birth\s*date|d\.?o\.?b\.?|when\s+were\s+you\s+born)\b/i,
+      reason: "asks for the student's date of birth" },
+    // Age is personal, but does not identify a student on its own (same ruling: soft).
+    { id: "age", kind: "soft", re: /\b(your\s+age|how\s+old\s+are\s+you)\b/i,
+      reason: "may ask for the student's age" },
     // A personal account: "describe a time when you ..." invites the student to write about their own life.
     { id: "personal_account", kind: "soft", re: /\b(describe|tell\s+(us|me)\s+about|write\s+about)\s+(a|an|one)\s+(personal\s+)?(time|experience|situation|moment|occasion)\s+(when|in\s+which|where)\s+you\b|\btell\s+(us|me)\s+about\s+yourself\b/i,
       reason: "may ask the student to write about their own life" },

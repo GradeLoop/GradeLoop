@@ -3,7 +3,7 @@
 // Step: 4 AI reader, and Finishing an exam (6 Return). Invariants: 1, 2 and 7. The record of use is the instructor's
 // readable account of what GradeLoop sent, when, and to which service, and of every sign-off. It is built on demand,
 // from what GradeLoop already records in the exam folder, into record_of_use.html in the exam folder, and it stays on
-// the instructor's computer: GradeLoop sends it nowhere and has no reporting function.
+// the instructor's computer. GradeLoop reports to the instructor, and to no one else: it sends the record nowhere.
 //
 // The bug-report summary is the one part meant to leave the computer, copied by the instructor into a bug report.
 // It is built ONLY from the fields named in SUMMARY_FIELDS below: GradeLoop's version, the browser, and per run the
@@ -97,7 +97,7 @@
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #ddd;padding:5px 7px;text-align:left;vertical-align:top}.m{color:#555}
 .note{background:#f5f6f8;border-left:4px solid #022851;padding:8px 12px}pre{background:#f5f6f8;padding:10px;white-space:pre-wrap;font-size:13px}</style></head><body>
 <h1>GradeLoop record of use${f.about.exam_code ? ": " + esc(f.about.exam_code) : ""}</h1>
-<p class="note">This record is yours. It stays on this computer, in the exam folder; GradeLoop sends it nowhere and has no reporting function. It holds booklet numbers, so keep it with the exam folder. Made ${esc(String(f.about.made_at).replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))} by GradeLoop ${esc(f.about.gradeloop_version)}, from the files GradeLoop keeps in the exam folder.</p>
+<p class="note">This record is yours. GradeLoop reports to you, and to no one else: the record stays on this computer, in the exam folder, and GradeLoop sends it nowhere. It holds booklet numbers, so keep it with the exam folder. Made ${esc(String(f.about.made_at).replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))} by GradeLoop ${esc(f.about.gradeloop_version)}, from the files GradeLoop keeps in the exam folder.</p>
 <h2>What GradeLoop sent to an online AI service</h2>
 ${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><th>Service and model</th><th>Answers sent</th><th>Calls</th><th>Held back by Check for names</th><th>Failed calls</th></tr></thead><tbody>${runRows}</tbody></table>`
   : "<p>Nothing: the AI reader has not sent anything from this exam folder.</p>"}

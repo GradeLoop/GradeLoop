@@ -59,7 +59,7 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 
 **Where.** Press **Make the record of use**, in the box on the AI reader page (4) or at the bottom of the Return page (6), under **Finishing an exam**. GradeLoop builds the page from what it already keeps in the exam folder (the AI reader's call log in `grading\ai\log`, and the approvals) and opens it. Make it again at any time: it is rebuilt from the files each time.
 
-**It stays with you.** The record stays on this computer, in the exam folder; GradeLoop sends it nowhere and has no reporting function. It lists booklet numbers, so keep it with the exam folder, under the same rules.
+**It stays with you.** GradeLoop reports to you, and to no one else: the record stays on this computer, in the exam folder, and GradeLoop sends it nowhere. It lists booklet numbers, so keep it with the exam folder, under the same rules.
 
 **For a bug report.** **Copy for a bug report** copies a short summary made from the record: GradeLoop's version, the browser, and for each run the step, the settings, the counts, the timings and any error messages (with numbers and email addresses masked). It holds no answers, no AI replies, no names and no booklet numbers. Paste it into a bug report if you wish; the same summary is at the end of the record. Runs made by GradeLoop 1.0.0 show their held-back count as "not recorded": 1.0.0 did not log it.
 
@@ -121,8 +121,8 @@ A question that asks students for personal information puts that information int
 
 **What GradeLoop checks.** Every question's text: from your author input when you used Author, otherwise from the PDF's text layer. A page whose PDF has no text layer (a scan, or pages drawn as pictures) cannot be read: GradeLoop says so, and you check that page by sight. Two kinds of flag:
 
-- **Firm:** the question asks for a name (the student's own, or a partner's or group member's), a student ID, an email address, a phone number or an address.
-- **Soft:** the question *may* ask about personal circumstances: health, family, money, where the student lives or grew up, or how the student feels. Check-in questions ("How do you feel today?", "What has been hard for you this week?") are flagged too: answers to them can hold health, mood, family or money matters, and should not go to an online AI service.
+- **Firm:** the question asks for a name (the student's own, or a partner's or group member's), a student ID, an email address, a phone number, an address or a date of birth.
+- **Soft:** the question *may* ask about personal circumstances: health, family, money, where the student lives or grew up, the student's age, or how the student feels. Check-in questions ("How do you feel today?", "What has been hard for you this week?") are flagged too: answers to them can hold health, mood, family or money matters, and should not go to an online AI service.
 
 **What you do, at the Questions step:**
 

@@ -105,6 +105,16 @@
    "text": "How does the output voltage change when the load resistance doubles?",
    "expect": "none",
    "why": "trap: how does ... change"
+  },
+  {
+   "text": "Write your date of birth in the box, then convert it to the number of days since 1 January 2000.",
+   "expect": "firm",
+   "why": "date of birth"
+  },
+  {
+   "text": "Using your age in years, compute the number of heartbeats so far at 70 beats per minute.",
+   "expect": "soft",
+   "why": "age"
   }
  ]
 }

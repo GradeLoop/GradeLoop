@@ -6,13 +6,14 @@ Answer YES with FIRM when the item asks the student for any of these:
 - an email address
 - a phone number
 - an address (home, mailing, campus or any other place the student lives or can be reached)
+- a date of birth
 
 Answer YES with SOFT when the item may lead the student to write about their personal circumstances, even indirectly:
 - health, including mental health or disability
 - family or household
 - money: income, debt, rent, savings
 - where the student lives, grew up or comes from
-- their age, date of birth, or an account of their own life ("describe a time when you ...")
+- their age, or an account of their own life ("describe a time when you ...")
 
 Answer NO with NONE when the item asks for neither. Ordinary exam wording is not personal information: "name the three laws", an IP or memory address, a solar cell, a family of curves.
 
