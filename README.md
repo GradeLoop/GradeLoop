@@ -16,6 +16,7 @@ GradeLoop is free software from the University of California, developed at UC Da
 | A teaching assistant or reader with a grader package | [GRADING_FOR_OTHERS.md](GRADING_FOR_OTHERS.md) |
 | Staff scanning exams | [SCANNING.md](SCANNING.md) |
 | Reviewing GradeLoop for your institution | [VERIFYING.md](VERIFYING.md) |
+| If personal information was sent to an AI service | [INCIDENT.md](INCIDENT.md) |
 | Wanting to contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 The principles GradeLoop is built on: [PRINCIPLES.md](PRINCIPLES.md). Who GradeLoop is for, and how requests and releases are handled: [GOVERNANCE.md](GOVERNANCE.md).

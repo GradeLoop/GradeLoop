@@ -14,6 +14,7 @@ Answer YES with SOFT when the item may lead the student to write about their per
 - money: income, debt, rent, savings
 - where the student lives, grew up or comes from
 - their age, or an account of their own life ("describe a time when you ...")
+- how the student feels: their mood or wellbeing, what is hard for them this week, or anything outside class affecting their work ("How do you feel today?")
 
 Answer NO with NONE when the item asks for neither. Ordinary exam wording is not personal information: "name the three laws", an IP or memory address, a solar cell, a family of curves.
 

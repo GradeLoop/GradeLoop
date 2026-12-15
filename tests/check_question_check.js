@@ -11,7 +11,8 @@
 // out of QC.gate), so a pass means something.
 //
 // What it checks, with invented questions and the invented demo exam only:
-//  1. The fixed rules on the practice set (tests/question_check/practice_questions.json): every flag as expected.
+//  1. The fixed rules on the practice set (tests/question_check/practice_questions.json): every flag as expected; and
+//     every rule in RULES has its line in the prompt's FIRM or SOFT list, as its kind, so the two cannot drift apart.
 //  2. Where the text comes from: the demo exam through Author (author_input.md: 4 questions); a copy of the demo
 //     through the PDF route (its pages have no text layer: every page an item signed off by sight); and a PDF with a
 //     text layer, made here, split at "Question N".
@@ -52,6 +53,18 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   const wrong = practice.map((q, i) => ({ i: i + 1, q, got: QC.checkQuestion(q.text) })).filter(r => r.got.flag !== r.q.expect);
   check(`1 rules: practice set, ${practice.length} questions, every flag as expected`, practice.length >= 10 && !wrong.length,
         wrong.map(r => `question ${r.i}: expected ${r.q.expect}, got ${r.got.flag}`).join("; "));
+
+  // 1b. Every rule has its line in the prompt, in the list of its own kind (FIRM or SOFT). A rule added without a line
+  // here fails, so a new rule cannot reach the rules without reaching the prompt.
+  const PROMPT_LINES = { name: "- a name:", partner: "a partner's", student_id: "- a student ID", email: "- an email address", phone: "- a phone number",
+    address: "- an address", birth_date: "- a date of birth", health: "- health", family: "- family or household", finances: "- money",
+    home: "- where the student lives", age: "- their age", personal_account: "an account of their own life", wellbeing: "- how the student feels" };
+  const promptText = fs.readFileSync(path.join(ROOT, "prompts/question_check.md"), "utf8");
+  const firmList = promptText.slice(promptText.indexOf("Answer YES with FIRM"), promptText.indexOf("Answer YES with SOFT"));
+  const softList = promptText.slice(promptText.indexOf("Answer YES with SOFT"), promptText.indexOf("Answer NO with NONE"));
+  const adrift = QC.RULES.filter(r => !PROMPT_LINES[r.id] || !(r.kind === "firm" ? firmList : softList).includes(PROMPT_LINES[r.id])).map(r => `${r.id} (${r.kind})`);
+  check(`1b rules and prompt: each of the ${QC.RULES.length} rules has its line in the prompt's ${"FIRM or SOFT"} list`, firmList && softList && !adrift.length,
+        adrift.length ? "no matching line in the prompt for: " + adrift.join(", ") : "");
 
   // 2. Where the text comes from.
   const md = fs.readFileSync(path.join(ROOT, "demo/DEMO101_exam/author/author_input.md"), "utf8");
