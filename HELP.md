@@ -186,6 +186,29 @@ Tested in December 2026 on invented exams, written by hand with planted names, I
 
 If your institution needs zero retention, Bedrock with the setting **none** is the option GradeLoop supports today.
 
+**Setting up Amazon Bedrock.** If you use Bedrock, this is the setup GradeLoop is built for. Your institution's AWS administrator does most of it; check each point with them, and ask your institution's security office whether it requires more.
+
+1. **Your institution's own AWS account,** under your institution's agreement with AWS, not a personal account.
+2. **Data retention set to none** in every Region the model's US inference profile can route requests to, which Bedrock lists for each profile (for example us-west-2, us-east-1 and us-east-2; "What the AI service keeps", above).
+3. **Model invocation logging off,** so Bedrock keeps no log of what was sent.
+4. **A US inference profile:** a model ID that starts with `us.`, so processing stays in the United States. The AI reader refuses any other model ID for Bedrock.
+5. **Anything more your security office requires,** for example a service control policy that enforces the retention setting.
+
+GradeLoop cannot see these settings from the browser; they are yours, and your institution's, to confirm. This is how GradeLoop is meant to be used with Bedrock, not a statement that any institution has approved it.
+
+**Other AI services.** GradeLoop 1.1 connects to two online AI services only: the Anthropic API and Amazon Bedrock. The AI reader's security policy lists only these, the browser refuses any other, and no other page can reach an online service (VERIFYING.md, claim 1). Your institution may have agreements with others, for example Microsoft Azure AI, Google Vertex AI, or a model run on the institution's own computers. GradeLoop does not connect to these today.
+
+GradeLoop is open source under the MIT License, so an institution may adapt it to another service. If you do, the adaptation and its consequences are yours: GradeLoop's checks and certification cover GradeLoop as released, not a changed copy. Whatever service you use, with GradeLoop or anything else, these are the questions to settle first, with your institution's security and privacy offices:
+
+1. **Whose account?** Your institution's own, under its agreement with the provider, not a personal one.
+2. **What does the service keep, and for how long?** Prefer a setting that keeps nothing, and read the provider's own documentation, not a summary.
+3. **Is your data used to train models?** It should not be.
+4. **Where is it processed?** In a region your institution accepts.
+5. **What is logged?** Turn off any logging of what is sent, unless your institution requires it.
+6. **What goes out?** Send the least that does the job: with GradeLoop, one cut-out answer at a time, checked first on your computer for names written inside (3 Check for names, on by default).
+
+If you adapt GradeLoop, run the checks in VERIFYING.md on your copy, and say in your own documentation what you changed.
+
 **Read first.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page shows the prompt in full (it is the file `prompts\read.md` in the GradeLoop folder), what each call carries (the question as printed and one cut-out answer; no names, no booklet numbers), and how many calls it makes. If you wish, **Look at the answers before they are sent** shows every answer: click any one you want kept, and it stays on your computer. Tick the confirmation and press **Send**. Reading needs no rubric.
 
 **Graded by people only.** A question whose boxes are graded by people only (a box with a drawing, a box you ticked *people only* in Print, or a question you kept with its answers never sent) is never sent, to read or to suggest: its row says so and cannot be ticked.

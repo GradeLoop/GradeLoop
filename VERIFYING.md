@@ -112,6 +112,16 @@ Result for GradeLoop 1.0.0, 12 December 2026:
 - Search of the browser profile (about 80 files, 12 MB) for the 60 names, IDs and logins of the 12 demo students, and for the made-up key: no match.
 - With `--plant`, the same search found the planted details in local storage and in cache storage, and the run failed, as it should.
 
+**The question check, measured before release (GradeLoop 1.1, 15 December 2026).** GradeLoop's certifier wrote 38 invented exam questions, with the expected answer for each, before the question check was built, and kept them from its builder; the set's SHA-256 and the time it was fixed (06:52 PST, one minute before the check's first commit) are in the certification record. Nine questions ask for something firmly identifying (a name, a partner's name, a student ID, an email, a phone number, an address, a signature, or part of a student ID or name), eleven invite personal matters (health, family, money, where a student lives, how a student feels), and eighteen only look similar ("name the law", "identify the component", a memory address, the format of an email address). The pass mark, set before the run: no firm question missed, at most one personal-matter question missed, at most three false alarms.
+
+| Chat assistant used with the rules | Firm questions missed | Personal-matter questions missed | False alarms |
+|---|---|---|---|
+| Claude, Opus 5.5 | 0 of 9 | 0 of 11 | 2 of 18 |
+| Gemini (model not recorded) | 0 of 9 | 0 of 11 | 2 of 18 |
+| The rules alone (no pass mark) | 2 of 9 | 4 of 11 | 1 of 18 |
+
+The rules alone miss indirect wording, which is why the chat assistant's reading is required and the instructor signs off on every flag. Results with another assistant may differ.
+
 ## Questions IT reviewers ask
 
 **Does GradeLoop need administrator rights?** Not on Windows or Linux. GradeLoop is a folder: unzip the folder anywhere the instructor can write. On a Mac, installing Python once needs an administrator password. On Windows the starter runs Windows PowerShell for its own window only (`-ExecutionPolicy Bypass` applies to that process, not to the computer's policy); the script is not signed, so a computer whose execution policy is set by Group Policy (for example AllSigned) will refuse the script. Ollama, for Check for names, is a separate install.
