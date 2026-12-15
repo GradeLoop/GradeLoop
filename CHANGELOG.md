@@ -7,6 +7,7 @@
 ## 1.1 (in preparation)
 
 - **The privacy sentence, one wording everywhere:** the Home page, the README and the video page now state the privacy promise in the canonical sentence, word for word. Root cause: the sentence was typed by hand in each place and nothing checked that the places agreed, so each edit let the wordings drift apart; `tests/check_privacy_sentence.py` now holds the canonical sentence once and fails on any place that states the promise in other words, and also fails when a required place (the README twice, the Home page, principle 2) no longer states the promise. Wording only, no change to screens, steps or files: safe to take mid-term.
+- **One command to commit a change (`tools/ship.py`), for maintainers:** checks the repository and branch, moves an old git lock file aside, lists what is staged and asks for yes, runs the student-data guard (now kept in `.githooks/`), commits, and prints the push command; ship stops with a plain message at the first failure and never pushes. Root cause: committing was a procedure done by hand, step by step, with no one place that knew the order and stopped cleanly. No change to screens, steps or files: safe to take mid-term.
 
 ## 1.0.0, December 2026
 
