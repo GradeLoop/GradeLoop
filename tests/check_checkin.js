@@ -180,6 +180,8 @@ const leaves = (o, p = "", out = {}) => { if (o && typeof o === "object" && !Arr
   check("8e Letter shown but unavailable; no exam date; no \"Choose one\"; no API key field", /<option value="letter" disabled>Letter/.test(page) && !/exam date|exam_date/i.test(page) && !/Choose one/.test(page) && !/type="password"/.test(page));
   check("8f the page connects to nothing outside, keeps nothing in localStorage, and carries the version slot",
     /connect-src 'self' blob: data:;/.test(page) && !/localStorage|sessionStorage/.test(page) && /<span class="gl-version"><\/span>/.test(page) && /<script src="gl_version\.js"><\/script>/.test(page));
+  check("8h Persona's grey lines, as in the design (15:30 wording); no \"Help us add it\" row", page.includes(">GradeLoop recommends none over the others.<")
+    && page.includes(">You get a scores spreadsheet (CSV) and a PDF per student; convert the spreadsheet for your system.<") && !/Help us add it|Until then/.test(page));
   const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   check("8g the Home page links to the check-in", /<a href="GradeLoop_checkin\.html">Check-in[^<]*<\/a>/.test(index));
 
