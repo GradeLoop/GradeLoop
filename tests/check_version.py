@@ -8,8 +8,9 @@ lives in gl_version.js only; every page loads that file and shows it in an empty
 footer. README and CHANGELOG, which a browser does not run, must agree with gl_version.js.
 
 The check fails when: a page does not load gl_version.js or has no version slot in its footer; a page states a version
-itself ("Version 1.0" and the like); README's "GradeLoop <version>, <date>." line or CHANGELOG's latest release heading
-differs from gl_version.js. It ends with PASS (exit 0) or FAIL (exit 1), naming each file that differs.
+itself ("Version 1.0" and the like); README's "GradeLoop <version>, <date>." line, CHANGELOG's latest release heading
+("## <version>, <weekday> <date>") or GOVERNANCE.md's release table row for this version differs from gl_version.js in
+the version or the release date. It ends with PASS (exit 0) or FAIL (exit 1), naming each file that differs.
 """
 import glob
 import os
@@ -44,9 +45,12 @@ def main():
     readme = re.search(r"^GradeLoop (\S+), ([^.]+)\. What changed", read("README.md"), re.M)
     if not readme or readme.group(1) != version or readme.group(2) != date:
         problems.append(f"README.md: the version line says {readme.group(0) if readme else 'nothing'}; gl_version.js says {version}, {date}")
-    head = re.search(r"^## (\d+(?:\.\d+)*),", read("CHANGELOG.md"), re.M)
-    if not head or head.group(1) != version:
-        problems.append(f"CHANGELOG.md: the latest release heading is {head.group(1) if head else 'missing'}; gl_version.js says {version}")
+    head = re.search(r"^## (\d+(?:\.\d+)*), (?:[A-Z][a-z]+day )?(\d{1,2} [A-Z][a-z]+ \d{4})\s*$", read("CHANGELOG.md"), re.M)
+    if not head or head.group(1) != version or head.group(2) != date:
+        problems.append(f"CHANGELOG.md: the latest release heading is {head.group(0) if head else 'missing or without a date'}; gl_version.js says {version}, {date}")
+    row = re.search(r"^\| " + re.escape(version) + r" \| (?:[A-Z][a-z]+day )?(\d{1,2} [A-Z][a-z]+ \d{4}) \|", read("GOVERNANCE.md"), re.M)
+    if not row or row.group(1) != date:
+        problems.append(f"GOVERNANCE.md: the release table gives {version} the date {row.group(1) if row else 'nothing'}; gl_version.js says {date}")
     print(f"GradeLoop version check: gl_version.js says {version}, {date}; {len(pages)} pages read")
     for x in problems:
         print("  DIFFERENT  " + x)

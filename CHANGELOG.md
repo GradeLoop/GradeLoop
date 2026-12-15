@@ -4,7 +4,7 @@
 
 **What changed in each release.**
 
-## 1.1, Monday 21 December 2026
+## 1.1, Tuesday 15 December 2026
 
 - **The privacy sentence, one wording everywhere:** the Home page, the README and the video page now state the privacy promise in the canonical sentence, word for word. Root cause: the sentence was typed by hand in each place and nothing checked that the places agreed, so each edit let the wordings drift apart; `tests/check_privacy_sentence.py` now holds the canonical sentence once and fails on any place that states the promise in other words, and also fails when a required place (the README twice, the Home page, principle 2) no longer states the promise. Wording only, no change to screens, steps or files: safe to take mid-term.
 - **One command to commit a change (`tools/ship.py`), for maintainers:** commits every change to tracked files plus the new files named on the command line, never a folder or an unnamed file; checks the repository, the branch and that the two copies of the student-data guard (now kept in `.githooks/` of both repositories) are identical, moves an old git lock file aside (a file already set aside, named `stale-...`, is left alone), warns "ALLOWLIST CHANGED" when the student-data allowlist is among the files, lists every file with its git status column intact, asks for yes, runs the guard, commits, and prints the push command; `_to_delete/` is in `.gitignore`. ship stops with a plain message at the first failure and never pushes. Root cause: committing was a procedure done by hand, step by step, with no one place that knew the order and stopped cleanly. No change to screens, steps or files: safe to take mid-term.
