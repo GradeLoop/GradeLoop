@@ -79,6 +79,20 @@ function examFolder(name, c, { signed = false } = {}) {
   check("S4 the board's old names (Format, Check questions, Solutions and rubrics, Grade AI-assisted, Next exam, Record of use) are gone from the board and the check-in",
     !OLD.some(n => checkin.includes(n) || read("gl_checkin.js").includes(`"${n}"`)) && !/"Record of use"|\["format", "Format"/.test(read("gl_checkin.js")) && !/STATUS_SQUARE/.test(read("gl_checkin.js")));
 
+  // ------------------------------------------------------------------ 2. About (about.html): today's Home page, moved
+  const about = read("about.html");
+  check("A1 about.html holds 1.1's loop, its key and \"This exam\" for an exam made before the check-in, on gl_workspace.js",
+    ["st1", "st2", "st2c", "st3", "st4", "st5"].every(id => about.includes(`id="${id}"`)) && /<section class="exam" id="exam">/.test(about) && /<div id="homeBar"><\/div>/.test(about)
+    && /id="homeNext"/.test(about) && /id="homeList"/.test(about) && /<script src="gl_workspace\.js"><\/script>/.test(about) && /class="gl-version"/.test(about));
+  const loopNames = [...about.matchAll(/<g class="st[^"]*" id="(st\w+)" data-t="([^"]+)"/g)].map(m => [m[1], m[2].replace(/^\d+ /, "")]);
+  check("A2 the loop's steps carry the table's names, Check-in first", JSON.stringify(loopNames.map(x => x[1])) === JSON.stringify(["Check-in", "Author and Print", "Sort and match", "Check for names", "AI reader", "Grade", "Return"]), loopNames.map(x => x[1]).join(", "));
+  const ws = read("gl_workspace.js");
+  check("A3 the Check-in point: on the loop before 1 Author and Print, grey (no student work), opening the check-in; lit done by a signed check-in",
+    /<g class="st ck" id="st0"[^>]*><a href="GradeLoop_checkin\.html">/.test(about) && about.indexOf('id="st0"') < about.indexOf('id="st1"') && /\.st\.ck:not\(\.done\) circle\{stroke:var\(--none\)\}/.test(about)
+    && /STATION = \{ checkin: "st0",/.test(ws) && /for \(const id of \["st0", "st1"/.test(ws)
+    && S1.items.find(x => x.id === "checkin").done === true && S0.items.find(x => x.id === "checkin").done === false && !(await W.examStatus(new Dir("DEMO101_Quiz_FQ2026"))).items.some(x => x.id === "checkin"));
+  check("A4 a long exam name (40 characters, none of them spaces) wraps inside the loop instead of being cut off", /\.midbox b,\.midbox span\{overflow-wrap:anywhere\}/.test(about));
+
   // ------------------------------------------------------------------ the end
   let failed = 0;
   for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }
