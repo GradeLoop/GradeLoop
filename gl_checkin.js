@@ -166,6 +166,8 @@
     gradersSee: c => aiRows(c) && c.grading.ai.service !== "none" && otherGraders(c) > 0,
     solutionsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_solutions,
     rubricItemsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_rubrics,
+    // the services: Grade's switch "with AI suggestions", shown only when Grade is ticked
+    aiSuggestions: c => !!c.services.grade,
   };
 
   // ------------------------------------------------------------------ red: an action still to take (design v2, rule 6)

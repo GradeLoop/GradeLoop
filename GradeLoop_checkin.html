@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop Check-in</title>
 <!--
-  GradeLoop: the check-in. Which exam? (page 0), What do you want to do? (Services), Persona, Student privacy, Exam
+  GradeLoop: the check-in. Your exams (page 0), How can GradeLoop help with your exam? (the services), Persona, Student privacy, Exam
   Profile, Before Scan in, Grading Profile, the agreement and the board; and Welcome, What the protections do, Only
   format an exam, Change a few entries and Review changes. Writes checkin.json (format 2) and agreement.html into the
   exam folder. Step: the check-in, before 1 Author and Print. Invariants: 1, 4, 6 and 9. Every rule is in gl_checkin.js
@@ -46,6 +46,12 @@
   .lowered { background:#fff4e0; } @media (prefers-color-scheme: dark) { .lowered { background:#3a2e17; } }
   .essential { display:inline-block; background:#C10230; color:#fff; font-weight:800; font-size:12px; letter-spacing:.08em; text-transform:uppercase; padding:3px 9px; border-radius:5px; }
   .old { text-decoration:line-through; color:var(--muted); } .new { font-weight:700; }
+  .ticks { display:flex; flex-direction:column; gap:10px; } .ticks label.tk { display:flex; gap:10px; align-items:flex-start; font-weight:600; cursor:pointer; }
+  .ticks label.tk input { width:20px; height:20px; margin:2px 0 0; flex:none; } .ticks .tl { display:block; font-weight:400; color:var(--muted); font-size:14.5px; }
+  .ticks .sw { margin:4px 0 0 30px; }
+  .pathrow { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 14px; } .pathrow span { border:2px solid var(--accent); border-radius:16px; padding:3px 12px; font-size:14px; font-weight:600; }
+  .pathrow span.done { background:var(--accent); color:#fff; } .pathrow span.here { border-color:#e8590c; box-shadow:0 0 0 2px #e8590c; }
+  @media (prefers-color-scheme: dark) { .pathrow span.done { color:#022851; } }
   .exams { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
   .exrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
   .exrow b { font-size:17px; } .exrow .exnext { margin-left:auto; color:var(--muted); }
@@ -88,12 +94,12 @@
   <div class="actions"><button class="quiet" id="bFormat">Only format an exam</button></div>
 </section>
 
-<!-- 1 What do you want to do? (Services) -->
+<!-- 1 The services (design 2a, section 3) -->
 <section id="v-services" data-view data-section="services">
-  <h1 tabindex="-1">What do you want to do?</h1>
-  <p class="muted">GradeLoop always formats your exam and keeps a record of use.</p>
-  <h2>Before the exam</h2><div class="box togs" id="svcBefore"></div>
-  <h2>After the exam</h2><div class="box togs" id="svcAfter"></div>
+  <h1 tabindex="-1">How can GradeLoop help with your exam?</h1>
+  <div class="box ticks" id="ticks"></div>
+  <h2>Your path</h2>
+  <div class="pathrow" id="svcPath" aria-label="Your path"></div>
   <div class="box grid2" id="startFromRow"><label for="startFrom">Start from the answers of</label><select id="startFrom"></select></div>
   <div class="problems" data-problems="services"></div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button></div>
@@ -311,7 +317,7 @@
 // as the exam folder's own handle is): the answers live in this page until the exam folder exists, then in checkin.json.
 const $ = id => document.getElementById(id), esc = GLC.esc;
 let C = GLC.blank(), dir = null, parent = null, view = "which", mode = "new", examFile = null, filledFrom = null, taken = [], returnTo = null, proposed = null;
-let ui = { created: false, scans: false, classlist: false }, exams = [], startFromPicked = null, status = null;
+let ui = { created: false, scans: false, classlist: false }, exams = [], startFromPicked = null, status = null, earlier = [];
 
 function say(t, err) { $("msg").textContent = t || ""; $("msg").className = err ? "err" : "muted"; }
 const routeNow = () => GLC.route(C);
@@ -337,7 +343,9 @@ const prevOf = v => { const r = routeNow(), i = r.indexOf(v); return i > 0 ? r[i
 const tog = (id, label, path, { plain = true, disabled = false, data = "" } = {}) =>
   `<label class="tog${plain ? " plain" : ""}"><input type="checkbox" role="switch" id="${id}" ${path ? `data-p="${path}"` : ""} ${data} ${disabled ? "disabled" : ""}><span class="tog-t"></span><span>${esc(label)}</span></label>`;
 function fill() {
-  for (const [grp, el] of [["before", "svcBefore"], ["after", "svcAfter"]]) $(el).innerHTML = GLC.SERVICES.filter(s => s[2] === grp).map(([k, l]) => tog("s_" + k, l, "services." + k)).join("");
+  // the services: one tick each, its line under it; Format exam for printing always ticked; Grade's switch under Grade
+  $("ticks").innerHTML = GLC.TICKS.map(([k, l, line]) => `<div><label class="tk"><input type="checkbox" id="t_${k}" data-tick="${k}" ${GLC.ticked(C, k) ? "checked" : ""} ${k === "format" ? "disabled" : ""}><span>${esc(l)}<span class="tl">${esc(line)}</span></span></label>`
+    + (k === "grade" ? `<div class="sw" data-show="aiSuggestions">${tog("s_ai_grading", GLC.AI_SUGGESTIONS, "services.ai_grading")}</div>` : "") + `</div>`).join("");
   $("chatSwitches").innerHTML = GLC.CHATS.map((c, i) => tog("ch" + i, c, "", { data: `data-chat="${esc(c)}"` })).join("");
   for (const el of document.querySelectorAll("[data-chat]")) el.checked = C.persona.chat_assistants.includes(el.dataset.chat);
   const max = C.privacy.level === "maximum";
@@ -351,6 +359,7 @@ function fill() {
 }
 document.addEventListener("input", e => {
   const el = e.target, p = el.dataset && el.dataset.p;
+  if (el.dataset && el.dataset.tick) { GLC.tick(C, el.dataset.tick, el.checked); fill(); return; }
   if (el.dataset && el.dataset.chat) {
     const s = new Set(C.persona.chat_assistants); el.checked ? s.add(el.dataset.chat) : s.delete(el.dataset.chat);
     C.persona.chat_assistants = GLC.CHATS.filter(x => s.has(x)); refresh(); return;
@@ -365,7 +374,7 @@ document.addEventListener("input", e => {
   if (/^exam\.(course|term|title)$/.test(p) && !dir) { $("e_folder").value = $("f_folder").value = suggestedName(); createSay(""); }
   if (/^(privacy|grading\.ai)/.test(p)) fill(); else refresh();
 });
-document.addEventListener("change", e => { if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat) && e.target.type !== "text") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+document.addEventListener("change", e => { if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat || e.target.dataset.tick) && e.target.type !== "text") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
 const PROT_TEXT = {
   check_questions: ["Before the exam can be printed, every question is checked for a request for personal information, by fixed rules and by your chat assistant, and you sign off on each flag.", "your chat assistant"],
   names_check: ["Before an answer goes to an AI service, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],
@@ -402,6 +411,10 @@ function refresh() {
   $("aiLine").textContent = svc === "none" ? "People grade every answer. No AI service is used." : "Your key is asked for at grading time and never saved.";
   $("paperLine").classList.toggle("hide", C.grading.grade_in !== "paper");
   const nB = GLC.booklets(C); $("e_booklets").textContent = nB == null ? "" : `${nB} booklets`;
+  // Your path, redrawn on every tick: the step names of this route, in order (the board's path for the same answers)
+  $("svcPath").innerHTML = GLC.pathOf(C).map(id => `<span>${esc(GLW.STEP[id].name)}</span>`).join("");
+  // "Start from the answers of": only for a new exam, when the exams folder holds an earlier one (finding 8)
+  $("startFromRow").classList.toggle("hide", !(mode === "new" && earlier.length));
   const ps = GLC.privacyState(C);
   for (const el of [$("badge"), $("agBadge")]) { el.textContent = ps.badge.text; el.style.background = ps.shade; }
   $("meter").value = ps.count; $("meter").setAttribute("aria-valuetext", `${ps.count} of 6 protections off`);
@@ -552,13 +565,11 @@ document.addEventListener("click", async e => {
 });
 // A new exam: Services first; "Start from the answers of" an earlier exam fills the later pages (Persona from the newest
 // exam when None is chosen, as the design's Persona says); the exam's own file, folder and printing numbers start empty.
-let earlier = [];
 $("bNew").onclick = () => startNew();
 function startNew() {
   C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
   earlier = exams.slice();
   $("startFrom").innerHTML = earlier.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("") + `<option value="">None</option>`;
-  $("startFromRow").classList.toggle("hide", !earlier.length);
   fill(); go("services");
 };
 async function applyStartFrom() {

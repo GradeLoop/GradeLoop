@@ -149,6 +149,31 @@ function examFolder(name, c, { signed = false } = {}) {
   check("Y5 no Project bar on the door or any check-in page", JSON.stringify(W.NO_PROJECT) === '["index.html","GradeLoop_checkin.html"]'
     && /if \(NO_PROJECT\.includes\(location\.pathname\.split\("\/"\)\.pop\(\) \|\| "index\.html"\)\) return null;/.test(read("gl_workspace.js")));
 
+  // ------------------------------------------------------------------ 5. The services: "How can GradeLoop help with your exam?"
+  const TICK_WORDS = [["Format exam for printing", "Your draft becomes GradeLoop's exam pages; you check every question."], ["Print booklets", "One booklet per student, with QR codes."],
+    ["AI help with solutions and rubrics", "Your chat assistants draft; you approve."], ["Scan in", "Pages back in their booklets, matched to students."],
+    ["Grade", "You decide every score."], ["Return to students", "Graded PDFs and a grades file for your learning system."]];
+  check("V1 the six ticks, each with its line, as written; Format exam for printing always ticked and cannot be unticked",
+    JSON.stringify(C.TICKS.map(t => [t[1], t[2]])) === JSON.stringify(TICK_WORDS) && /<h1 tabindex="-1">How can GradeLoop help with your exam\?<\/h1>/.test(checkin)
+    && /\$\{k === "format" \? "disabled" : ""\}/.test(checkin) && C.ticked(C.blank(), "format") && C.tick(C.blank(), "format", false).services.format_only === false && !/What do you want to do\?/.test(checkin));
+  const t = (key, on, base) => C.tick(base || C.blank(), key, on).services;
+  check("V2 the ticks set checkin.json's fields as the design's table says; Grade's switch \"with AI suggestions\" is on by default, shown only with Grade ticked",
+    t("ai_help", false).ai_solutions === false && t("ai_help", false).ai_rubrics === false && t("ai_help", true, C.tick(C.blank(), "ai_help", false)).ai_rubrics === true
+    && t("grade", false).ai_grading === false && t("grade", true, C.tick(C.blank(), "grade", false)).ai_grading === true && t("print", false).print === false
+    && t("scan_in", false).scan_in === false && t("return", false).return === false && C.AI_SUGGESTIONS === "with AI suggestions"
+    && C.show.aiSuggestions(C.blank()) && !C.show.aiSuggestions(C.tick(C.blank(), "grade", false)) && /<div class="sw" data-show="aiSuggestions">/.test(checkin));
+  const routes = [() => {}, c => C.tick(c, "print", false), c => C.tick(c, "grade", false), c => C.tick(c, "scan_in", false), c => { c.services.ai_grading = false; }];
+  check("V3 Your path is redrawn on every tick and matches the board's path for the same answers",
+    /if \(el\.dataset && el\.dataset\.tick\) \{ GLC\.tick\(C, el\.dataset\.tick, el\.checked\); fill\(\); return; \}/.test(checkin)
+    && /\$\("svcPath"\)\.innerHTML = GLC\.pathOf\(C\)\.map\(id => `<span>\$\{esc\(GLW\.STEP\[id\]\.name\)\}<\/span>`\)/.test(checkin)
+    && routes.every(f => { const c = filled(f); return JSON.stringify(C.pathOf(c)) === JSON.stringify(C.board(c).steps.map(x => x.id)); }));
+  check("V4 \"Start from the answers of\" only for a new exam, never on a change (finding 8)",
+    /\$\("startFromRow"\)\.classList\.toggle\("hide", !\(mode === "new" && earlier\.length\)\);/.test(checkin) && (checkin.match(/startFromRow"\)\.classList/g) || []).length === 1
+    && /\$\("bOnPages"\)\.onclick = \(\) => \{ mode = "change";/.test(checkin));
+  const svcKeys = o => Object.keys(o.services).sort().join(",");
+  check("V5 checkin.json stays format 2: the services screen writes the same fields", svcKeys(JSON.parse(C.serialize(C.tick(filled(), "grade", false)))) === svcKeys(C.blank())
+    && C.FORMAT === "gradeloop-checkin-2");
+
   // ------------------------------------------------------------------ the end
   let failed = 0;
   for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }
