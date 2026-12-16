@@ -202,6 +202,21 @@ function examFolder(name, c, { signed = false } = {}) {
     [["print", Bday], ["names", Brd]].every(([u, B]) => hereName(withPath(mkS(u), signedFull)) === B.hereName) && /<p class="glw-nextline glw-alldone">/.test(W.hereLine(withPath(mkS("sent", { reader: true }), signedFull)))
     && /GLW\.where\(\{ folder: dir \}\);\n\}/.test(checkin));
 
+  // ------------------------------------------------------------------ 7. The step page opens on the exam handed over
+  // (the coordinator's ruling 1 of 12:55: Print already does; the pages on gl_workspace.js's bar do the same; Grade asks
+  // for the grader's name first)
+  const ws7 = read("gl_workspace.js"), print = read("GradeLoop_print.html");
+  check("P1 Print opens on the exam handed over (exam-folder) when the browser reports it allowed, with no press",
+    /const h = \(await GLDB\.get\("exam-folder"\)\) \|\| \(await GLDB\.get\("print-root"\)\);/.test(print)
+    && /\(await h\.queryPermission\(\{ mode: "readwrite" \}\)\) === "granted"\) \$\("resume"\)\.click\(\);/.test(print));
+  const barPages = ["GradeLoop_scan_in.html", "GradeLoop_names.html", "GradeLoop_reader.html", "GradeLoop_return.html", "GradeLoop_match.html"];
+  check("P2 Scan in, Check for names, AI reader, Return and Name kept exams open the exam handed over with no press: gl_workspace.js's bar opens exam-folder by itself when allowed",
+    /const key = opts\.key \|\| "exam-folder"/.test(ws7) && /if \(remembered && opts\.auto !== false && !\/\[\?&\]noauto\\b\/\.test\(location\.search\)\) try \{\s*if \(\(await remembered\.queryPermission\(\{ mode \}\)\) === "granted" && \(!opts\.canAuto \|\| opts\.canAuto\(\)\) && accept\.includes\(\(await kind\(remembered\)\)\.kind\)\) go\(remembered, true\);/.test(ws7)
+    && barPages.every(p => { const m = read(p).match(/GLW\.bar\(\$\("wsBar"\), \{[^\n]*/); return m && !/auto: false|canAuto|key: "/.test(m[0]); }));
+  check("P3 Grade keeps its rule: the grader's name first (phase 2b prefills it)", /canAuto: \(\) => !!\$\("grader"\)\.value\.trim\(\)/.test(read("GradeLoop_grade.html")));
+  check("P4 the step page's Project bar names the exam that was handed over (finding 3): the folder bar's exam first, then the handed-over exam-folder",
+    /remembered = h;[\s\S]{0,400}projH = h; projKind = k\.kind; projDraw\(\);/.test(ws7) && /let h = projH, k = projKind;\s*if \(!h\) \{ const f = await whereFolder\(\);/.test(ws7));
+
   // ------------------------------------------------------------------ the end
   let failed = 0;
   for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }
