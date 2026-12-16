@@ -17,8 +17,7 @@
 //   author\content_approval.json   Author's content approval;  exam\approval.json  Print's approval
 //   exam\question_check.json       the question check's sign-off (from 1.1)
 //   checkin.json                   the check-in: when it was saved and by whom, the privacy level, each protection that
-//                                  is off, the date the instructor deletes the full scans, the agreement signed (the
-//                                  summary carries these without any name)
+//                                  is off, the agreement signed (the summary carries these without any name)
 //
 // Runs in the browser (window.GLR) and in Node (module.exports), unchanged; no outside library.
 "use strict";
@@ -28,7 +27,7 @@
     about: ["gradeloop_version", "browser", "made_at", "runs"],
     run: ["step", "service", "model", "name_check", "runs_per_answer", "started_at", "duration_seconds",
           "answers_sent", "calls", "calls_failed", "held_back", "kept_out", "error_messages"],
-    checkin: ["checkin_saved_at", "privacy_level", "protections_off", "delete_scans_on", "agreement_signed_at"],
+    checkin: ["checkin_saved_at", "privacy_level", "protections_off", "agreement_signed_at"],
   };
 
   // The check-in's six protections (checkin.json, privacy), and the one rule for which are on: Maximum turns every
@@ -44,13 +43,20 @@
     if (!on.names_check) on.hold_unsure = false;
     return on;
   }
-  // The record's five check-in fields, from checkin.json (null when the exam has no check-in).
+  // A time GradeLoop keeps as "2026-12-15T19:02:31-08:00", written for people: "Tuesday 15 December 2026, 7:02 PM", in
+  // the time zone it was written in (the check-in's rule 13). Anything else is returned as it is.
+  function humanDate(t) {
+    const m = String(t || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return String(t || "");
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), h = +m[4];
+    return `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()]} ${+m[3]} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][+m[2] - 1]} ${m[1]}, ${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
+  }
+  // The record's four check-in fields, from checkin.json (null when the exam has no check-in).
   function checkinFacts(c) {
     if (!c || typeof c !== "object") return null;
     const p = c.privacy || {}, on = protectionsOn(p), a = c.agreement || null, fmt = !!(c.services && c.services.format_only);
     return { checkin_saved_at: c.saved_at || "", checkin_saved_by: c.saved_by || "",
       privacy_level: fmt ? "" : p.level || "", protections_off: fmt ? [] : PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l),
-      delete_scans_on: fmt ? "" : p.delete_scans_on || "", agreement_signed_at: a ? a.signed_at || "" : "", agreement_signed_by: a ? a.signed_by || "" : "" };
+      agreement_signed_at: a ? a.signed_at || "" : "", agreement_signed_by: a ? a.signed_by || "" : "" };
   }
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -109,7 +115,6 @@
   }
 
   // record_of_use.html: a page with no script and no outside link, readable in any browser, offline.
-  const when = t => String(t || "").replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC");
   function recordHTML(f) {
     const runRows = f.runs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.started_at.replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))}</td><td>${esc(r.step === "read" ? "Read (OCR)" : r.step === "suggest" ? "Suggest (AI grading)" : r.step)}</td>
       <td>${esc(r.service)}<br><span class="m">${esc(r.model)}</span></td><td>${r.answers_sent}</td><td>${r.calls}</td><td>${esc(r.held_back)}</td><td>${r.calls_failed}</td></tr>
@@ -131,11 +136,10 @@ ${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><t
   : "<p>Nothing: the AI reader has not sent anything from this exam folder.</p>"}
 <p class="m">Each call carried the prompt, the question as printed, and one cut-out answer with no name, ID or booklet number on it or sent with it. The booklet numbers above are from GradeLoop's own log on this computer.</p>
 ${f.checkin ? `<h2>Check-in</h2>
-<table><tbody><tr><td>Check-in saved</td><td>${esc(when(f.checkin.checkin_saved_at))}${f.checkin.checkin_saved_by ? ", by " + esc(f.checkin.checkin_saved_by) : ""}</td></tr>
+<table><tbody><tr><td>Check-in saved</td><td>${esc(humanDate(f.checkin.checkin_saved_at))}${f.checkin.checkin_saved_by ? ", by " + esc(f.checkin.checkin_saved_by) : ""}</td></tr>
 <tr><td>Privacy level</td><td>${esc(f.checkin.privacy_level || "not set (format only)")}</td></tr>
 <tr><td>Protections off</td><td>${f.checkin.protections_off.length ? f.checkin.protections_off.map(esc).join("; ") : "none: every protection is on"}</td></tr>
-<tr><td>You delete the full scans on</td><td>${esc(f.checkin.delete_scans_on || "not set")}</td></tr>
-<tr><td>Agreement signed</td><td>${f.checkin.agreement_signed_at ? esc(when(f.checkin.agreement_signed_at)) + (f.checkin.agreement_signed_by ? ", by " + esc(f.checkin.agreement_signed_by) : "") : "not signed"}</td></tr></tbody></table>` : ""}
+<tr><td>Agreement signed</td><td>${f.checkin.agreement_signed_at ? esc(humanDate(f.checkin.agreement_signed_at)) + (f.checkin.agreement_signed_by ? ", by " + esc(f.checkin.agreement_signed_by) : "") : "not signed"}</td></tr></tbody></table>` : ""}
 <h2>Sign-offs</h2>
 ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><th>Detail</th></tr></thead><tbody>${signRows}</tbody></table>` : "<p>None recorded yet.</p>"}
 <h2>For a bug report</h2>
@@ -185,6 +189,6 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     };
   }
 
-  const GLR = { SUMMARY_FIELDS, PROTECTIONS, protectionsOn, checkinFacts, mask, facts, bugSummary, recordHTML, readAll, mount };
+  const GLR = { SUMMARY_FIELDS, PROTECTIONS, protectionsOn, checkinFacts, humanDate, mask, facts, bugSummary, recordHTML, readAll, mount };
   if (typeof module !== "undefined" && module.exports) module.exports = GLR; else root.GLR = GLR;
 })(typeof window !== "undefined" ? window : globalThis);
