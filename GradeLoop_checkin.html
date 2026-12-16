@@ -57,11 +57,9 @@
   .exrow b { font-size:17px; } .exrow .exnext { margin-left:auto; color:var(--muted); }
   button.big { font-size:18px; padding:12px 24px; }
   #beforeBox { margin-top:14px; } #beforeBox summary { cursor:pointer; color:var(--accent); font-weight:600; }
-  .board { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:10px 0; }
-  .sq { border:2px solid var(--accent); border-radius:8px; padding:8px; min-height:74px; font-size:14px; font-weight:700; position:relative; }
-  .sq small { display:block; font-weight:400; color:var(--muted); font-size:12px; } .sq.off { border-style:dashed; border-color:#9aa1a9; color:#9aa1a9; }
-  .sq.here { box-shadow:0 0 0 4px #e8590c; } .sq.here::after { content:"you are here"; position:absolute; right:6px; top:4px; font-size:11px; color:#e8590c; }
-  .tokens { grid-column:2 / span 2; grid-row:2 / span 1; display:flex; flex-wrap:wrap; gap:6px; align-content:center; justify-content:center; }
+  .herel { font-size:18px; font-weight:700; color:#e8590c; margin:4px 0 2px; }
+  #contract, #needsBox { margin-top:12px; } #contract summary, #needsBox summary { cursor:pointer; color:var(--accent); font-weight:600; }
+  .tokrow { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
   .token { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:3px 10px; font-size:13px; }
   .actions { display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap; }
 </style>
@@ -257,12 +255,19 @@
   <div class="actions"><button class="quiet" data-back>Back</button><button id="bSign" disabled>Sign and show my board</button></div>
 </section>
 
-<!-- 6 The board -->
+<!-- 6 The board (design 2a, section 4) -->
 <section id="v-board" data-view>
-  <h1 tabindex="-1" id="boardTitle">Your board</h1>
-  <div class="board" id="board"></div>
-  <p class="muted" id="boardLine"></p>
-  <div class="actions"><button class="quiet" id="bToChange">Change a few entries</button><button class="quiet" data-go="which">Which exam?</button><a href="index.html">Home</a></div>
+  <h1 tabindex="-1" id="boardTitle"></h1>
+  <div class="pathrow" id="boardPath" aria-label="The steps of this exam"></div>
+  <p class="herel" id="boardHere"></p>
+  <div class="actions"><button class="big" id="bContinue"></button></div>
+  <p class="muted" id="contLine">Opens on this exam. Nothing to choose.</p>
+  <details id="contract"><summary>Your service contract</summary>
+    <div class="box"><h3>GradeLoop will</h3><ul id="bdWill"></ul><h3>You will</h3><ul id="bdYou"></ul>
+      <div class="tokrow" id="bdTokens" aria-label="Your answers that set the path"></div>
+      <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open agreement.html</button></div></details>
+  <details id="needsBox"><summary>What this step needs from you</summary><div class="box"><p id="bdNeeds"></p></div></details>
+  <div class="actions"><button class="quiet" id="bToChange">Update the service contract</button><button class="quiet" data-go="which">Your exams</button></div>
 </section>
 
 <!-- 7 Only format an exam -->
@@ -328,6 +333,7 @@ function go(v) {
   for (const b of document.querySelectorAll("[data-next]")) { const nx = nextOf(b.closest("section").id.slice(2)); b.textContent = returnTo ? "Done" : nx === "agreement" ? "Review and sign" : b.id === "bGotIt" ? "Got it, next" : "Next"; }
   if (v === "which") listExams();
   if (v === "agreement") drawAgreement();
+  if (v !== "board") GLW.where({ folder: dir });     // Where am I? follows the exam the check-in has open, on every page
   say(""); refresh(); window.scrollTo(0, 0);
   const h = $("v-" + v).querySelector("h1"); if (h) h.focus({ preventScroll: true });
 }
@@ -648,13 +654,37 @@ $("bSign").onclick = async () => {
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   drawBoard(); go("board"); say(`Signed. agreement.html and checkin.json are in ${dir.name}.`);
 };
+// The board: the exam's title and term; its path, done steps filled, "you are here" outlined; one Continue, which hands
+// this exam to the step page (exam-folder, as Create does) and opens it; the service contract and what this step needs
+// behind closed boxes. "You are here" is GLW.hereStep, the answer Where am I? gives.
+let boardB = null;
 function drawBoard() {
-  const B = GLC.board(C, status);
-  $("boardTitle").textContent = (C.services.format_only ? "Your board: format only" : "Your board") + (dir ? `: ${dir.name}` : "");
-  $("board").innerHTML = B.steps.map(x => `<div class="sq${x.state === "done" ? " done" : ""}${x.state === "here" ? " here" : ""}" ${x.state === "here" ? 'aria-current="step"' : ""}>${esc(x.name)}</div>`).join("");
-  $("boardLine").textContent = C.services.format_only ? "Format only: open Author and Print with this exam folder." : "The board shows your route; the steps open from the Home page.";
+  const B = boardB = GLC.board(C, status), L = GLC.agreementLines(C);
+  $("boardTitle").textContent = [B.title, B.term].filter(Boolean).join(", ");
+  $("boardPath").innerHTML = B.steps.map(x => `<span class="${x.state === "later" ? "" : x.state}"${x.state === "here" ? ' aria-current="step"' : ""}>${esc(x.name)}</span>`).join("");
+  $("boardHere").textContent = B.here === "done" ? "Every step is done." : `You are here: ${B.hereName}`;
+  $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");
+  $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : "";
+  $("bdWill").innerHTML = L.will.map(x => `<li>${esc(x.text)}</li>`).join(""); $("bdYou").innerHTML = L.you.map(x => `<li>${esc(x.text)}</li>`).join("");
+  $("bdTokens").innerHTML = B.tokens.map(t => `<span class="token">${esc(t)}</span>`).join("");
+  $("bdSig").textContent = C.agreement ? `Signed by ${C.agreement.signed_by}, ${GLC.humanDate(C.agreement.signed_at)}.` : C.services.format_only ? "Only format an exam: nothing to sign." : "Not signed yet.";
+  $("bAgreement").classList.toggle("hide", !C.agreement || !dir);
+  $("bdNeeds").textContent = B.needs || "Nothing: this exam is done.";
   $("bToChange").classList.toggle("hide", !dir);
+  GLW.where({ folder: dir });
 }
+// Continue: the check-in itself goes on where something is still to answer, else to the agreement; every other step
+// hands this exam to its page and opens it
+$("bContinue").onclick = async () => {
+  if (!boardB || !boardB.continueTo) return;
+  if (boardB.continueTo === "checkin") { mode = "change"; returnTo = null; fill(); const pg = GLC.route(C).find(p => GLC.reds(C, p, { ...ui, scans: true, classlist: true }).length); go(pg || "agreement"); return; }
+  await rememberExamFolder(dir); location.href = boardB.page;
+};
+// agreement.html, as signed, from the exam folder (it holds no script)
+$("bAgreement").onclick = async () => {
+  try { const t = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); window.open(URL.createObjectURL(new Blob([t], { type: "text/html" })), "_blank"); }
+  catch (e) { say("agreement.html is not in the exam folder.", true); }
+};
 
 // "What file to provide" (ruling 10): information only; it starts closed, and its button opens and closes it
 for (const el of document.querySelectorAll("[data-fileinfo]")) el.innerHTML = GLC.FILE_INFO.map(([b, t]) => `<p><b>${esc(b)}</b>${esc(t)}</p>`).join("");

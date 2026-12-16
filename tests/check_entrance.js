@@ -174,6 +174,34 @@ function examFolder(name, c, { signed = false } = {}) {
   check("V5 checkin.json stays format 2: the services screen writes the same fields", svcKeys(JSON.parse(C.serialize(C.tick(filled(), "grade", false)))) === svcKeys(C.blank())
     && C.FORMAT === "gradeloop-checkin-2");
 
+  // ------------------------------------------------------------------ 6. The board
+  const IDS = ["checkin", "author", "print", "inputs", "scan", "names", "reader", "rubric", "grade", "return", "sent"];
+  const mkS = (doneUpTo, extra = {}) => { const k = IDS.indexOf(doneUpTo); const items = IDS.map((id, i) => ({ id, title: id, done: i <= k || !!extra[id], optional: id === "reader" }));
+    const S = { name: "x", items }; S.next = items.find(it => !it.done && !it.optional) || null; return S; };
+  const full = filled(), signedFull = JSON.parse(await (await (await signedEx.getFileHandle("checkin.json")).getFile()).text());
+  const Bday = C.board(signedFull, mkS("print")), Brd = C.board(signedFull, mkS("names")), Bdone = C.board(signedFull, mkS("sent", { reader: true }));
+  check("B1 the board's heading is the exam's title and term, never its folder name", C.board(full).title === "Final Exam" && C.board(full).term === "Winter 2027"
+    && /\$\("boardTitle"\)\.textContent = \[B\.title, B\.term\]\.filter\(Boolean\)\.join\(", "\);/.test(checkin) && !/boardTitle"\)\.textContent = [^;]*dir\.name/.test(checkin));
+  check("B2 the path: done steps filled, the current one marked \"You are here: <step name>\"",
+    JSON.stringify(B1.steps.slice(0, 3).map(x => x.state)) === '["done","here","later"]' && /`You are here: \$\{B\.hereName\}`/.test(checkin)
+    && /x\.state === "here" \? ' aria-current="step"'/.test(checkin) && /\.pathrow span\.done \{ background:var\(--accent\);/.test(checkin));
+  check("B3 Continue: <step name> hands this exam to the step page and opens it; at Exam day it goes on to Sort and match",
+    B1.continueName === "Author and Print" && B1.page === "GradeLoop_print.html" && Bday.hereName === "Exam day" && Bday.continueName === "Sort and match" && Bday.page === "GradeLoop_scan_in.html"
+    && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(checkin) && /`Continue: \$\{B\.continueName\}`/.test(checkin)
+    && checkin.includes("Opens on this exam. Nothing to choose.") && /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\);/.test(checkin));
+  check("B4 the AI reader comes before Grade when it is on the path; Return after Grade; every step done ends the path",
+    Brd.hereName === "AI reader" && Brd.page === "GradeLoop_reader.html" && Bdone.here === "done" && Bdone.continueTo === null
+    && C.board(filled(c => c.services.ai_grading = false), mkS("names")).hereName === "Grade");
+  check("B5 the two closed boxes (Your service contract, with agreement.html; What this step needs from you), Update the service contract and Your exams",
+    /<details id="contract"><summary>Your service contract<\/summary>/.test(checkin) && /<details id="needsBox"><summary>What this step needs from you<\/summary>/.test(checkin)
+    && /id="bAgreement">Open agreement\.html<\/button>/.test(checkin) && /id="bToChange">Update the service contract<\/button><button class="quiet" data-go="which">Your exams<\/button>/.test(checkin)
+    && W.STEPS.every(x => x.needs && x.needs.length > 20) && B1.needs === W.STEP.author.needs);
+  const hereName = S => (W.hereLine(S).match(/You are here: <a [^>]*>([^<]+)<\/a>/) || [])[1];
+  const withPath = (S, c) => Object.assign(S, { path: C.pathOf(c) });
+  check("B6 Where am I? on the board gives the same answer as \"you are here\", at every step tried",
+    [["print", Bday], ["names", Brd]].every(([u, B]) => hereName(withPath(mkS(u), signedFull)) === B.hereName) && /<p class="glw-nextline glw-alldone">/.test(W.hereLine(withPath(mkS("sent", { reader: true }), signedFull)))
+    && /GLW\.where\(\{ folder: dir \}\);\n\}/.test(checkin));
+
   // ------------------------------------------------------------------ the end
   let failed = 0;
   for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }

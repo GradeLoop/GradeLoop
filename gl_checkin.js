@@ -608,7 +608,7 @@ My change:
   const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy).names_check);
   function board(c0, status = null) {
     const c = load(c0), s = c.services, g = c.grading, path = pathOf(c);
-    const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement ? "checkin" : "author";
+    const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement && !s.format_only ? "checkin" : "author";
     const at = here === "done" ? path.length : path.indexOf(here);
     const steps = path.map((id, i) => ({ id, name: GLW.STEP[id].name, state: i < at ? "done" : i === at ? "here" : "later" }));
     const go = here === "done" ? null : GLW.continueStep(here);

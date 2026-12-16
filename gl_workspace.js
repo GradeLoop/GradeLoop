@@ -319,6 +319,7 @@
       const G = typeof window !== "undefined" && window.GLC;
       let signed = false;
       if (ck.agreement && ck.agreement.sha256 && ag != null) signed = G ? await G.agreementCurrent(G.load(ck), G.sha256) : (await sha256Text(ag)) === ck.agreement.sha256;
+      if (ck.services && ck.services.format_only) signed = true;     // Only format an exam: one page, no agreement to sign
       add({ id: "checkin", step: "", title: "Agreement signed", href: "GradeLoop_checkin.html#board", done: signed,
         detail: signed ? "your answers and your signature" : ck.agreement ? "your answers changed since you signed: sign again" : "your answers, then your signature" });
     }
@@ -434,10 +435,12 @@
         <div class="glw-d">${it.detail}</div>${sub}</div></li>`; }).join("")}</ol>`;
   }
   // the button and the panel beside the page
-  let whereOff = false, whereTimer = null;
+  let whereOff = false, whereTimer = null, whereH = null;
+  // The check-in shows Where am I? on every page (finding 10), for the exam it has open, and for none before one is open
+  const onCheckin = () => BROWSER && (location.pathname.split("/").pop() || "") === "GradeLoop_checkin.html";
   const here = () => { const f = location.pathname.split("/").pop() || "index.html"; return Object.values(PAGES).includes(f) ? f : null; };
   async function whereFolder() {
-    const h = await DB.get("exam-folder"); if (!h) return null;
+    const h = onCheckin() ? whereH : await DB.get("exam-folder"); if (!h) return null;
     try { if ((await h.queryPermission({ mode: "read" })) !== "granted") return { h, closed: true }; } catch (e) {}
     return { h };
   }
@@ -467,7 +470,7 @@
     return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(STEP[at].name)}</a>${it ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
   }
   function whereInit() {
-    if (!here() || document.getElementById("glwBtn")) return;
+    if ((!here() && !onCheckin()) || document.getElementById("glwBtn")) return;
     const btn = document.createElement("button"); btn.id = "glwBtn"; btn.className = "hide"; btn.type = "button"; btn.textContent = "Where am I?";
     const pan = document.createElement("aside"); pan.id = "glwPanel"; pan.setAttribute("aria-label", "Where am I: this exam's steps");
     pan.innerHTML = `<div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><div class="glw-body">Reading the exam folder…</div>`;
@@ -531,7 +534,7 @@
   }
 
   // a page says when the panel does not apply (a grader working from a package), or that the folder just changed
-  function where(opts = {}) { if ("off" in opts) whereOff = !!opts.off; whereRefresh(); }
+  function where(opts = {}) { if ("off" in opts) whereOff = !!opts.off; if ("folder" in opts) whereH = opts.folder || null; whereRefresh(); }
   const WCSS = `.glsteps { position:sticky; top:0; z-index:800; background:var(--bg, #fff); padding:8px 0; align-items:center; }
     .glsteps #glwBtn { position:static; margin-left:auto; box-shadow:none; padding:4px 14px; border-radius:16px; font-size:15px; }
     #glwBtn { position:fixed; right:18px; top:12px; z-index:900; background:#FFBF00; color:#022851; border:2px solid #022851; border-radius:22px; padding:9px 18px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.25); cursor:pointer; }
