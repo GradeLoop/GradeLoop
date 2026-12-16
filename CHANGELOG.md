@@ -7,6 +7,7 @@
 ## Unreleased
 
 - **The check-in, new:** five short pages (Persona, Services, Student privacy, Exam Profile, Grading Profile), the Before Scan in page, the agreement the instructor signs, and the board, reached from the Home page by **Check-in**. They ask once, up front, the questions GradeLoop 1.1 asks page by page, and keep the answers in one file in the exam folder, `checkin.json`, with the signed `agreement.html` beside it. The record of use gains five fields from it: when the check-in was saved and by whom, the privacy level, each protection that is off, the date you delete the full scans, and the agreement signed; the bug-report summary shows them without any name. Design reason: one place for the answers that every later page can read, decided by the lead maintainer on 15 December 2026. Safe to take mid-term: it changes no existing page; no step reads `checkin.json` yet.
+- **The check-in page failed on load (found by the certifier before release):** every view showed at once and the buttons did nothing. Root cause: one attribute, `data-page`, marked both a page section and a link to a page, and the code that shows each page's problems wrote into a box in every match: the Services section had no box, and the agreement's links to pages are not sections. Now a page section carries `data-section` and nothing else does, a link to a page carries `data-goto`, every section has its box, and `tests/check_checkin.js` fails if either comes apart again.
 
 ## 1.1, Tuesday 15 December 2026
 

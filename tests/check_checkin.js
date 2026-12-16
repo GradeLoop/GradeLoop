@@ -205,6 +205,20 @@ const leaves = (o, p = "", out = {}) => { if (o && typeof o === "object" && !Arr
   const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   check("8g the Home page links to the check-in", /<a href="GradeLoop_checkin\.html">Check-in[^<]*<\/a>/.test(index));
 
+  // 10. Page sections and links to pages (the Certifier's D1 and D2, 15 December 2026). Root cause: one attribute,
+  // data-page, marked both a page section and a link to a page, and refresh() wrote a problems box in every match.
+  // Now a section carries data-section and nothing else does; a link carries data-goto.
+  const sections = [...page.matchAll(/<(\w+)\b[^>]*\bdata-section="([^"]+)"[^>]*>/g)];
+  const secBody = name => { const i = page.indexOf(`data-section="${name}"`); const j = page.indexOf("</section>", i); return i >= 0 && j > i ? page.slice(i, j) : ""; };
+  const markerElsewhere = /data-section=/.test(page.replace(/<section\b[^>]*\bdata-section="[^"]+"[^>]*>/g, "")) || /data-section=\\?"\$\{/.test(page);
+  check("10a every page section has its problems box; only <section> elements carry the section marker; links to pages use data-goto",
+    sections.length === 5 && sections.every(m => m[1] === "section" && secBody(m[2]).includes(`data-problems="${m[2]}"`)) && !markerElsewhere
+    && /querySelectorAll\("section\[data-section\]"\)/.test(page) && !/data-page=/.test(page) && /data-goto="\$\{x\.page\}"/.test(page),
+    sections.filter(m => m[1] !== "section" || !secBody(m[2]).includes(`data-problems="${m[2]}"`)).map(m => m[2]).join(", ") + (markerElsewhere ? " marker outside a section" : ""));
+
+  const ids = new Set([...page.matchAll(/\bid="([^"$]+)"/g)].map(m => m[1])), used = [...new Set([...page.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1]))];
+  check("10b every element the page's script looks up by id exists in the page", used.length > 30 && used.every(u => ids.has(u)), used.filter(u => !ids.has(u)).join(", "));
+
   // 9. The rest
   const cal = C.ics("2027-09-15");
   check("9a the calendar file: one all-day event on the date", /BEGIN:VCALENDAR\r\n/.test(cal) && (cal.match(/BEGIN:VEVENT/g) || []).length === 1 && cal.includes("DTSTART;VALUE=DATE:20270915") && cal.includes("DTEND;VALUE=DATE:20270916"));

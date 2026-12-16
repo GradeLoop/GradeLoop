@@ -110,7 +110,7 @@
 </section>
 
 <!-- 2 Persona -->
-<section id="v-persona" data-view data-page="persona" data-n="1">
+<section id="v-persona" data-view data-section="persona" data-n="1">
   <h1>About you</h1>
   <div class="group">
     <div class="row"><label for="p_name">Name<span class="req" data-req="persona.name">(required)</span></label><input type="text" id="p_name" data-p="persona.name" autocomplete="name"></div>
@@ -132,18 +132,19 @@
 </section>
 
 <!-- 3 Services -->
-<section id="v-services" data-view data-page="services" data-n="2">
+<section id="v-services" data-view data-section="services" data-n="2">
   <h1>What do you need?</h1>
   <p class="grey">GradeLoop always formats your exam and keeps a record of use.</p>
   <h2>Before the exam</h2>
   <div class="group" id="svcBefore"></div>
   <h2>After the exam</h2>
   <div class="group" id="svcAfter"></div>
+  <div class="problems" data-problems="services"></div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next="privacy">Next</button></div>
 </section>
 
 <!-- 3a Student privacy -->
-<section id="v-privacy" data-view data-page="privacy" data-n="3">
+<section id="v-privacy" data-view data-section="privacy" data-n="3">
   <h1>Student privacy</h1>
   <div class="badge" id="badge" role="status"></div>
   <meter id="meter" min="0" max="6" low="1" high="5" optimum="0" aria-label="Protections off"></meter>
@@ -175,7 +176,7 @@
 </section>
 
 <!-- 4 Exam Profile -->
-<section id="v-exam" data-view data-page="exam" data-n="4">
+<section id="v-exam" data-view data-section="exam" data-n="4">
   <h1>Your exam</h1>
   <div class="group">
     <div class="row"><span class="lab" id="lab_file">Exam file<span class="req" data-req="exam.file">(required)</span><br><span class="grey" id="fileName"></span></span><button class="quiet small" id="bFile" aria-labelledby="lab_file bFile">Choose</button></div>
@@ -230,7 +231,7 @@
 </section>
 
 <!-- 5 Grading Profile -->
-<section id="v-grading" data-view data-page="grading" data-n="5">
+<section id="v-grading" data-view data-section="grading" data-n="5">
   <h1>Grading</h1>
   <div class="group">
     <div class="row"><label for="g_in">Grade in</label><select id="g_in" data-p="grading.grade_in"><option value="gradeloop">GradeLoop</option><option value="gradescope">Gradescope</option><option value="paper">On paper, by hand</option></select></div>
@@ -460,9 +461,11 @@ function refresh() {
   for (const id of ["e_folder", "f_folder"]) $(id).disabled = !!dir;
   $("bCreate").disabled = $("bFCreate").disabled = !!dir;
   // Next held until the page is ready; the reason in red
-  for (const sec of document.querySelectorAll("[data-page]")) {
-    const pg = sec.dataset.page, pr = GLC.problems(C, pg), ms = GLC.missing(C, pg);
-    sec.querySelector("[data-problems]").innerHTML = pr.map(x => `<p class="problem">${esc(x.text)}</p>`).join("");
+  // Page sections carry data-section, and only sections do; a link to a page carries data-goto. Every section has its
+  // problems box (tests/check_checkin.js, check 10a, reads the source for both).
+  for (const sec of document.querySelectorAll("section[data-section]")) {
+    const pg = sec.dataset.section, pr = GLC.problems(C, pg), ms = GLC.missing(C, pg);
+    sec.querySelector(`[data-problems="${pg}"]`).innerHTML = pr.map(x => `<p class="problem">${esc(x.text)}</p>`).join("");
     const btn = sec.querySelector("[data-next]") || (pg === "grading" ? $("bReview") : null);
     if (btn) btn.disabled = !!(ms.length || pr.length);
   }
@@ -581,7 +584,7 @@ document.addEventListener("click", async e => {
     if (returnTo) { const r = returnTo; returnTo = null; if (r === "agreement") await drawAgreement(); go(r); return; }
     go(t.dataset.next);
   }
-  if (t.dataset.page) { returnTo = "agreement"; go(t.dataset.page); }
+  if (t.dataset.goto) { returnTo = "agreement"; go(t.dataset.goto); }
 });
 $("bGotIt").onclick = async () => { if (returnTo) { const r = returnTo; returnTo = null; if (r === "agreement") await drawAgreement(); go(r); } else go("grading"); };
 $("bReview").onclick = async () => { if (!(await save())) return; returnTo = null; drawAgreement(); go("agreement"); };
@@ -634,7 +637,7 @@ $("bSaveChanges").onclick = async () => {
 // ------------------------------------------------------------------ the agreement and the board
 async function drawAgreement() {
   const L = GLC.agreementLines(C);
-  const li = x => `<li>${esc(x.text)}${x.page ? ` <button class="link" data-page="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}</li>`;
+  const li = x => `<li>${esc(x.text)}${x.page ? ` <button class="link" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}</li>`;
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
   $("agName").textContent = C.persona.name; $("agree").checked = false; $("bSign").disabled = true;
   const miss = GLC.missing(C), pr = GLC.problems(C);
