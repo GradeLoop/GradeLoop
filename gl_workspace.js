@@ -16,6 +16,59 @@
 // The browser keeps only the folder's handle (in IndexedDB), never its files, and asks for permission again in each session.
 "use strict";
 (function () {
+  // In the browser this file runs on every page; in Node (the tests) it loads without a page, for its rules only.
+  const BROWSER = typeof document !== "undefined";
+
+  // ------------------------------------------------------------------ the step names: one table, used everywhere
+  // The steps of an exam, one name per step, the same on the board, the services' path, Where am I? and About
+  // (docs\drafts\CHECKIN_ENTRANCE_DESIGN_2026-12-16.md, "Step names"). page: the page the step opens (Exam day has none).
+  // needs: "What this step needs from you", on the board.
+  const STEPS = [
+    { id: "checkin", name: "Check-in", page: "GradeLoop_checkin.html", needs: "Answer the questions this exam needs, then review and sign its agreement." },
+    { id: "author", name: "Author and Print", page: "GradeLoop_print.html", needs: "Your exam file. Your chat assistant turns it into GradeLoop's format; you check every question and approve the print file." },
+    { id: "examday", name: "Exam day", page: null, needs: "Print the booklets and give the exam. Afterwards, scan the booklets, and put the scans and the class list in their folders inside the exam folder." },
+    { id: "scan", name: "Sort and match", page: "GradeLoop_scan_in.html", needs: "The scans and the class list in their folders. You confirm any booklet GradeLoop cannot match to a student." },
+    { id: "names", name: "Check for names", page: "GradeLoop_names.html", needs: "Ollama and its model, installed on this computer. You clear any answer it holds back." },
+    { id: "reader", name: "AI reader", page: "GradeLoop_reader.html", needs: "Your AI service's key, typed when asked and never saved. You see the request in full before anything is sent." },
+    { id: "grade", name: "Grade", page: "GradeLoop_grade.html", needs: "An approved rubric for each question. You decide every score; other graders get a package of their own." },
+    { id: "return", name: "Return", page: "GradeLoop_return.html", needs: "The grades file to import into your learning system, and each student's graded PDF to hand back. Then tick Done." },
+  ];
+  const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
+  // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
+  function stepPath(services, namesCheck) {
+    const s = services || {};
+    if (s.format_only) return ["checkin", "author"];
+    return STEPS.map(x => x.id).filter(id => id === "checkin" || id === "author" || (id === "examday" && s.print) || (id === "scan" && s.scan_in)
+      || (id === "names" && s.scan_in && namesCheck) || (id === "reader" && s.grade && s.ai_grading) || (id === "grade" && s.grade) || (id === "return" && s.return));
+  }
+  // The step each line of Where am I? belongs to (examStatus's ids). The instructor's part between Print and Scan in is
+  // Exam day when Print booklets is on the path, else part of Sort and match.
+  const ITEM_STEP = { checkin: "checkin", author: "author", print: "author", inputs: "examday", scan: "scan", match: "scan", gs: "grade", names: "names",
+    reader: "reader", rubric: "grade", grade: "grade", return: "return", sent: "return" };
+  function itemStep(it, path) {
+    const id = ITEM_STEP[it.id] || null;
+    return id === "examday" && path && !path.includes("examday") ? "scan" : id;
+  }
+  // "You are here": the step of the first line still to do whose step is on the path (lines of steps off the path are
+  // skipped), or "done". The AI reader is optional in examStatus, so never its next line; on a path that has it, it comes
+  // before Grade until every answer is read and suggested. path null (an exam made before the check-in): every line
+  // counts, and the AI reader stays optional, as in 1.1.
+  function hereStep(S, path) {
+    let at = null;
+    for (const it of (S && S.items) || []) {
+      if (it.optional || it.info || it.done) continue;
+      const st = itemStep(it, path);
+      if (path && !path.includes(st)) continue;
+      at = st; break;
+    }
+    if (!at) return "done";
+    const rd = ((S && S.items) || []).find(it => it.id === "reader");
+    if (at === "grade" && path && path.includes("reader") && rd && !rd.done) return "reader";
+    return at;
+  }
+  // The page Continue opens for a step: Exam day has none, so its Continue goes on to Sort and match (coordinator, 12:55).
+  const continueStep = id => id === "examday" ? "scan" : id;
+
   const DB = {
     open: () => new Promise((res, rej) => { const r = indexedDB.open("gradeloop", 1); r.onupgradeneeded = () => r.result.createObjectStore("handles"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
     async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("handles").objectStore("handles").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
@@ -101,7 +154,7 @@
     .youdo.done::before { content:"Done ✓"; color:#266041; }
     .youdo .youdo-tick { display:block; margin-top:6px; font-size:14px; font-weight:600; }
     @media (prefers-color-scheme: dark) { .youdo::before { color:#ff8a80; } .youdo.done::before { color:#6fd38e; } }`;
-  const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+  if (BROWSER) { const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st); }
 
   // Writes a file in a folder. Windows refuses to replace a file that another program has open (Excel keeps a .csv locked,
   // a PDF viewer a .pdf), and the browser then reports a bare InvalidStateError; this says which file, and what to do.
@@ -163,7 +216,7 @@
     });
   }
   const startEnhance = () => { enhance(document); new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches(".youdo")) enhance(n.parentNode); else enhance(n); } }).observe(document.body, { childList: true, subtree: true }); };
-  if (document.body) startEnhance(); else document.addEventListener("DOMContentLoaded", startEnhance);
+  if (BROWSER) { if (document.body) startEnhance(); else document.addEventListener("DOMContentLoaded", startEnhance); }
 
 
   // ------------------------------------------------------------------ "Where am I?": this exam's punch list, read from the exam folder
@@ -226,6 +279,19 @@
   async function examStatus(ex) {
     const top = await names(ex), hasDir = n => has(top, n, "directory");
     const S = { name: ex.name, items: [] }, add = it => { S.items.push(it); return it; };
+    // the check-in (an exam made with it): its path, from the services, and its line, done when the agreement is signed
+    // and still matches the answers (on the check-in page, GLC says so from the answers; elsewhere, agreement.html is the
+    // file that was signed)
+    const ck = await jsonOf(ex, "checkin.json");
+    if (ck) {
+      const pv = ck.privacy || {}, ag = await textOf(ex, "agreement.html");
+      S.path = stepPath(ck.services, pv.level === "maximum" || pv.names_check !== false);
+      const G = typeof window !== "undefined" && window.GLC;
+      let signed = false;
+      if (ck.agreement && ck.agreement.sha256 && ag != null) signed = G ? await G.agreementCurrent(G.load(ck), G.sha256) : (await sha256Text(ag)) === ck.agreement.sha256;
+      add({ id: "checkin", step: "", title: "Agreement signed", href: "GradeLoop_checkin.html#board", done: signed,
+        detail: signed ? "your answers and your signature" : ck.agreement ? "your answers changed since you signed: sign again" : "your answers, then your signature" });
+    }
     // 1 Author and Print
     const src = await fileOf(ex, "source", "exam_pages.pdf");
     let printFile = null; const pd = await dirOf(ex, "print"); if (pd) for (const [n] of await names(pd)) if (/^print_.*\.pdf$/i.test(n)) printFile = n;
@@ -314,6 +380,11 @@
         : "make the file for your learning system and import it there, give each student their PDF, then tick Done (Return page)" });
     return finish(S);
   }
+  async function sha256Text(t) {
+    const b = new TextEncoder().encode(t);
+    if (typeof crypto !== "undefined" && crypto.subtle) return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
+    return require("crypto").createHash("sha256").update(Buffer.from(b)).digest("hex");
+  }
   function finish(S) {
     const nx = S.items.find(it => !it.done && !it.optional && !it.info);
     for (const it of S.items) it.state = it.done ? "done" : it === nx ? "next" : it.info ? "info" : it.optional ? "opt" : "later";
@@ -321,10 +392,14 @@
   }
   function renderStatus(S, here, full) {
     const icon = { done: "✓", next: "●", later: "○", opt: "○", info: "●" };
+    // every line, grouped under its step's name (coordinator's ruling 2, 16 December, 12:55)
+    let last = null;
     return `<ol class="glw-list">${S.items.map(it => {
+      const st = itemStep(it, S.path || null), head = st && st !== last ? `<li class="glw-steph">${esc(STEP[st].name)}</li>` : "";
+      if (st) last = st;
       const open = it.sub && (full ? it.state === "next" || (here && it.href === here) : it.href === here);
       const sub = open ? `<ul class="glw-sub">${it.sub.map(s => `<li class="${s.done ? "done" : "later"}"><span class="glw-i">${s.done ? "✓" : "○"}</span><b>${esc(s.name)}</b> ${s.detail}</li>`).join("")}</ul>` : "";
-      return `<li class="glw-${it.state}${it.href === here ? " glw-here" : ""}"><span class="glw-i">${icon[it.state]}</span><div>
+      return `${head}<li class="glw-${it.state}${it.href === here ? " glw-here" : ""}"><span class="glw-i">${icon[it.state]}</span><div>
         <a href="${it.href}">${it.step ? `<span class="glw-step">${it.step}</span> ` : ""}${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
         <div class="glw-d">${it.detail}</div>${sub}</div></li>`; }).join("")}</ol>`;
   }
@@ -350,9 +425,16 @@
     btn.classList.toggle("glw-dot", !!S.next);
     if (pan.classList.contains("open")) {
       pan.querySelector(".glw-head b").textContent = S.name;
-      pan.querySelector(".glw-body").innerHTML = (S.next ? `<p class="glw-nextline">Next: <a href="${S.next.href}">${esc(S.next.title)}</a> <span class="glw-on">(on ${PAGE_NAME[S.next.href] || "its page"})</span></p>` : `<p class="glw-nextline glw-alldone">${FINISHED}</p>`) + renderStatus(S, here(), false) +
-        `<p class="glw-foot"><a href="index.html">The whole list, on the Home page</a> · <a href="help.html">Help</a></p>`;
+      pan.querySelector(".glw-body").innerHTML = hereLine(S) + renderStatus(S, here(), false) +
+        `<p class="glw-foot">${S.path ? `<a href="GradeLoop_checkin.html#board">This exam's board</a>` : `<a href="about.html">The whole list, on the About page</a>`} · <a href="help.html">Help</a></p>`;
     }
+  }
+  // "You are here", the same answer as the board's (hereStep), with the line still to do in that step
+  function hereLine(S) {
+    const at = hereStep(S, S.path || null);
+    if (at === "done") return `<p class="glw-nextline glw-alldone">${FINISHED}</p>`;
+    const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), pg = STEP[continueStep(at)].page;
+    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(STEP[at].name)}</a>${it ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
   }
   function whereInit() {
     if (!here() || document.getElementById("glwBtn")) return;
@@ -372,7 +454,7 @@
   // Kept in the exam folder (project.json), so it travels with the folder; until it is set, a name is suggested from the
   // exam (course, title, term). A grader package carries it in package.json. It must never hold student information.
   let projH = null, projKind = null, projEditing = false;
-  const projBase = document.title;
+  const projBase = BROWSER ? document.title : "";
   async function project(h) {
     if (!h) return { name: "", set: false };
     const p = await jsonOf(h, "project.json"); if (p && String(p.name || "").trim()) return { name: String(p.name).trim(), set: true };
@@ -432,6 +514,7 @@
     .glw-list { list-style:none; padding:0; margin:6px 0; } .glw-list > li { display:flex; gap:8px; padding:7px 6px; border-radius:6px; border-left:4px solid transparent; }
     .glw-list > li + li { margin-top:2px; } .glw-i { width:16px; flex:none; text-align:center; font-weight:700; }
     .glw-list a { color:inherit; font-weight:600; text-decoration:none; } .glw-list a:hover { text-decoration:underline; }
+    .glw-steph { display:block !important; padding:8px 6px 2px !important; font-size:12.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#022851; }
     .glw-step { display:inline-block; min-width:20px; padding:0 5px; border-radius:9px; background:#022851; color:#fff; font-size:12px; text-align:center; }
     .glw-d { font-size:13.5px; color:#4C4C4C; } .glw-d code { font-size:12.5px; }
     .glw-done .glw-i, .glw-done a { color:#266041; } .glw-done .glw-step { background:#266041; }
@@ -448,7 +531,7 @@
     @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a { color:#B3C1D1; }
       .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a, .glw-nextline, .glw-nextline a { color:#ff8a80; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } }
     @media print { #glwBtn, #glwPanel { display:none; } }`;
-  const wst = document.createElement("style"); wst.textContent = WCSS; document.head.appendChild(wst);
+  if (BROWSER) { const wst = document.createElement("style"); wst.textContent = WCSS; document.head.appendChild(wst); }
   const PCSS = `#glwProj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:15px; color:#022851; }
     .glsteps #glwProj { flex-basis:100%; margin:0 0 2px; } #glwProj.hide { display:none !important; } #glwProj b { font-weight:700; }
     #glwProj em { font-style:normal; } #glwProj .glw-pl { color:#4C4C4C; } #glwProj .glw-sug { font-size:12px; color:#8A532F; border:1px solid #d9b38c; border-radius:8px; padding:0 5px; }
@@ -457,7 +540,7 @@
     #glwProj .glw-pnote { flex-basis:100%; font-size:12.5px; color:#4C4C4C; }
     .home #glwProj { margin:0 0 8px; }
     @media (prefers-color-scheme: dark) { #glwProj, #glwProj button { color:#B3C1D1; border-color:#B3C1D1; } #glwProj .glw-pl, #glwProj .glw-pnote { color:#aaa; } }`;
-  const pst = document.createElement("style"); pst.textContent = PCSS; document.head.appendChild(pst);
+  if (BROWSER) { const pst = document.createElement("style"); pst.textContent = PCSS; document.head.appendChild(pst); }
   // every page: 3 Check for names in the step bar, and a plain badge under it saying what kind of data the page holds
   function stepsDecorate() {
     const nav = document.querySelector(".glsteps"); if (!nav || nav.dataset.decorated) return; nav.dataset.decorated = "1";
@@ -472,6 +555,7 @@
     const b = document.querySelector(".gldata"); if (!b) return;
     b.className = "gldata gldata-" + kind; b.innerHTML = `<span class="gldata-t">${esc(title)}</span><span class="gldata-s">${esc(line)}</span>`;
   }
+  if (BROWSER) {
   const st2 = document.createElement("style");
   st2.textContent = `.gldata { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; padding:10px 16px; margin:-6px 0 16px; border-radius:8px;
       border:2px solid #9aa5b1; border-left-width:10px; background:#f3f4f6; color:#223; }
@@ -503,12 +587,12 @@
   }
 
   // the start page's loop lights up with the exam's progress: a step done is filled, the next one ringed in gold, the rest grey
-  const STATION = { author: "st1", print: "st1", inputs: "st2", scan: "st2", match: "st2", gs: "st2", names: "st2c", reader: "st3", rubric: "st4", grade: "st4", return: "st5", sent: "st5" };
+  const STATION = { checkin: "st0", author: "st1", print: "st1", inputs: "st2", scan: "st2", match: "st2", gs: "st2", names: "st2c", reader: "st3", rubric: "st4", grade: "st4", return: "st5", sent: "st5" };
   document.addEventListener("gl-status", e => {
     const S = e.detail, by = {};
     for (const it of S.items) { const st = STATION[it.id] || (/^6$/.test(it.step) || /students/i.test(it.title) ? "st5" : /^5/.test(it.step) ? "st4" : null); if (st) (by[st] = by[st] || []).push(it); }
     const plain = h => String(h || "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-    for (const id of ["st1", "st2", "st2c", "st3", "st4", "st5"]) {
+    for (const id of ["st0", "st1", "st2", "st2c", "st3", "st4", "st5"]) {
       const g = document.getElementById(id); if (!g) continue; const its = by[id] || [];
       const state = S.next && its.includes(S.next) ? "next" : its.length && its.every(it => it.done) ? "done" : "later";
       g.classList.remove("done", "next", "later"); g.classList.add(state);
@@ -529,5 +613,8 @@
       g.addEventListener("mouseenter", on); g.addEventListener("mouseleave", off); g.addEventListener("focusin", on); g.addEventListener("focusout", off); }); };
   if (document.body) loopInit(); else document.addEventListener("DOMContentLoaded", loopInit);
 
-  window.GLW = { rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand };
+  }
+  const API = { hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  if (BROWSER) window.GLW = API;
+  if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

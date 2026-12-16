@@ -18,6 +18,8 @@
   // The protections, the rule for which are on, and dates written for people live in gl_record_of_use.js, which the
   // record of use reads them with.
   const GLR = root.GLR || (typeof require === "function" ? require("./gl_record_of_use.js") : null);
+  // The step names and the path (one table, in gl_workspace.js: the board, the services' path, Where am I? and About)
+  const GLW = root.GLW || (typeof require === "function" ? require("./gl_workspace.js") : null);
 
   // The pages, by their names in GradeLoop's vocabulary (design v2: "the page names are GradeLoop's vocabulary").
   const PAGE = { which: "Which exam?", services: "Services", persona: "Persona", privacy: "Student privacy", protections: "What the protections do",
@@ -29,10 +31,29 @@
   const MODELS = { bedrock: "us.anthropic.claude-opus-4-8", anthropic: "claude-opus-5-5" };
   const REGIONS = ["us-west-2", "us-east-1", "us-east-2"];
   const PROTECTIONS = GLR.PROTECTIONS;
-  const SERVICES = [
-    ["print", "Print with QR codes", "before"], ["ai_solutions", "AI-assisted solutions", "before"], ["ai_rubrics", "AI-assisted rubrics", "before"],
-    ["scan_in", "Scan in", "after"], ["grade", "Grade", "after"], ["ai_grading", "AI-assisted grading", "after"], ["return", "Return to students", "after"],
+  // The services: "How can GradeLoop help with your exam?" (design 2a, section 3). One tick per service, the line under it,
+  // and the checkin.json fields it sets (format 2, unchanged). Format exam for printing is always ticked and sets nothing.
+  const TICKS = [
+    ["format", "Format exam for printing", "Your draft becomes GradeLoop's exam pages; you check every question.", []],
+    ["print", "Print booklets", "One booklet per student, with QR codes.", ["print"]],
+    ["ai_help", "AI help with solutions and rubrics", "Your chat assistants draft; you approve.", ["ai_solutions", "ai_rubrics"]],
+    ["scan_in", "Scan in", "Pages back in their booklets, matched to students.", ["scan_in"]],
+    ["grade", "Grade", "You decide every score.", ["grade"]],
+    ["return", "Return to students", "Graded PDFs and a grades file for your learning system.", ["return"]],
   ];
+  const AI_SUGGESTIONS = "with AI suggestions";    // the switch under Grade: services.ai_grading
+  // A tick changed: its fields follow it. Grade's switch is on by default and off without Grade (so the route never asks
+  // about student work Grade does not do).
+  function tick(c, key, on) {
+    const t = TICKS.find(x => x[0] === key); if (!t || key === "format") return c;
+    for (const f of t[3]) c.services[f] = !!on;
+    if (key === "grade") c.services.ai_grading = !!on;
+    return c;
+  }
+  const ticked = (c, key) => { const t = TICKS.find(x => x[0] === key); return key === "format" || (!!t && t[3].every(f => c.services[f])); };
+  // The labels Review changes shows for the services' fields
+  const SERVICES = [["print", "Print booklets"], ["ai_solutions", "AI help with solutions"], ["ai_rubrics", "AI help with rubrics"], ["scan_in", "Scan in"],
+    ["grade", "Grade"], ["ai_grading", "Grade " + AI_SUGGESTIONS], ["return", "Return to students"]];
   const ME = "me", EARLIER = "earlier_exam";     // "I write them"; "From an earlier exam"
 
   // ------------------------------------------------------------------ a new check-in, every choice at its default
@@ -578,42 +599,30 @@ My change:
   // ------------------------------------------------------------------ the record of use: its four check-in fields
   const recordFields = c0 => GLR.checkinFacts(c0 ? load(c0) : null);
 
-  // ------------------------------------------------------------------ the board (page 6): display only in phase 1
-  // status: GLW.examStatus of the exam folder, when known (state c): "you are here" goes on the square of the first step
-  // still to do. Without it, or before signing, the marker is on Check-in, then on Format.
-  const STATUS_SQUARE = { author: "format", print: "print", inputs: "examday", scan: "scan", match: "scan", gs: "grade", names: "names",
-    reader: "grade", rubric: "solutions", grade: "grade", return: "return", sent: "return" };
+  // ------------------------------------------------------------------ the board (design 2a, section 4)
+  // The path: the step names on this exam's route (GLW.stepPath, the one table). "You are here": Check-in until the
+  // agreement is signed; then, with status (GLW.examStatus of the exam folder), the step of the first line still to do
+  // (GLW.hereStep, the same answer as Where am I?); signed without status: Author and Print. Steps before it are done.
+  const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy).names_check);
   function board(c0, status = null) {
-    const c = load(c0), s = c.services, ps = privacyState(c), g = c.grading;
-    if (s.format_only) return { squares: [{ id: "format", name: "Format", lit: true, here: true, note: "" }], tokens: [] };
+    const c = load(c0), s = c.services, g = c.grading, path = pathOf(c);
+    const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement ? "checkin" : "author";
+    const at = here === "done" ? path.length : path.indexOf(here);
+    const steps = path.map((id, i) => ({ id, name: GLW.STEP[id].name, state: i < at ? "done" : i === at ? "here" : "later" }));
+    const go = here === "done" ? null : GLW.continueStep(here);
     const aiGrade = s.grade && aiRows(c) && g.ai.service !== "none";
-    const sq = [
-      ["checkin", "Check-in", true, ""], ["format", "Format", true, ""], ["questions", "Check questions", ps.on.check_questions, ""],
-      ["print", "Print", s.print, ""], ["solutions", "Solutions and rubrics", (s.ai_solutions || s.ai_rubrics || s.grade) && g.grade_in === "gradeloop", "any time before Grade"],
-      ["examday", "Exam day", true, ""], ["scan", "Scan in", s.scan_in, "you first: scans and class list in their folders"],
-      ["names", "Check names", s.scan_in && ps.on.names_check && g.grade_in === "gradeloop", ""],
-      ["grade", aiGrade ? "Grade AI-assisted" : "Grade", s.grade, aiGrade ? "opens when solutions and rubrics are approved" : ""],
-      ["return", "Return", s.return && g.grade_in !== "paper", ""], ["record", "Record of use", true, ""], ["next", "Next exam", true, ""],
-    ].map(([id, name, lit, note]) => ({ id, name, lit: !!lit, note, here: false }));
-    let at = -1;
-    if (!c.agreement) at = 0;
-    else if (status && Array.isArray(status.items)) {
-      const nx = status.next, id = nx ? STATUS_SQUARE[nx.id] : "record";
-      at = sq.findIndex(x => x.id === id && x.lit);
-      if (at < 0 && id) { const i = sq.findIndex(x => x.id === id); at = sq.findIndex((x, j) => j >= i && x.lit); }
-    }
-    if (at < 0) at = sq.findIndex((x, i) => i >= 1 && x.lit);
-    if (at >= 0) sq[at].here = true;
     const tokens = [...(show.chats(c) ? chatsOf(c) : [])];
     if (s.return) { if (c.persona.learning_system === "canvas") tokens.push("Canvas"); else if (c.persona.learning_system === "other" && c.persona.learning_system_other) tokens.push(c.persona.learning_system_other); }
     if (s.print) tokens.push("QR codes");
     if (s.grade && g.grade_in === "gradescope") tokens.push("Gradescope"); else if (s.grade && g.grade_in === "paper") tokens.push("On paper");
     if (aiGrade) tokens.push(g.ai.service === "bedrock" ? "Bedrock" : "Anthropic");
     if (s.grade && g.grade_in === "gradeloop") tokens.push(gradersToken(c));
-    return { squares: sq, tokens };
+    return { title: String(c.exam.title || "").trim() || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
+      hereName: here === "done" ? "" : GLW.STEP[here].name, continueTo: go, continueName: go ? GLW.STEP[go].name : "", page: go ? GLW.STEP[go].page : null,
+      needs: here === "done" ? "" : GLW.STEP[here].needs, tokens };
   }
 
-  const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED,
+  const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,

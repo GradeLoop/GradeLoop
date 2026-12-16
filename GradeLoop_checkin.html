@@ -620,11 +620,9 @@ $("bSign").onclick = async () => {
   drawBoard(); go("board"); say(`Signed. agreement.html and checkin.json are in ${dir.name}.`);
 };
 function drawBoard() {
-  const B = GLC.board(C, status), sq = B.squares;
+  const B = GLC.board(C, status);
   $("boardTitle").textContent = (C.services.format_only ? "Your board: format only" : "Your board") + (dir ? `: ${dir.name}` : "");
-  const cell = i => { const s = sq[i]; return `<div class="sq${s.lit ? "" : " off"}${s.here ? " here" : ""}" ${s.here ? 'aria-current="step"' : ""}>${esc(s.name)}${s.note ? `<small>${esc(s.note)}</small>` : ""}</div>`; };
-  const tokens = `<div class="tokens" aria-label="Your answers that set the route">${B.tokens.map(t => `<span class="token">${esc(t)}</span>`).join("")}</div>`;
-  $("board").innerHTML = sq.length === 12 ? [0, 1, 2, 3].map(cell).join("") + cell(11) + tokens + cell(4) + cell(10) + `<div></div><div></div>` + cell(5) + [9, 8, 7, 6].map(cell).join("") : cell(0);
+  $("board").innerHTML = B.steps.map(x => `<div class="sq${x.state === "done" ? " done" : ""}${x.state === "here" ? " here" : ""}" ${x.state === "here" ? 'aria-current="step"' : ""}>${esc(x.name)}</div>`).join("");
   $("boardLine").textContent = C.services.format_only ? "Format only: open Author and Print with this exam folder." : "The board shows your route; the steps open from the Home page.";
   $("bToChange").classList.toggle("hide", !dir);
 }

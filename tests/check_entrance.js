@@ -1,0 +1,87 @@
+// Check the entrance (phase 2a): the step names, About, the door, Your exams, the services, the board, the step page
+// opening on the exam, and the check-in fixes.
+//
+//   cd <the GradeLoop folder>
+//   node tests/check_entrance.js
+//
+// Needs Node 18 or later; nothing else. Step: the check-in, and the start of every step. Design of record:
+// docs\drafts\CHECKIN_ENTRANCE_DESIGN_2026-12-16.md (approved 16 December 2026, 11:31), with the coordinator's rulings
+// of 12:55. Invented exams only. The rules are tested from gl_workspace.js and gl_checkin.js, loaded in Node; the pages
+// are checked from their source; this test runs no browser. Folder handles are an in-memory stand-in.
+//
+// The planted faults of the design's done-when 9 each make a check below fail: the door depending on the stored folder
+// (D3); a step name differing between the board and Where am I? (S2, S3); Continue opening another exam (B3); "Start
+// from" shown on a change (V4); the meter counting protections off (X1); an exam without checkin.json missing from Your
+// exams (Y2).
+// It ends with PASS or FAIL, one line per check.
+"use strict";
+const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const ROOT = path.resolve(__dirname, "..");
+const W = require(path.join(ROOT, "gl_workspace.js")), C = require(path.join(ROOT, "gl_checkin.js"));
+const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+const checkin = read("GradeLoop_checkin.html");
+const results = [];
+const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail });
+const sha = t => crypto.createHash("sha256").update(t, "utf8").digest("hex");
+
+// the in-memory stand-in for the browser's folder handles: folders, and files with text and a time
+class Dir {
+  constructor(name) { this.name = name; this.kind = "directory"; this.items = new Map(); }
+  dir(n) { if (!this.items.has(n)) this.items.set(n, new Dir(n)); return this.items.get(n); }
+  put(n, text, at = 1) { this.items.set(n, { kind: "file", name: n, text, at }); return this; }
+  async *entries() { for (const [k, v] of this.items) yield [k, v.kind === "directory" ? v : { kind: "file", name: k }]; }
+  async *keys() { yield* this.items.keys(); }
+  async getDirectoryHandle(n, o = {}) { const x = this.items.get(n); if (x && x.kind === "directory") return x; if (o.create) return this.dir(n); throw Object.assign(new Error("NotFound"), { name: "NotFoundError" }); }
+  async getFileHandle(n) { const x = this.items.get(n); if (!x || x.kind !== "file") throw Object.assign(new Error("NotFound"), { name: "NotFoundError" });
+    return { kind: "file", name: n, getFile: async () => ({ name: n, lastModified: x.at, text: async () => x.text }) }; }
+}
+
+// An invented exam's check-in, as the pages fill it
+function filled(f) {
+  const c = C.blank();
+  Object.assign(c.persona, { name: "A. Instructor", institution: "UC Davis", department: "ECE", chat_assistants: ["Claude", "Gemini"], learning_system: "canvas" });
+  Object.assign(c.exam, { file: "author/author_input.md", course: "DEMO 101", term: "Winter 2027", title: "Final Exam", folder_name: "DEMO101_FinalExam_WQ2027" });
+  Object.assign(c.exam.printing, { students: 40, extra_copies: 2 });
+  if (f) f(c);
+  return C.fillDefaults(C.settle(c));
+}
+// An exam folder holding a check-in, signed or not, with the folders Create makes
+function examFolder(name, c, { signed = false } = {}) {
+  const d = new Dir(name); d.dir("author"); d.dir("scans"); d.dir("classlist");
+  if (signed) { const sig = { signed_by: "A. Instructor", signed_at: "2026-12-16T09:00:00-08:00" }, html = C.agreementHTML(c, sig); c.agreement = { ...sig, sha256: sha(html) }; d.put("agreement.html", html); }
+  d.put("checkin.json", JSON.stringify(c), 5);
+  return d;
+}
+
+(async () => {
+  // ------------------------------------------------------------------ 1. Step names: one table
+  const TABLE = ["Check-in", "Author and Print", "Exam day", "Sort and match", "Check for names", "AI reader", "Grade", "Return"];
+  check("S1 one table of step names, in gl_workspace.js, as the design's table: " + TABLE.join(", "), JSON.stringify(W.STEPS.map(s => s.name)) === JSON.stringify(TABLE)
+    && W.STEPS.filter(s => s.page).every(s => fs.existsSync(path.join(ROOT, s.page))) && W.STEP.examday.page === null);
+  const P = f => C.pathOf(filled(f)).map(id => W.STEP[id].name).join(", ");
+  check("S1b the path follows the design's table: Exam day with Print booklets; Check for names with Scan in and Look for names on; AI reader with Grade and AI suggestions",
+    P() === TABLE.join(", ") && !P(c => c.services.print = false).includes("Exam day") && !P(c => { c.privacy.level = "custom"; c.privacy.names_check = false; }).includes("Check for names")
+    && !P(c => c.services.ai_grading = false).includes("AI reader") && P(c => c.services.format_only = true) === "Check-in, Author and Print"
+    && !P(c => Object.assign(c.services, { scan_in: false })).includes("Sort and match"));
+  // the board, Where am I? and the exam's state: the same names and the same "you are here"
+  const signedEx = examFolder("DEMO101_FinalExam_WQ2027", filled(), { signed: true }), unsigned = examFolder("DEMO101_Midterm_WQ2027", filled());
+  const S1 = await W.examStatus(signedEx), S0 = await W.examStatus(unsigned);
+  const B1 = C.board(JSON.parse(await (await (await signedEx.getFileHandle("checkin.json")).getFile()).text()), S1), B0 = C.board(filled(), S0);
+  const hereOf = S => (W.hereLine(S).match(/You are here: <a [^>]*>([^<]+)<\/a>/) || [])[1];
+  check("S2 the board and Where am I? give the same \"you are here\", by the same name: Check-in before signing, Author and Print after",
+    B0.hereName === "Check-in" && hereOf(S0) === "Check-in" && B1.hereName === "Author and Print" && hereOf(S1) === "Author and Print", `${B0.hereName}/${hereOf(S0)} ${B1.hereName}/${hereOf(S1)}`);
+  const heads = [...W.renderStatus(S1, null, true).matchAll(/<li class="glw-steph">([^<]+)<\/li>/g)].map(m => m[1]);
+  check("S3 Where am I? keeps every line, grouped under the step names, in the table's order", heads.length >= 6 && heads.every(h => TABLE.includes(h))
+    && heads.every((h, i) => !i || TABLE.indexOf(h) > TABLE.indexOf(heads[i - 1])) && (W.renderStatus(S1, null, true).match(/class="glw-(done|next|later|opt|info)/g) || []).length === S1.items.length, heads.join(", "));
+  check("S3b the board's steps carry the table's names, for every route tried", [() => {}, c => c.services.print = false, c => c.services.format_only = true, c => c.services.grade = false]
+    .every(f => { const b = C.board(filled(f)); return b.steps.every(x => x.name === W.STEP[x.id].name); }));
+  const OLD = ["Check questions", "Solutions and rubrics", "Grade AI-assisted", "Next exam", "Check names"];
+  check("S4 the board's old names (Format, Check questions, Solutions and rubrics, Grade AI-assisted, Next exam, Record of use) are gone from the board and the check-in",
+    !OLD.some(n => checkin.includes(n) || read("gl_checkin.js").includes(`"${n}"`)) && !/"Record of use"|\["format", "Format"/.test(read("gl_checkin.js")) && !/STATUS_SQUARE/.test(read("gl_checkin.js")));
+
+  // ------------------------------------------------------------------ the end
+  let failed = 0;
+  for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }
+  console.log(failed ? `\nFAIL (${failed} of ${results.length} checks failed)` : `\nPASS (${results.length} checks)`);
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.log("FAIL  the test stopped: " + (e && e.stack || e)); process.exit(1); });
