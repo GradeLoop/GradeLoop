@@ -202,8 +202,9 @@
 <section id="v-exam" data-view data-section="exam">
   <h1 tabindex="-1">Your exam</h1>
   <div class="box grid2">
-    <span id="lab_file">Provide exam file</span><span><button class="small" id="bFile" data-req="exam.file" aria-labelledby="lab_file bFile">Choose</button> <span id="fileName" class="muted"></span></span>
+    <span id="lab_file">Provide exam file</span><span><button class="small" id="bFile" data-req="exam.file" aria-labelledby="lab_file bFile">Choose</button> <button class="quiet small" data-info="fileInfo" aria-expanded="false" aria-controls="fileInfo">What file to provide</button> <span id="fileName" class="muted"></span></span>
   </div>
+  <div class="box hide" id="fileInfo" data-fileinfo role="note"></div>
   <h2>Read from the file. Correct anything wrong.</h2>
   <div class="box grid2">
     <label for="e_course">Course</label><input type="text" id="e_course" data-p="exam.course" data-req="exam.course">
@@ -216,13 +217,12 @@
   <p class="muted" id="createdLine"></p>
   <h2>Page 2 of the booklet</h2>
   <div class="box togs" id="page2"></div>
-  <div class="box grid2"><label for="e_ins">Instructions for students</label><input type="text" id="e_ins" data-p="exam.page2.instructions" data-req="exam.page2.instructions"></div>
   <div data-show="printing">
     <h2>Printing</h2>
     <div class="box grid2">
       <label for="e_n">Number of students</label><input type="number" min="0" step="1" id="e_n" data-p="exam.printing.students" data-req="exam.printing.students">
       <label for="e_x">Number of extra copies</label><input type="number" min="0" step="1" id="e_x" data-p="exam.printing.extra_copies" data-req="exam.printing.extra_copies">
-      <label for="e_paper">Paper</label><select id="e_paper" data-p="exam.printing.paper" data-req="exam.printing.paper"><option value="legal">Legal (recommended)</option><option value="letter" disabled>Letter (with To-Do item 5)</option></select>
+      <label for="e_paper">Paper size</label><select id="e_paper" data-p="exam.printing.paper" data-req="exam.printing.paper"><option value="legal">Legal (recommended)</option><option value="letter" disabled>Letter (not available yet)</option></select>
       <span>GradeLoop prints</span><b id="e_booklets" aria-label="GradeLoop prints"></b>
     </div>
   </div>
@@ -237,11 +237,11 @@
   <p class="muted">Two jobs for you. Scan in stops if either is missing, and GradeLoop cannot do them for you.</p>
   <div class="youdo" data-auto id="ydScans"><b>The scans.</b> Your job, after the exam: put every scan in this folder, inside the exam folder. GradeLoop looks for scans here and nowhere else.
     <br><code id="locScans"></code><br><button class="small" data-select="scans" data-req="scans">Select this folder</button>
-    <span class="muted">A window opens at the scans folder. Look where it is, then press Select Folder.</span><br><span data-selmsg="scans"></span>
+    <span class="muted">A window opens at the scans folder. Add nothing now: just press Select Folder.</span><br><span data-selmsg="scans"></span>
     <br><span class="muted">If your scanner saves somewhere else, move the files here when you finish.</span></div>
   <div class="youdo" data-auto id="ydClass"><b>The class list.</b> Your job: move the class list into this folder, inside the exam folder. Then delete every other copy.
     <br><code id="locClass"></code><br><button class="small" data-select="classlist" data-req="classlist">Select this folder</button>
-    <span class="muted">A window opens at the class list folder. Look where it is, then press Select Folder.</span><br><span data-selmsg="classlist"></span>
+    <span class="muted">A window opens at the class list folder. Add nothing now: just press Select Folder.</span><br><span data-selmsg="classlist"></span>
     <br><span class="muted">The gradebook export from Canvas works as it is.</span></div>
   <div class="problems" data-problems="before"></div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next id="bGotIt">Got it, next</button></div>
@@ -320,7 +320,8 @@
     <label for="f_inst">Institution</label><input type="text" id="f_inst" data-p="persona.institution" data-req="persona.institution">
     <label for="f_dept">Department</label><input type="text" id="f_dept" data-p="persona.department" data-req="persona.department">
     <span>Services</span><span>Format only</span>
-    <span id="lab_ffile">Provide exam file</span><span><button class="small" id="bFFile" data-req="exam.file" aria-labelledby="lab_ffile bFFile">Choose</button> <span id="fFileName" class="muted"></span></span>
+    <span id="lab_ffile">Provide exam file</span><span><button class="small" id="bFFile" data-req="exam.file" aria-labelledby="lab_ffile bFFile">Choose</button> <button class="quiet small" data-info="fFileInfo" aria-expanded="false" aria-controls="fFileInfo">What file to provide</button> <span id="fFileName" class="muted"></span></span>
+    <span></span><div class="box hide" id="fFileInfo" data-fileinfo role="note"></div>
     <label for="f_folder">Exam folder</label><span><input type="text" id="f_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bFCreate" data-req="create">Create</button></span>
   </div>
   <p class="muted" id="fCreatedLine"></p>
@@ -508,7 +509,7 @@ $("examList").addEventListener("click", async e => { const i = e.target.dataset.
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
 async function openExam(x) {
-  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; banner = ""; ui = { created: true, scans: false, classlist: false }; ui.classNames = await classNames();
+  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; banner = ""; ui = { created: true, scans: false, classlist: false }; ui.classNames = await classNames(); await rememberExamFolder(dir);
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   fill(); drawBoard(); go("board");
 }
@@ -526,8 +527,8 @@ async function save() {
   return true;
 }
 async function pickExamFile() {
-  let hs; try { hs = await window.showOpenFilePicker({ id: "gradeloop-exam-file", types: [{ description: "Exam", accept: { "text/markdown": [".md"], "text/x-tex": [".tex"], "text/plain": [".txt"], "application/pdf": [".pdf"],
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } }] }); } catch (e) { return; }
+  let hs; try { hs = await window.showOpenFilePicker({ id: "gradeloop-exam-file", excludeAcceptAllOption: true, types: [{ description: "Exam (PDF, Word, or GradeLoop's author file)", accept: GLC.EXAM_FILE_TYPES }] }); } catch (e) { return; }
+  if (!Object.values(GLC.EXAM_FILE_TYPES).flat().some(x => hs[0].name.toLowerCase().endsWith(x))) { say("Provide a PDF, a Word file (.docx) or GradeLoop's author file (.md).", true); return; }
   examFile = await hs[0].getFile();
   if (/\.md$/i.test(examFile.name)) { const d = GLC.examDetails(await examFile.text()); if (d) for (const k of ["course", "term", "title"]) if (d[k]) C.exam[k] = d[k]; }
   if (dir) { const au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(examFile.name), examFile); C.exam.file = GLC.authorPath(examFile.name); examFile = null; await save(); }
@@ -536,11 +537,14 @@ async function pickExamFile() {
   fill();
 }
 // Create: GLC.createExam checks the answers first and makes nothing if they are refused
+// The check-in hands its exam folder to the step pages (ruling 11): the browser's remembered exam folder, exactly as
+// gl_workspace.js's folder bar sets it when an exam folder is chosen, so Print and Home offer to continue with it.
+async function rememberExamFolder(h) { await GLW.DB.set("exam-folder", h); await GLW.DB.set("grade-package", null); }
 async function create(nameInput) {
   if (!parent && !(await chooseParent())) return;
   let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
   catch (e) { say(e.message, true); return; }
-  dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames();
+  dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames(); await rememberExamFolder(dir);
   say(`Created: ${dir.name} in ${parent.name}.`);
   fill();
 }
@@ -673,6 +677,10 @@ function drawBoard() {
   $("boardLine").textContent = C.services.format_only ? "Format only: open Author and Print with this exam folder." : "The board shows your route; the steps open from the Home page.";
   $("bToChange").classList.toggle("hide", !dir);
 }
+
+// "What file to provide" (ruling 10): information only; it starts closed, and its button opens and closes it
+for (const el of document.querySelectorAll("[data-fileinfo]")) el.innerHTML = GLC.FILE_INFO.map(([b, t]) => `<p><b>${esc(b)}</b>${esc(t)}</p>`).join("");
+for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("click", () => { const box = $(b.dataset.info), open = box.classList.toggle("hide") === false; b.setAttribute("aria-expanded", open ? "true" : "false"); });
 
 // ------------------------------------------------------------------ coming in: the person's state decides (design v2)
 (async () => {

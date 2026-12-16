@@ -69,7 +69,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const DESIGN_FIELDS = ["persona.name", "persona.institution", "persona.department", "persona.chat_assistants", "persona.learning_system", "persona.learning_system_other",
     "services.format_only", "services.print", "services.ai_solutions", "services.ai_rubrics", "services.scan_in", "services.grade", "services.ai_grading", "services.return",
     "privacy.level", ...C.PROTECTIONS.map(p => "privacy." + p[0]), "exam.file", "exam.course", "exam.term", "exam.title", "exam.folder_name", "exam.page2.signed_statement",
-    "exam.page2.scratch_page", "exam.page2.instructions", "exam.printing.students", "exam.printing.extra_copies", "exam.printing.paper", "exam.printing.booklets",
+    "exam.page2.scratch_page", "exam.printing.students", "exam.printing.extra_copies", "exam.printing.paper", "exam.printing.booklets",
     "grading.grade_in", "grading.gradescope", "grading.ai.service", "grading.ai.region", "grading.ai.model", "grading.graders.count", "grading.graders.instructor_grades",
     "grading.graders_see", "grading.scoring", "grading.solutions_by", "grading.rubric_items_by", "return.learning_system", "agreement"];
   const has = p => { let x = o; for (const k of p.split(".")) { if (!x || typeof x !== "object" || !(k in x)) return false; x = x[k]; } return true; };
@@ -112,16 +112,16 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const made = p1.items.get(r1.dir && r1.dir.name) || new Dir("none");
   check("4a Create makes the folder with author, scans and classlist, the copy and checkin.json (format 2), and no exam folder", !r1.error && ["author", "scans", "classlist", "checkin.json"].every(n => made.items.has(n))
     && !made.items.has("exam") && sub(made, "author").items.has("author_input.md") && JSON.parse(made.items.get("checkin.json").data).format === "gradeloop-checkin-2");
-  const p2 = new Dir("GradeLoop exams"), r2 = await tryCreate(p2, "EEC1_Final_WQ2027", v(c => c.exam.page2.instructions = "key: sk-ant-api03-" + "z".repeat(40)), file("final.tex", "x"), { now: NOW });
+  const p2 = new Dir("GradeLoop exams"), r2 = await tryCreate(p2, "EEC1_Final_WQ2027", v(c => c.exam.title = "key: sk-ant-api03-" + "z".repeat(40)), file("final.tex", "x"), { now: NOW });
   check("4b answers that would be refused: Create makes no folder and copies nothing", !!r2.error && !!r2.error.forbidden && p2.items.size === 0);
-  const p3 = new Dir("GradeLoop exams"), long60 = "A".repeat(30) + "_" + "b".repeat(29), r3 = await tryCreate(p3, long60, v(c => c.exam.page2.instructions = "x".repeat(60)), null, { now: NOW });
-  check("4c a long folder name (60 characters) and a long instructions text (60) create and save; no catch-all for long strings", !r3.error && JSON.parse(r3.text).exam.folder_name === long60);
+  const p3 = new Dir("GradeLoop exams"), long60 = "A".repeat(30) + "_" + "b".repeat(29), r3 = await tryCreate(p3, long60, v(c => c.exam.title = "T".repeat(60)), null, { now: NOW });
+  check("4c a long folder name (60 characters) and a long title (60) create and save; no catch-all for long strings", !r3.error && JSON.parse(r3.text).exam.folder_name === long60);
   const ex = new Dir("Engineering6_FinalExamination_WQ2020"), scans = await ex.getDirectoryHandle("scans", { create: true }), other = new Dir("scans"), cls = await ex.getDirectoryHandle("classlist", { create: true });
   check("4d Select this folder: green for this exam's own folder, never for another folder of the same name or the other job's folder",
     await C.folderConfirmed(scans, scans) && !(await C.folderConfirmed(other, scans)) && !(await C.folderConfirmed(cls, scans)) && !(await C.folderConfirmed(null, scans))
     && /ui\[which\] = await GLC\.folderConfirmed\(got, want\)/.test(page) && /showDirectoryPicker\(\{ startIn: want/.test(page));
   check("4e Before Scan in: Select this folder replaces Copy this location and Open the folder; Got it, next held until both rows are green",
-    (page.match(/>Select this folder</g) || []).length === 2 && !/Copy this location|Open the folder/.test(page) && page.includes("A window opens at the scans folder. Look where it is, then press Select Folder."));
+    (page.match(/>Select this folder</g) || []).length === 2 && !/Copy this location|Open the folder/.test(page) && page.includes("A window opens at the scans folder. Add nothing now: just press Select Folder."));
 
   // 5. Graders
   check("5a Graders is never below 1: 0 is red and holds Next, and a save writes 1", !C.nextAvailable(raw(c => c.grading.graders.count = 0), "grading", uiAll)
@@ -170,10 +170,10 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // Never in checkin.json (rule 11), Review changes, the agreement, the local model, the Gradescope route
   const refuse = (fn, opts) => { try { C.serialize(v(fn), { now: NOW, ...opts }); return false; } catch (e) { return !!e.forbidden; } };
   check("6a-key an API key is refused, in any field: an Anthropic key, an AWS key, a Bedrock key, a field named key",
-    refuse(c => c.exam.page2.instructions = "sk-ant-api03-" + "x".repeat(40)) && refuse(c => c.grading.ai.model = "AKIA" + "ABCDEFGHIJKLMNOP")
+    refuse(c => c.exam.title = "sk-ant-api03-" + "x".repeat(40)) && refuse(c => c.grading.ai.model = "AKIA" + "ABCDEFGHIJKLMNOP")
     && refuse(c => c.persona.department = "ABSK" + "Q".repeat(60)) && refuse(c => c.grading.ai.api_key = "abc123secret"));
   const names = C.classListNames(CLASS);
-  check("6b-class a name or ID from the class list is refused (read in memory only)", refuse(c => c.persona.department = NAME, { classNames: names }) && refuse(c => c.exam.page2.instructions = `Ask ${ID} first`, { classNames: names })
+  check("6b-class a name or ID from the class list is refused (read in memory only)", refuse(c => c.persona.department = NAME, { classNames: names }) && refuse(c => c.exam.title = `Ask ${ID} first`, { classNames: names })
     && !refuse(c => c.exam.course = "EEC 001 A01", { classNames: names }) && !refuse(() => {}, { classNames: names }));
   const reply = `Here:\n\`\`\`json\n${JSON.stringify({ ...o, grading: { ...o.grading, ai: { ...o.grading.ai, key: "sk-ant-" + "y".repeat(30) } } })}\n\`\`\``;
   check("6c-reply a chat assistant's reply holding a key is refused before anything is shown", C.forbidden(C.parseReply(reply)).length > 0);
@@ -230,6 +230,38 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && /GLW\.writeFile\(au, GLC\.authorName\(examFile\.name\), examFile\); C\.exam\.file = GLC\.authorPath\(examFile\.name\);/.test(page)
     && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the exam folder's author folder when you press Create"));
 
+  // F1 to F8: the work order of 05:50 and its addenda 1 to 5 (rulings 10 and 11)
+  check("F1 the exam file window accepts exactly .pdf, .docx and .md, on Your exam and the format-only page (one list, GLC.EXAM_FILE_TYPES)",
+    JSON.stringify(Object.values(C.EXAM_FILE_TYPES).flat().sort()) === '[".docx",".md",".pdf"]' && (page.match(/accept: GLC\.EXAM_FILE_TYPES/g) || []).length === 1
+    && /\$\("bFile"\)\.onclick = \$\("bFFile"\)\.onclick = pickExamFile;/.test(page) && !/\.tex"|\.txt"|text\/x-tex|text\/plain/.test(page));
+  const INFO = "Your exam as it stands now, as a PDF or Word file. A rough draft is fine.\n"
+    + "Where GradeLoop meets it: in Author, your chat assistant turns your exam into GradeLoop's format, and you check and finish every question there. Nothing is final until you approve the print file.\n"
+    + "If your exam has figures, Author cuts them from a PDF. If you wrote the exam in Word, provide the Word file now and add a PDF of it in Author.\n"
+    + "Already have GradeLoop's author file (.md)? If your chat assistant has already written it with GradeLoop's prompt, choose that file instead. Author then opens at its review step.";
+  const boxes = [...page.matchAll(/<div class="([^"]*)" id="(\w+)" data-fileinfo role="note"><\/div>/g)], infoBtns = [...page.matchAll(/data-info="(\w+)" aria-expanded="false" aria-controls="\1">What file to provide<\/button>/g)];
+  check("F2 What file to provide: on both pages, closed at start, opened and closed by its button, the text word for word",
+    C.FILE_INFO.map(([b, t]) => b + t).join("\n") === INFO && boxes.length === 2 && boxes.every(m => m[1].split(" ").includes("hide")) && infoBtns.length === 2
+    && infoBtns.map(m => m[1]).sort().join() === boxes.map(m => m[2]).sort().join() && /box\.classList\.toggle\("hide"\)/.test(page)
+    && /el\.innerHTML = GLC\.FILE_INFO\.map\(\(\[b, t\]\) => `<p><b>\$\{esc\(b\)\}<\/b>\$\{esc\(t\)\}<\/p>`\)/.test(page));
+  check("F3 the box is information only: no red element in it, and it does not hold Next", boxes.every(m => !/data-req/.test(m[0]))
+    && JSON.stringify(C.reds(C.blank(), "exam", {})) === JSON.stringify(C.reds(C.blank(), "exam", {})) && !/fileInfo|FILE_INFO/.test(fs.readFileSync(path.join(ROOT, "gl_checkin.js"), "utf8").split("function reds")[1].split("function pageState")[0]));
+  const visible = page.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
+  check("F4 Letter reads \"Letter (not available yet)\"; no visible text names an internal document (To-Do, a work order, a ruling, a finding)",
+    page.includes('<option value="letter" disabled>Letter (not available yet)</option>') && !/To-Do|work order|\bruling\b|\bfinding\b/i.test(visible));
+  check("F5 the row is labelled Paper size, here and in the still-to-do line", page.includes('<label for="e_paper">Paper size</label>') && C.REQUIRED.some(r => r[0] === "exam.printing.paper" && r[2] === "Paper size")
+    && C.LABEL["exam.printing.paper"][0] === "Paper size" && !/>Paper</.test(page));
+  const kept = JSON.parse(C.serialize(C.load({ ...JSON.parse(text), exam: { ...JSON.parse(text).exam, page2: { signed_statement: true, scratch_page: true, instructions: "Show your work." } } }), { now: NOW }));
+  check("F6 Instructions for students has left Your exam; the check-in no longer writes it, and a file that holds it keeps it on save",
+    !/Instructions for students|e_ins|exam\.page2\.instructions/.test(page) && !("instructions" in C.blank().exam.page2) && !("instructions" in JSON.parse(C.serialize(filled(), { now: NOW })).exam.page2)
+    && kept.exam.page2.instructions === "Show your work.");
+  check("F7 the line beside each Select this folder, word for word", page.includes('<span class="muted">A window opens at the scans folder. Add nothing now: just press Select Folder.</span>')
+    && page.includes('<span class="muted">A window opens at the class list folder. Add nothing now: just press Select Folder.</span>'));
+  const fnBody = n => (page.match(new RegExp("async function " + n + "\\([^)]*\\) \\{[\\s\\S]*?\\n\\}")) || [""])[0];
+  check("F8 the check-in hands its exam folder to the step pages: exam-folder set (and grade-package cleared) after Create, the format-only Create and opening an exam",
+    /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\); await GLW\.DB\.set\("grade-package", null\); \}/.test(page)
+    && /dir = r\.dir;[^\n]*await rememberExamFolder\(dir\);/.test(fnBody("create")) && /dir = x\.h;[^\n]*await rememberExamFolder\(dir\);/.test(fnBody("openExam"))
+    && /\$\("bFCreate"\)\.onclick = \(\) => create\("f_folder"\);/.test(page) && /\$\("bCreate"\)\.onclick = \(\) => create\("e_folder"\);/.test(page));
+
   // D5 to D10: the coordinator's work order of 21:35 (Certifier's certificate of 459433f, and the coordinator's walk-through)
   // 1. Buttons: the check-in's base styles are an exact copy of the Print page's first <style> block (ruling, 22:01)
   const printSrc = fs.readFileSync(path.join(ROOT, "GradeLoop_print.html"), "utf8"), base = C.printStyle(printSrc);
@@ -247,9 +279,9 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("D6 the booklet follows every Services switch at once: Services and the later pages agree on M", C.booklet(svc, "services").m === 3 && C.booklet(svc, "exam").m === 3
     && C.booklet(filled(), "services").m === 6 && /drawBooklet\(GLC\.booklet\(C, view\)\);/.test(refreshSrc));
   // 3. A refused save is red, and holds Next
-  const keyIns = v(c => c.exam.page2.instructions = "sk-ant-api03-" + "x".repeat(40));
-  check("D7 a key in Instructions for students is red on Exam Profile and holds Next, with Create already pressed",
-    !C.nextAvailable(keyIns, "exam", uiAll) && C.pageState(keyIns, "exam", uiAll).state("exam.page2.instructions") === "red" && /data-req="exam\.page2\.instructions"/.test(page)
+  const keyIns = v(c => c.exam.title = "sk-ant-api03-" + "x".repeat(40));      // the key in Title (Instructions for students left the check-in, ruling 11)
+  check("D7 a key in Title is red on Exam Profile and holds Next, with Create already pressed",
+    !C.nextAvailable(keyIns, "exam", uiAll) && C.pageState(keyIns, "exam", uiAll).state("exam.title") === "red" && /data-req="exam\.title"/.test(page)
     && !C.nextAvailable(v(c => c.persona.department = NAME), "persona", { ...uiAll, classNames: C.classListNames(CLASS) }));
   // 4. Every colour and Next from the one state: no separate path
   check("D8 every colour and Next come from GLC.pageState only; Created is green", (refreshSrc.match(/\.disabled = /g) || []).length === 3
@@ -262,7 +294,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // 6. An empty field that nothing asks for yet is neither red nor green
   check("D10 the empty Exam folder box before Create is neither red nor green; after Create it is green",
     C.pageState(C.blank(), "exam", {}).state("exam.folder_name") === "none" && C.pageState(filled(), "exam", uiAll).state("exam.folder_name") === "green"
-    && C.pageState(C.blank(), "exam", {}).state("exam.page2.instructions") === "none");
+    && C.pageState(C.blank(), "exam", {}).state("exam.title") === "none");
 
   // 9. GradeLoop's own parts (rule 1), and the page's structure
   check("9a the step pages' header and step bar, with Check-in as the current step", /<header><h1>GradeLoop Check-in<\/h1><span class="muted">[^<]*<a href="help\.html">Help<\/a><\/span><\/header>/.test(page)
@@ -271,7 +303,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     (page.match(/class="youdo" data-auto/g) || []).length >= 3 && !/class="youdo"(?! data-auto)/.test(page) && /GLW\.done\(\$\("ydScans"\), st\.state\("scans"\) === "green"\)/.test(page) && /class="tog/.test(page)
     && /<script src="gl_workspace\.js"><\/script>/.test(page) && !/localStorage|sessionStorage/.test(page));
   check("9c every row of the design has a control with its name", ["Name", "Institution", "Department", "Chat assistants you can use", "Students see grades in", "Level", "Provide exam file", "Course", "Term", "Title",
-    "Exam folder", "Signed statement", "Scratch page", "Instructions for students", "Number of students", "Number of extra copies", "Paper", "GradeLoop prints", "Grade in", "Gradescope course",
+    "Exam folder", "Signed statement", "Scratch page", "Number of students", "Number of extra copies", "Paper size", "GradeLoop prints", "Grade in", "Gradescope course",
     "Gradescope assignment", "Upload folder", "Service", "Region", "Model", "Graders", "You grade too", "Other graders see", "Rubric scoring", "Solutions solved by", "Rubric items drafted by", "I agree",
     "Start from the answers of"].every(t => page.includes(`>${t}<`) || page.includes(`"${t}"`) || page.includes(`>${t} `)));
   check("9d removed: Canvas course address and assignment name, the delete date and its calendar, the grader list", !/Canvas course address|Canvas assignment name|delete_scans_on|I will delete|Add reminder|\.ics/.test(page));

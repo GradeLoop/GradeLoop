@@ -43,7 +43,7 @@
       services: { format_only: false, print: true, ai_solutions: true, ai_rubrics: true, scan_in: true, grade: true, ai_grading: true, return: true },
       privacy: { level: "maximum", check_questions: true, names_check: true, hold_unsure: true, ai_keeps_nothing: true, one_class_list: true, keep_scans: true },
       exam: { file: "", course: "", term: "", title: "", folder_name: "",
-        page2: { signed_statement: true, scratch_page: true, instructions: "" },
+        page2: { signed_statement: true, scratch_page: true },     // Instructions for students: asked by Print, as in 1.1 (ruling 11)
         printing: { students: null, extra_copies: null, paper: "legal", booklets: null } },    // Legal by default (ruling, finding 12)
       grading: { grade_in: "gradeloop", gradescope: null, ai: { service: "bedrock", region: "us-west-2", model: MODELS.bedrock },
         graders: { count: 1, instructor_grades: true }, graders_see: "reading_and_suggestions", scoring: "add", solutions_by: "", rubric_items_by: "" },
@@ -156,7 +156,7 @@
     ["exam.folder_name", "exam", "Exam folder", () => true],
     ["exam.printing.students", "exam", "Number of students", c => !c.services.format_only && !!c.services.print],
     ["exam.printing.extra_copies", "exam", "Number of extra copies", c => !c.services.format_only && !!c.services.print],
-    ["exam.printing.paper", "exam", "Paper", c => !c.services.format_only && !!c.services.print],
+    ["exam.printing.paper", "exam", "Paper size", c => !c.services.format_only && !!c.services.print],
     ["grading.ai.model", "grading", "Model", c => !c.services.format_only && c.services.grade && show.model(c)],
   ];
   const get = (o, p) => p.split(".").reduce((a, k) => (a == null ? undefined : a[k]), o);
@@ -330,6 +330,16 @@
   // and by a file chosen after Create; exam.file names the place the file went. The exam folder's exam folder is
   // Print's own output, which Print makes when it writes there.
   const AUTHOR = "author";
+  // The exam files the check-in accepts: only those Print's Author uses (ruling 10): a PDF or Word file, which Author's
+  // step 0 lists, or GradeLoop's own author file (.md), which Author opens at its review step.
+  const EXAM_FILE_TYPES = { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "text/markdown": [".md"] };
+  // "What file to provide" (ruling 10): information only; shown on Your exam and on the format-only page.
+  const FILE_INFO = [
+    ["Your exam as it stands now", ", as a PDF or Word file. A rough draft is fine."],
+    ["Where GradeLoop meets it:", " in Author, your chat assistant turns your exam into GradeLoop's format, and you check and finish every question there. Nothing is final until you approve the print file."],
+    ["If your exam has figures,", " Author cuts them from a PDF. If you wrote the exam in Word, provide the Word file now and add a PDF of it in Author."],
+    ["Already have GradeLoop's author file (.md)?", " If your chat assistant has already written it with GradeLoop's prompt, choose that file instead. Author then opens at its review step."],
+  ];
   const authorName = fileName => /\.md$/i.test(String(fileName || "")) ? "author_input.md" : safeName(fileName);
   const authorPath = fileName => AUTHOR + "/" + authorName(fileName);
   async function createExam(parent, name, c, file, { classNames = [], now = new Date(), write } = {}) {
@@ -405,8 +415,8 @@
     "privacy.level": ["Level", "privacy"],
     "exam.file": ["Provide exam file", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
     "exam.folder_name": ["Exam folder", "exam"], "exam.page2.signed_statement": ["Signed statement", "exam"], "exam.page2.scratch_page": ["Scratch page", "exam"],
-    "exam.page2.instructions": ["Instructions for students", "exam"], "exam.printing.students": ["Number of students", "exam"],
-    "exam.printing.extra_copies": ["Number of extra copies", "exam"], "exam.printing.paper": ["Paper", "exam"], "exam.printing.booklets": ["GradeLoop prints", "exam"],
+    "exam.printing.students": ["Number of students", "exam"],
+    "exam.printing.extra_copies": ["Number of extra copies", "exam"], "exam.printing.paper": ["Paper size", "exam"], "exam.printing.booklets": ["GradeLoop prints", "exam"],
     "grading.grade_in": ["Grade in", "grading"], "grading.gradescope.course": ["Gradescope course", "grading"], "grading.gradescope.assignment": ["Gradescope assignment", "grading"],
     "grading.gradescope.upload_folder": ["Upload folder", "grading"], "grading.ai.service": ["Service", "grading"], "grading.ai.region": ["Region", "grading"],
     "grading.ai.model": ["Model", "grading"], "grading.graders.count": ["Graders", "grading"], "grading.graders.instructor_grades": ["You grade too", "grading"],
@@ -587,7 +597,7 @@ My change:
 
   const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
-    folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
+    folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;
