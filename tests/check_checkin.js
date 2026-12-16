@@ -206,8 +206,7 @@ const file = (name, text) => ({ name, text: async () => text });
   check("A1 3b: \"Your job, before Check for names\", its three parts, and Check for names' two messages quoted exactly from GradeLoop_names.html",
     !!LM && !!msg1 && !!msg2 && page.includes("Your job, before Check for names") && ["Install it once:", "How it is used:", "What you will see if it is missing:"].every(t => page.includes(t))
     && page.includes(`"${msg1}"`) && page.includes(`"${msg2}"`));
-  check("A2 the check-in connects to nothing and does not check the local model", /connect-src 'self' blob: data:;/.test(page) && !/11434|api\/tags/.test(page)
-    && (page.match(/fetch\(/g) || []).length === 1 && /fetch\("GradeLoop_print\.html"/.test(page));
+  check("A2 the check-in connects to nothing and does not check the local model", /connect-src 'self' blob: data:;/.test(page) && !/11434|api\/tags|fetch\(|XMLHttpRequest/.test(page));
   check("A3 You will: Install Ollama and qwen2.5vl:7b before Check for names, with Look for names on", L.you.some(x => x.text === "Install Ollama and qwen2.5vl:7b before Check for names." && x.page === "privacy")
     && !C.agreementLines(v(c => { c.privacy.level = "custom"; c.privacy.names_check = false; })).you.some(x => /Install Ollama/.test(x.text)));
   const gs = v(c => c.grading.grade_in = "gradescope");
@@ -215,14 +214,14 @@ const file = (name, text) => ({ name, text: async () => text });
     !C.show.aiService(gs) && !C.show.gradeloopRoute(gs) && !C.show.gradersSee(gs) && !C.show.solutionsBy(gs) && !C.show.rubricItemsBy(gs) && C.show.gradeloopRoute(filled()));
 
   // D5 to D10: the coordinator's work order of 21:35 (Certifier's certificate of 459433f, and the coordinator's walk-through)
-  // 1. Buttons: GradeLoop's base styles from their one source, the Print page's first <style> block, read at load
+  // 1. Buttons: the check-in's base styles are an exact copy of the Print page's first <style> block (ruling, 22:01)
   const printSrc = fs.readFileSync(path.join(ROOT, "GradeLoop_print.html"), "utf8"), base = C.printStyle(printSrc);
   const rule = (css, sel) => { const m = css.match(new RegExp("(?:^|\\n)\\s*" + sel.replace(/[.:]/g, "\\$&") + "\\s*\\{([^}]*)\\}")); return m ? m[1].trim() : null; };
-  const ownCss = (page.match(/<style>[\s\S]*?<\/style>/g) || []).join("\n");
-  check("D5 buttons: the check-in's base styles are the Print page's own, read from GradeLoop_print.html at load, with no button rule of its own",
-    !!rule(base, "button") && /fetch\("GradeLoop_print\.html"/.test(page) && page.includes("t.match(/<style>([\\s\\S]*?)<\\/style>/)")
-    && rule(ownCss, "button") === null && rule(ownCss, "button.quiet") === null && rule(ownCss, "button:disabled") === null && rule(ownCss, "body") === null,
-    `Print: ${rule(base, "button")}; check-in's own: ${rule(ownCss, "button")}`);
+  const styles = [...page.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]), ownCss = styles.slice(1).join("\n");
+  check("D5 buttons: the check-in's first style block is an exact copy of Print's first, marked with its source; no base rule of its own",
+    !!base && styles[0] === base && /<!-- Copied from GradeLoop_print\.html; check D5 keeps it identical\.[\s\S]*?-->\s*<style>/.test(page)
+    && ["body", "button", "button.quiet", "button:disabled"].every(sel => rule(ownCss, sel) === null),
+    styles[0] === base ? `own rules: ${["body", "button", "button.quiet", "button:disabled"].filter(sel => rule(ownCss, sel) !== null).join(", ")}` : "the copied block differs from Print's");
   // 2. The booklet follows the route at every moment, on every page
   const svc = v(c => Object.assign(c.services, { scan_in: false, grade: false, ai_grading: false, return: false }));
   const refreshSrc = (page.match(/function refresh\(\) \{[\s\S]*?\n\}/) || [""])[0];

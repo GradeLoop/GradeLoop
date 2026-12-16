@@ -228,9 +228,10 @@
     if (view === "agreement") return { show: true, n: r.length + 1, m: r.length };
     return { show: at >= 0 && view !== "format", n: at + 1, m: r.length };
   }
-  // GradeLoop's look, from its one source (design v2, rule 1; the Certifier's T13e): the step pages' base styles are the
-  // Print page's first <style> block. The check-in reads that block from GradeLoop_print.html itself, so a change there is
-  // a change here, and keeps no copy of its own.
+  // GradeLoop's look (design v2, rule 1; the Certifier's T13e): the step pages' base styles are the Print page's first
+  // <style> block. The check-in carries an exact copy of it (it must work opened from disk, so it reads no other page at
+  // load; André Knoesen's ruling, 15 December 2026); tests\check_checkin.js D5 compares the two with this function and
+  // fails on one character's difference. One stylesheet for every page is To-Do item 9.
   function printStyle(printHtml) { const m = String(printHtml || "").match(/<style>([\s\S]*?)<\/style>/); return m ? m[1] : ""; }
   // Select this folder (4a): the folder the person chose is this exam's own scans (or classlist) folder, by the File
   // System Access API's own comparison of the two handles, never by name (another exam's "scans" has the same name).
