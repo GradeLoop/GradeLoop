@@ -58,6 +58,7 @@ button.quiet{background:transparent;color:var(--accent);border-color:var(--accen
 .glw-nextbox{border-left:5px solid #C10230;background:rgba(193,2,48,.07);border-radius:6px;padding:10px 14px;margin:12px 0 4px;font-size:17px}
 .glw-nextbox.done{border-left-color:#266041;background:rgba(38,96,65,.08)}
 .glw-nextbox a.go{display:inline-block;margin-top:8px;background:#022851;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-weight:700}
+a.go-checkin{display:inline-block;background:#022851;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-weight:700}
 
 /* the steps, in words */
 .steps{margin:34px 0 0}
@@ -131,8 +132,9 @@ footer{margin:36px 0 0;padding-top:8px;border-top:1px solid var(--line);font-siz
 
 <section class="exam" id="exam">
   <h2>This exam</h2>
-  <p class="muted">One folder holds everything for one exam. For a new exam, choose a new, empty folder.</p>
-  <p><a href="GradeLoop_checkin.html">Check-in: start a new exam, pick up an earlier one, or change a few entries</a></p>
+  <p><a class="go-checkin" href="GradeLoop_checkin.html">Open the check-in</a></p>
+  <p class="muted">Start a new exam, pick up an earlier one, or change a few entries.</p>
+  <p class="muted">One folder holds everything for one exam.</p>
   <div id="homeBar"></div>
   <details class="folders-d" id="folderInfo"><summary>What is in the exam folder</summary>
 <div class="folders">

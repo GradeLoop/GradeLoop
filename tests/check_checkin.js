@@ -121,7 +121,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     await C.folderConfirmed(scans, scans) && !(await C.folderConfirmed(other, scans)) && !(await C.folderConfirmed(cls, scans)) && !(await C.folderConfirmed(null, scans))
     && /ui\[which\] = await GLC\.folderConfirmed\(got, want\)/.test(page) && /showDirectoryPicker\(\{ startIn: want/.test(page));
   check("4e Before Scan in: Select this folder replaces Copy this location and Open the folder; Got it, next held until both rows are green",
-    (page.match(/>Select this folder</g) || []).length === 2 && !/Copy this location|Open the folder/.test(page) && page.includes("A window opens at the scans folder. Add nothing now: just press Select Folder."));
+    (page.match(/>Select this folder</g) || []).length === 2 && !/Copy this location|Open the folder/.test(page) && page.includes("A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b>"));
 
   // 5. Graders
   check("5a Graders is never below 1: 0 is red and holds Next, and a save writes 1", !C.nextAvailable(raw(c => c.grading.graders.count = 0), "grading", uiAll)
@@ -254,8 +254,9 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("F6 Instructions for students has left Your exam; the check-in no longer writes it, and a file that holds it keeps it on save",
     !/Instructions for students|e_ins|exam\.page2\.instructions/.test(page) && !("instructions" in C.blank().exam.page2) && !("instructions" in JSON.parse(C.serialize(filled(), { now: NOW })).exam.page2)
     && kept.exam.page2.instructions === "Show your work.");
-  check("F7 the line beside each Select this folder, word for word", page.includes('<span class="muted">A window opens at the scans folder. Add nothing now: just press Select Folder.</span>')
-    && page.includes('<span class="muted">A window opens at the class list folder. Add nothing now: just press Select Folder.</span>'));
+  check("F7 the line beside each Select this folder, word for word, with \"Add nothing now: just press Select Folder.\" in bold (H4)",
+    page.includes('<span class="muted">A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b></span>')
+    && page.includes('<span class="muted">A window opens at the class list folder. <b>Add nothing now: just press Select Folder.</b></span>'));
   const fnBody = n => (page.match(new RegExp("async function " + n + "\\([^)]*\\) \\{[\\s\\S]*?\\n\\}")) || [""])[0];
   check("F8 the check-in hands its exam folder to the step pages: exam-folder set (and grade-package cleared) after Create, the format-only Create and opening an exam",
     /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\); await GLW\.DB\.set\("grade-package", null\); \}/.test(page)
@@ -314,7 +315,42 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     sections.length === 7 && sections.every(m => m[1] === "section" && secBody(m[2]).includes(`data-problems="${m[2]}"`)) && !markerElsewhere && !/data-page=/.test(page) && /data-goto="\$\{x\.page\}"/.test(page));
   const ids = new Set([...page.matchAll(/\bid="([^"$]+)"/g)].map(m => m[1])), used = [...new Set([...page.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1]))];
   check("10b every element the page's script looks up by id exists in the page", used.length > 30 && used.every(u => ids.has(u)), used.filter(u => !ids.has(u)).join(", "));
-  check("10c the Home page links to the check-in", /<a href="GradeLoop_checkin\.html">Check-in[^<]*<\/a>/.test(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")));
+  const home = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  check("10c the Home page links to the check-in", /<a class="go-checkin" href="GradeLoop_checkin\.html">Open the check-in<\/a>/.test(home));
+  // H1 to H3: the work order of 07:25 and its addendum 1 (the check-in as a prominent button on Home)
+  const BTN = '  <p><a class="go-checkin" href="GradeLoop_checkin.html">Open the check-in</a></p>\n  <p class="muted">Start a new exam, pick up an earlier one, or change a few entries.</p>\n';
+  const RULE = "a.go-checkin{display:inline-block;background:#022851;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-weight:700}\n";
+  check("H1 Home's This exam section starts, after its heading, with the button Open the check-in and its grey line, word for word, styled like Open 1 Author and Print",
+    home.includes('<section class="exam" id="exam">\n  <h2>This exam</h2>\n' + BTN + '  <p class="muted">One folder holds everything for one exam.</p>\n') && home.split(RULE).length === 2
+    && (home.match(/go-checkin/g) || []).length === 2);
+  check("H2 the grey line keeps \"One folder holds everything for one exam.\" and no longer says to choose a new, empty folder",
+    home.includes('<p class="muted">One folder holds everything for one exam.</p>') && !/choose a new, empty folder/i.test(home));
+  // Every other line of index.html as at b615fc7: undo the three changes and compare with b615fc7's hash
+  const before = home.replace(RULE, "").replace(BTN + '  <p class="muted">One folder holds everything for one exam.</p>\n',
+    '  <p class="muted">One folder holds everything for one exam. For a new exam, choose a new, empty folder.</p>\n  <p><a href="GradeLoop_checkin.html">Check-in: start a new exam, pick up an earlier one, or change a few entries</a></p>\n');
+  check("H3 no other line of index.html differs from b615fc7 (sha256 afe77af1...)",
+    require("crypto").createHash("sha256").update(before, "utf8").digest("hex") === "afe77af1b2009e6bdc70097242bb2efe5beb28a30849be490ebc1d9cba573874");
+  // H4 to H7: addendum 2, from the third Chrome run
+  const FB = { name: "EEC1_Midterm_FQ2026", all: true }, end = " filled from EEC1_Midterm_FQ2026. Update anything that has changed.";
+  const ALL_VIEWS = ["which", "welcome", "services", "persona", "privacy", "protections", "exam", "before", "grading", "agreement", "board", "format", "change", "review"];
+  check("H4 the Filled from banner says what it filled, on About you, Student privacy and Grading only; None fills About you only",
+    C.filledBanner(FB, "persona") === "Your name, institution, department, chat assistants and learning system are" + end
+    && C.filledBanner(FB, "privacy") === "Your privacy choices are" + end && C.filledBanner(FB, "grading") === "Your grading choices are" + end
+    && ALL_VIEWS.filter(v => C.filledBanner(FB, v)).join() === "persona,privacy,grading"
+    && ALL_VIEWS.filter(v => C.filledBanner({ name: "X", all: false }, v)).join() === "persona" && ALL_VIEWS.every(v => C.filledBanner(null, v) === "")
+    && /\$\("banner"\)\.textContent = GLC\.filledBanner\(filledFrom, v\);/.test(page) && /\$\("banner"\)\.classList\.toggle\("hide", !GLC\.filledBanner\(filledFrom, view\) \|\| !show\)/.test(page)
+    && !/banner = `|\bbanner = "/.test(page));
+  check("H5 the suggested exam folder name avoids a folder already in the exams folder: _2, then _3; any case",
+    C.freeFolderName("EEC1_Final_WQ2027", []) === "EEC1_Final_WQ2027" && C.freeFolderName("EEC1_Final_WQ2027", ["EEC1_Final_WQ2027"]) === "EEC1_Final_WQ2027_2"
+    && C.freeFolderName("EEC1_Final_WQ2027", ["eec1_final_wq2027", "EEC1_Final_WQ2027_2"]) === "EEC1_Final_WQ2027_3"
+    && /const suggestedName = \(\) => GLC\.freeFolderName\(GLC\.folderName\(C\), taken\);/.test(page) && !/= GLC\.folderName\(C\)/.test(page)
+    && /for await \(const \[n, h\] of parent\.entries\(\)\) if \(h\.kind === "directory"\) taken\.push\(n\);/.test(page));
+  const createFn = (page.match(/async function create\(nameInput\) \{[\s\S]*?\n\}/) || [""])[0];
+  check("H6 a refused Create shows its message in the Exam folder row, under the box, on both pages, and nothing in the top line",
+    /<span class="err" id="eCreateMsg" role="alert"><\/span>/.test(page) && /<span class="err" id="fCreateMsg" role="alert"><\/span>/.test(page)
+    && /catch \(e\) \{ \$\(nameInput === "f_folder" \? "fCreateMsg" : "eCreateMsg"\)\.textContent = e\.message; return; \}/.test(createFn)
+    && !/say\([^)]*true\)/.test(createFn.split("catch (e)")[1].split("\n")[0]) && /createSay\(""\)/.test(createFn)
+    && /\$\(id\)\.addEventListener\("input", \(\) => createSay\(""\)\)/.test(page) && /say\(`Created: \$\{dir\.name\} in \$\{parent\.name\}\.`\)/.test(createFn));
   check("10d the page creates only through GLC.createExam", /GLC\.createExam\(parent,/.test(page) && !/parent\.getDirectoryHandle\(name, \{ create: true \}\)/.test(page));
 
   let pass = true;

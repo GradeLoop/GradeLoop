@@ -386,6 +386,24 @@
     if (cw.length && tw.length > cw.length && cw.every((w, i) => n(w) === n(tw[i]))) return tw.slice(cw.length).join(" ");
     return String(title || "").trim();
   }
+  // The suggested folder name, avoiding a name already taken in the exams folder: name, then name_2, name_3, ...
+  // (finding of the third Chrome run). taken: the folder names there; Windows folder names ignore case.
+  function freeFolderName(name, taken = []) {
+    const t = new Set([...taken].map(x => String(x).toLowerCase()));
+    if (!name || !t.has(name.toLowerCase())) return name;
+    for (let i = 2; ; i++) if (!t.has((name + "_" + i).toLowerCase())) return name + "_" + i;
+  }
+  // The banner on each page after "Start from the answers of" (the third Chrome run): it says what was filled, and only
+  // on the pages that were filled. from: { name, all } (all: false when only About you was filled, "None"); null: none.
+  function filledBanner(from, page) {
+    if (!from || !from.name) return "";
+    const end = ` filled from ${from.name}. Update anything that has changed.`;
+    if (page === "persona") return "Your name, institution, department, chat assistants and learning system are" + end;
+    if (!from.all) return "";
+    if (page === "privacy") return "Your privacy choices are" + end;
+    if (page === "grading") return "Your grading choices are" + end;
+    return "";
+  }
   function folderName(c) {
     const part = s => String(s || "").replace(/[^A-Za-z0-9]+/g, "");
     return [part(c.exam.course), part(titleWithoutCourse(c.exam.course, c.exam.title)), termCode(c.exam.term)].filter(Boolean).join("_");
@@ -598,7 +616,7 @@ My change:
   const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
-    folderName, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
+    folderName, freeFolderName, filledBanner, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;
 })(typeof window !== "undefined" ? window : globalThis);

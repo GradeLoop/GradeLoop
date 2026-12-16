@@ -213,6 +213,7 @@
   </div>
   <div class="box grid2">
     <label for="e_folder">Exam folder</label><span><input type="text" id="e_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bCreate" data-req="create">Create</button></span>
+    <span></span><span class="err" id="eCreateMsg" role="alert"></span>
   </div>
   <p class="muted" id="createdLine"></p>
   <h2>Page 2 of the booklet</h2>
@@ -237,11 +238,11 @@
   <p class="muted">Two jobs for you. Scan in stops if either is missing, and GradeLoop cannot do them for you.</p>
   <div class="youdo" data-auto id="ydScans"><b>The scans.</b> Your job, after the exam: put every scan in this folder, inside the exam folder. GradeLoop looks for scans here and nowhere else.
     <br><code id="locScans"></code><br><button class="small" data-select="scans" data-req="scans">Select this folder</button>
-    <span class="muted">A window opens at the scans folder. Add nothing now: just press Select Folder.</span><br><span data-selmsg="scans"></span>
+    <span class="muted">A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b></span><br><span data-selmsg="scans"></span>
     <br><span class="muted">If your scanner saves somewhere else, move the files here when you finish.</span></div>
   <div class="youdo" data-auto id="ydClass"><b>The class list.</b> Your job: move the class list into this folder, inside the exam folder. Then delete every other copy.
     <br><code id="locClass"></code><br><button class="small" data-select="classlist" data-req="classlist">Select this folder</button>
-    <span class="muted">A window opens at the class list folder. Add nothing now: just press Select Folder.</span><br><span data-selmsg="classlist"></span>
+    <span class="muted">A window opens at the class list folder. <b>Add nothing now: just press Select Folder.</b></span><br><span data-selmsg="classlist"></span>
     <br><span class="muted">The gradebook export from Canvas works as it is.</span></div>
   <div class="problems" data-problems="before"></div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next id="bGotIt">Got it, next</button></div>
@@ -323,6 +324,7 @@
     <span id="lab_ffile">Provide exam file</span><span><button class="small" id="bFFile" data-req="exam.file" aria-labelledby="lab_ffile bFFile">Choose</button> <button class="quiet small" data-info="fFileInfo" aria-expanded="false" aria-controls="fFileInfo">What file to provide</button> <span id="fFileName" class="muted"></span></span>
     <span></span><div class="box hide" id="fFileInfo" data-fileinfo role="note"></div>
     <label for="f_folder">Exam folder</label><span><input type="text" id="f_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bFCreate" data-req="create">Create</button></span>
+    <span></span><span class="err" id="fCreateMsg" role="alert"></span>
   </div>
   <p class="muted" id="fCreatedLine"></p>
   <div class="problems" data-problems="format"></div>
@@ -362,7 +364,7 @@
 // (parent), and what only this page knows (ui). Nothing is kept in the browser beyond the exams folder's handle (GLW.DB,
 // as the exam folder's own handle is): the answers live in this page until the exam folder exists, then in checkin.json.
 const $ = id => document.getElementById(id), esc = GLC.esc;
-let C = GLC.blank(), dir = null, parent = null, view = "which", mode = "new", examFile = null, banner = "", returnTo = null, proposed = null;
+let C = GLC.blank(), dir = null, parent = null, view = "which", mode = "new", examFile = null, filledFrom = null, taken = [], returnTo = null, proposed = null;
 let ui = { created: false, scans: false, classlist: false }, exams = [], startFromPicked = null, status = null;
 
 function say(t, err) { $("msg").textContent = t || ""; $("msg").className = err ? "err" : "muted"; }
@@ -370,7 +372,7 @@ const routeNow = () => GLC.route(C);
 function go(v) {
   view = v;
   for (const s of document.querySelectorAll("[data-view]")) s.classList.toggle("hide", s.id !== "v-" + v);
-  $("banner").textContent = banner;
+  $("banner").textContent = GLC.filledBanner(filledFrom, v);
   for (const b of document.querySelectorAll("[data-next]")) { const nx = nextOf(b.closest("section").id.slice(2)); b.textContent = returnTo ? "Done" : nx === "agreement" ? "Review and sign" : b.id === "bGotIt" ? "Got it, next" : "Next"; }
   if (v === "which") listExams();
   if (v === "agreement") drawAgreement();
@@ -378,7 +380,7 @@ function go(v) {
   const h = $("v-" + v).querySelector("h1"); if (h) h.focus({ preventScroll: true });
 }
 function drawBooklet({ show, n, m }) {
-  const b = $("booklet"); b.classList.toggle("hide", !show); $("banner").classList.toggle("hide", !banner || !show || view === "agreement");
+  const b = $("booklet"); b.classList.toggle("hide", !show); $("banner").classList.toggle("hide", !GLC.filledBanner(filledFrom, view) || !show);
   b.innerHTML = Array.from({ length: m }, (_, i) => `<span class="${i + 1 < n ? "done" : i + 1 === n ? "cur" : ""}"></span>`).join("");
   b.setAttribute("aria-label", `Page ${Math.min(n, m)} of ${m}`);
 }
@@ -397,7 +399,7 @@ function fill() {
   $("page2").innerHTML = tog("e_sig", "Signed statement", "exam.page2.signed_statement") + tog("e_scr", "Scratch page", "exam.page2.scratch_page");
   $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
-  if (!dir) $("e_folder").value = $("f_folder").value = GLC.folderName(C); else $("e_folder").value = $("f_folder").value = dir.name;
+  if (!dir) $("e_folder").value = $("f_folder").value = suggestedName(); else $("e_folder").value = $("f_folder").value = dir.name;
   $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder's author folder when you press Create)" : "");
   refresh();
 }
@@ -414,7 +416,7 @@ document.addEventListener("input", e => {
   if (p === "privacy.names_check" && !v) C.privacy.hold_unsure = false;
   if (p === "grading.ai.service") { C.grading.ai.model = GLC.MODELS[v] || ""; if (v === "bedrock" && !C.grading.ai.region) C.grading.ai.region = "us-west-2"; }
   if (p === "grading.grade_in" && v === "gradescope" && !C.grading.gradescope) C.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
-  if (/^exam\.(course|term|title)$/.test(p) && !dir) $("e_folder").value = $("f_folder").value = GLC.folderName(C);
+  if (/^exam\.(course|term|title)$/.test(p) && !dir) { $("e_folder").value = $("f_folder").value = suggestedName(); createSay(""); }
   if (/^(privacy|grading\.ai)/.test(p)) fill(); else refresh();
 });
 document.addEventListener("change", e => { if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat) && e.target.type !== "text") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
@@ -487,8 +489,14 @@ $("g_mid").oninput = () => { C.grading.ai.model = $("g_mid").value.trim(); refre
 async function chooseParent() {
   let h; try { h = await window.showDirectoryPicker({ mode: "readwrite", id: "gradeloop-exams-parent" }); } catch (e) { return null; }
   if (!(await GLW.permit(h, "readwrite"))) { say("Chrome did not allow that folder. Choose it again.", true); return null; }
-  parent = h; await GLW.DB.set("exams-parent", h); refresh(); return h;
+  parent = h; await GLW.DB.set("exams-parent", h); await readTaken(); refresh(); return h;
 }
+// The folder names already in the exams folder, so the suggested exam folder name avoids them (GLC.freeFolderName)
+async function readTaken() {
+  taken = []; if (!parent) return;
+  try { if (await parent.queryPermission({ mode: "readwrite" }) !== "granted") return; for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n); } catch (e) {}
+}
+const suggestedName = () => GLC.freeFolderName(GLC.folderName(C), taken);
 // The exams: every folder in the exams folder that holds a checkin.json, newest first. Read again every time Which exam?
 // is shown (finding 19).
 async function listExams() {
@@ -498,7 +506,8 @@ async function listExams() {
   let perm = "prompt"; try { perm = await parent.queryPermission({ mode: "readwrite" }); } catch (e) {}
   if (perm !== "granted") { el.innerHTML = `<button class="quiet" id="bOpenParent">Show the exams in ${esc(parent.name)}</button>`;
     $("bOpenParent").onclick = async () => { if (await GLW.permit(parent, "readwrite")) listExams(); }; return; }
-  exams = [];
+  exams = []; taken = [];
+  for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n);
   for await (const [n, h] of parent.entries()) if (h.kind === "directory" && !n.startsWith(".")) {
     try { const f = await (await h.getFileHandle("checkin.json")).getFile(); exams.push({ name: n, h, at: f.lastModified }); } catch (e) {}
   }
@@ -509,7 +518,7 @@ $("examList").addEventListener("click", async e => { const i = e.target.dataset.
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
 async function openExam(x) {
-  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; banner = ""; ui = { created: true, scans: false, classlist: false }; ui.classNames = await classNames(); await rememberExamFolder(dir);
+  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; ui.classNames = await classNames(); await rememberExamFolder(dir);
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   fill(); drawBoard(); go("board");
 }
@@ -540,10 +549,14 @@ async function pickExamFile() {
 // The check-in hands its exam folder to the step pages (ruling 11): the browser's remembered exam folder, exactly as
 // gl_workspace.js's folder bar sets it when an exam folder is chosen, so Print and Home offer to continue with it.
 async function rememberExamFolder(h) { await GLW.DB.set("exam-folder", h); await GLW.DB.set("grade-package", null); }
+// Create's refusals appear in the Exam folder row, under its box, where the person pressed Create (the third Chrome run)
+function createSay(t) { for (const id of ["eCreateMsg", "fCreateMsg"]) $(id).textContent = t || ""; }
+for (const id of ["e_folder", "f_folder"]) $(id).addEventListener("input", () => createSay(""));
 async function create(nameInput) {
+  createSay("");
   if (!parent && !(await chooseParent())) return;
   let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
-  catch (e) { say(e.message, true); return; }
+  catch (e) { $(nameInput === "f_folder" ? "fCreateMsg" : "eCreateMsg").textContent = e.message; return; }
   dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames(); await rememberExamFolder(dir);
   say(`Created: ${dir.name} in ${parent.name}.`);
   fill();
@@ -586,7 +599,7 @@ document.addEventListener("click", async e => {
 // exam when None is chosen, as the design's Persona says); the exam's own file, folder and printing numbers start empty.
 let earlier = [];
 $("bNew").onclick = async () => {
-  C = GLC.blank(); dir = null; examFile = null; banner = ""; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
+  C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
   earlier = exams.slice();
   $("startFrom").innerHTML = earlier.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("") + `<option value="">None</option>`;
   $("startFromRow").classList.toggle("hide", !earlier.length);
@@ -597,14 +610,14 @@ async function applyStartFrom() {
   startFromPicked = $("startFrom").value;
   const x = startFromPicked === "" ? earlier[0] : earlier[+startFromPicked];
   const r = await readCheckin(x.h);
-  if (startFromPicked === "") { C.persona = GLC.load(r.text).persona; banner = `About you is filled from ${x.name}.`; }
-  else { C = GLC.startFrom(r.text, C.services, { folder: x.name, sha256: r.sha }); banner = `Filled from ${x.name}. Update anything that has changed.`; }
+  if (startFromPicked === "") { C.persona = GLC.load(r.text).persona; filledFrom = { name: x.name, all: false }; }
+  else { C = GLC.startFrom(r.text, C.services, { folder: x.name, sha256: r.sha }); filledFrom = { name: x.name, all: true }; }
   fill();
 }
 $("bFormat").onclick = () => {
   C = GLC.blank(); C.services = { format_only: true, print: false, ai_solutions: false, ai_rubrics: false, scan_in: false, grade: false, ai_grading: false, return: false };
   if (exams[0]) readCheckin(exams[0].h).then(r => { C.persona = GLC.load(r.text).persona; fill(); }).catch(() => {});
-  dir = null; examFile = null; banner = ""; mode = "format"; ui = { created: false, scans: false, classlist: false }; fill(); go("format");
+  dir = null; examFile = null; filledFrom = null; mode = "format"; ui = { created: false, scans: false, classlist: false }; fill(); go("format");
 };
 $("bFSave").onclick = async () => { if (!(await save())) return; status = null; drawBoard(); go("board"); };
 $("bToChange").onclick = () => go("change");

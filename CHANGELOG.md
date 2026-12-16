@@ -16,6 +16,8 @@
 - **Check-in wording:** the Letter option reads "Letter (not available yet)"; the row is labelled **Paper size**; the line beside each **Select this folder** says to add nothing and press Select Folder.
 - **Instructions for students** left the check-in: Print asks for them, as before. A `checkin.json` that already holds them keeps them on save.
 - **The check-in hands its exam folder to the step pages:** after Create, or after opening an exam from "Your exams", Print and Home offer to continue with that exam folder.
+- **Home:** the check-in is a button, **Open the check-in**, at the top of "This exam", with "Start a new exam, pick up an earlier one, or change a few entries." under it. The line "For a new exam, choose a new, empty folder." is gone: the check-in makes the exam folder.
+- **Check-in:** after "Start from the answers of", a banner on About you, Student privacy and Grading says what was filled, and no other page shows one. The suggested exam folder name adds `_2`, `_3`, and so on when a folder of that name is already in the exams folder. Create's refusals appear under the Exam folder box. "Add nothing now: just press Select Folder." is in bold.
 
 ## 1.1, Tuesday 15 December 2026
 
