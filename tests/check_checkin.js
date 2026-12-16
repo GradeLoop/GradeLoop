@@ -239,6 +239,8 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     !!base && styles[0] === base && /<!-- Copied from GradeLoop_print\.html; check D5 keeps it identical\.[\s\S]*?-->\s*<style>/.test(page)
     && ["body", "button", "button.quiet", "button:disabled"].every(sel => rule(ownCss, sel) === null),
     styles[0] === base ? `own rules: ${["body", "button", "button.quiet", "button:disabled"].filter(sel => rule(ownCss, sel) !== null).join(", ")}` : "the copied block differs from Print's");
+  check("D11 the check-in's own styles keep .hide { display:none !important; }, so its hide wins over its own classes that set display (Certifier T28)",
+    /(^|\n)\s*\.hide\s*\{\s*display\s*:\s*none\s*!important\s*;?\s*\}/.test(ownCss));
   // 2. The booklet follows the route at every moment, on every page
   const svc = v(c => Object.assign(c.services, { scan_in: false, grade: false, ai_grading: false, return: false }));
   const refreshSrc = (page.match(/function refresh\(\) \{[\s\S]*?\n\}/) || [""])[0];

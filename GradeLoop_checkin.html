@@ -60,6 +60,9 @@
   @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
 </style>
 <style>
+  /* Print's .hide has no !important; the check-in's own classes set display, so the check-in's hide must win over them.
+     One stylesheet for every page is To-Do item 9. */
+  .hide { display:none !important; }
   /* from GradeLoop_names.html: what Print's base block does not have */
   :root { --warn:#8a5a00; } @media (prefers-color-scheme: dark) { :root { --warn:#ffcf66; } }
   h3 { font-size:16px; margin:14px 0 6px; } h2 { margin-top:18px; }
