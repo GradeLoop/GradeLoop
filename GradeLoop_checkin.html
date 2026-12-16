@@ -15,20 +15,20 @@
   The look is GradeLoop's own (design v2, rule 1): the header, step bar, buttons, boxes and colours of the step pages
   (GradeLoop_names.html), the "You do this" boxes of gl_workspace.js (red until done, then green), and its switch.
 -->
+<!-- GradeLoop's base styles (body, header, headings, buttons, colours) are the Print page's own first <style> block,
+     read from GradeLoop_print.html at load (GLC.printStyle): one source, no copy (design v2, rule 1; Certifier T13e).
+     The rules below are the check-in's own parts, and parts of other step pages that Print does not have. -->
+<script>
+fetch("GradeLoop_print.html", { cache: "no-store" }).then(r => r.text()).then(t => {
+  const m = t.match(/<style>([\s\S]*?)<\/style>/), st = document.createElement("style");
+  st.id = "glPrintBase"; st.textContent = m ? m[1] : ""; document.head.prepend(st);     // first, so the check-in's own parts below come after it
+});
+</script>
 <style>
-  /* the step pages' own styles (GradeLoop_names.html) */
-  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; --warn:#8a5a00; --sel:#FFF2CC; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; --warn:#ffcf66; --sel:#3a3420; } }
-  * { box-sizing:border-box; }
-  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1100px; margin:24px auto; padding:0 16px; }
-  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:18px 0 8px; } h3 { font-size:16px; margin:14px 0 6px; }
-  a { color:var(--accent); } .muted { color:var(--muted); } .err { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
-  .hide { display:none !important; }
-  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button.quiet { background:transparent; color:var(--accent); } button.small { padding:3px 10px; font-size:14px; }
-  button:disabled { opacity:.45; cursor:default; }
-  @media (prefers-color-scheme: dark) { button:not(.quiet) { color:#022851; } }
+  /* from GradeLoop_names.html: what Print's base block does not have */
+  :root { --warn:#8a5a00; } @media (prefers-color-scheme: dark) { :root { --warn:#ffcf66; } }
+  h3 { font-size:16px; margin:14px 0 6px; } h2 { margin-top:18px; }
+  button.small { padding:3px 10px; font-size:14px; }
   input[type=text], input[type=number], select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
   textarea { width:100%; min-height:120px; font-size:14px; }
   .box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0; }
@@ -43,8 +43,9 @@
   .tog input:focus-visible + .tog-t { outline:3px solid #FFBF00; outline-offset:2px; } .tog input:disabled + .tog-t { opacity:.5; }
   .togs { display:flex; flex-direction:column; gap:8px; }
   /* red: an action still to take; green: done (design v2, rule 6), in the "You do this" colours of gl_workspace.js */
-  .need { border:2px solid #C10230 !important; } .isdone { border:2px solid #266041 !important; }
-  button.need { background:#C10230; border-color:#C10230; color:#fff; } button.isdone { background:#266041; border-color:#266041; color:#fff; }
+  .need { border:2px solid var(--bad) !important; } .isdone { border:2px solid var(--ok) !important; }
+  button.need { background:var(--bad); border-color:var(--bad); color:#fff; } button.isdone { background:var(--ok); border-color:var(--ok); color:#fff; }
+  button.isdone:disabled { opacity:1; }     /* "Created": done, so green, not the grey of an unavailable button */
   .needline { color:#C10230; font-weight:600; font-size:14px; } .doneline { color:#266041; font-weight:600; font-size:14px; }
   @media (prefers-color-scheme: dark) { .needline { color:#ff8a80; } .doneline { color:#6fd38e; } }
   /* the booklet: one box per page of this route, done filled, the current page outlined in gold (rule 2) */
@@ -119,8 +120,8 @@
   <h1 tabindex="-1">About you</h1>
   <div class="box grid2">
     <label for="p_name">Name</label><input type="text" id="p_name" data-p="persona.name" data-req="persona.name" autocomplete="name">
-    <label for="p_inst">Institution</label><input type="text" id="p_inst" data-p="persona.institution">
-    <label for="p_dept">Department</label><input type="text" id="p_dept" data-p="persona.department">
+    <label for="p_inst">Institution</label><input type="text" id="p_inst" data-p="persona.institution" data-req="persona.institution">
+    <label for="p_dept">Department</label><input type="text" id="p_dept" data-p="persona.department" data-req="persona.department">
   </div>
   <div data-show="chats">
     <h2>Chat assistants you can use</h2>
@@ -130,7 +131,7 @@
   <div data-show="learningSystem">
     <div class="box grid2">
       <label for="p_ls">Students see grades in</label><select id="p_ls" data-p="persona.learning_system"><option value="canvas">Canvas</option><option value="paper">Paper only</option><option value="other">Other (type it)</option></select>
-      <label for="p_lso" data-show="learningOther">Other: the system's name</label><input type="text" id="p_lso" data-p="persona.learning_system_other" data-show="learningOther">
+      <label for="p_lso" data-show="learningOther">Other: the system's name</label><input type="text" id="p_lso" data-p="persona.learning_system_other" data-req="persona.learning_system_other" data-show="learningOther">
     </div>
     <p class="muted" data-show="learningOther">You get a scores spreadsheet (CSV) and a PDF per student; convert the spreadsheet for your system.</p>
   </div>
@@ -163,13 +164,13 @@
 <section id="v-exam" data-view data-section="exam">
   <h1 tabindex="-1">Your exam</h1>
   <div class="box grid2">
-    <span id="lab_file">Provide exam file</span><span><button class="small" id="bFile" data-req="exam.file" aria-labelledby="lab_file">Provide exam file</button> <span id="fileName" class="muted"></span></span>
+    <span id="lab_file">Provide exam file</span><span><button class="small" id="bFile" data-req="exam.file" aria-labelledby="lab_file bFile">Choose</button> <span id="fileName" class="muted"></span></span>
   </div>
   <h2>Read from the file. Correct anything wrong.</h2>
   <div class="box grid2">
-    <label for="e_course">Course</label><input type="text" id="e_course" data-p="exam.course">
-    <label for="e_term">Term</label><input type="text" id="e_term" data-p="exam.term">
-    <label for="e_title">Title</label><input type="text" id="e_title" data-p="exam.title">
+    <label for="e_course">Course</label><input type="text" id="e_course" data-p="exam.course" data-req="exam.course">
+    <label for="e_term">Term</label><input type="text" id="e_term" data-p="exam.term" data-req="exam.term">
+    <label for="e_title">Title</label><input type="text" id="e_title" data-p="exam.title" data-req="exam.title">
   </div>
   <div class="box grid2">
     <label for="e_folder">Exam folder</label><span><input type="text" id="e_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bCreate" data-req="create">Create</button></span>
@@ -177,7 +178,7 @@
   <p class="muted" id="createdLine"></p>
   <h2>Page 2 of the booklet</h2>
   <div class="box togs" id="page2"></div>
-  <div class="box grid2"><label for="e_ins">Instructions for students</label><input type="text" id="e_ins" data-p="exam.page2.instructions"></div>
+  <div class="box grid2"><label for="e_ins">Instructions for students</label><input type="text" id="e_ins" data-p="exam.page2.instructions" data-req="exam.page2.instructions"></div>
   <div data-show="printing">
     <h2>Printing</h2>
     <div class="box grid2">
@@ -216,8 +217,8 @@
   <div data-show="belowGradeIn">
     <div data-show="gradescope">
       <div class="box grid2">
-        <label for="gs_c">Gradescope course</label><input type="text" id="gs_c" data-p="grading.gradescope.course">
-        <label for="gs_a">Gradescope assignment</label><input type="text" id="gs_a" data-p="grading.gradescope.assignment">
+        <label for="gs_c">Gradescope course</label><input type="text" id="gs_c" data-p="grading.gradescope.course" data-req="grading.gradescope.course">
+        <label for="gs_a">Gradescope assignment</label><input type="text" id="gs_a" data-p="grading.gradescope.assignment" data-req="grading.gradescope.assignment">
         <span id="lab_up">Upload folder</span><span><button class="quiet small" id="bUpload" aria-labelledby="lab_up">Choose the upload folder</button> <span id="upName" class="muted"></span></span>
       </div>
       <p class="muted">A folder on this computer that is not synced to the cloud.</p>
@@ -228,7 +229,7 @@
         <label for="g_svc">Service</label><select id="g_svc" data-p="grading.ai.service"><option value="bedrock">Amazon Bedrock</option><option value="anthropic">Anthropic</option><option value="none">None</option></select>
         <label for="g_reg" data-show="region">Region</label><select id="g_reg" data-p="grading.ai.region" data-show="region" data-req="grading.ai.region"><option>us-west-2</option><option>us-east-1</option><option>us-east-2</option></select>
         <label for="g_model" data-show="model">Model</label><select id="g_model" data-show="model" data-req="grading.ai.model"></select>
-        <label for="g_mid" class="hide" id="lab_mid">Another model: type its ID</label><input type="text" id="g_mid" class="hide">
+        <label for="g_mid" class="hide" id="lab_mid">Another model: type its ID</label><input type="text" id="g_mid" class="hide" data-req="grading.ai.model">
       </div>
       <p class="muted" id="aiLine"></p>
     </div>
@@ -278,10 +279,10 @@
   <h1 tabindex="-1">Only format an exam</h1>
   <div class="box grid2">
     <label for="f_name">Name</label><input type="text" id="f_name" data-p="persona.name" data-req="persona.name">
-    <label for="f_inst">Institution</label><input type="text" id="f_inst" data-p="persona.institution">
-    <label for="f_dept">Department</label><input type="text" id="f_dept" data-p="persona.department">
+    <label for="f_inst">Institution</label><input type="text" id="f_inst" data-p="persona.institution" data-req="persona.institution">
+    <label for="f_dept">Department</label><input type="text" id="f_dept" data-p="persona.department" data-req="persona.department">
     <span>Services</span><span>Format only</span>
-    <span id="lab_ffile">Provide exam file</span><span><button class="small" id="bFFile" data-req="exam.file" aria-labelledby="lab_ffile">Provide exam file</button> <span id="fFileName" class="muted"></span></span>
+    <span id="lab_ffile">Provide exam file</span><span><button class="small" id="bFFile" data-req="exam.file" aria-labelledby="lab_ffile bFFile">Choose</button> <span id="fFileName" class="muted"></span></span>
     <label for="f_folder">Exam folder</label><span><input type="text" id="f_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bFCreate" data-req="create">Create</button></span>
   </div>
   <p class="muted" id="fCreatedLine"></p>
@@ -330,18 +331,16 @@ const routeNow = () => GLC.route(C);
 function go(v) {
   view = v;
   for (const s of document.querySelectorAll("[data-view]")) s.classList.toggle("hide", s.id !== "v-" + v);
-  const r = routeNow(), at = r.indexOf(v === "protections" ? "privacy" : v), inFlow = at >= 0 && v !== "format";
-  $("booklet").classList.toggle("hide", !inFlow && v !== "agreement");
-  drawBooklet(v === "agreement" ? r.length + 1 : at + 1, r.length);
-  $("banner").classList.toggle("hide", !banner || !inFlow); $("banner").textContent = banner;
+  $("banner").textContent = banner;
   for (const b of document.querySelectorAll("[data-next]")) { const nx = nextOf(b.closest("section").id.slice(2)); b.textContent = returnTo ? "Done" : nx === "agreement" ? "Review and sign" : b.id === "bGotIt" ? "Got it, next" : "Next"; }
   if (v === "which") listExams();
   if (v === "agreement") drawAgreement();
   say(""); refresh(); window.scrollTo(0, 0);
   const h = $("v-" + v).querySelector("h1"); if (h) h.focus({ preventScroll: true });
 }
-function drawBooklet(n, m) {
-  const b = $("booklet"); b.innerHTML = Array.from({ length: m }, (_, i) => `<span class="${i + 1 < n ? "done" : i + 1 === n ? "cur" : ""}"></span>`).join("");
+function drawBooklet({ show, n, m }) {
+  const b = $("booklet"); b.classList.toggle("hide", !show); $("banner").classList.toggle("hide", !banner || !show || view === "agreement");
+  b.innerHTML = Array.from({ length: m }, (_, i) => `<span class="${i + 1 < n ? "done" : i + 1 === n ? "cur" : ""}"></span>`).join("");
   b.setAttribute("aria-label", `Page ${Math.min(n, m)} of ${m}`);
 }
 const nextOf = v => { const r = routeNow(), i = r.indexOf(v); return i >= 0 && i < r.length - 1 ? r[i + 1] : "agreement"; };
@@ -426,14 +425,17 @@ function refresh() {
   for (const id of ["bCreate", "bFCreate"]) { $(id).textContent = dir ? "Created" : "Create"; $(id).disabled = !!dir; }
   const fn = dir ? dir.name : C.exam.folder_name || "the exam folder";
   $("locScans").textContent = `${fn} › scans`; $("locClass").textContent = `${fn} › classlist`;
-  GLW.done($("ydScans"), ui.scans); GLW.done($("ydClass"), ui.classlist); GLW.done($("ydParent"), !!parent);
-  // Red until done, green when done; Next held while anything on the page is red (GLC.reds, GLC.nextAvailable)
+  GLW.done($("ydParent"), !!parent);
+  drawBooklet(GLC.booklet(C, view));
+  // Red until done, green when done, nothing when nothing asks; Next held while anything on the page is red. Every
+  // colour and Next come from one object, GLC.pageState (the Certifier's T22b), and from nothing else.
   for (const sec of document.querySelectorAll("section[data-section]")) {
-    const pg = sec.dataset.section, R = GLC.reds(C, pg, ui), redKeys = new Set(R.map(r => r.key));
-    for (const el of sec.querySelectorAll("[data-req]")) { const red = redKeys.has(el.dataset.req); el.classList.toggle("need", red); el.classList.toggle("isdone", !red); }
-    sec.querySelector(`[data-problems="${pg}"]`).innerHTML = R.map(x => `<p class="needline">${esc(x.text)}</p>`).join("");
+    const pg = sec.dataset.section, st = GLC.pageState(C, pg, ui);
+    for (const el of sec.querySelectorAll("[data-req]")) { const k = st.state(el.dataset.req); el.classList.toggle("need", k === "red"); el.classList.toggle("isdone", k === "green"); }
+    if (pg === "before") { GLW.done($("ydScans"), st.state("scans") === "green"); GLW.done($("ydClass"), st.state("classlist") === "green"); }
+    sec.querySelector(`[data-problems="${pg}"]`).innerHTML = st.reds.map(x => `<p class="needline">${esc(x.text)}</p>`).join("");
     const btn = sec.querySelector("[data-next]") || (pg === "format" ? $("bFSave") : null);
-    if (btn) btn.disabled = !GLC.nextAvailable(C, pg, ui);
+    if (btn) btn.disabled = !st.next;
   }
   const chat = C.persona.chat_assistants[0];
   $("chatRoute").classList.toggle("hide", !chat);
@@ -468,7 +470,7 @@ $("examList").addEventListener("click", async e => { const i = e.target.dataset.
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
 async function openExam(x) {
-  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; banner = ""; ui = { created: true, scans: false, classlist: false };
+  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; banner = ""; ui = { created: true, scans: false, classlist: false }; ui.classNames = await classNames();
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   fill(); drawBoard(); go("board");
 }
@@ -500,7 +502,7 @@ async function create(nameInput) {
   if (!parent && !(await chooseParent())) return;
   let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
   catch (e) { say(e.message, true); return; }
-  dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false;
+  dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames();
   say(`Created: ${dir.name} in ${parent.name}.`);
   fill();
 }

@@ -190,9 +190,16 @@
   // this folder confirmed the right folder). Next is available only when this list is empty (rule 6).
   // ui.fileChosen: an exam file chosen and waiting to be copied by Create (exam.file is set by the copy). The exam folder
   // is the Create button's own red, so its name is not listed twice.
+  // A refused save is red too (the Certifier's T6f): what rule 11 forbids (a key, a class-list name or ID, a full path
+  // outside the exam folder) is red on the page whose field holds it, so Next cannot go on to a save that would refuse.
+  const PAGE_OF_PREFIX = { persona: "persona", services: "services", privacy: "privacy", exam: "exam", grading: "grading" };
+  function forbiddenOn(c, page, classNames = []) {
+    return forbidden(c, { classNames }).filter(f => { const pg = (LABEL[f.path] || [])[1] || PAGE_OF_PREFIX[f.path.split(".")[0]]; return pg && pageOf(page).includes(pg); })
+      .map(f => ({ key: f.path, text: `Not allowed in checkin.json: ${f.what} in ${(LABEL[f.path] || [f.path])[0]}.` }));
+  }
   function reds(c, page, ui = {}) {
     const out = [...missing(c, page).filter(m => !(m.path === "exam.file" && ui.fileChosen) && !(m.path === "exam.folder_name" && !ui.created))
-      .map(m => ({ key: m.path, text: m.label })), ...problems(c, page).map(p => ({ key: p.path, text: p.text }))];
+      .map(m => ({ key: m.path, text: m.label })), ...problems(c, page).map(p => ({ key: p.path, text: p.text })), ...forbiddenOn(c, page, ui.classNames || [])];
     if ((page === "exam" || page === "format") && !ui.created) out.push({ key: "create", text: "Create the exam folder" });
     if (page === "before") {
       if (!ui.scans) out.push({ key: "scans", text: "Select this folder: the scans" });
@@ -201,6 +208,30 @@
     return out;
   }
   const nextAvailable = (c, page, ui = {}) => reds(c, page, ui).length === 0;
+  // The one state of a page (the Certifier's T22b; design v2, rule 6): its reds, whether Next is available, and, for
+  // every element that can be red, "red", "green" or "none". Green means an action this page asks for now is done;
+  // "none" means nothing asks for it yet (an empty Exam folder box before a file is chosen is neither red nor green).
+  // The page takes every colour and Next from this one object, and from nothing else.
+  function pageState(c, page, ui = {}) {
+    const R = reds(c, page, ui), red = new Set(R.map(r => r.key));
+    const asks = new Set(REQUIRED.filter(([p, pg, , applies]) => pageOf(page).includes(pg) && applies(c)).map(([p]) => p));
+    if (!ui.created) asks.delete("exam.folder_name");
+    if (page === "exam" || page === "format") asks.add("create");
+    if (page === "before") { asks.add("scans"); asks.add("classlist"); }
+    if (page === "grading" && c.services.grade && show.gradeloopRoute(c)) asks.add("grading.graders.count");
+    return { reds: R, next: R.length === 0, state: key => red.has(key) ? "red" : asks.has(key) ? "green" : "none" };
+  }
+  // The booklet (rule 2): one box per page of the route as it is now, so it follows every Services switch at once
+  // (the Certifier's T21a, T21d). view: the page shown; 3b counts as Student privacy; the agreement fills every box.
+  function booklet(c, view) {
+    const r = route(c), at = r.indexOf(view === "protections" ? "privacy" : view);
+    if (view === "agreement") return { show: true, n: r.length + 1, m: r.length };
+    return { show: at >= 0 && view !== "format", n: at + 1, m: r.length };
+  }
+  // GradeLoop's look, from its one source (design v2, rule 1; the Certifier's T13e): the step pages' base styles are the
+  // Print page's first <style> block. The check-in reads that block from GradeLoop_print.html itself, so a change there is
+  // a change here, and keeps no copy of its own.
+  function printStyle(printHtml) { const m = String(printHtml || "").match(/<style>([\s\S]*?)<\/style>/); return m ? m[1] : ""; }
   // Select this folder (4a): the folder the person chose is this exam's own scans (or classlist) folder, by the File
   // System Access API's own comparison of the two handles, never by name (another exam's "scans" has the same name).
   async function folderConfirmed(chosen, expected) {
@@ -547,7 +578,7 @@ My change:
 
   const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
-    folderConfirmed, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, createExam, startFrom, termCode, titleWithoutCourse,
+    folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;

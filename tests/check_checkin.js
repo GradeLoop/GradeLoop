@@ -63,7 +63,7 @@ const file = (name, text) => ({ name, text: async () => text });
     JSON.stringify(C.route(filled())) === '["services","persona","privacy","exam","before","grading"]'
     && JSON.stringify(r(c => Object.assign(c.services, { scan_in: false, grade: false, ai_grading: false, return: false }))) === '["services","persona","exam"]'
     && !r(c => c.services.scan_in = false).includes("before") && !r(c => c.services.grade = false).includes("grading"));
-  check("2b the booklet counts only this route's pages: \"Page N of M\"", /drawBooklet\(v === "agreement" \? r\.length \+ 1 : at \+ 1, r\.length\)/.test(page) && /`Page \$\{Math\.min\(n, m\)\} of \$\{m\}`/.test(page));
+  check("2b the booklet counts only this route's pages: \"Page N of M\"", JSON.stringify(C.booklet(filled(), "exam")) === '{"show":true,"n":4,"m":6}' && /`Page \$\{Math\.min\(n, m\)\} of \$\{m\}`/.test(page));
   const text = C.serialize(filled(), { now: NOW }), o = JSON.parse(text), back = C.load(text);
   const DESIGN_FIELDS = ["persona.name", "persona.institution", "persona.department", "persona.chat_assistants", "persona.learning_system", "persona.learning_system_other",
     "services.format_only", "services.print", "services.ai_solutions", "services.ai_rubrics", "services.scan_in", "services.grade", "services.ai_grading", "services.return",
@@ -100,9 +100,9 @@ const file = (name, text) => ({ name, text: async () => text });
     && ["services", "persona", "privacy", "exam", "before", "grading"].every(pg => !C.reds(filled(), pg, uiAll).length));
   const reqs = new Set([...page.matchAll(/data-req="([^"]+)"/g)].map(m => m[1]));
   const allRedKeys = new Set(); for (const c of states) for (const u of uis) for (const pg of ["persona", "exam", "before", "grading", "format"]) for (const x of C.reds(c, pg, u)) allRedKeys.add(x.key);
-  check("3d the page: every red the rules can give has an element that turns red and green; Next held by GLC.nextAvailable; red and green from GLC.reds",
-    [...allRedKeys].every(k => reqs.has(k)) && /btn\.disabled = !GLC\.nextAvailable\(C, pg, ui\)/.test(page)
-    && /const pg = sec\.dataset\.section, R = GLC\.reds\(C, pg, ui\)/.test(page) && /el\.classList\.toggle\("need", red\); el\.classList\.toggle\("isdone", !red\)/.test(page)
+  check("3d the page: every red the rules can give has an element that turns red and green; Next held by the page's one state; red and green from it",
+    [...allRedKeys].every(k => reqs.has(k)) && /btn\.disabled = !st\.next;/.test(page)
+    && /const pg = sec\.dataset\.section, st = GLC\.pageState\(C, pg, ui\);/.test(page) && /el\.classList\.toggle\("need", k === "red"\); el\.classList\.toggle\("isdone", k === "green"\)/.test(page)
     && !/\(required\)|Choose one/.test(page), [...allRedKeys].filter(k => !reqs.has(k)).join(", "));
 
   // 4. Create makes nothing when refused; Select this folder turns green only for the right folder
@@ -206,18 +206,51 @@ const file = (name, text) => ({ name, text: async () => text });
   check("A1 3b: \"Your job, before Check for names\", its three parts, and Check for names' two messages quoted exactly from GradeLoop_names.html",
     !!LM && !!msg1 && !!msg2 && page.includes("Your job, before Check for names") && ["Install it once:", "How it is used:", "What you will see if it is missing:"].every(t => page.includes(t))
     && page.includes(`"${msg1}"`) && page.includes(`"${msg2}"`));
-  check("A2 the check-in connects to nothing and does not check the local model", /connect-src 'self' blob: data:;/.test(page) && !/11434|api\/tags|fetch\(/.test(page));
+  check("A2 the check-in connects to nothing and does not check the local model", /connect-src 'self' blob: data:;/.test(page) && !/11434|api\/tags/.test(page)
+    && (page.match(/fetch\(/g) || []).length === 1 && /fetch\("GradeLoop_print\.html"/.test(page));
   check("A3 You will: Install Ollama and qwen2.5vl:7b before Check for names, with Look for names on", L.you.some(x => x.text === "Install Ollama and qwen2.5vl:7b before Check for names." && x.page === "privacy")
     && !C.agreementLines(v(c => { c.privacy.level = "custom"; c.privacy.names_check = false; })).you.some(x => /Install Ollama/.test(x.text)));
   const gs = v(c => c.grading.grade_in = "gradescope");
   check("B6 Gradescope hides the AI rows, Graders, Other graders see, Rubric scoring and the two solution rows",
     !C.show.aiService(gs) && !C.show.gradeloopRoute(gs) && !C.show.gradersSee(gs) && !C.show.solutionsBy(gs) && !C.show.rubricItemsBy(gs) && C.show.gradeloopRoute(filled()));
 
+  // D5 to D10: the coordinator's work order of 21:35 (Certifier's certificate of 459433f, and the coordinator's walk-through)
+  // 1. Buttons: GradeLoop's base styles from their one source, the Print page's first <style> block, read at load
+  const printSrc = fs.readFileSync(path.join(ROOT, "GradeLoop_print.html"), "utf8"), base = C.printStyle(printSrc);
+  const rule = (css, sel) => { const m = css.match(new RegExp("(?:^|\\n)\\s*" + sel.replace(/[.:]/g, "\\$&") + "\\s*\\{([^}]*)\\}")); return m ? m[1].trim() : null; };
+  const ownCss = (page.match(/<style>[\s\S]*?<\/style>/g) || []).join("\n");
+  check("D5 buttons: the check-in's base styles are the Print page's own, read from GradeLoop_print.html at load, with no button rule of its own",
+    !!rule(base, "button") && /fetch\("GradeLoop_print\.html"/.test(page) && page.includes("t.match(/<style>([\\s\\S]*?)<\\/style>/)")
+    && rule(ownCss, "button") === null && rule(ownCss, "button.quiet") === null && rule(ownCss, "button:disabled") === null && rule(ownCss, "body") === null,
+    `Print: ${rule(base, "button")}; check-in's own: ${rule(ownCss, "button")}`);
+  // 2. The booklet follows the route at every moment, on every page
+  const svc = v(c => Object.assign(c.services, { scan_in: false, grade: false, ai_grading: false, return: false }));
+  const refreshSrc = (page.match(/function refresh\(\) \{[\s\S]*?\n\}/) || [""])[0];
+  check("D6 the booklet follows every Services switch at once: Services and the later pages agree on M", C.booklet(svc, "services").m === 3 && C.booklet(svc, "exam").m === 3
+    && C.booklet(filled(), "services").m === 6 && /drawBooklet\(GLC\.booklet\(C, view\)\);/.test(refreshSrc));
+  // 3. A refused save is red, and holds Next
+  const keyIns = v(c => c.exam.page2.instructions = "sk-ant-api03-" + "x".repeat(40));
+  check("D7 a key in Instructions for students is red on Exam Profile and holds Next, with Create already pressed",
+    !C.nextAvailable(keyIns, "exam", uiAll) && C.pageState(keyIns, "exam", uiAll).state("exam.page2.instructions") === "red" && /data-req="exam\.page2\.instructions"/.test(page)
+    && !C.nextAvailable(v(c => c.persona.department = NAME), "persona", { ...uiAll, classNames: C.classListNames(CLASS) }));
+  // 4. Every colour and Next from the one state: no separate path
+  check("D8 every colour and Next come from GLC.pageState only; Created is green", (refreshSrc.match(/\.disabled = /g) || []).length === 3
+    && !/GLC\.(reds|nextAvailable)\(/.test(refreshSrc) && !/ui\.(scans|classlist)/.test(refreshSrc)
+    && C.pageState(filled(), "exam", uiAll).state("create") === "green" && /button\.isdone:disabled \{ opacity:1; \}/.test(page)
+    && ["services", "persona", "privacy", "exam", "before", "grading", "format"].every(pg => states.every(c => uis.every(u => { const st = C.pageState(c, pg, u); return st.next === !st.reds.length && st.reds.every(r => st.state(r.key) === "red"); }))));
+  // 5. "Provide exam file" once on Exam Profile; the button reads Choose
+  const examSec = page.slice(page.indexOf('id="v-exam"'), page.indexOf("</section>", page.indexOf('id="v-exam"')));
+  check("D9 Provide exam file appears once on Exam Profile, as the row's label; the button reads Choose", (examSec.match(/Provide exam file/g) || []).length === 1 && />Choose<\/button>/.test(examSec));
+  // 6. An empty field that nothing asks for yet is neither red nor green
+  check("D10 the empty Exam folder box before Create is neither red nor green; after Create it is green",
+    C.pageState(C.blank(), "exam", {}).state("exam.folder_name") === "none" && C.pageState(filled(), "exam", uiAll).state("exam.folder_name") === "green"
+    && C.pageState(C.blank(), "exam", {}).state("exam.page2.instructions") === "none");
+
   // 9. GradeLoop's own parts (rule 1), and the page's structure
   check("9a the step pages' header and step bar, with Check-in as the current step", /<header><h1>GradeLoop Check-in<\/h1><span class="muted">[^<]*<a href="help\.html">Help<\/a><\/span><\/header>/.test(page)
     && /<nav class="glsteps" aria-label="GradeLoop steps"><a href="index\.html">Home<\/a><span aria-current="step">Check-in<\/span><a href="GradeLoop_print\.html">1 Author and Print<\/a>/.test(page));
   check("9b gl_workspace.js's You do this boxes (red until done, green) driven by the page, its switch, its buttons and messages; no tick boxes kept in the browser",
-    (page.match(/class="youdo" data-auto/g) || []).length >= 3 && !/class="youdo"(?! data-auto)/.test(page) && /GLW\.done\(\$\("ydScans"\), ui\.scans\)/.test(page) && /class="tog/.test(page)
+    (page.match(/class="youdo" data-auto/g) || []).length >= 3 && !/class="youdo"(?! data-auto)/.test(page) && /GLW\.done\(\$\("ydScans"\), st\.state\("scans"\) === "green"\)/.test(page) && /class="tog/.test(page)
     && /<script src="gl_workspace\.js"><\/script>/.test(page) && !/localStorage|sessionStorage/.test(page));
   check("9c every row of the design has a control with its name", ["Name", "Institution", "Department", "Chat assistants you can use", "Students see grades in", "Level", "Provide exam file", "Course", "Term", "Title",
     "Exam folder", "Signed statement", "Scratch page", "Instructions for students", "Number of students", "Number of extra copies", "Paper", "GradeLoop prints", "Grade in", "Gradescope course",
