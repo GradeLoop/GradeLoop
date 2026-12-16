@@ -28,7 +28,7 @@ const NOW = new Date("2026-12-15T21:20:00Z");
 function filled() {
   const c = C.blank();
   Object.assign(c.persona, { name: "A. Instructor", institution: "UC Davis", department: "ECE", chat_assistants: ["Claude", "Gemini"], learning_system: "canvas" });
-  Object.assign(c.exam, { file: "exam/author_input.md", course: "Engineering 6", term: "Winter 2020", title: "Engineering 6 Final Examination", folder_name: "Engineering6_FinalExamination_WQ2020" });
+  Object.assign(c.exam, { file: "author/author_input.md", course: "Engineering 6", term: "Winter 2020", title: "Engineering 6 Final Examination", folder_name: "Engineering6_FinalExamination_WQ2020" });
   Object.assign(c.exam.printing, { students: 60, extra_copies: 2 });
   c.grading.graders = { count: 3, instructor_grades: true };
   return C.fillDefaults(C.settle(c));
@@ -44,6 +44,7 @@ class Dir { constructor(name) { this.name = name; this.items = new Map(); this.k
   async isSameEntry(other) { return other === this; }
   async *keys() { yield* this.items.keys(); } }
 const file = (name, text) => ({ name, text: async () => text });
+const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a folder the check expects, or an empty stand-in, so a missing one fails its check
 
 (async () => {
   // 1. Coming in: the person's state decides, without asking
@@ -108,8 +109,9 @@ const file = (name, text) => ({ name, text: async () => text });
   // 4. Create makes nothing when refused; Select this folder turns green only for the right folder
   const tryCreate = async (...a) => { try { return await C.createExam(...a); } catch (e) { return { error: e }; } };
   const p1 = new Dir("GradeLoop exams"), r1 = await tryCreate(p1, C.folderName(filled()), filled(), file("author_input.md", "# exam"), { now: NOW });
-  check("4a Create makes the folder with exam, scans and classlist, the copy and checkin.json (format 2)", !r1.error && ["exam", "scans", "classlist", "checkin.json"].every(n => p1.items.get(r1.dir.name).items.has(n))
-    && p1.items.get(r1.dir.name).items.get("exam").items.has("author_input.md") && JSON.parse(p1.items.get(r1.dir.name).items.get("checkin.json").data).format === "gradeloop-checkin-2");
+  const made = p1.items.get(r1.dir && r1.dir.name) || new Dir("none");
+  check("4a Create makes the folder with author, scans and classlist, the copy and checkin.json (format 2), and no exam folder", !r1.error && ["author", "scans", "classlist", "checkin.json"].every(n => made.items.has(n))
+    && !made.items.has("exam") && sub(made, "author").items.has("author_input.md") && JSON.parse(made.items.get("checkin.json").data).format === "gradeloop-checkin-2");
   const p2 = new Dir("GradeLoop exams"), r2 = await tryCreate(p2, "EEC1_Final_WQ2027", v(c => c.exam.page2.instructions = "key: sk-ant-api03-" + "z".repeat(40)), file("final.tex", "x"), { now: NOW });
   check("4b answers that would be refused: Create makes no folder and copies nothing", !!r2.error && !!r2.error.forbidden && p2.items.size === 0);
   const p3 = new Dir("GradeLoop exams"), long60 = "A".repeat(30) + "_" + "b".repeat(29), r3 = await tryCreate(p3, long60, v(c => c.exam.page2.instructions = "x".repeat(60)), null, { now: NOW });
@@ -212,6 +214,21 @@ const file = (name, text) => ({ name, text: async () => text });
   const gs = v(c => c.grading.grade_in = "gradescope");
   check("B6 Gradescope hides the AI rows, Graders, Other graders see, Rubric scoring and the two solution rows",
     !C.show.aiService(gs) && !C.show.gradeloopRoute(gs) && !C.show.gradersSee(gs) && !C.show.solutionsBy(gs) && !C.show.rubricItemsBy(gs) && C.show.gradeloopRoute(filled()));
+
+  // E1 to E3: Create puts the exam file where Print's Author looks for it (André Knoesen, 16 December 2026, 04:40)
+  const pA = new Dir("GradeLoop exams"), rA = await tryCreate(pA, "ENG6_Final_WQ2020", filled(), file("eng6_final_exam.md", "## Exam details\n"), { now: NOW });
+  const pB = new Dir("GradeLoop exams"), rB = await tryCreate(pB, "EEC1_Final_WQ2027", filled(), file("Final exam.pdf", "%PDF"), { now: NOW });
+  const dA = pA.items.get("ENG6_Final_WQ2020") || new Dir("none"), dB = pB.items.get("EEC1_Final_WQ2027") || new Dir("none");
+  check("E1 Create makes author, scans and classlist and never exam, and puts the exam file in author only",
+    !rA.error && !rB.error && [dA, dB].every(d => ["author", "scans", "classlist", "checkin.json"].every(n => d.items.has(n)) && !d.items.has("exam") && d.items.size === 4)
+    && [...sub(dB, "author").items.keys()].join() === "Final exam.pdf" && sub(dB, "scans").items.size === 0 && sub(dB, "classlist").items.size === 0);
+  check("E2 an .md file is the author input: saved as author/author_input.md, whatever its own name", [...sub(dA, "author").items.keys()].join() === "author_input.md"
+    && C.authorName("Midterm.MD") === "author_input.md" && C.authorName("Final exam.pdf") === "Final exam.pdf");
+  const fileOf = d => JSON.parse(d.items.get("checkin.json").data).exam.file;
+  check("E3 exam.file names the place the file went, on Create and on a file chosen after Create (one rule, GLC.authorPath)",
+    fileOf(dA) === "author/author_input.md" && fileOf(dB) === "author/Final exam.pdf" && C.authorPath("Final exam.pdf") === "author/Final exam.pdf"
+    && /GLW\.writeFile\(au, GLC\.authorName\(examFile\.name\), examFile\); C\.exam\.file = GLC\.authorPath\(examFile\.name\);/.test(page)
+    && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the exam folder's author folder when you press Create"));
 
   // D5 to D10: the coordinator's work order of 21:35 (Certifier's certificate of 459433f, and the coordinator's walk-through)
   // 1. Buttons: the check-in's base styles are an exact copy of the Print page's first <style> block (ruling, 22:01)

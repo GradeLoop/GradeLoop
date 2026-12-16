@@ -324,20 +324,28 @@
   // Create: the answers are checked as a save checks them, with the folder name and the exam file's place as they will
   // be, BEFORE anything is made; only then the folder, its three subfolders, the copy and checkin.json (D4).
   const safeName = n => String(n || "").trim().replace(/[\\/:*?"<>|]/g, "_");
+  // Where the exam file goes (André Knoesen, 16 December 2026, 04:40): the exam folder's author folder, where Print's
+  // Author looks for it. An .md file is the author input, so it is saved as author_input.md and Author opens it at the
+  // review step; any other file (PDF, Word) keeps its own name, and Author's step 0 lists it. One rule, used by Create
+  // and by a file chosen after Create; exam.file names the place the file went. The exam folder's exam folder is
+  // Print's own output, which Print makes when it writes there.
+  const AUTHOR = "author";
+  const authorName = fileName => /\.md$/i.test(String(fileName || "")) ? "author_input.md" : safeName(fileName);
+  const authorPath = fileName => AUTHOR + "/" + authorName(fileName);
   async function createExam(parent, name, c, file, { classNames = [], now = new Date(), write } = {}) {
     name = safeName(name);
     if (!name) throw new Error("Type a name for the exam folder.");
     let exists = null; try { exists = await parent.getDirectoryHandle(name); } catch (e) { /* a new folder */ }
     if (exists) { for await (const _ of exists.keys()) throw new Error(`${name} already exists in ${parent.name} and is not empty. Choose another name, or open it from Which exam?.`); }
-    const next = clone(c), fileName = file ? safeName(file.name) : "";
+    const next = clone(c), fileName = file ? authorName(file.name) : "";
     next.exam.folder_name = name;
-    if (file) next.exam.file = "exam/" + fileName;
+    if (file) next.exam.file = authorPath(file.name);
     const text = serialize(next, { classNames, now });          // throws, and nothing is made, if the answers are refused
     const put = write || (async (d, n, data) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); });
     const dir = await parent.getDirectoryHandle(name, { create: true });
     // The folders the check-in's jobs name (4a) and the one the exam file goes in; the steps make the rest, as in 1.1
-    for (const sub of ["exam", "scans", "classlist"]) await dir.getDirectoryHandle(sub, { create: true });
-    if (file) await put(await dir.getDirectoryHandle("exam"), fileName, file);
+    for (const sub of [AUTHOR, "scans", "classlist"]) await dir.getDirectoryHandle(sub, { create: true });
+    if (file) await put(await dir.getDirectoryHandle(AUTHOR), fileName, file);
     await put(dir, "checkin.json", text);
     return { dir, text, checkin: load(text) };
   }
@@ -579,7 +587,7 @@ My change:
 
   const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
-    folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, createExam, startFrom, termCode, titleWithoutCourse,
+    folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;

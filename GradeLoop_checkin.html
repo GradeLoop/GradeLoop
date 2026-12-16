@@ -394,7 +394,7 @@ function fill() {
   $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
   if (!dir) $("e_folder").value = $("f_folder").value = GLC.folderName(C); else $("e_folder").value = $("f_folder").value = dir.name;
-  $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder when you press Create)" : "");
+  $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder's author folder when you press Create)" : "");
   refresh();
 }
 document.addEventListener("input", e => {
@@ -527,7 +527,7 @@ async function pickExamFile() {
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] } }] }); } catch (e) { return; }
   examFile = await hs[0].getFile();
   if (/\.md$/i.test(examFile.name)) { const d = GLC.examDetails(await examFile.text()); if (d) for (const k of ["course", "term", "title"]) if (d[k]) C.exam[k] = d[k]; }
-  if (dir) { const ex = await dir.getDirectoryHandle("exam", { create: true }), n = examFile.name.replace(/[\\/:*?"<>|]/g, "_"); await GLW.writeFile(ex, n, examFile); C.exam.file = "exam/" + n; examFile = null; await save(); }
+  if (dir) { const au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(examFile.name), examFile); C.exam.file = GLC.authorPath(examFile.name); examFile = null; await save(); }
   else C.exam.file = "";
   ui.fileChosen = !!examFile;
   fill();
