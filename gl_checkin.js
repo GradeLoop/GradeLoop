@@ -223,7 +223,7 @@
   function reds(c, page, ui = {}) {
     const out = [...missing(c, page).filter(m => !(m.path === "exam.file" && ui.fileChosen) && !(m.path === "exam.folder_name" && !ui.created))
       .map(m => ({ key: m.path, text: m.label })), ...problems(c, page).map(p => ({ key: p.path, text: p.text })), ...forbiddenOn(c, page, ui.classNames || [])];
-    if ((page === "exam" || page === "format") && !ui.created) out.push({ key: "create", text: "Create the exam folder" });
+    if ((page === "exam" || page === "format") && !ui.created) out.push({ key: "create", text: "Register the exam" });
     if (page === "before") {
       if (!ui.scans) out.push({ key: "scans", text: "Select this folder: the scans" });
       if (!ui.classlist) out.push({ key: "classlist", text: "Select this folder: the class list" });
@@ -273,7 +273,9 @@
       : { kind: "custom", text: `Custom: ${n} of ${PROTECTIONS.length} protections off, noted in your record of use` };
     // seven steps: all on, then one to six off; one shade per step, green to red
     const SHADES = ["#266041", "#5a7d2a", "#8a8a1e", "#b8860b", "#c96a12", "#c8461d", "#C10230"];
-    return { on, off, count: n, step: n, max: PROTECTIONS.length, badge, shade: SHADES[n], level: c.privacy.level };
+    // the meter counts the protections on, full at Maximum (finding 6)
+    const onCount = PROTECTIONS.length - n;
+    return { on, off, count: n, onCount, meterText: `${onCount} of ${PROTECTIONS.length} protections on`, step: n, max: PROTECTIONS.length, badge, shade: SHADES[n], level: c.privacy.level };
   }
 
   // ------------------------------------------------------------------ never in checkin.json (design rule 11)
@@ -369,7 +371,7 @@
     name = safeName(name);
     if (!name) throw new Error("Type a name for the exam folder.");
     let exists = null; try { exists = await parent.getDirectoryHandle(name); } catch (e) { /* a new folder */ }
-    if (exists) { for await (const _ of exists.keys()) throw new Error(`${name} already exists in ${parent.name} and is not empty. Choose another name, or open it from Which exam?.`); }
+    if (exists) { for await (const _ of exists.keys()) throw new Error(`${name} already exists in ${parent.name} and is not empty. Choose another name, or open it from Your exams.`); }
     const next = clone(c), fileName = file ? authorName(file.name) : "";
     next.exam.folder_name = name;
     if (file) next.exam.file = authorPath(file.name);
@@ -587,6 +589,14 @@ My change:
 </body></html>
 `;
   }
+  // Signing again: the lines of the agreement now that are not in the one last signed (its agreement.html), so the page
+  // marks each "changed" (finding 9). No agreement signed yet: none is marked.
+  function changedLines(signedHTML, L) {
+    if (!signedHTML) return new Set();
+    const un = t => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+    const old = new Set([...String(signedHTML).matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => un(m[1].replace(/ <span class="m">[\s\S]*?<\/span>/, "")).trim()));
+    return new Set([...L.will, ...L.you].map(x => x.text).filter(t => !old.has(t)));
+  }
   // The agreement still matches the answers: the agreement made now, with the same signature, has the saved sha256.
   async function agreementCurrent(c, sha) {
     if (!c.agreement || !c.agreement.sha256) return false;
@@ -648,6 +658,6 @@ My change:
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
-    agreementCurrent, sha256, humanDate, recordFields, board, get, set, esc };
+    agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;
 })(typeof window !== "undefined" ? window : globalThis);

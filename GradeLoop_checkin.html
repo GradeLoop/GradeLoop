@@ -29,7 +29,7 @@
   /* red: an action still to take; green: done (design v2, rule 6), in the "You do this" colours of gl_workspace.js */
   .need { border:2px solid var(--bad) !important; } .isdone { border:2px solid var(--ok) !important; }
   button.need { background:var(--bad); border-color:var(--bad); color:#fff; } button.isdone { background:var(--ok); border-color:var(--ok); color:#fff; }
-  button.isdone:disabled { opacity:1; }     /* "Created": done, so green, not the grey of an unavailable button */
+  button.isdone:disabled { opacity:1; }     /* "Registered": done, so green, not the grey of an unavailable button */
   .needline { color:#C10230; font-weight:600; font-size:14px; } .doneline { color:#266041; font-weight:600; font-size:14px; }
   @media (prefers-color-scheme: dark) { .needline { color:#ff8a80; } .doneline { color:#6fd38e; } }
   /* the booklet: one box per page of this route, done filled, the current page outlined in gold (rule 2) */
@@ -45,6 +45,7 @@
   .badge { border-radius:8px; color:#fff; padding:10px 14px; font-weight:700; margin:6px 0; } meter { width:100%; height:14px; }
   .lowered { background:#fff4e0; } @media (prefers-color-scheme: dark) { .lowered { background:#3a2e17; } }
   .essential { display:inline-block; background:#C10230; color:#fff; font-weight:800; font-size:12px; letter-spacing:.08em; text-transform:uppercase; padding:3px 9px; border-radius:5px; }
+  li.changed { border-left:4px solid #FFBF00; padding-left:8px; margin-left:-12px; } .chg { font-size:12px; font-weight:700; color:#8a5a00; border:1px solid #FFBF00; border-radius:8px; padding:0 6px; }
   .old { text-decoration:line-through; color:var(--muted); } .new { font-weight:700; }
   .ticks { display:flex; flex-direction:column; gap:10px; } .ticks label.tk { display:flex; gap:10px; align-items:flex-start; font-weight:600; cursor:pointer; }
   .ticks label.tk input { width:20px; height:20px; margin:2px 0 0; flex:none; } .ticks .tl { display:block; font-weight:400; color:var(--muted); font-size:14.5px; }
@@ -131,7 +132,7 @@
 <section id="v-privacy" data-view data-section="privacy">
   <h1 tabindex="-1">Student privacy</h1>
   <div class="badge" id="badge" role="status"></div>
-  <meter id="meter" min="0" max="6" low="1" high="5" optimum="0" aria-label="Protections off"></meter>
+  <meter id="meter" min="0" max="6" low="1" high="5" optimum="6" aria-label="Protections on"></meter> <span class="muted" id="meterText"></span>
   <div class="box grid2"><label for="pr_level">Level</label><select id="pr_level" data-p="privacy.level"><option value="maximum">Maximum</option><option value="custom">Custom</option></select></div>
   <div class="box togs" id="protSwitches" role="group" aria-label="The six protections"></div>
   <p><button class="quiet small" data-go="protections">What the protections do</button></p>
@@ -162,7 +163,7 @@
     <label for="e_title">Title</label><input type="text" id="e_title" data-p="exam.title" data-req="exam.title">
   </div>
   <div class="box grid2">
-    <label for="e_folder">Exam folder</label><span><input type="text" id="e_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bCreate" data-req="create">Create</button></span>
+    <label for="e_folder">Exam folder</label><span><input type="text" id="e_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bCreate" data-req="create">Register the exam</button></span>
     <span></span><span class="err" id="eCreateMsg" role="alert"></span>
   </div>
   <p class="muted" id="createdLine"></p>
@@ -280,7 +281,9 @@
     <span>Services</span><span>Format only</span>
     <span id="lab_ffile">Provide exam file</span><span><button class="small" id="bFFile" data-req="exam.file" aria-labelledby="lab_ffile bFFile">Choose</button> <button class="quiet small" data-info="fFileInfo" aria-expanded="false" aria-controls="fFileInfo">What file to provide</button> <span id="fFileName" class="muted"></span></span>
     <span></span><div class="box hide" id="fFileInfo" data-fileinfo role="note"></div>
-    <label for="f_folder">Exam folder</label><span><input type="text" id="f_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bFCreate" data-req="create">Create</button></span>
+  </div>
+  <div class="box grid2">
+    <label for="f_folder">Exam folder</label><span><input type="text" id="f_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bFCreate" data-req="create">Register the exam</button></span>
     <span></span><span class="err" id="fCreateMsg" role="alert"></span>
   </div>
   <p class="muted" id="fCreatedLine"></p>
@@ -360,7 +363,7 @@ function fill() {
   $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
   if (!dir) $("e_folder").value = $("f_folder").value = suggestedName(); else $("e_folder").value = $("f_folder").value = dir.name;
-  $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder's author folder when you press Create)" : "");
+  $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder's author folder when you press Register the exam)" : "");
   refresh();
 }
 document.addEventListener("input", e => {
@@ -423,12 +426,13 @@ function refresh() {
   $("startFromRow").classList.toggle("hide", !(mode === "new" && earlier.length));
   const ps = GLC.privacyState(C);
   for (const el of [$("badge"), $("agBadge")]) { el.textContent = ps.badge.text; el.style.background = ps.shade; }
-  $("meter").value = ps.count; $("meter").setAttribute("aria-valuetext", `${ps.count} of 6 protections off`);
-  // Created: by name only
-  const created = dir ? `Created: ${dir.name}${parent ? " in " + parent.name : ""}` : "";
+  // the meter counts the protections on: full at Maximum (finding 6)
+  $("meter").value = ps.onCount; $("meter").setAttribute("aria-valuetext", ps.meterText); $("meterText").textContent = ps.meterText;
+  // Registered: by name only, said once, under the Exam folder row (finding 7)
+  const created = dir ? `Registered: ${dir.name}${parent ? " in " + parent.name : ""}` : "";
   $("createdLine").textContent = $("fCreatedLine").textContent = created;
   for (const id of ["e_folder", "f_folder"]) $(id).disabled = !!dir;
-  for (const id of ["bCreate", "bFCreate"]) { $(id).textContent = dir ? "Created" : "Create"; $(id).disabled = !!dir; }
+  for (const id of ["bCreate", "bFCreate"]) { $(id).textContent = dir ? "Registered" : "Register the exam"; $(id).disabled = !!dir; }
   const fn = dir ? dir.name : C.exam.folder_name || "the exam folder";
   $("locScans").textContent = `${fn} › scans`; $("locClass").textContent = `${fn} › classlist`;
   drawBooklet(GLC.booklet(C, view));
@@ -519,7 +523,6 @@ async function create(nameInput) {
   let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
   catch (e) { $(nameInput === "f_folder" ? "fCreateMsg" : "eCreateMsg").textContent = e.message; return; }
   dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames(); await rememberExamFolder(dir);
-  say(`Created: ${dir.name} in ${parent.name}.`);
   fill();
 }
 $("bFile").onclick = $("bFFile").onclick = pickExamFile;
@@ -547,7 +550,7 @@ $("bUpload").onclick = async () => {
 // Select this folder (4a): the chooser opens at this exam's folder; the row turns green only for that very folder
 for (const b of document.querySelectorAll("[data-select]")) b.onclick = async () => {
   const which = b.dataset.select, m = document.querySelector(`[data-selmsg="${which}"]`);
-  if (!dir) { m.className = "needline"; m.textContent = "Create the exam folder first (Exam Profile)."; return; }
+  if (!dir) { m.className = "needline"; m.textContent = "Register the exam first (Your exam)."; return; }
   const want = await dir.getDirectoryHandle(which, { create: true });
   let got; try { got = await window.showDirectoryPicker({ startIn: want, id: "gradeloop-select-" + which }); } catch (e) { return; }
   ui[which] = await GLC.folderConfirmed(got, want);
@@ -627,7 +630,11 @@ $("bSaveChanges").onclick = async () => {
 // ------------------------------------------------------------------ the agreement and the board
 async function drawAgreement() {
   const L = GLC.agreementLines(C);
-  const li = x => `<li>${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}</li>`;
+  // signing again: each line that changed since the last signature is marked "changed" (finding 9)
+  let signedHTML = null;
+  if (C.agreement && dir) { try { signedHTML = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); } catch (e) { /* none on disk */ } }
+  const changed = GLC.changedLines(signedHTML, L);
+  const li = x => `<li${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}</li>`;
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
   $("agName").textContent = C.persona.name; $("agree").checked = false; $("bSign").disabled = true;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
@@ -636,7 +643,7 @@ async function drawAgreement() {
 }
 $("agree").onchange = () => { $("bSign").disabled = !$("agree").checked || !!$("agMissing").textContent || !dir; };
 $("bSign").onclick = async () => {
-  if (!dir) { say("Create the exam folder first (Exam Profile).", true); return; }
+  if (!dir) { say("Register the exam first (Your exam).", true); return; }
   const sig = { signed_by: C.persona.name, signed_at: GLC.stamp() };
   const html = GLC.agreementHTML(C, sig);
   // a change after signing: the old agreement is kept, under the time it was signed, never overwritten

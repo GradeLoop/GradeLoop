@@ -217,6 +217,30 @@ function examFolder(name, c, { signed = false } = {}) {
   check("P4 the step page's Project bar names the exam that was handed over (finding 3): the folder bar's exam first, then the handed-over exam-folder",
     /remembered = h;[\s\S]{0,400}projH = h; projKind = k\.kind; projDraw\(\);/.test(ws7) && /let h = projH, k = projKind;\s*if \(!h\) \{ const f = await whereFolder\(\);/.test(ws7));
 
+  // ------------------------------------------------------------------ 8. Fixes on the check-in pages (fourth run)
+  const custom = filled(c => { c.privacy.level = "custom"; c.privacy.names_check = false; });
+  check("X1 the privacy meter counts protections on: \"6 of 6 protections on\", full at Maximum (finding 6)",
+    C.privacyState(filled()).onCount === 6 && C.privacyState(filled()).meterText === "6 of 6 protections on" && C.privacyState(custom).onCount === 4
+    && C.privacyState(custom).meterText === "4 of 6 protections on" && /\$\("meter"\)\.value = ps\.onCount;/.test(checkin) && /optimum="6" aria-label="Protections on"/.test(checkin));
+  const fmt = checkin.slice(checkin.indexOf('id="v-format"'), checkin.indexOf("</section>", checkin.indexOf('id="v-format"')));
+  check("X2 the format-only page: the Exam folder row laid out as on Your exam, in its own box, \"Registered: ...\" said once, under the row (finding 7)",
+    /<\/div>\n  <div class="box grid2">\n    <label for="f_folder">Exam folder<\/label><span><input type="text" id="f_folder"[^>]*> <button class="small" id="bFCreate" data-req="create">Register the exam<\/button><\/span>\n    <span><\/span><span class="err" id="fCreateMsg" role="alert"><\/span>\n  <\/div>\n  <p class="muted" id="fCreatedLine"><\/p>/.test(fmt)
+    && !/say\(`(Created|Registered)/.test(checkin));
+  const sig = { signed_by: "A. Instructor", signed_at: "2026-12-16T09:00:00-08:00" }, before9 = filled(), after9 = filled(c => c.exam.printing.students = 50);
+  const ch = C.changedLines(C.agreementHTML(before9, sig), C.agreementLines(after9));
+  check("X3 signing again: each line that changed since the last signature is marked \"changed\" (gold edge); unchanged lines plain (finding 9)",
+    ch.size === 1 && [...ch][0].startsWith("Format the exam and print 52 booklets") && C.changedLines(null, C.agreementLines(after9)).size === 0
+    && C.changedLines(C.agreementHTML(before9, sig), C.agreementLines(before9)).size === 0
+    && /<li\$\{changed\.has\(x\.text\) \? ' class="changed"' : ""\}>/.test(checkin) && /li\.changed \{ border-left:4px solid #FFBF00;/.test(checkin));
+  const ws8 = read("gl_workspace.js");
+  check("X4 Where am I? on every check-in page, for the exam the check-in has open (finding 10)",
+    /if \(\(!here\(\) && !onCheckin\(\)\) \|\| document\.getElementById\("glwBtn"\)\) return;/.test(ws8) && /const h = onCheckin\(\) \? whereH : await DB\.get\("exam-folder"\);/.test(ws8)
+    && /if \(v !== "board"\) GLW\.where\(\{ folder: dir \}\);/.test(checkin) && /<nav class="glsteps"/.test(checkin));
+  check("X5 Create is renamed Register the exam; \"Created\" becomes \"Registered\"",
+    (checkin.match(/data-req="create">Register the exam<\/button>/g) || []).length === 2 && /dir \? "Registered" : "Register the exam"/.test(checkin)
+    && C.reds(C.blank(), "exam", {}).some(r => r.key === "create" && r.text === "Register the exam") && !/>Create<|"Create"|Created:/.test(checkin));
+  check("X6 Scan in's step pills have no \"›\" between steps (the stylesheet review)", !/\.steps span \+ span::before/.test(read("GradeLoop_scan_in.html")));
+
   // ------------------------------------------------------------------ the end
   let failed = 0;
   for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }

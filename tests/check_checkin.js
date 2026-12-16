@@ -231,7 +231,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("E3 exam.file names the place the file went, on Create and on a file chosen after Create (one rule, GLC.authorPath)",
     fileOf(dA) === "author/author_input.md" && fileOf(dB) === "author/Final exam.pdf" && C.authorPath("Final exam.pdf") === "author/Final exam.pdf"
     && /GLW\.writeFile\(au, GLC\.authorName\(examFile\.name\), examFile\); C\.exam\.file = GLC\.authorPath\(examFile\.name\);/.test(page)
-    && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the exam folder's author folder when you press Create"));
+    && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the exam folder's author folder when you press Register the exam")      /* Create renamed Register the exam (design 2a, section 7) */);
 
   // F1 to F8: the work order of 05:50 and its addenda 1 to 5 (rulings 10 and 11)
   check("F1 the exam file window accepts exactly .pdf, .docx and .md, on Your exam and the format-only page (one list, GLC.EXAM_FILE_TYPES)",
@@ -358,7 +358,9 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     /<span class="err" id="eCreateMsg" role="alert"><\/span>/.test(page) && /<span class="err" id="fCreateMsg" role="alert"><\/span>/.test(page)
     && /catch \(e\) \{ \$\(nameInput === "f_folder" \? "fCreateMsg" : "eCreateMsg"\)\.textContent = e\.message; return; \}/.test(createFn)
     && !/say\([^)]*true\)/.test(createFn.split("catch (e)")[1].split("\n")[0]) && /createSay\(""\)/.test(createFn)
-    && /\$\(id\)\.addEventListener\("input", \(\) => createSay\(""\)\)/.test(page) && /say\(`Created: \$\{dir\.name\} in \$\{parent\.name\}\.`\)/.test(createFn));
+    && /\$\(id\)\.addEventListener\("input", \(\) => createSay\(""\)\)/.test(page)
+    /* "Registered: ..." said once, under the Exam folder row, not in the top line (design 2a, section 7, finding 7) */
+    && !/say\(/.test(createFn) && /const created = dir \? `Registered: \$\{dir\.name\}/.test(page));
   check("10d the page creates only through GLC.createExam", /GLC\.createExam\(parent,/.test(page) && !/parent\.getDirectoryHandle\(name, \{ create: true \}\)/.test(page));
 
   let pass = true;
