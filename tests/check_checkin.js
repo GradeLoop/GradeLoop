@@ -94,8 +94,9 @@ const leaves = (o, p = "", out = {}) => { if (o && typeof o === "object" && !Arr
     && m6.badge.text.startsWith("Danger zone: every protection is off.") && m6.step === 6 && new Set([m0.shade, m1.shade, m6.shade]).size === 3);
   check("3b Maximum turns every protection on and locks them", (() => { const c = filled(); c.privacy.check_questions = false; c.privacy.level = "maximum"; return C.settle(c).privacy.check_questions === true && C.privacyState(c).count === 0; })());
   check("3c Hold back unsure pages cannot count as on without Look for names in answers", pr(c => { c.privacy.level = "custom"; c.privacy.names_check = false; }).off.map(x => x.key).join() === "names_check,hold_unsure");
-  const nr = C.privacyState(filled(), false);
-  check("3d a local model not ready: Look for names and Hold back cannot count as on, the badge is not Maximum", nr.badge.kind === "custom" && nr.count === 2 && nr.off.every(x => /not ready/.test(x.why)));
+  const src = fs.readFileSync(path.join(ROOT, "gl_checkin.js"), "utf8");
+  check("3d the badge follows the switches only: privacyState takes the check-in alone, and nothing about the local model", C.privacyState.length === 1
+    && C.privacyState(filled(), false).badge.kind === "maximum" && !/modelReady|not ready/.test(src));
 
   // 4. The record of use: the five fields, and nothing else new; the summary without any name
   const signed = filled(); signed.privacy.level = "custom"; signed.privacy.names_check = false;
@@ -182,6 +183,25 @@ const leaves = (o, p = "", out = {}) => { if (o && typeof o === "object" && !Arr
     /connect-src 'self' blob: data:;/.test(page) && !/localStorage|sessionStorage/.test(page) && /<span class="gl-version"><\/span>/.test(page) && /<script src="gl_version\.js"><\/script>/.test(page));
   check("8h Persona's grey lines, as in the design (15:30 wording); no \"Help us add it\" row", page.includes(">GradeLoop recommends none over the others.<")
     && page.includes(">You get a scores spreadsheet (CSV) and a PDF per student; convert the spreadsheet for your system.<") && !/Help us add it|Until then/.test(page));
+  // A. The local model is the instructor's job (ruling of 15 December 2026, 16:10)
+  const namesPage = fs.readFileSync(path.join(ROOT, "GradeLoop_names.html"), "utf8");
+  const LM = (namesPage.match(/const OLLAMA = "[^"]*", LOCAL_MODEL = "([^"]+)"/) || [])[1];
+  const msg1 = (namesPage.match(/return "(Ollama is not running[^"]*)"/) || [])[1], msg2 = ((namesPage.match(/return `(Ollama is running, but the model[^`]*)`/) || [])[1] || "").replace(/\$\{LOCAL_MODEL\}/g, LM);
+  check("A1 3b: the box \"Your job, before Check for names\", its three parts, and Check for names' two messages quoted exactly from GradeLoop_names.html",
+    !!LM && !!msg1 && !!msg2 && page.includes("Your job, before Check for names") && ["Install it once:", "How it is used:", "What you will see if it is missing:"].every(t => page.includes(t))
+    && page.includes(`"${msg1}"`) && page.includes(`"${msg2}"`) && page.includes(`ollama pull ${LM}`));
+  check("A2 the check-in does not check the local model: no status line, no call to Ollama, no address for it",
+    !/Checked on Check for names|11434|api\/tags|fetch\(/.test(page) && !/modelReady/.test(page));
+  const withN = C.agreementLines(a).you, withoutN = C.agreementLines(v(c => { c.privacy.level = "custom"; c.privacy.names_check = false; })).you;
+  check("A3 the agreement, You will: \"Install Ollama and qwen2.5vl:7b before Check for names\", linked to Student privacy, only with Look for names in answers on",
+    withN.some(x => x.text === "Install Ollama and qwen2.5vl:7b before Check for names." && x.page === "privacy") && !withoutN.some(x => /Install Ollama/.test(x.text)));
+  // B6. The Gradescope route (ruling of 15 December 2026, 16:10)
+  const gs = v(c => c.grading.grade_in = "gradescope");
+  check("B6 Gradescope hides the AI rows, Graders, Other graders see, Rubric scoring and the two solution rows; GradeLoop shows them",
+    !C.show.aiService(gs) && !C.show.gradeloopRoute(gs) && !C.show.gradersSee(gs) && !C.show.solutionsBy(gs) && !C.show.rubricItemsBy(gs) && !C.twoChatClash(v(c => { c.grading.grade_in = "gradescope"; c.grading.solutions_by = c.grading.rubric_items_by = "Claude"; }))
+    && C.show.gradeloopRoute(a) && C.show.solutionsBy(a) && C.show.rubricItemsBy(a) && C.show.gradersSee(a)
+    && /<div data-show="gradeloopRoute">\s*<h2>Graders<\/h2>[\s\S]*id="g_score"[\s\S]*id="g_sol"[\s\S]*id="g_rub"[\s\S]*<\/div>\s*<\/div>/.test(page)
+    && ![...C.agreementLines(gs).will, ...C.agreementLines(gs).you].some(x => /grader package|Approve the|Score with rubrics/.test(x.text)));
   const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   check("8g the Home page links to the check-in", /<a href="GradeLoop_checkin\.html">Check-in[^<]*<\/a>/.test(index));
 

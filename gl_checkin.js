@@ -102,12 +102,15 @@
     printing: c => !!c.services.print,
     gradescope: c => c.grading.grade_in === "gradescope",
     belowGradeIn: c => c.grading.grade_in !== "paper",
+    // Graders, Other graders see, Rubric scoring and the solution rows work only on GradeLoop's own grading route in 1.1
+    // (HELP, Grade): hidden for Gradescope and for paper (coordinator's ruling, 15 December 2026, rules 3 and 8)
+    gradeloopRoute: c => c.grading.grade_in === "gradeloop",
     aiService: c => aiRows(c),
     region: c => aiRows(c) && c.grading.ai.service === "bedrock",
     model: c => aiRows(c) && c.grading.ai.service !== "none",
     gradersSee: c => aiRows(c) && c.grading.ai.service !== "none",
-    solutionsBy: c => c.grading.grade_in !== "paper" && !!c.services.ai_solutions,
-    rubricItemsBy: c => c.grading.grade_in !== "paper" && !!c.services.ai_rubrics,
+    solutionsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_solutions,
+    rubricItemsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_rubrics,
   };
 
   // ------------------------------------------------------------------ what is required, by page. An empty required
@@ -149,13 +152,11 @@
   const pageReady = (c, page) => !missing(c, page).length && !problems(c, page).length;
 
   // ------------------------------------------------------------------ Student privacy: level, badge, meter
-  // modelReady: true, false, or null (not known). A model not ready means "Look for names in answers" and "Hold back
-  // unsure pages" cannot count as on, so the badge is not Maximum (design, 3b). Hold back needs Look for names.
-  function privacyState(c, modelReady = null) {
-    const p = c.privacy, on = GLR.protectionsOn(p);
-    if (modelReady === false) { on.names_check = false; on.hold_unsure = false; }
-    const notReady = k => modelReady === false && (k === "names_check" || k === "hold_unsure") && (c.privacy.level === "maximum" || p[k] !== false);
-    const off = PROTECTIONS.filter(([k]) => !on[k]).map(([k, label]) => ({ key: k, label, why: notReady(k) ? "the local model is not ready" : "" }));
+  // The badge follows the switches only (André Knoesen, 15 December 2026): the check-in does not know whether the
+  // local model is installed; that is the instructor's job, and 3b says how. Hold back needs Look for names.
+  function privacyState(c) {
+    const on = GLR.protectionsOn(c.privacy);
+    const off = PROTECTIONS.filter(([k]) => !on[k]).map(([k, label]) => ({ key: k, label }));
     const n = off.length;
     const badge = n === 0 ? { kind: "maximum", text: "Maximum student privacy, every protection is on" }
       : n === PROTECTIONS.length ? { kind: "danger", text: "Danger zone: every protection is off. Student information can leave this computer unchecked." }
@@ -366,7 +367,8 @@ My change:
     will.push({ text: "Keep a record of use.", page: null });
 
     if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
-    const solve = s.ai_solutions && g.grade_in !== "paper", draft = s.ai_rubrics && g.grade_in !== "paper";
+    if (ps.on.names_check) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
+    const solve = show.solutionsBy(c), draft = show.rubricItemsBy(c);
     if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
     const graders = (g.graders || []).filter(x => x && String(x.name || "").trim());
     if (g.grade_in === "gradeloop" && graders.length)

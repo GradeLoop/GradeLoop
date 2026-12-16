@@ -61,6 +61,7 @@
   .sq.here { box-shadow:0 0 0 4px var(--here); } .sq.here::after { content:"you are here"; position:absolute; right:6px; top:4px; font-size:11px; color:var(--here); }
   .tokens { grid-column:2 / span 2; grid-row:2 / span 1; display:flex; flex-wrap:wrap; gap:6px; align-content:center; justify-content:center; }
   .token { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:3px 10px; font-size:13px; }
+  .youjob { border-left:5px solid #a33f00; background:rgba(163,63,0,.07); border-radius:6px; padding:8px 12px; margin:8px 0 2px; } .youjob ol { margin:4px 0 0; padding-left:20px; }
   .agree ul { padding-left:20px; } .agree li { margin:4px 0; }
   footer { margin:36px 0 0; padding-top:8px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
 </style>
@@ -163,8 +164,6 @@
 <section id="v-protections" data-view data-n="3">
   <h1>What the protections do</h1>
   <div class="group" id="protDetails"></div>
-  <h2>The local model</h2>
-  <div class="group"><div class="row"><span class="lab" id="modelStatus"></span></div></div>
   <h2>Always, at every level</h2>
   <div class="group">
     <div class="row">Only answer boxes are sent.</div>
@@ -254,6 +253,7 @@
       </div>
       <p class="grey" id="aiLine"></p>
     </div>
+    <div data-show="gradeloopRoute">
     <h2>Graders</h2>
     <div class="group" id="graders" role="group" aria-label="Graders"></div>
     <p><button class="quiet small" id="bAddGrader">Add grader</button></p>
@@ -264,6 +264,7 @@
       <div class="row" data-show="rubricItemsBy"><label for="g_rub">Rubric items drafted by</label><select id="g_rub" data-p="grading.rubric_items_by"></select></div>
     </div>
     <p class="grey" data-show="rubricItemsBy">One chat assistant solves, a different one drafts the items, so the two check each other. You approve both.</p>
+    </div>
   </div>
   <div class="problems" data-problems="grading"></div>
   <div class="actions"><button class="quiet" data-back>Back</button><button id="bReview">Review and sign</button></div>
@@ -321,7 +322,6 @@
 // own handle is): the answers live in this page until the exam folder exists, then in checkin.json only.
 const $ = id => document.getElementById(id), esc = GLC.esc;
 let C = GLC.blank(), dir = null, parent = null, view = "start", trail = [], mode = "new", examFile = null, banner = "", returnTo = null, savedText = "", proposed = null;
-const modelReady = null;   // the local model's status: not asked by this page (see the report, phase 1)
 const FLOW = ["persona", "services", "privacy", "exam", "before", "grading", "agreement", "board"];
 
 function say(t, err) { $("msg").textContent = t || ""; $("msg").className = "msg" + (err ? " err" : ""); }
@@ -386,11 +386,17 @@ const PROT_TEXT = {
   one_class_list: ["The class list lives in the exam folder only; you delete every other copy.", "nothing extra"],
   keep_scans: ["The full scans stay in the exam folder, for grade challenges, until the date you set.", "nothing extra"],
 };
+// The local model is the instructor's job; the check-in does not check it and connects to nothing (André Knoesen,
+// 15 December 2026). The two messages are Check for names' own, quoted exactly from GradeLoop_names.html (localReady).
+const LOCAL_JOB = `<div class="youjob" role="group" aria-labelledby="youjobH"><b id="youjobH">Your job, before Check for names</b><ol>
+  <li><b>Install it once:</b> Ollama, free from ollama.com; then, in a terminal, <code>ollama pull qwen2.5vl:7b</code> (about 6 GB, downloaded once). INSTALL.md, part 4, has the steps.</li>
+  <li><b>How it is used:</b> Ollama runs on this computer; Check for names (step 3) sends each answer to it and nothing leaves the computer. With an NVIDIA graphics card of 16 GB or more, about a second an answer; on a laptop without one, about 40 seconds, so a whole final can take a day.</li>
+  <li><b>What you will see if it is missing:</b> Check for names stops and shows one of its two messages: "Ollama is not running on this computer (or is not installed). Start it, or see Help." or "Ollama is running, but the model qwen2.5vl:7b is not installed. In a terminal: ollama pull qwen2.5vl:7b". No answer is sent while it is stopped.</li></ol></div>`;
 function drawProtections() {
   const max = C.privacy.level === "maximum";
   $("protSwitches").innerHTML = GLC.PROTECTIONS.map(([k, l]) => sw("pr_" + k, l, "privacy." + k, max || (k === "hold_unsure" && !C.privacy.names_check) ? "disabled" : "")).join("");
   for (const el of document.querySelectorAll("#protSwitches [data-p]")) el.checked = !!GLC.get(C, el.dataset.p);
-  $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="row" style="display:block"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="grey">Needs: ${esc(PROT_TEXT[k][1])}</span></div>`).join("");
+  $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="row" style="display:block"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="grey">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
 }
 function drawGraders() {
   if (!C.grading.graders.length) C.grading.graders.push({ name: "", questions: [] });
@@ -442,12 +448,10 @@ function refresh() {
   // the sum
   const nB = GLC.booklets(C); $("e_booklets").textContent = nB == null ? "" : `${nB} booklets`;
   // privacy
-  const ps = GLC.privacyState(C, modelReady);
+  const ps = GLC.privacyState(C);
   for (const el of [$("badge"), $("agBadge")]) { el.textContent = ps.badge.text; el.style.background = ps.shade; }
   $("meter").value = ps.count; $("meter").setAttribute("aria-valuetext", `${ps.count} of 6 protections off`);
   $("delShow").textContent = C.privacy.delete_scans_on ? GLC.longDate(C.privacy.delete_scans_on) : "(not set)"; $("bIcs").disabled = !C.privacy.delete_scans_on;
-  $("modelStatus").textContent = modelReady === true ? "Ready: Ollama is running and qwen2.5vl:7b is installed"
-    : modelReady === false ? "Not ready: start Ollama and install qwen2.5vl:7b (Check for names, step 3, shows how)." : "Checked on Check for names (step 3), which asks Ollama on this computer.";
   // the parent folder
   const pn = parent ? parent.name : "";
   $("parentName").textContent = pn || "a folder you choose";
