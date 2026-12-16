@@ -8,6 +8,14 @@ GradeLoop takes a paper exam from the exam you write to the graded exams your st
 
 **Installing GradeLoop** (getting it from GitHub, installing Python if needed, the first start) is set out click by click in `INSTALL.md`, in the GradeLoop folder and on GitHub. In short: double-click the starter for your system (`start_GradeLoop.cmd` on Windows, `start_GradeLoop.command` on macOS, `start_GradeLoop.sh` on Linux) and leave its window open; the first start downloads the libraries GradeLoop's pages run on (about 40 MB), and after that GradeLoop needs no network, except for the AI reader's calls in step 4. Closing the starter's window stops GradeLoop.
 
+## Starting: the door and Your exams
+
+**The door** is GradeLoop's first screen. It asks one thing: the folder that holds your exams. **Yes: open it** opens that folder; **No: help me make one** opens a window at Documents, where you press **New folder**, name it (for example `GradeLoop exams`) and press **Select Folder**. Your browser (Chrome or Edge) then asks to let GradeLoop see the folder: press **Allow**. GradeLoop refuses one exam's folder, the GradeLoop program folder and system folders here, each with a line saying why.
+
+**Your exams** lists every exam in that folder by title and term, newest first, with the step each is at; **Open** shows its board. **A new exam** starts the check-in: how GradeLoop can help with your exam, a few questions, then **Register the exam**, which makes the exam's own folder, and the agreement to sign. **Only format an exam** is one page. Exams made before the check-in are listed by folder name under **Exams made before the check-in**, and open on **About**, as before.
+
+**The board** shows the exam's steps, what is done and **You are here**, and one button, **Continue**, which opens the next step's page on this exam: nothing to choose.
+
 ## One folder for each exam
 
 **The one rule: each exam has one folder, the exam folder, and it is the only folder you ever choose.** You make it, empty, in step 1; GradeLoop makes every folder inside it, and every later step opens it by itself (the button names it, for example **Open DEMO101_exam**). You never choose a folder inside it.
@@ -39,7 +47,7 @@ GradeLoop takes a paper exam from the exam you write to the graded exams your st
 
 ## Where am I?
 
-The Home page shows, for the exam folder you open, every step for this exam: done in green, the one thing to do next in red, what comes later in grey, with a button that goes straight to the next thing. On every step's page, the **Where am I?** button (top right, at the end of the step bar, which stays in view as you scroll) opens the same list beside the page; a red dot on the button means something is waiting. The step you are on opens up to one line per question. Every line links to the page where that thing is done.
+Each exam's board shows where it stands (for an exam made before the check-in, About does), and Where am I? lists every step for this exam, grouped under the step names: done in green, the one thing to do next in red, what comes later in grey, with a button that goes straight to the next thing. On every step's page, the **Where am I?** button (top right, at the end of the step bar, which stays in view as you scroll) opens the same list beside the page; a red dot on the button means something is waiting. The step you are on opens up to one line per question. Every line links to the page where that thing is done.
 
 **What kind of data each page holds.** Under the step bar, every page says in plain words what it holds: **This page holds names** (2 Sort and match, 2b Name kept exams, 6 Return), **This page may hold names** (3 Check for names: the answers are by booklet number, but until they are checked one may show a name a student wrote, so they are still student records), **No names on this page** (4 AI reader, 5 Grade), or **No student work** (1 Author and Print). **Where am I?** tags each step the same way. Names leave the answers at the end of Sort and match, and come back to them in Return.
 
@@ -51,7 +59,7 @@ Every page shows which exam you are working on, in the step bar at the top: **Pr
 
 ## Finishing an exam
 
-The last line of **Where am I?** is yours: **You: grades and graded exams to your students**. When you have imported the grades into your learning system and given each student their graded PDF, tick **Done** at the bottom of the Return page. GradeLoop writes `return\sent_to_lms.json` in the exam folder, and the Home page and **Where am I?** then say the exam is finished. If you make the returns again later (a grade changed), the line turns red again until you send the new grades and tick again. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it. Below the tick, **Make the record of use** writes your record of what GradeLoop sent and every sign-off (see **Your record of use**).
+The last line of **Where am I?** is yours: **You: grades and graded exams to your students**. When you have imported the grades into your learning system and given each student their graded PDF, tick **Done** at the bottom of the Return page. GradeLoop writes `return\sent_to_lms.json` in the exam folder, and the board and **Where am I?** then say the exam is finished. If you make the returns again later (a grade changed), the line turns red again until you send the new grades and tick again. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it. Below the tick, **Make the record of use** writes your record of what GradeLoop sent and every sign-off (see **Your record of use**).
 
 ## Your record of use
 

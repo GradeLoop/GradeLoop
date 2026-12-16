@@ -75,7 +75,7 @@ On a Mac or Linux computer, GradeLoop needs Python 3.8 or later. Python only ser
 
 1. Open the GradeLoop folder and double-click `start_GradeLoop.cmd` (File Explorer may show it as `start_GradeLoop`, of type "Windows Command Script"). Nothing needs to be installed first.
 2. **The first time only,** a blue box may say "Windows protected your PC". Press **More info**, then **Run anyway**.
-3. A window opens (Windows PowerShell). The first time, it downloads the libraries GradeLoop's pages run on (about 40 MB, a minute or two). Then your browser opens GradeLoop's Home page.
+3. A window opens (Windows PowerShell). The first time, it downloads the libraries GradeLoop's pages run on (about 40 MB, a minute or two). Then your browser opens GradeLoop's first screen, the door.
 4. **Leave that window open** while you use GradeLoop; you may minimise it. Closing it stops GradeLoop.
 5. If Windows asks whether to allow PowerShell on networks, press **Cancel**: GradeLoop talks only to your own computer and needs no network access.
 
@@ -83,7 +83,7 @@ On a Mac or Linux computer, GradeLoop needs Python 3.8 or later. Python only ser
 
 1. Open the GradeLoop folder and double-click `start_GradeLoop.command`.
 2. **The first time only,** macOS may say it cannot open the file, or that it is from an unidentified developer. Press **Done** (or **Cancel**). Open **System Settings**, then **Privacy & Security**, scroll down to the message about `start_GradeLoop.command`, and press **Open Anyway**; type your Mac password, then press **Open**. On older macOS: right-click the file, choose **Open**, then **Open** again.
-3. A Terminal window opens. The first time, it downloads the libraries (about 40 MB, a minute or two). Then your browser opens GradeLoop's Home page.
+3. A Terminal window opens. The first time, it downloads the libraries (about 40 MB, a minute or two). Then your browser opens GradeLoop's first screen, the door.
 4. **Leave the Terminal window open** while you use GradeLoop. Closing it stops GradeLoop.
 5. If macOS asks whether Terminal may access files in your Documents folder, press **Allow**: GradeLoop's pages are in that folder.
 
@@ -97,7 +97,7 @@ cd ~/GradeLoop-main && sh start_GradeLoop.sh
 
 ### The browser
 
-The Home page is at `http://127.0.0.1:8765/`. If it opened in Firefox or Safari, copy that address and paste it into the address bar of Chrome or Edge: only those two can read and write your exam folders. A bookmark in Chrome or Edge saves this step next time.
+The door, GradeLoop's first screen, is at `http://127.0.0.1:8765/`. If it opened in Firefox or Safari, copy that address and paste it into the address bar of Chrome or Edge: only those two can read and write your exam folders. A bookmark in Chrome or Edge saves this step next time.
 
 ## 4. For the AI reader: the check for names on this computer
 
