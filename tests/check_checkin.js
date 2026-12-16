@@ -48,8 +48,9 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
 
 (async () => {
   // 1. Coming in: the person's state decides, without asking
-  check("1a state a: no exams folder remembered: Welcome, with one red step, Choose the folder that holds your exams",
-    /go\(parent \? "which" : "welcome"\)/.test(page) && /<h1 tabindex="-1">Welcome to GradeLoop\.<\/h1>/.test(page) && /<button class="need" id="bParent">Choose the folder that holds your exams<\/button>/.test(page));
+  // The door (design 2a, section 1) replaces state a's one button: nothing handed over shows the door's two buttons
+  check("1a state a: nothing handed over from the door: Welcome, with the door's two buttons",
+    /go\("welcome"\);\n\}\)\(\);/.test(page) && /<h1 tabindex="-1">Welcome to GradeLoop\.<\/h1>/.test(page) && /<button id="bYes">Yes: open it<\/button><button class="quiet" id="bNo">No: help me make one<\/button>/.test(page));
   check("1b state b: Which exam?, with A new exam first, Your exams (read again each time it is shown, newest first), Only format an exam, the folder's name and Change",
     page.indexOf('id="bNew">A new exam') < page.indexOf("<h2>Your exams</h2>") && page.indexOf("<h2>Your exams</h2>") < page.indexOf('id="bFormat">Only format an exam')
     && /if \(v === "which"\) listExams\(\);/.test(page) && /exams\.sort\(\(a, b\) => b\.at - a\.at\)/.test(page) && page.includes("No exams in this folder yet.")
@@ -316,8 +317,9 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     sections.length === 7 && sections.every(m => m[1] === "section" && secBody(m[2]).includes(`data-problems="${m[2]}"`)) && !markerElsewhere && !/data-page=/.test(page) && /data-goto="\$\{x\.page\}"/.test(page));
   const ids = new Set([...page.matchAll(/\bid="([^"$]+)"/g)].map(m => m[1])), used = [...new Set([...page.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1]))];
   check("10b every element the page's script looks up by id exists in the page", used.length > 30 && used.every(u => ids.has(u)), used.filter(u => !ids.has(u)).join(", "));
-  const home = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  check("10c the Home page links to the check-in", /<a class="go-checkin" href="GradeLoop_checkin\.html">Open the check-in<\/a>/.test(home));
+  // Home moved to About (about.html), and index.html is the door (design 2a, sections 1 and 6): these checks read About
+  const home = fs.readFileSync(path.join(ROOT, "about.html"), "utf8");
+  check("10c About links to the check-in", /<a class="go-checkin" href="GradeLoop_checkin\.html">Open the check-in<\/a>/.test(home));
   // H1 to H3: the work order of 07:25 and its addendum 1 (the check-in as a prominent button on Home)
   const BTN = '  <p><a class="go-checkin" href="GradeLoop_checkin.html">Open the check-in</a></p>\n  <p class="muted">Start a new exam, pick up an earlier one, or change a few entries.</p>\n';
   const RULE = "a.go-checkin{display:inline-block;background:#022851;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-weight:700}\n";
@@ -326,13 +328,14 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && (home.match(/go-checkin/g) || []).length === 2);
   check("H2 the grey line keeps \"One folder holds everything for one exam.\" and no longer says to choose a new, empty folder",
     home.includes('<p class="muted">One folder holds everything for one exam.</p>') && !/choose a new, empty folder/i.test(home));
-  // Every other line of index.html as at b615fc7: undo the three changes and compare with b615fc7's hash
-  const before = home.replace(RULE, "").replace(BTN + '  <p class="muted">One folder holds everything for one exam.</p>\n',
+  // The rest of "This exam" as at b615fc7: undo the three changes and compare the section with b615fc7's
+  const before = home.replace(BTN + '  <p class="muted">One folder holds everything for one exam.</p>\n',
     '  <p class="muted">One folder holds everything for one exam. For a new exam, choose a new, empty folder.</p>\n  <p><a href="GradeLoop_checkin.html">Check-in: start a new exam, pick up an earlier one, or change a few entries</a></p>\n');
-  // The head's styles moved to gl_style.css (one stylesheet, 16 December 11:05), so the comparison is of the page's body:
-  // b615fc7's body, from <body to the end, hashes 7b918126...
-  check("H3 no other line of index.html's body differs from b615fc7 (sha256 of the body 7b918126...)",
-    require("crypto").createHash("sha256").update(before.slice(before.indexOf("<body")), "utf8").digest("hex") === "7b918126e0cda3de817878d99d0ee052bec2d43bf588b6188eb5833aaa9f539f");
+  // The page moved to about.html and its header and loop changed (design 2a, section 6), so the comparison is of the
+  // section "This exam": b615fc7's section hashes 65ac3827...
+  const secBefore = (before.match(/<section class="exam" id="exam">[\s\S]*?<\/section>/) || [""])[0];
+  check("H3 no other line of About's \"This exam\" differs from Home's at b615fc7 (sha256 of the section 65ac3827...)",
+    require("crypto").createHash("sha256").update(secBefore, "utf8").digest("hex") === "65ac3827d72a57fcc35c92af65ab923aedbfe2b0c3189f60d2041ace34987878");
   // H4 to H7: addendum 2, from the third Chrome run
   const FB = { name: "EEC1_Midterm_FQ2026", all: true }, end = " filled from EEC1_Midterm_FQ2026. Update anything that has changed.";
   const ALL_VIEWS = ["which", "welcome", "services", "persona", "privacy", "protections", "exam", "before", "grading", "agreement", "board", "format", "change", "review"];

@@ -69,6 +69,36 @@
   // The page Continue opens for a step: Exam day has none, so its Continue goes on to Sort and match (coordinator, 12:55).
   const continueStep = id => id === "examday" ? "scan" : id;
 
+  // ------------------------------------------------------------------ the door: the folder that holds the exams
+  // (design 2a, section 1; coordinator's ruling 6 of 12:55). The browser's own window refuses the system folders; GradeLoop
+  // sees only a folder's name, so it also refuses by name the top of a drive and the system folders, the GradeLoop program
+  // folder (it holds gl_workspace.js and a start_GradeLoop file), and one exam's folder.
+  const DOOR = {
+    exam: "This is one exam's folder. Choose the folder that holds your exams.",
+    program: "This is the GradeLoop program folder. Choose the folder that holds your exams, not the one GradeLoop runs from.",
+    system: "This is a system folder. Choose a folder of your own, for example in Documents.",
+    denied: "Your browser did not allow that folder. Choose it again and press Allow.",
+  };
+  const SYSTEM_FOLDERS = new Set(["windows", "program files", "program files (x86)", "programdata", "appdata", "system32", "system", "library", "applications"]);
+  async function examsFolderRefusal(h) {
+    const nm = String((h && h.name) || "").trim();
+    if (!nm || /^[A-Za-z]:\\?$/.test(nm) || nm === "/" || SYSTEM_FOLDERS.has(nm.toLowerCase())) return DOOR.system;
+    const n = await names(h);
+    if (has(n, "gl_workspace.js", "file") && n.some(([k, t]) => t === "file" && /^start_gradeloop\./i.test(k))) return DOOR.program;
+    if (has(n, "checkin.json", "file") || (await kind(h)).kind === "exam") return DOOR.exam;
+    return "";
+  }
+  // The door's two buttons. stored: the exams folder the browser still holds from an earlier visit, or null: the door
+  // works the same without it (principle 2). pick: the browser's folder window; permit: the browser's Allow.
+  // Returns { h } for a folder to hand over, { h, msg } for a refusal, or {} when the person closed the window.
+  async function openExamsFolder({ stored = null, pick, permit }) {
+    let h = null;
+    if (stored && await permit(stored)) h = stored;
+    if (!h) { h = await pick(); if (!h) return {}; if (!(await permit(h))) return { h, msg: DOOR.denied }; }
+    const msg = await examsFolderRefusal(h);
+    return msg ? { h, msg } : { h };
+  }
+
   const DB = {
     open: () => new Promise((res, rej) => { const r = indexedDB.open("gradeloop", 1); r.onupgradeneeded = () => r.result.createObjectStore("handles"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
     async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("handles").objectStore("handles").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
@@ -614,7 +644,7 @@
   if (document.body) loopInit(); else document.addEventListener("DOMContentLoaded", loopInit);
 
   }
-  const API = { hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

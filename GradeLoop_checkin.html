@@ -63,11 +63,15 @@
 <div id="banner" class="banner hide" role="status"></div>
 <p id="msg" class="muted" role="status" aria-live="polite"></p>
 
-<!-- a) First time -->
+<!-- a) Nothing handed over from the door: the door's two buttons (coordinator's ruling 5 of 16 December, 12:55) -->
 <section id="v-welcome" data-view>
   <h1 tabindex="-1">Welcome to GradeLoop.</h1>
-  <div class="youdo" data-auto id="ydParent"><p style="margin:4px 0">One folder holds your exams, one folder inside it for each exam.</p>
-    <button class="need" id="bParent">Choose the folder that holds your exams</button></div>
+  <p>GradeLoop keeps each exam in its own folder, inside one folder for all your exams.</p>
+  <h2>Do you have a folder for your exams?</h2>
+  <div class="actions"><button id="bYes">Yes: open it</button><button class="quiet" id="bNo">No: help me make one</button></div>
+  <p class="muted">No: a window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.</p>
+  <p class="err" id="refuse" role="alert"></p>
+  <p class="muted">Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.</p>
 </section>
 
 <!-- 0 Which exam? -->
@@ -404,7 +408,6 @@ function refresh() {
   for (const id of ["bCreate", "bFCreate"]) { $(id).textContent = dir ? "Created" : "Create"; $(id).disabled = !!dir; }
   const fn = dir ? dir.name : C.exam.folder_name || "the exam folder";
   $("locScans").textContent = `${fn} › scans`; $("locClass").textContent = `${fn} › classlist`;
-  GLW.done($("ydParent"), !!parent);
   drawBooklet(GLC.booklet(C, view));
   // Red until done, green when done, nothing when nothing asks; Next held while anything on the page is red. Every
   // colour and Next come from one object, GLC.pageState (the Certifier's T22b), and from nothing else.
@@ -424,11 +427,6 @@ $("g_model").onchange = () => { C.grading.ai.model = $("g_model").value === "tes
 $("g_mid").oninput = () => { C.grading.ai.model = $("g_mid").value.trim(); refresh(); };
 
 // ------------------------------------------------------------------ the exams folder, and the exams in it
-async function chooseParent() {
-  let h; try { h = await window.showDirectoryPicker({ mode: "readwrite", id: "gradeloop-exams-parent" }); } catch (e) { return null; }
-  if (!(await GLW.permit(h, "readwrite"))) { say("Chrome did not allow that folder. Choose it again.", true); return null; }
-  parent = h; await GLW.DB.set("exams-parent", h); await readTaken(); refresh(); return h;
-}
 // The folder names already in the exams folder, so the suggested exam folder name avoids them (GLC.freeFolderName)
 async function readTaken() {
   taken = []; if (!parent) return;
@@ -492,7 +490,7 @@ function createSay(t) { for (const id of ["eCreateMsg", "fCreateMsg"]) $(id).tex
 for (const id of ["e_folder", "f_folder"]) $(id).addEventListener("input", () => createSay(""));
 async function create(nameInput) {
   createSay("");
-  if (!parent && !(await chooseParent())) return;
+  if (!parent) { createSay("First choose the folder that holds your exams, on GradeLoop's first screen."); return; }
   let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
   catch (e) { $(nameInput === "f_folder" ? "fCreateMsg" : "eCreateMsg").textContent = e.message; return; }
   dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames(); await rememberExamFolder(dir);
@@ -502,8 +500,21 @@ async function create(nameInput) {
 $("bFile").onclick = $("bFFile").onclick = pickExamFile;
 $("bCreate").onclick = () => create("e_folder");
 $("bFCreate").onclick = () => create("f_folder");
-$("bParent").onclick = async () => { if (await chooseParent()) go("which"); };
-$("bChangeParent").onclick = async () => { if (await chooseParent()) listExams(); };
+// The door's two buttons, here when the check-in is opened with nothing handed over (the same rules as index.html)
+let storedParent = null;
+async function door(make) {
+  $("refuse").textContent = "";
+  const r = await GLW.openExamsFolder({ stored: make ? null : storedParent,
+    pick: async () => { try { return await window.showDirectoryPicker({ mode: "readwrite", startIn: "documents" }); } catch (e) { return null; } },
+    permit: h => GLW.permit(h, "readwrite") });
+  if (!r.h) return;
+  if (r.msg) { $("refuse").textContent = r.msg; return; }
+  parent = r.h; await GLW.DB.set("exams-parent", parent); await readTaken();
+  if (make) { await listExams(); startNew(); } else go("which");
+}
+$("bYes").onclick = () => door(false);
+$("bNo").onclick = () => door(true);
+$("bChangeParent").onclick = () => { location.href = "index.html"; };      // Change: back to the door
 $("bUpload").onclick = async () => {
   let h; try { h = await window.showDirectoryPicker({ id: "gradeloop-gradescope-upload" }); } catch (e) { return; }
   C.grading.gradescope.upload_folder = h.name; $("upName").textContent = h.name; refresh();   // the folder's name only, never a path
@@ -536,7 +547,8 @@ document.addEventListener("click", async e => {
 // A new exam: Services first; "Start from the answers of" an earlier exam fills the later pages (Persona from the newest
 // exam when None is chosen, as the design's Persona says); the exam's own file, folder and printing numbers start empty.
 let earlier = [];
-$("bNew").onclick = async () => {
+$("bNew").onclick = () => startNew();
+function startNew() {
   C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
   earlier = exams.slice();
   $("startFrom").innerHTML = earlier.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("") + `<option value="">None</option>`;
@@ -632,10 +644,21 @@ for (const el of document.querySelectorAll("[data-fileinfo]")) el.innerHTML = GL
 for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("click", () => { const box = $(b.dataset.info), open = box.classList.toggle("hide") === false; b.setAttribute("aria-expanded", open ? "true" : "false"); });
 
 // ------------------------------------------------------------------ coming in: the person's state decides (design v2)
+// Coming in: the door hands over the exams folder within this visit (#exams: Your exams; #new: the services for a new
+// exam); Where am I?'s "This exam's board" hands over the exam folder (#board). Opened with nothing handed over, or in a
+// new visit, the check-in shows the door's two buttons; a folder the browser still holds only names the first.
 (async () => {
-  parent = await GLW.DB.get("exams-parent");
+  const want = location.hash.slice(1), allowed = async h => { try { return (await h.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { return false; } };
+  const held = await GLW.DB.get("exams-parent");
   fill();
-  go(parent ? "which" : "welcome");     // a) first time: no exams folder remembered; b) and c): Which exam?
+  if (held && await allowed(held)) {
+    parent = held; await readTaken();
+    if (want === "new") { await listExams(); startNew(); return; }
+    if (want === "board") { const ex = await GLW.DB.get("exam-folder"); if (ex && await allowed(ex)) { try { await ex.getFileHandle("checkin.json"); await openExam({ name: ex.name, h: ex }); return; } catch (e) { /* not an exam with a check-in */ } } }
+    go("which"); return;
+  }
+  if (held && held.name) { storedParent = held; $("bYes").textContent = `Yes: open ${held.name}`; }
+  go("welcome");
 })();
 </script>
 <script src="gl_version.js"></script>

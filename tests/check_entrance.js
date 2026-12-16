@@ -93,6 +93,40 @@ function examFolder(name, c, { signed = false } = {}) {
     && S1.items.find(x => x.id === "checkin").done === true && S0.items.find(x => x.id === "checkin").done === false && !(await W.examStatus(new Dir("DEMO101_Quiz_FQ2026"))).items.some(x => x.id === "checkin"));
   check("A4 a long exam name (40 characters, none of them spaces) wraps inside the loop instead of being cut off", /\.midbox b,\.midbox span\{overflow-wrap:anywhere\}/.test(about));
 
+  // ------------------------------------------------------------------ 3. The door (index.html)
+  const doorPage = read("index.html");
+  const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const DOOR_WORDS = ["runs on this computer", "About", "Help", "Welcome to GradeLoop.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
+    "Do you have a folder for your exams?", "Yes: open it", "No: help me make one",
+    "A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.",
+    "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
+  check("D1 the door: its header, both buttons and their lines, as written; What GradeLoop does closed, with a link to About",
+    DOOR_WORDS.every(w => visible(doorPage).includes(w)) && /<details><summary>What GradeLoop does<\/summary>/.test(doorPage) && /<a href="about\.html">About GradeLoop<\/a>/.test(doorPage)
+    && (doorPage.match(/<li>/g) || []).length === 3, DOOR_WORDS.filter(w => !visible(doorPage).includes(w)).join(" | "));
+  const progDir = new Dir("GradeLoop-1.1").put("gl_workspace.js", "").put("start_GradeLoop.cmd", "").put("index.html", "");
+  const withAuthor = new Dir("DEMO101_Final"); withAuthor.dir("author");
+  const R = async d => W.examsFolderRefusal(d);
+  check("D2 the refusals, each with its own line: one exam's folder, the GradeLoop program folder, a system folder; an ordinary folder is taken",
+    await R(signedEx) === W.DOOR.exam && await R(withAuthor) === W.DOOR.exam && await R(progDir) === W.DOOR.program && await R(new Dir("Windows")) === W.DOOR.system
+    && await R(new Dir("C:\\")) === W.DOOR.system && await R(new Dir("Program Files")) === W.DOOR.system && await R(new Dir("GradeLoop exams")) === ""
+    && W.DOOR.exam === "This is one exam's folder. Choose the folder that holds your exams."
+    && /<\/div>\n  <p class="err" id="refuse" role="alert"><\/p>/.test(doorPage) && /if \(r\.msg\) \{ \$\("refuse"\)\.textContent = r\.msg; return; \}/.test(doorPage));
+  const exams = new Dir("GradeLoop exams");
+  let picked = 0;
+  const pick = async () => { picked++; return exams; }, yes = async () => true, no = async () => false;
+  const a = await W.openExamsFolder({ stored: null, pick, permit: yes });
+  const b = await W.openExamsFolder({ stored: new Dir("GradeLoop exams (old)"), pick, permit: async h => h === exams });
+  const pickedBefore = picked, c3 = await W.openExamsFolder({ stored: exams, pick, permit: yes });
+  check("D3 the door works the same with the browser's storage empty: the folder window, Allow, and on; a folder still held only saves the window",
+    a.h === exams && !a.msg && b.h === exams && picked === pickedBefore && c3.h === exams && (await W.openExamsFolder({ stored: null, pick: async () => null, permit: yes })).h === undefined
+    && (await W.openExamsFolder({ stored: null, pick, permit: no })).msg === W.DOOR.denied
+    && /stored: make \? null : stored/.test(doorPage) && /GLW\.DB\.get\("exams-parent"\)\.then\(h => \{ if \(h && h\.name\) \{ stored = h;/.test(doorPage));
+  check("D4 the door hands the folder to the check-in within the visit: Your exams after Yes, the services for a new exam after No",
+    /await GLW\.DB\.set\("exams-parent", r\.h\);\s*location\.href = "GradeLoop_checkin\.html#" \+ \(make \? "new" : "exams"\);/.test(doorPage)
+    && /if \(want === "new"\) \{ await listExams\(\); startNew\(\); return; \}/.test(checkin) && /startIn: "documents"/.test(doorPage));
+  const plain = h => visible(h).replace(/Chrome or Edge/g, "");
+  check("D5 no page text names one browser alone: the door and the check-in say Chrome or Edge", !/\b(Chrome|Edge)\b/.test(plain(doorPage)) && !/\b(Chrome|Edge)\b/.test(plain(checkin)));
+
   // ------------------------------------------------------------------ the end
   let failed = 0;
   for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }
