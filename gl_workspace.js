@@ -497,7 +497,10 @@
     const w = await (await h.getFileHandle("project.json", { create: true })).createWritable();
     await w.write(JSON.stringify({ gradeloop_project: 1, name, changed_at: new Date().toISOString(), note: "GradeLoop shows this name on every page. Never put student information in it." }, null, 1)); await w.close();
   }
+  // No Project bar on the door or on any check-in page (design 2a, section 2; finding 3): the check-in names its exam itself
+  const NO_PROJECT = ["index.html", "GradeLoop_checkin.html"];
   function projEl() {
+    if (NO_PROJECT.includes(location.pathname.split("/").pop() || "index.html")) return null;
     let el = document.getElementById("glwProj"); if (el) return el;
     el = document.createElement("div"); el.id = "glwProj"; el.className = "hide";
     const steps = document.querySelector(".glsteps"), home = document.getElementById("homeBar"), btn = document.getElementById("glwBtn");
@@ -644,7 +647,7 @@
   if (document.body) loopInit(); else document.addEventListener("DOMContentLoaded", loopInit);
 
   }
-  const API = { DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

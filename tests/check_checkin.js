@@ -51,9 +51,10 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // The door (design 2a, section 1) replaces state a's one button: nothing handed over shows the door's two buttons
   check("1a state a: nothing handed over from the door: Welcome, with the door's two buttons",
     /go\("welcome"\);\n\}\)\(\);/.test(page) && /<h1 tabindex="-1">Welcome to GradeLoop\.<\/h1>/.test(page) && /<button id="bYes">Yes: open it<\/button><button class="quiet" id="bNo">No: help me make one<\/button>/.test(page));
-  check("1b state b: Which exam?, with A new exam first, Your exams (read again each time it is shown, newest first), Only format an exam, the folder's name and Change",
-    page.indexOf('id="bNew">A new exam') < page.indexOf("<h2>Your exams</h2>") && page.indexOf("<h2>Your exams</h2>") < page.indexOf('id="bFormat">Only format an exam')
-    && /if \(v === "which"\) listExams\(\);/.test(page) && /exams\.sort\(\(a, b\) => b\.at - a\.at\)/.test(page) && page.includes("No exams in this folder yet.")
+  // Your exams (design 2a, section 2) replaces Which exam?: the list is GLC.yourExams, newest first (check_entrance Y1 to Y4)
+  check("1b state b: Your exams, with A new exam first, the list (read again each time it is shown, newest first), Only format an exam, the folder's name and Change",
+    page.indexOf('id="bNew">A new exam') < page.indexOf('id="examList"') && page.indexOf('id="examList"') < page.indexOf('id="bFormat">Only format an exam')
+    && /if \(v === "which"\) listExams\(\);/.test(page) && /withCheckin\.sort\(\(a, b\) => b\.at - a\.at\)/.test(fs.readFileSync(path.join(ROOT, "gl_checkin.js"), "utf8")) && page.includes("No exams in this folder yet.")
     && /Your exams are in <b id="parentName"><\/b> <button class="quiet small" id="bChangeParent">Change<\/button>/.test(page));
   check("1c state c: an exam with a checkin.json opens its board, you are here from the exam folder's state, with Change a few entries",
     /h\.getFileHandle\("checkin\.json"\)/.test(page) && /async function openExam[\s\S]*?GLW\.examStatus\(dir\)[\s\S]*?go\("board"\)/.test(page) && page.includes('id="bToChange">Change a few entries'));

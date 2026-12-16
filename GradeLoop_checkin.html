@@ -46,7 +46,11 @@
   .lowered { background:#fff4e0; } @media (prefers-color-scheme: dark) { .lowered { background:#3a2e17; } }
   .essential { display:inline-block; background:#C10230; color:#fff; font-weight:800; font-size:12px; letter-spacing:.08em; text-transform:uppercase; padding:3px 9px; border-radius:5px; }
   .old { text-decoration:line-through; color:var(--muted); } .new { font-weight:700; }
-  .exams { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+  .exams { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
+  .exrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  .exrow b { font-size:17px; } .exrow .exnext { margin-left:auto; color:var(--muted); }
+  button.big { font-size:18px; padding:12px 24px; }
+  #beforeBox { margin-top:14px; } #beforeBox summary { cursor:pointer; color:var(--accent); font-weight:600; }
   .board { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:10px 0; }
   .sq { border:2px solid var(--accent); border-radius:8px; padding:8px; min-height:74px; font-size:14px; font-weight:700; position:relative; }
   .sq small { display:block; font-weight:400; color:var(--muted); font-size:12px; } .sq.off { border-style:dashed; border-color:#9aa1a9; color:#9aa1a9; }
@@ -74,13 +78,13 @@
   <p class="muted">Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.</p>
 </section>
 
-<!-- 0 Which exam? -->
+<!-- 0 Your exams (design 2a, section 2) -->
 <section id="v-which" data-view>
-  <h1 tabindex="-1">Which exam?</h1>
+  <h1 tabindex="-1">Your exams</h1>
   <p>Your exams are in <b id="parentName"></b> <button class="quiet small" id="bChangeParent">Change</button></p>
-  <div class="actions"><button id="bNew">A new exam</button></div>
-  <h2>Your exams</h2>
+  <div class="actions"><button class="big" id="bNew">A new exam</button></div>
   <div id="examList" class="exams"></div>
+  <details id="beforeBox" class="hide"><summary>Exams made before the check-in</summary><div id="beforeList" class="exams"></div></details>
   <div class="actions"><button class="quiet" id="bFormat">Only format an exam</button></div>
 </section>
 
@@ -433,8 +437,9 @@ async function readTaken() {
   try { if (await parent.queryPermission({ mode: "readwrite" }) !== "granted") return; for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n); } catch (e) {}
 }
 const suggestedName = () => GLC.freeFolderName(GLC.folderName(C), taken);
-// The exams: every folder in the exams folder that holds a checkin.json, newest first. Read again every time Which exam?
-// is shown (finding 19).
+// Your exams: every exam folder with a checkin.json, by title and term, with the step it is at (GLC.yourExams), newest
+// first, read again every time the list is shown (finding 19); the exams made before the check-in under their closed box.
+let before = [];
 async function listExams() {
   $("parentName").textContent = parent ? parent.name : "";
   const el = $("examList");
@@ -442,14 +447,15 @@ async function listExams() {
   let perm = "prompt"; try { perm = await parent.queryPermission({ mode: "readwrite" }); } catch (e) {}
   if (perm !== "granted") { el.innerHTML = `<button class="quiet" id="bOpenParent">Show the exams in ${esc(parent.name)}</button>`;
     $("bOpenParent").onclick = async () => { if (await GLW.permit(parent, "readwrite")) listExams(); }; return; }
-  exams = []; taken = [];
-  for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n);
-  for await (const [n, h] of parent.entries()) if (h.kind === "directory" && !n.startsWith(".")) {
-    try { const f = await (await h.getFileHandle("checkin.json")).getFile(); exams.push({ name: n, h, at: f.lastModified }); } catch (e) {}
-  }
-  exams.sort((a, b) => b.at - a.at);
-  el.innerHTML = exams.length ? exams.map((x, i) => `<button class="quiet" data-exam="${i}">${esc(x.name)}</button>`).join("") : `<p class="muted">No exams in this folder yet.</p>`;
+  taken = []; for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n);
+  const Y = await GLC.yourExams(parent); exams = Y.withCheckin; before = Y.before;
+  el.innerHTML = exams.length ? exams.map((x, i) => `<div class="exrow"><b>${esc(x.title)}</b>${x.term ? `<span>${esc(x.term)}</span>` : ""}<span class="exnext">${esc(x.next)}</span><button class="small" data-exam="${i}">Open</button></div>`).join("")
+    : `<p class="muted">No exams in this folder yet.</p>`;
+  $("beforeBox").classList.toggle("hide", !before.length);
+  $("beforeList").innerHTML = before.map((x, i) => `<button class="quiet" data-before="${i}">${esc(x.name)}</button>`).join("");
 }
+// An exam made before the check-in opens on About, where 1.1's loop and "This exam" work as before
+$("beforeList").addEventListener("click", async e => { const i = e.target.dataset.before; if (i == null) return; await rememberExamFolder(before[+i].h); location.href = "about.html"; });
 $("examList").addEventListener("click", async e => { const i = e.target.dataset.exam; if (i == null) return; await openExam(exams[+i]); });
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)

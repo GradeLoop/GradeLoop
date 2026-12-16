@@ -127,6 +127,28 @@ function examFolder(name, c, { signed = false } = {}) {
   const plain = h => visible(h).replace(/Chrome or Edge/g, "");
   check("D5 no page text names one browser alone: the door and the check-in say Chrome or Edge", !/\b(Chrome|Edge)\b/.test(plain(doorPage)) && !/\b(Chrome|Edge)\b/.test(plain(checkin)));
 
+  // ------------------------------------------------------------------ 4. Your exams
+  const parent = new Dir("GradeLoop exams");
+  const older = examFolder("DEMO101_Midterm_WQ2027", filled(c => { c.exam.title = "Midterm"; }), { signed: true }); older.items.get("checkin.json").at = 3;
+  const newer = examFolder("DEMO101_FinalExam_WQ2027", filled(), {}); newer.items.get("checkin.json").at = 9;
+  const old11 = new Dir("DEMO101_Quiz_FQ2026"); old11.dir("author"); old11.dir("classlist");
+  parent.items.set(older.name, older); parent.items.set(newer.name, newer); parent.items.set(old11.name, old11); parent.dir("Pictures"); parent.put("notes.txt", "x");
+  const Y = await C.yourExams(parent);
+  check("Y1 Your exams: each exam with a checkin.json, newest first, by its title and term, with the step it is at",
+    JSON.stringify(Y.withCheckin.map(x => [x.title, x.term, x.next])) === JSON.stringify([["Final Exam", "Winter 2027", "next: Check-in"], ["Midterm", "Winter 2027", "next: Author and Print"]]),
+    JSON.stringify(Y.withCheckin.map(x => [x.title, x.term, x.next])));
+  check("Y2 an exam made before the check-in (no checkin.json) is listed under \"Exams made before the check-in\"; a folder that is not an exam is not",
+    JSON.stringify(Y.before.map(x => x.name)) === '["DEMO101_Quiz_FQ2026"]');
+  const allDone = { items: [{ id: "checkin", done: true }, { id: "author", done: true }, { id: "print", done: true }] };
+  check("Y3 an exam whose every step on its path is done reads \"done\"", C.board(filled(c => c.services.format_only = true), allDone).here === "done");
+  check("Y4 the page: A new exam (large, navy) first, the list with Open, the closed box of older exams opening About, Only format an exam (outlined), Change back to the door",
+    /<h1 tabindex="-1">Your exams<\/h1>/.test(checkin) && /<button class="big" id="bNew">A new exam<\/button>/.test(checkin) && /button\.big \{ font-size:18px;/.test(checkin)
+    && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /await rememberExamFolder\(before\[\+i\]\.h\); location\.href = "about\.html";/.test(checkin)
+    && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = \(\) => \{ location\.href = "index\.html"; \};/.test(checkin)
+    && /data-exam="\$\{i\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
+  check("Y5 no Project bar on the door or any check-in page", JSON.stringify(W.NO_PROJECT) === '["index.html","GradeLoop_checkin.html"]'
+    && /if \(NO_PROJECT\.includes\(location\.pathname\.split\("\/"\)\.pop\(\) \|\| "index\.html"\)\) return null;/.test(read("gl_workspace.js")));
+
   // ------------------------------------------------------------------ the end
   let failed = 0;
   for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }

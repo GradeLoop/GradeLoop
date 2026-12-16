@@ -622,7 +622,27 @@ My change:
       needs: here === "done" ? "" : GLW.STEP[here].needs, tokens };
   }
 
-  const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
+  // ------------------------------------------------------------------ Your exams (design 2a, section 2)
+  // The exams in the exams folder: each exam folder holding a checkin.json, newest first by its last save, with its title,
+  // term and the step it is at ("done" when every step on its path is done); and the exam folders made before the
+  // check-in (GradeLoop's folders, no checkin.json), by folder name, which open on About.
+  async function yourExams(parent) {
+    const withCheckin = [], before = [];
+    for await (const [name, h] of parent.entries()) {
+      if (h.kind !== "directory" || name.startsWith(".")) continue;
+      let f = null; try { f = await (await h.getFileHandle("checkin.json")).getFile(); } catch (e) { /* none */ }
+      if (f) {
+        let c; try { c = load(await f.text()); } catch (e) { continue; }
+        let st = null; try { st = await GLW.examStatus(h); } catch (e) { /* unreadable: from the answers only */ }
+        const B = board(c, st);
+        withCheckin.push({ name, h, at: f.lastModified, title: B.title || name, term: B.term, here: B.here, next: B.here === "done" ? "done" : "next: " + B.hereName });
+      } else if ((await GLW.kind(h)).kind === "exam") before.push({ name, h });
+    }
+    withCheckin.sort((a, b) => b.at - a.at); before.sort((a, b) => a.name.localeCompare(b.name));
+    return { withCheckin, before };
+  }
+
+  const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
