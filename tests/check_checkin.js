@@ -219,6 +219,36 @@ const leaves = (o, p = "", out = {}) => { if (o && typeof o === "object" && !Arr
   const ids = new Set([...page.matchAll(/\bid="([^"$]+)"/g)].map(m => m[1])), used = [...new Set([...page.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1]))];
   check("10b every element the page's script looks up by id exists in the page", used.length > 30 && used.every(u => ids.has(u)), used.filter(u => !ids.has(u)).join(", "));
 
+  // 11. Create (the Certifier's D3 and D4, 15 December 2026). Root causes: a catch-all pattern for long strings in
+  // KEY_PATTERNS took GradeLoop's own long folder names for secrets (D3); Create made the folder and copied the file
+  // before the answers were checked, so a refused save left a folder with no checkin.json (D4).
+  // A stand-in for the browser's folder handles, in memory: the same methods createExam uses.
+  class Dir { constructor(name) { this.name = name; this.items = new Map(); }
+    async getDirectoryHandle(n, o = {}) { if (!this.items.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound"), { name: "NotFoundError" }); this.items.set(n, new Dir(n)); } return this.items.get(n); }
+    async getFileHandle(n, o = {}) { if (!this.items.has(n)) { if (!o.create) throw Object.assign(new Error("NotFound"), { name: "NotFoundError" }); this.items.set(n, { kind: "file", data: "" }); }
+      const f = this.items.get(n); return { createWritable: async () => ({ write: async d => { f.data = typeof d === "string" ? d : await d.text(); }, close: async () => {} }) }; }
+    async *keys() { yield* this.items.keys(); } }
+  const file = (name, text) => ({ name, text: async () => text });
+  const eng6 = C.examDetails(fs.readFileSync(path.join(ROOT, "examples", "1_ENG6", "author_input.md"), "utf8"));
+  const e6 = v(c => { c.exam.course = eng6.course; c.exam.term = eng6.term; c.exam.title = eng6.title; c.exam.file = ""; c.exam.folder_name = ""; });
+  const e6name = C.folderName(e6), long = "A".repeat(30) + "_" + "b".repeat(29), longText = "Write clearly; show every step of your working in the answer box.".slice(0, 60);
+  const tryCreate = async (...args) => { try { return await C.createExam(...args); } catch (e) { return { error: e.message }; } };
+  const p1 = new Dir("GradeLoop exams"), r1 = await tryCreate(p1, e6name, e6, file("author_input.md", "# exam"), { now: NOW });
+  const p2 = new Dir("GradeLoop exams"), r2 = await tryCreate(p2, long, v(c => { c.exam.page2.instructions = "x".repeat(60); }), null, { now: NOW });
+  const p3 = new Dir("GradeLoop exams"), r3 = await tryCreate(p3, "EEC1_Final_WQ2027", v(c => { c.exam.page2.instructions = longText.padEnd(60, "x"); }), null, { now: NOW });
+  const errs = [r1, r2, r3].map(r => r.error).filter(Boolean);
+  check("11a a long exam name creates its folder and saves: the ENG 6 example, a 60-character folder name, a 60-character instructions text",
+    !errs.length && e6name.length >= 40 && r1.dir.name === e6name && JSON.parse(p1.items.get(e6name).items.get("checkin.json").data).exam.folder_name === e6name
+    && p1.items.get(e6name).items.get("exam").items.has("author_input.md") && long.length === 60 && JSON.parse(r2.text).exam.folder_name === long
+    && JSON.parse(r2.text).exam.page2.instructions.length === 60 && JSON.parse(r3.text).exam.page2.instructions.length === 60, `${e6name} (${e6name.length}) ${errs.join("; ")}`);
+  const p4 = new Dir("GradeLoop exams"); let refused = null;
+  try { await C.createExam(p4, "EEC1_Final_WQ2027", v(c => { c.exam.page2.instructions = "key: sk-ant-api03-" + "z".repeat(40); }), file("final.tex", "x"), { now: NOW }); } catch (e) { refused = e; }
+  check("11b answers that would be refused: Create makes no folder and copies nothing", !!refused && !!refused.forbidden && p4.items.size === 0);
+  const p5 = new Dir("GradeLoop exams"); (await p5.getDirectoryHandle("EEC1_Final_WQ2027", { create: true })).items.set("x.txt", { kind: "file" }); let r5 = null;
+  try { await C.createExam(p5, "EEC1_Final_WQ2027", a, null, { now: NOW }); } catch (e) { r5 = e; }
+  check("11c a folder that exists and is not empty is refused, and nothing is written into it", !!r5 && /already exists/.test(r5.message) && p5.items.get("EEC1_Final_WQ2027").items.size === 1);
+  check("11d the page creates only through GLC.createExam", /GLC\.createExam\(parent,/.test(page) && !/parent\.getDirectoryHandle\(name, \{ create: true \}\)/.test(page));
+
   // 9. The rest
   const cal = C.ics("2027-09-15");
   check("9a the calendar file: one all-day event on the date", /BEGIN:VCALENDAR\r\n/.test(cal) && (cal.match(/BEGIN:VEVENT/g) || []).length === 1 && cal.includes("DTSTART;VALUE=DATE:20270915") && cal.includes("DTEND;VALUE=DATE:20270916"));

@@ -174,8 +174,9 @@
     [/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/, "an AWS access key"],
     [/\bABSK[A-Za-z0-9+/=]{20,}/, "an Amazon Bedrock API key"],
     [/\bsk-[A-Za-z0-9_-]{20,}/, "an API key"],
-    [/(?<![A-Za-z0-9+_-])[A-Za-z0-9+_-]{40,}(?![A-Za-z0-9+_-])/, "a long secret-looking string"],
   ];
+  // No catch-all for long strings: it refused GradeLoop's own folder names (the Certifier's D3; André Knoesen,
+  // 15 December 2026). A key is recognised by the known formats above and by a field named as a key (KEY_NAMES).
   const KEY_NAMES = /^(api_?key|key|secret|token|password|aws_secret_access_key|authorization)$/i;
   const PATH_FIELDS = new Set(["exam.file", "exam.folder_name", "grading.gradescope.upload_folder", "started_from.exam_folder"]);
   const HASH_FIELDS = new Set(["started_from.sha256", "agreement.sha256"]);
@@ -233,6 +234,30 @@
     const bad = forbidden(out, { classNames });
     if (bad.length) { const e = new Error("Not saved: " + bad.map(b => `${b.what} in ${b.path}`).join("; ") + "."); e.forbidden = bad; throw e; }
     return JSON.stringify(out, null, 2) + "\n";
+  }
+
+  // Create (Exam Profile): the answers are checked as a save checks them, with the folder name and the exam file's place
+  // as they will be, BEFORE anything is made; only then is the folder made, its three subfolders, the file copied and
+  // checkin.json written. So a refused save never leaves a folder behind (the Certifier's D4). parent: a directory
+  // handle (the File System Access API, or a stand-in with the same methods); file: a File or Blob with a name, or null;
+  // write(dir, name, data): writes one file (the page passes GLW.writeFile, which explains a locked file).
+  const safeName = n => String(n || "").trim().replace(/[\\/:*?"<>|]/g, "_");
+  async function createExam(parent, name, c, file, { classNames = [], now = new Date(), write } = {}) {
+    name = safeName(name);
+    if (!name) throw new Error("Type a name for the exam folder.");
+    let exists = null; try { exists = await parent.getDirectoryHandle(name); } catch (e) { /* a new folder */ }
+    if (exists) { for await (const _ of exists.keys()) throw new Error(`${name} already exists in ${parent.name} and is not empty. Choose another name, or use Change a few entries.`); }
+    const next = clone(c), fileName = file ? safeName(file.name) : "";
+    next.exam.folder_name = name;
+    if (file) next.exam.file = "exam/" + fileName;
+    const text = serialize(next, { classNames, now });          // throws, and nothing is made, if the answers are refused
+    const put = write || (async (d, n, data) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); });
+    const dir = await parent.getDirectoryHandle(name, { create: true });
+    // The folders the check-in's jobs name (4a) and the one the exam file goes in; the steps make the rest, as in 1.1
+    for (const sub of ["exam", "scans", "classlist"]) await dir.getDirectoryHandle(sub, { create: true });
+    if (file) await put(await dir.getDirectoryHandle("exam"), fileName, file);
+    await put(dir, "checkin.json", text);
+    return { dir, text, checkin: load(text) };
   }
 
   // "Pick up where you left off": every page filled from the earlier exam; the Exam Profile's file, course, term, title,
@@ -459,7 +484,7 @@ My change:
 
   const GLC = { FORMAT, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED,
     blank, load, merge, settle, fillDefaults, booklets, show, aiRows, missing, problems, pageReady, twoChatClash, privacyState,
-    forbidden, classListNames, stamp, serialize, pickUp, termCode, folderName, examDetails, diff, applyChanges, changePrompt, parseReply,
+    forbidden, classListNames, stamp, serialize, createExam, pickUp, termCode, folderName, examDetails, diff, applyChanges, changePrompt, parseReply,
     agreementLines, agreementHTML, agreementCurrent, sha256, longDate, recordFields, ics, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;
 })(typeof window !== "undefined" ? window : globalThis);

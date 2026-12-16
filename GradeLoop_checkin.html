@@ -535,18 +535,12 @@ async function copyExamFile() {
   C.exam.file = "exam/" + name; examFile = null;
 }
 async function create(nameInput) {
-  const name = $(nameInput).value.trim().replace(/[\\/:*?"<>|]/g, "_");
-  if (!name) { say("Type a name for the exam folder.", true); return; }
   if (!parent && !(await chooseParent())) return;
-  let exists = null; try { exists = await parent.getDirectoryHandle(name); } catch (e) {}
-  if (exists) { let any = false; for await (const _ of exists.keys()) { any = true; break; }
-    if (any) { say(`${name} already exists in ${parent.name} and is not empty. Choose another name, or use Change a few entries.`, true); return; } }
-  dir = await parent.getDirectoryHandle(name, { create: true });
-  // The folders the check-in's jobs name (4a) and the one the exam file goes in; the steps make the rest, as in 1.1
-  for (const sub of ["exam", "scans", "classlist"]) await dir.getDirectoryHandle(sub, { create: true });
-  C.exam.folder_name = name;
-  await copyExamFile();
-  if (await save()) say(`Created ${name}${parent ? " in " + parent.name : ""}, with the exam file copied into it.`);
+  // GLC.createExam checks the answers first and makes nothing if they are refused (the Certifier's D4)
+  let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
+  catch (e) { say(e.message, true); return; }
+  dir = r.dir; C = r.checkin; savedText = r.text; examFile = null;
+  say(`Created ${dir.name} in ${parent.name}${C.exam.file ? ", with the exam file copied into it" : ""}.`);
   fill();
 }
 $("bFile").onclick = $("bFFile").onclick = pickExamFile;
