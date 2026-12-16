@@ -30,6 +30,15 @@ The check-in is the set of pages an instructor fills in before GradeLoop does an
 - **The record of use** shows four check-in fields (`checkinFacts`); the bug-report summary shows them without any name (`SUMMARY_FIELDS.checkin`).
 - **Tests:** `node tests/check_checkin.js`. It runs no browser: the page is checked from its source.
 
+## The stylesheet
+
+Every page links `gl_style.css`, the styles all pages share, before its own style block. A page's own block holds only what that page alone has.
+
+- **A rule two pages share** goes in `gl_style.css`, not in either page. The values were settled once, in `docs/STYLESHEET_INVENTORY.md`: Print's look, and the value on most pages where Print has none.
+- **A page's width** is its own: `html { --page-width: 1200px; }` in its own block (`--page-margin` and `--page-padding` likewise). The default is Print's 980px.
+- **A class that means a different thing on two pages** (for example `.card`, `.steps`, `.check`) stays in each page's own block.
+- **Tests:** `node tests/check_stylesheet.js` fails if a page does not link the stylesheet, repeats one of its selectors, or has a security policy that would block it.
+
 ## Committing a change
 
 Run `python tools/ship.py "<what changed, and why>"`, naming any new file after the message: `python tools/ship.py "<message>" docs/new_page.md` (in the video page repository, `python ..\GradeLoop\tools\ship.py "<message>"`). ship commits every change to files git already tracks, plus the new files named, and never a folder. ship checks the branch and that the two copies of the student-data guard are identical, moves an old git lock file aside, lists the files and asks for yes, runs the guard, commits, and prints the push command. ship stops with a plain message at the first failure and never pushes; pushing is the lead maintainer's.

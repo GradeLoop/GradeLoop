@@ -6,22 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop grading</title>
 <link rel="stylesheet" href="lib/katex/katex.min.css">
+<link rel="stylesheet" href="gl_style.css">
 <style>
-  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --track:#e6e6e6; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; --sel:#FFF2CC; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --track:#333; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; --sel:#3a3420; } }
-  * { box-sizing:border-box; }
-  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1200px; margin:24px auto; padding:0 16px; }
-  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:0 0 8px; }
-  .muted { color:var(--muted); }
-  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button.quiet { background:transparent; color:var(--accent); }
-  button.small { padding:3px 10px; font-size:14px; }
+  html { --page-width:1200px; --page-margin:24px auto; }   /* this page's width, kept (ruling 2) */
   button.on { background:var(--ok); border-color:var(--ok); color:#fff; }
   input[type=text], input[type=number] { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
-  .track { position:relative; height:26px; background:var(--track); border-radius:8px; overflow:hidden; margin:12px 0 6px; }
-  .fill { position:absolute; inset:0 auto 0 0; width:0; background:var(--accent); transition:width .15s; }
-  .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:14px; }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
   .tabs button { background:var(--card); color:var(--fg); border-color:var(--line); }
   .tabs button.now { background:var(--accent); color:#fff; border-color:var(--accent); }
@@ -41,15 +30,10 @@
   .card .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
   .card .who { font-weight:600; margin-right:auto; }
   .tag { font-size:12px; padding:1px 8px; border-radius:10px; background:var(--track); }
-  table { border-collapse:collapse; width:100%; font-size:14px; margin:10px 0; }
-  th, td { border-bottom:1px solid var(--line); padding:5px 8px; text-align:right; } th:first-child, td:first-child { text-align:left; }
-  .hide { display:none; } .ok { color:var(--ok); font-weight:600; } .err { color:var(--bad); font-weight:600; }
+  th:first-child, td:first-child { text-align:left; }
   /* the chat assistant's name: red until it is typed, green once it is; the prompt and the reply's button open only then */
   input.who { border:2px solid var(--bad); border-radius:4px; padding:3px 6px; } input.who.named { border-color:var(--ok); }
   .whohint { font-size:13px; font-weight:600; margin-left:6px; color:var(--bad); } .whohint.named { color:var(--ok); }
-  button:disabled { opacity:.45; cursor:not-allowed; }
-  details { margin-top:18px; } summary { cursor:pointer; color:var(--muted); }
-  pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-wrap; font-size:13px; }
   kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 5px; font-size:13px; }
   .board { width:100%; border-collapse:collapse; margin:10px 0; }
   .board td, .board th { border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:middle; }
@@ -60,8 +44,6 @@
   .aisug { margin-top:8px; padding:6px 8px; border:1px dashed var(--accent); border-radius:6px; font-size:14px; }
   .v { font-size:13px; color:var(--muted); } .aiv { margin-top:6px; }
   button.sug { outline:2px dashed var(--accent); outline-offset:1px; }
-  :root { --c-full:#266041; --c-part:#8A532F; --c-none:#C10230; --c-unsure:#777; }
-  @media (prefers-color-scheme: dark) { :root { --c-full:#6fd38e; --c-part:#f0b040; --c-none:#ff8a80; --c-unsure:#aaa; } }
   .card.cat-full { border-left:6px solid var(--c-full); } .card.cat-part { border-left:6px solid var(--c-part); }
   .card.cat-none { border-left:6px solid var(--c-none); } .card.cat-unsure { border-left:6px solid var(--c-unsure); }
   .chip { font-size:12px; font-weight:600; padding:1px 8px; border-radius:10px; color:#fff; margin-left:8px; }
@@ -75,9 +57,6 @@
   .rtab { width:100%; border-collapse:collapse; } .rtab th, .rtab td { text-align:left; vertical-align:middle; padding:4px 6px; } .rtab th:nth-child(2) { width:60%; } .rtab input[type=text] { width:100%; } .rtab input[type=number] { width:6em; }
   .banner { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:10px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
 
-  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
-  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
-  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
   .pick button { margin-right:4px; }
   .req { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#fff; background:var(--bad, #C10230); border-radius:8px; padding:0 6px; vertical-align:1px; }
   .aidraft { border:1px solid var(--line, #ddd); border-radius:8px; padding:8px 12px; margin:10px 0; background:var(--card, #f5f6f8); }
@@ -110,7 +89,6 @@
   .dbad { border-left:5px solid #C10230; background:rgba(193,2,48,.07); border-radius:6px; padding:8px 12px; margin:8px 0; }
   .dgood { border-left:5px solid #266041; background:rgba(38,96,65,.08); border-radius:6px; padding:8px 12px; margin:8px 0; }
   .answerkey { margin-top:8px; padding:8px 10px; border-left:4px solid var(--ok, #266041); background:rgba(38,96,65,.07); border-radius:4px; }
-  .seq { margin:0 0 10px 20px; padding:0; } .seq li { margin:3px 0; }
   .todo { color:#C10230; font-weight:600; } .done2 { color:var(--ok, #266041); font-weight:600; }
   .pkbox { margin-top:16px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card, transparent); }
   .pkbox .row { display:flex; gap:8px; align-items:center; margin:8px 0; }
@@ -118,13 +96,6 @@
 </head>
 <body>
 <header><h1>GradeLoop grading</h1><span class="muted">for graders: answer pages by exam number only; the files stay in the grading folder · <a href="help.html#5-grade">Help</a></span></header>
-<style>
-  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
-  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
-  .glsteps a:hover { background:#e8edf3; }
-  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
-  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
-</style>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html" aria-current="step" title="Start this page over">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 
 <div id="openLine" class="hide"></div>

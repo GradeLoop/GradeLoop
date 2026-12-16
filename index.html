@@ -1,15 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop</title>
+<link rel="stylesheet" href="gl_style.css">
 <style>
-:root{--bg:#fff;--fg:#1d1d1f;--muted:#4C4C4C;--accent:#022851;--gold:#FFBF00;--card:#f5f6f8;--line:#E5E5E5;
-  --names:#7B1FA2;--nonames:#A9C1D6;--none:#b8c0c9;--ring:#FFBF00}
-@media (prefers-color-scheme:dark){:root{--bg:#151515;--fg:#eee;--muted:#aaa;--accent:#B3C1D1;--card:#1f2124;--line:#33363b;--names:#C98BEF;--nonames:#4B6E8F;--none:#5c6670}}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:16px/1.55 "Proxima Nova",Arial,sans-serif;max-width:960px;margin:0 auto;padding:0 20px 24px}
-a{color:var(--accent)} .muted{color:var(--muted)} code{font-size:90%}
+  html { --page-width:960px; --page-margin:0 auto; --page-padding:0 20px 24px; }   /* this page's width, kept (ruling 2) */
 
 /* the header: the name, and help */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 12px;border-bottom:4px solid var(--gold)}
@@ -52,9 +48,6 @@ a{color:var(--accent)} .muted{color:var(--muted)} code{font-size:90%}
 .exam > p{margin:0 0 6px}
 #homeNext:empty{display:none}
 .exam details{margin-top:10px} .exam summary{cursor:pointer;color:var(--accent);font-weight:600}
-button{font:inherit;font-size:15px;padding:7px 14px;border-radius:6px;border:1px solid #022851;background:#022851;color:#fff;cursor:pointer}
-button.quiet{background:transparent;color:var(--accent);border-color:var(--accent)} button.small{font-size:13px;padding:3px 9px}
-@media (prefers-color-scheme:dark){button:not(.quiet){color:#022851}}
 .glw-nextbox{border-left:5px solid #C10230;background:rgba(193,2,48,.07);border-radius:6px;padding:10px 14px;margin:12px 0 4px;font-size:17px}
 .glw-nextbox.done{border-left-color:#266041;background:rgba(38,96,65,.08)}
 .glw-nextbox a.go{display:inline-block;margin-top:8px;background:#022851;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-weight:700}
@@ -76,7 +69,6 @@ a.go-checkin{display:inline-block;background:#022851;color:#fff;padding:8px 16px
 #homeBar:has(.glws-on) + .folders-d > summary{display:none} .folders-d summary{cursor:pointer;color:var(--accent);font-weight:600}
 .folders{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0 6px}
 .folders table{border-collapse:collapse;width:100%;font-size:14px} .folders td{padding:4px 8px;border-top:1px solid var(--line);vertical-align:top} .folders td:first-child{white-space:nowrap}
-footer{margin:36px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 @media (max-width:640px){.folders td:first-child{white-space:normal} .lede p{font-size:17px}}
 @media (prefers-reduced-motion:no-preference){.st.next circle{animation:ring 1.6s ease-out 1}}
 @keyframes ring{0%{stroke-width:3}60%{stroke-width:11}100%{stroke-width:7}}

@@ -2,45 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop return</title>
+<link rel="stylesheet" href="gl_style.css">
 <style>
-  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --track:#e6e6e6; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; --warn:#8A532F; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --track:#333; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; --warn:#f0c060; } }
-  * { box-sizing:border-box; }
-  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:860px; margin:28px auto; padding:0 16px; }
-  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:18px 0 8px; }
-  .muted { color:var(--muted); }
-  button { font:inherit; padding:10px 20px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button:disabled { opacity:.45; cursor:default; }
+  html { --page-width:860px; }   /* this page's width, kept (ruling 2) */
   .check { list-style:none; padding:0; margin:12px 0 18px; }
   .check li { padding:8px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; }
   .check li b { min-width:150px; }
-  .okmark { color:var(--ok); font-weight:700; } .warnmark { color:var(--warn); font-weight:700; } .badmark { color:var(--bad); font-weight:700; }
-  .track { position:relative; height:30px; background:var(--track); border-radius:8px; overflow:hidden; margin:14px 0 8px; }
-  .fill { position:absolute; inset:0 auto 0 0; width:0; background:var(--accent); transition:width .15s; }
-  .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:600; }
+  .warnmark { color:var(--warn); font-weight:700; }
   ol li { margin:6px 0; }
-  .hide { display:none; } .ok { color:var(--ok); font-weight:600; } .err { color:var(--bad); font-weight:600; }
-  details { margin-top:18px; } summary { cursor:pointer; color:var(--muted); }
-  pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-wrap; font-size:13px; }
-
-  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
-  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
-  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
 </style>
 </head>
 <body>
 <header><h1>GradeLoop return</h1><span class="muted">for the instructor: puts names back on the graded work · <a href="help.html#6-return">Help</a></span></header>
-<style>
-  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
-  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
-  .glsteps a:hover { background:#e8edf3; }
-  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
-  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
-</style>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html" aria-current="step" title="Start this page over">6 Return</a></nav>
 <p class="muted">Gives each student their graded exam back: their own pages with the score and comment on every answer, a cover with the total, and GradeLoop's grades file, <code>grades.csv</code>, which a transformer turns into the file your learning system (Canvas or another) imports. This is the only step that puts names back on the work, so its files go into the exam folder's <code>return</code> folder, apart from the graders'.</p>
 

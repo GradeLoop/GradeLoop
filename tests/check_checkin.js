@@ -264,16 +264,17 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && /\$\("bFCreate"\)\.onclick = \(\) => create\("f_folder"\);/.test(page) && /\$\("bCreate"\)\.onclick = \(\) => create\("e_folder"\);/.test(page));
 
   // D5 to D10: the coordinator's work order of 21:35 (Certifier's certificate of 459433f, and the coordinator's walk-through)
-  // 1. Buttons: the check-in's base styles are an exact copy of the Print page's first <style> block (ruling, 22:01)
-  const printSrc = fs.readFileSync(path.join(ROOT, "GradeLoop_print.html"), "utf8"), base = C.printStyle(printSrc);
-  const rule = (css, sel) => { const m = css.match(new RegExp("(?:^|\\n)\\s*" + sel.replace(/[.:]/g, "\\$&") + "\\s*\\{([^}]*)\\}")); return m ? m[1].trim() : null; };
-  const styles = [...page.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]), ownCss = styles.slice(1).join("\n");
-  check("D5 buttons: the check-in's first style block is an exact copy of Print's first, marked with its source; no base rule of its own",
-    !!base && styles[0] === base && /<!-- Copied from GradeLoop_print\.html; check D5 keeps it identical\.[\s\S]*?-->\s*<style>/.test(page)
-    && ["body", "button", "button.quiet", "button:disabled"].every(sel => rule(ownCss, sel) === null),
-    styles[0] === base ? `own rules: ${["body", "button", "button.quiet", "button:disabled"].filter(sel => rule(ownCss, sel) !== null).join(", ")}` : "the copied block differs from Print's");
-  check("D11 the check-in's own styles keep .hide { display:none !important; }, so its hide wins over its own classes that set display (Certifier T28)",
-    /(^|\n)\s*\.hide\s*\{\s*display\s*:\s*none\s*!important\s*;?\s*\}/.test(ownCss));
+  // 1. Buttons: the check-in's base styles come from gl_style.css, the stylesheet every page shares (To-Do item 9,
+  // work order of 16 December, 11:05; replaces the byte copy of Print's first style block)
+  const rule = (css, sel) => { const m = css.match(new RegExp("(?:^|\\n|\\}|;)\\s*" + sel.replace(/[.:]/g, "\\$&") + "\\s*\\{([^}]*)\\}")); return m ? m[1].trim() : null; };
+  const styles = [...page.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]), ownCss = styles.join("\n");
+  const sheetPath = path.join(ROOT, "gl_style.css"), sheet = fs.existsSync(sheetPath) ? fs.readFileSync(sheetPath, "utf8") : "";
+  check("D5 buttons: the check-in links gl_style.css once, before its own style block, and holds no base rule of its own",
+    (page.match(/<link rel="stylesheet" href="gl_style\.css">/g) || []).length === 1 && page.indexOf('<link rel="stylesheet" href="gl_style.css">') < page.indexOf("<style>")
+    && !!rule(sheet, "button") && ["body", "button", "button.quiet", "button:disabled"].every(sel => rule(ownCss, sel) === null),
+    `own rules: ${["body", "button", "button.quiet", "button:disabled"].filter(sel => rule(ownCss, sel) !== null).join(", ")}`);
+  check("D11 the shared stylesheet holds .hide { display:none !important; }, so the check-in's hide wins over its own classes that set display (Certifier T28)",
+    /(^|\n)\s*\.hide\s*\{\s*display\s*:\s*none\s*!important\s*;?\s*\}/.test(sheet) && rule(ownCss, ".hide") === null);
   // 2. The booklet follows the route at every moment, on every page
   const svc = v(c => Object.assign(c.services, { scan_in: false, grade: false, ai_grading: false, return: false }));
   const refreshSrc = (page.match(/function refresh\(\) \{[\s\S]*?\n\}/) || [""])[0];
@@ -328,8 +329,10 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // Every other line of index.html as at b615fc7: undo the three changes and compare with b615fc7's hash
   const before = home.replace(RULE, "").replace(BTN + '  <p class="muted">One folder holds everything for one exam.</p>\n',
     '  <p class="muted">One folder holds everything for one exam. For a new exam, choose a new, empty folder.</p>\n  <p><a href="GradeLoop_checkin.html">Check-in: start a new exam, pick up an earlier one, or change a few entries</a></p>\n');
-  check("H3 no other line of index.html differs from b615fc7 (sha256 afe77af1...)",
-    require("crypto").createHash("sha256").update(before, "utf8").digest("hex") === "afe77af1b2009e6bdc70097242bb2efe5beb28a30849be490ebc1d9cba573874");
+  // The head's styles moved to gl_style.css (one stylesheet, 16 December 11:05), so the comparison is of the page's body:
+  // b615fc7's body, from <body to the end, hashes 7b918126...
+  check("H3 no other line of index.html's body differs from b615fc7 (sha256 of the body 7b918126...)",
+    require("crypto").createHash("sha256").update(before.slice(before.indexOf("<body")), "utf8").digest("hex") === "7b918126e0cda3de817878d99d0ee052bec2d43bf588b6188eb5833aaa9f539f");
   // H4 to H7: addendum 2, from the third Chrome run
   const FB = { name: "EEC1_Midterm_FQ2026", all: true }, end = " filled from EEC1_Midterm_FQ2026. Update anything that has changed.";
   const ALL_VIEWS = ["which", "welcome", "services", "persona", "privacy", "protections", "exam", "before", "grading", "agreement", "board", "format", "change", "review"];

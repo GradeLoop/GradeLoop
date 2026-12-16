@@ -15,70 +15,16 @@
   The look is GradeLoop's own (design v2, rule 1): the header, step bar, buttons, boxes and colours of the step pages
   (GradeLoop_names.html), the "You do this" boxes of gl_workspace.js (red until done, then green), and its switch.
 -->
-<!-- Copied from GradeLoop_print.html; check D5 keeps it identical. GradeLoop's base styles (body, header, headings,
-     buttons, colours): the Print page's first style block, byte for byte (design v2, rule 1; Certifier T13e). One
-     stylesheet shared by every page is To-Do item 9. -->
+<!-- GradeLoop's base styles (body, header, headings, buttons, colours), shared by every page: gl_style.css (design v2,
+     rule 1; To-Do item 9). This page's own block holds only what the check-in alone has. -->
+<link rel="stylesheet" href="gl_style.css">
 <style>
-  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --track:#e6e6e6; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --track:#333; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; } }
-  * { box-sizing:border-box; }
-  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:980px; margin:28px auto; padding:0 16px; }
-  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:0 0 8px; }
   .steps { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 22px; }
-  .steps span { padding:4px 10px; border-radius:20px; background:var(--card); color:var(--muted); font-size:14px; }
-  .steps span.now { background:var(--accent); color:#fff; } .steps span.done { color:var(--ok); }
-  .muted { color:var(--muted); }
-  button { font:inherit; padding:10px 20px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button.quiet { background:transparent; color:var(--accent); }
-  button:disabled { opacity:.45; cursor:default; }
-  .pages { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0; }
-  .pages canvas.big { width:min(900px, 92vw); height:auto; }
-  .pages figure { margin:0; } .pages canvas { border:1px solid var(--line); border-radius:4px; background:#fff; display:block; }
-  .pages figcaption { font-size:13px; color:var(--muted); }
-  .problems li { color:var(--bad); }
-  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:15px; }
-  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
-  td input[type=text] { width:100%; font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--fg); }
-  td input[type=number] { width:80px; font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--fg); }
-  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:12px 0; }
-  .form label { font-size:14px; color:var(--muted); display:block; }
-  .form input.need { border:2px solid var(--bad); } .form input.check { border:2px solid #F18A00; } .form input.done { border:2px solid var(--ok); }
-  .legend span { display:inline-block; width:12px; height:12px; border-radius:3px; margin:0 4px 0 12px; vertical-align:-1px; }
-  .form textarea { width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
-  .form input { width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
-  .track { position:relative; height:30px; background:var(--track); border-radius:8px; overflow:hidden; margin:14px 0 8px; }
-  .fill { position:absolute; inset:0 auto 0 0; width:0; background:var(--accent); transition:width .15s; }
-  .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:600; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.75); }
-  .ok { color:var(--ok); font-weight:600; } .err { color:var(--bad); font-weight:600; }
-  .hide { display:none; }
-  details { margin-top:18px; } summary { cursor:pointer; color:var(--muted); }
-  pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-wrap; font-size:13px; }
-
-  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
-  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
-  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
 </style>
 <style>
-  /* Print's .hide has no !important; the check-in's own classes set display, so the check-in's hide must win over them.
-     One stylesheet for every page is To-Do item 9. */
-  .hide { display:none !important; }
-  /* from GradeLoop_names.html: what Print's base block does not have */
-  :root { --warn:#8a5a00; } @media (prefers-color-scheme: dark) { :root { --warn:#ffcf66; } }
-  h3 { font-size:16px; margin:14px 0 6px; } h2 { margin-top:18px; }
-  button.small { padding:3px 10px; font-size:14px; }
   input[type=text], input[type=number], select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
   textarea { width:100%; min-height:120px; font-size:14px; }
-  .box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0; }
-  .grid2 { display:grid; grid-template-columns:240px 1fr; gap:8px 12px; align-items:center; }
-  @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
-  /* the step pages' switch (GradeLoop_names.html, .tog): orange when off where off lowers privacy; grey where it does not */
-  .tog { display:inline-flex; align-items:center; gap:8px; cursor:pointer; } .tog input { position:absolute; opacity:0; width:1px; height:1px; }
-  .tog-t { width:52px; height:28px; border-radius:14px; background:#b26b00; position:relative; transition:background .15s; flex:none; }
   .tog.plain .tog-t { background:#9aa1a9; }
-  .tog-t::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; transition:left .15s; }
-  .tog input:checked + .tog-t { background:#022851; } @media (prefers-color-scheme: dark) { .tog input:checked + .tog-t { background:#5b7fa6; } } .tog input:checked + .tog-t::after { left:27px; }
-  .tog input:focus-visible + .tog-t { outline:3px solid #FFBF00; outline-offset:2px; } .tog input:disabled + .tog-t { opacity:.5; }
   .togs { display:flex; flex-direction:column; gap:8px; }
   /* red: an action still to take; green: done (design v2, rule 6), in the "You do this" colours of gl_workspace.js */
   .need { border:2px solid var(--bad) !important; } .isdone { border:2px solid var(--ok) !important; }
@@ -108,18 +54,10 @@
   .tokens { grid-column:2 / span 2; grid-row:2 / span 1; display:flex; flex-wrap:wrap; gap:6px; align-content:center; justify-content:center; }
   .token { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:3px 10px; font-size:13px; }
   .actions { display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap; }
-  footer { margin:36px 0 12px; padding-top:8px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
 </style>
 </head>
 <body>
 <header><h1>GradeLoop Check-in</h1><span class="muted">runs on this computer; it connects to nothing · <a href="help.html">Help</a></span></header>
-<style>
-  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
-  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
-  .glsteps a:hover { background:#e8edf3; }
-  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
-  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
-</style>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><span aria-current="step">Check-in</span><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 <div id="booklet" class="booklet hide" role="img" aria-label=""></div>
 <div id="banner" class="banner hide" role="status"></div>

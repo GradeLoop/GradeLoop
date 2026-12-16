@@ -5,46 +5,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://api.anthropic.com https://bedrock-runtime.us-west-2.amazonaws.com https://bedrock-runtime.us-east-1.amazonaws.com https://bedrock-runtime.us-east-2.amazonaws.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop AI reader</title>
+<link rel="stylesheet" href="gl_style.css">
 <style>
-  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; --warn:#8a5a00; --sel:#FFF2CC; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; --warn:#ffcf66; --sel:#3a3420; } }
-  * { box-sizing:border-box; }
-  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1100px; margin:24px auto; padding:0 16px; }
-  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:18px 0 8px; } h3 { font-size:16px; margin:14px 0 6px; }
-  a { color:var(--accent); } .muted { color:var(--muted); } .err { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
-  .hide { display:none !important; }
-  button { font:inherit; padding:8px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button.quiet { background:transparent; color:var(--accent); } button.small { padding:3px 10px; font-size:14px; }
-  button:disabled { opacity:.45; cursor:default; }
-  @media (prefers-color-scheme: dark) { button:not(.quiet) { color:#022851; } }
-  input[type=text], input[type=password], select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
-  .box { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0; }
-  .grid2 { display:grid; grid-template-columns:180px 1fr; gap:8px 12px; align-items:center; }
-  @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } }
-  table { border-collapse:collapse; width:100%; } td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { font-size:13px; color:var(--muted); font-weight:600; }
-  pre.prompt { white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px; font:13px/1.45 Consolas, Menlo, monospace; overflow:auto; }
-  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; } .bar > div { height:100%; width:0; background:var(--accent); }
+  html { --page-width:1100px; --page-margin:24px auto; }   /* this page's width, kept (ruling 2) */
+  .warn { color:var(--warn); }
   .thumbs { display:grid; grid-template-columns:repeat(auto-fill, minmax(440px, 1fr)); gap:10px; }
-  .thumb { border:2px solid var(--line); border-radius:6px; padding:4px; background:var(--bg); cursor:pointer; }
-  .thumb img { width:100%; display:block; } .thumb.out { border-color:var(--bad); opacity:.55; }
-  .thumb .lab { font-size:13px; display:flex; justify-content:space-between; }
-  #log { font:12px/1.4 Consolas, Menlo, monospace; white-space:pre-wrap; max-height:200px; overflow:auto; color:var(--muted); }
-  code { font-size:90%; }
-  .seq { margin:0 0 8px 20px; padding:0; } .seq li { margin:4px 0; }
-  .nexttodo { color:#C10230; font-weight:600; } .nextdone { color:var(--ok); font-weight:600; }
-  @media (prefers-color-scheme: dark) { .nexttodo { color:#ff8a80; } }
 </style>
 </head>
 <body>
 <header><h1>GradeLoop AI reader</h1><span class="muted">sends cut-out answers, checked for names first, by your choice, to the online AI service you name · <a href="help.html#4-ai-reader">Help</a></span></header>
-<style>
-  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
-  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
-  .glsteps a:hover { background:#e8edf3; }
-  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
-  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
-</style>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_names.html">3 Check for names</a><a href="GradeLoop_reader.html" aria-current="step" title="Start this page over">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 
 <!-- 1 the grading folder -->

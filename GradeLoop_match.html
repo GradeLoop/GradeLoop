@@ -2,18 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop: match kept exams</title>
+<link rel="stylesheet" href="gl_style.css">
 <style>
-  :root { --bg:#fff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; } }
-  * { box-sizing:border-box; }
-  body { background:var(--bg); color:var(--fg); font:15px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1000px; margin:24px auto; padding:0 16px; }
-  h1 { font-size:22px; margin:0; } header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  .muted { color:var(--muted); } .ok { color:var(--ok); } .bad { color:var(--bad); } .hide { display:none !important; }
-  button { font:inherit; padding:8px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button.quiet { background:transparent; color:var(--accent); } button:disabled { opacity:.45; cursor:default; }
+  html { --page-width:1000px; --page-margin:24px auto; }   /* this page's width, kept (ruling 2) */
+  .bad { color:var(--bad); }
   input[type=text] { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); width:180px; font-variant-numeric:tabular-nums; }
   .warn { padding:10px 12px; border-radius:6px; background:var(--card); border-left:4px solid var(--bad); margin:14px 0; }
   .card { border:1px solid var(--line); border-radius:8px; padding:14px; margin:16px 0; }
@@ -21,21 +16,10 @@
   .front.full { width:auto; max-width:none; cursor:zoom-out; }
   .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
   .near button { margin:4px 6px 0 0; }
-
-  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
-  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
-  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
 </style>
 </head>
 <body>
 <header><h1>Name kept exams</h1><span class="muted">runs on this computer; the files never leave this computer · <a href="help.html#2b-name-kept-exams">Help</a></span></header>
-<style>
-  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
-  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
-  .glsteps a:hover { background:#e8edf3; }
-  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
-  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
-</style>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html" style="background:#FFBF00;border-color:#FFBF00;color:#022851;font-weight:600">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 <p class="muted">Sort and match keeps an exam when it cannot tell whose it is. Here you look at its front page and name the student. Until you do, the exam is graded with the others but not returned.</p>
 <div class="warn"><b>This page shows students' names, numbers and front pages: student records.</b> Do not take a screenshot of it, share it, or paste it into a chat assistant. When you ask anyone for help (a colleague, IT support or a chat assistant), describe the problem in words, without names or numbers.</div>

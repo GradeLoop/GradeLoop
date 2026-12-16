@@ -1,24 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop help</title>
+<link rel="stylesheet" href="gl_style.css">
 <style>
-:root{--bg:#fff;--fg:#1d1d1f;--muted:#4C4C4C;--accent:#022851;--card:#f5f6f8;--line:#E5E5E5;--bad:#C10230}
-@media (prefers-color-scheme:dark){:root{--bg:#151515;--fg:#eee;--muted:#aaa;--accent:#B3C1D1;--card:#1f2124;--line:#33363b;--bad:#ff8a80}}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:16px/1.55 "Proxima Nova",Arial,sans-serif;max-width:980px;margin:28px auto;padding:0 16px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:4px solid #FFBF00;padding-bottom:8px;margin-bottom:14px}
-header h1{font-size:22px;margin:0} .muted{color:var(--muted)} a{color:var(--accent)}
+header h1{font-size:22px;margin:0}
 nav{background:var(--card);border-radius:8px;padding:10px 14px;margin:0 0 18px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 16px}
 nav a{white-space:nowrap}
 #doc h1{display:none} #doc h2{font-size:20px;margin:30px 0 8px;padding-top:8px;border-top:1px solid var(--line);color:var(--accent);scroll-margin-top:12px}
 #doc h2:target{background:var(--card)}
-table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--muted);font-weight:600}
-code{font-family:Consolas,"Courier New",monospace;font-size:.92em;background:var(--card);padding:0 4px;border-radius:4px}
 li{margin:4px 0}
 #err{color:var(--bad);font-weight:600}
-footer{margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 </style></head><body>
 <header><h1>GradeLoop help</h1><span class="muted"><a href="index.html">Home</a></span></header>
 <nav id="nav"></nav>

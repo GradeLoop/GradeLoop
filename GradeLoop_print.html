@@ -6,57 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop Author and Print</title>
 <link rel="stylesheet" href="lib/katex/katex.min.css">
+<link rel="stylesheet" href="gl_style.css">
 <style>
-  :root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --track:#e6e6e6; --card:#f5f6f8; --line:#E5E5E5; --ok:#266041; --bad:#C10230; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --track:#333; --card:#1f2124; --line:#33363b; --ok:#6fd38e; --bad:#ff8a80; } }
-  * { box-sizing:border-box; }
-  body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:980px; margin:28px auto; padding:0 16px; }
-  header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  h1 { font-size:22px; margin:0; } h2 { font-size:19px; margin:0 0 8px; }
   .steps { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 22px; }
-  .steps span { padding:4px 10px; border-radius:20px; background:var(--card); color:var(--muted); font-size:14px; }
-  .steps span.now { background:var(--accent); color:#fff; } .steps span.done { color:var(--ok); }
-  .muted { color:var(--muted); }
-  button { font:inherit; padding:10px 20px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
-  button.quiet { background:transparent; color:var(--accent); }
-  button:disabled { opacity:.45; cursor:default; }
-  .pages { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0; }
-  .pages canvas.big { width:min(900px, 92vw); height:auto; }
-  .pages figure { margin:0; } .pages canvas { border:1px solid var(--line); border-radius:4px; background:#fff; display:block; }
-  .pages figcaption { font-size:13px; color:var(--muted); }
-  .problems li { color:var(--bad); }
-  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:15px; }
-  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; }
-  td input[type=text] { width:100%; font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--fg); }
-  td input[type=number] { width:80px; font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--fg); }
-  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:12px 0; }
-  .form label { font-size:14px; color:var(--muted); display:block; }
-  .form input.need { border:2px solid var(--bad); } .form input.check { border:2px solid #F18A00; } .form input.done { border:2px solid var(--ok); }
-  .legend span { display:inline-block; width:12px; height:12px; border-radius:3px; margin:0 4px 0 12px; vertical-align:-1px; }
-  .form textarea { width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
-  .form input { width:100%; font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
-  .track { position:relative; height:30px; background:var(--track); border-radius:8px; overflow:hidden; margin:14px 0 8px; }
-  .fill { position:absolute; inset:0 auto 0 0; width:0; background:var(--accent); transition:width .15s; }
-  .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:600; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.75); }
-  .ok { color:var(--ok); font-weight:600; } .err { color:var(--bad); font-weight:600; }
-  .hide { display:none; }
-  details { margin-top:18px; } summary { cursor:pointer; color:var(--muted); }
-  pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-wrap; font-size:13px; }
-
-  /* UC Davis brand: Aggie Blue (--accent) and an Aggie Gold rule under the page header */
-  header { border-bottom:4px solid #FFBF00; padding-bottom:8px; margin-bottom:14px; }
-  @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
 </style>
 </head>
 <body>
 <header><h1>GradeLoop Author and Print</h1><span class="muted">runs on this computer; the files never leave this computer · <a href="help.html#1-author-and-print">Help</a></span></header>
-<style>
-  .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
-  .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
-  .glsteps a:hover { background:#e8edf3; }
-  .glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
-  @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } .glsteps a:hover { background:#24303d; } }
-</style>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html" aria-current="step" title="Start this page over">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 <div class="steps"><span id="s1" class="now">1 Your exam</span><span id="s2">2 Check</span><span id="s3">3 Confirm</span><span id="sQ">4 Questions</span><span id="s4">5 Proof</span><span id="s5">6 Print file</span></div>
 
