@@ -108,14 +108,12 @@ if (false && typeof module !== "undefined") module.exports = { buildBody };
 <script src="gl_steps.js"></script>
 <script src="gl_answer_pages.js"></script>
 <script src="gl_transform.js"></script>
-<script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/zxing/index.js"></script>
 <script src="lib/pdf-lib/pdf-lib.min.js"></script>
 <script src="lib/fontkit/fontkit.umd.min.js"></script>
 <script src="lib/pyodide/pyodide.js"></script>
 <script>
-pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, loaded now
-const workerFailed = new Promise((_, no) => pdfjsLib.GlobalWorkerOptions.workerPort.addEventListener("error", () => no(new Error("lib/pdfjs/pdf.worker.min.js could not be loaded")), { once: true }));
+GLW.pdfjs();   // pdf.js and its one worker, loaded now (gl_workspace.js)
 // every library is read from the lib folder beside this page; the page may fetch nothing else (Content-Security-Policy above)
 ZXingWASM.setZXingModuleOverrides({ locateFile: (p, prefix) => p.endsWith(".wasm") ? new URL("lib/zxing/zxing_reader.wasm", location.href).href : prefix + p });
 const D = JSON.parse(document.getElementById("data").textContent);
@@ -130,8 +128,8 @@ let FONT_BYTES;   // read by the Gradescope hand-off
 // Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
 // run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
 const LOADED = Promise.race([(async () => {
-  const t = await Promise.race([GLW.openPdf(pdfjsLib, { data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
-  await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
+  const t = await Promise.race([GLW.openPdf({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }), GLW.pdfWorkerFailed]);   // starts the pdf.js worker
+  await (await t.getPage(1)).getViewport({ scale: 1 }); await GLW.closePdf(t);
   await ZXingWASM.readBarcodes(new ImageData(64, 64), { formats: ["QRCode"] });   // loads the QR reader
   const r = await fetch("lib/fonts/LiberationSans-Regular.ttf"); if (!r.ok) throw new Error("lib/fonts/LiberationSans-Regular.ttf: " + r.status);
   FONT_BYTES = new Uint8Array(await r.arrayBuffer());   // the Gradescope cover font
@@ -245,7 +243,7 @@ function lmsIn(cdir, exports) {
 }
 
 async function blankGray() {
-  const doc = await GLW.openPdf(pdfjsLib, { data: blankBytes.slice() }).promise;
+  const doc = await GLW.openPdf({ data: blankBytes.slice() });
   const img = await render(await doc.getPage(1), 0, 0, 1, 1);
   return core.to_gray(img.data, img.width, img.height);
 }
@@ -269,7 +267,7 @@ async function run() {
   for (const h of scanFiles) {
     progress(0, "Opening " + h.name + " ...", "");
     const buf = new Uint8Array(await (await h.getFile()).arrayBuffer());
-    const js = await GLW.openPdf(pdfjsLib, { data: buf.slice() }).promise;
+    const js = await GLW.openPdf({ data: buf.slice() });
     docs.push({ name: h.name, js, buf }); pagesAll += js.numPages;
   }
   const t0 = performance.now();
@@ -340,7 +338,7 @@ async function addRescan() {
   for (const h of hs) {
     const f = await h.getFile(), buf = new Uint8Array(await f.arrayBuffer());
     if (srcs.some(x => x.name === f.name)) { got.push(`${f.name}: already read`); continue; }
-    const js = await GLW.openPdf(pdfjsLib, { data: buf.slice() }).promise, s = srcs.length;
+    const js = await GLW.openPdf({ data: buf.slice() }), s = srcs.length;
     srcs.push({ name: f.name, js, buf });
     const w = await (await dir.getFileHandle(f.name, { create: true })).createWritable(); await w.write(buf); await w.close();
     let filled = 0, kept = 0, nq = 0;
@@ -628,7 +626,7 @@ async function writeQuestions(ge) {
   const pdir = await root.getDirectoryHandle("print"); let fh = null;
   for await (const [n, h] of pdir.entries()) if (h.kind === "file" && /^print_.*\.pdf$/i.test(n)) fh = h;
   if (!fh) throw new Error("no print file in the print folder");
-  const doc = await GLW.openPdf(pdfjsLib, { data: new Uint8Array(await (await fh.getFile()).arrayBuffer()) }).promise;
+  const doc = await GLW.openPdf({ data: new Uint8Array(await (await fh.getFile()).arrayBuffer()) });
   const P = exam.paper || {}, top = (P.print && P.print.page_top) || 0, below = P.qr ? P.qr[3] + 2 : 50, Wd = (P.page && P.page.width) || 215.9, S = 150 / 25.4;
   const qd = await ge.getDirectoryHandle("questions", { create: true }), pages = {}; let n = 0;
   for (const [i, b] of exam.boxes.entries()) {
@@ -646,7 +644,7 @@ async function writeQuestions(ge) {
     const blob = await new Promise(r => cc.toBlob(r, "image/png"));
     const w = await (await qd.getFileHandle(qPng(i), { create: true })).createWritable(); await w.write(blob); await w.close(); n++;
   }
-  await doc.destroy(); return n;
+  await GLW.closePdf(doc); return n;
 }
 
 async function makeGrading() {
@@ -757,12 +755,12 @@ async function makeGradescope() {
     if (gone.length) standins.push([tok, gone.join(" ")]);
     const bytes = await out.save({ useObjectStreams: false });
     // read it back: N + 1 pages; the cover's printed student ID and exam number are the match's
-    const chk = await GLW.openPdf(pdfjsLib, { data: bytes.slice() }).promise, bad = [];
+    const chk = await GLW.openPdf({ data: bytes.slice() }), bad = [];
     if (chk.numPages !== N + 1) bad.push("pages");
     const txt = (await (await chk.getPage(1)).getTextContent()).items.map(t => t.str).join(" ");
     if (!txt.includes(f.number)) bad.push("cover student number"); if (!txt.includes(tok)) bad.push("cover exam number");
     for (let k = 1; k <= N && !bad.length; k++) if (!gone.includes(k) && (await (await chk.getPage(k + 1)).getOperatorList()).fnArray.length < 2) bad.push("page " + k + " empty");
-    await chk.destroy();   // awaited: the pdf.js worker is shared, and the next file's check must not start while it is being taken down
+    await GLW.closePdf(chk);   // awaited: the pdf.js worker is shared, and the next file's check must not start while it is being taken down
     if (bad.length) { failed.push([tok, bad.join("; ")]); continue; }
     await write(tok + ".pdf", bytes); ok++;
     msg(`Making the Gradescope files: ${j + 1} of ${matched.length}`);
@@ -809,10 +807,10 @@ async function gradescopeTemplate(fontBytes) {
       out.addPage([W, H]).drawPage(e, { x: 0, y: 0 });
     }
     const bytes = await out.save({ useObjectStreams: false });
-    const chk = await GLW.openPdf(pdfjsLib, { data: bytes.slice() }).promise; let ok = chk.numPages === C + 1;
+    const chk = await GLW.openPdf({ data: bytes.slice() }); let ok = chk.numPages === C + 1;
     if (ok) { const t = (await (await chk.getPage(1)).getTextContent()).items.map(x => x.str).join(" "); ok = /COVER PAGE/.test(t) && /Student ID/.test(t); }
     if (ok) { const t = (await (await chk.getPage(2)).getTextContent()).items.map(x => x.str).join(" "); ok = t.includes(exam.title || exam.code || ""); }
-    await chk.destroy();
+    await GLW.closePdf(chk);
     if (!ok) return { why: "the template made from " + n + " did not pass its check" };
     return { bytes, from: (exam.booklets && exam.booklets[0]) || "1" };
   }
@@ -864,7 +862,7 @@ async function write() {
     }
   }
   const libs = []; window.__libs = libs;            // kept for the Gradescope files, made after this
-  for (const s of srcs) { try { await s.js.destroy(); } catch (e) {} }
+  for (const s of srcs) { try { await GLW.closePdf(s.js); } catch (e) {} }
   for (const s of srcs) libs.push(await PDFLib.PDFDocument.load(s.buf, { updateMetadata: false }));
   // pages with no QR code that were not claimed: one file for the instructor (it may hold a name or student work), never dropped
   const unclaimed = noqr.filter(q => !q.claim);

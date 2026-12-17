@@ -174,39 +174,42 @@ const GL = (() => {
       let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
       const rects = [], drawn = [], segs = [];   // rects: {x0,y0,x1,y1,filled,stroked}; drawn: bounding boxes of other marks; segs: straight horizontal or vertical rules
       let pending = [];                     // shapes of the current path, until it is painted
+      // paint the shapes of the current path with one painting operation (stroke, fill, both, or none)
+      const paint = fn => {
+        const stroked = [O.stroke, O.closeStroke, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke].includes(fn);
+        const filled = [O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke].includes(fn);
+        if (fn !== O.endPath) for (const shape of pending) {
+          if (shape.length < 2) continue;                       // a bare moveTo (TikZ emits them): nothing is drawn
+          const pts = shape.map(toMM), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+          const bb = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+          const axis = pts.length >= 4 && pts.every((q, j) => j === 0 || Math.abs(q[0] - pts[j-1][0]) < 0.05 || Math.abs(q[1] - pts[j-1][1]) < 0.05);
+          const closed = pts.length >= 5 && Math.hypot(pts[0][0] - pts[pts.length-1][0], pts[0][1] - pts[pts.length-1][1]) < 0.1;
+          if (axis && closed && pts.length <= 6) rects.push({ ...bb, filled, stroked });
+          else if (stroked && pts.length === 2 && (Math.abs(pts[0][0] - pts[1][0]) < 0.3 || Math.abs(pts[0][1] - pts[1][1]) < 0.3)) segs.push(bb);   // a straight rule: maybe a box edge
+          else drawn.push(bb);
+        }
+        pending = [];
+      };
       for (let i = 0; i < ops.fnArray.length; i++) {
         const fn = ops.fnArray[i], a = ops.argsArray[i];
         if (fn === O.save) stack.push(ctm);
         else if (fn === O.restore) ctm = stack.pop() || ctm;
         else if (fn === O.transform) ctm = mul(a, ctm);
         else if (fn === O.constructPath) {
-          const [sub, args] = a; let k = 0, cur = [], start = null;
+          // pdf.js 5 and later (1.2 ships 6.5.438) sends each path as one command: the operation that paints it, then
+          // the path as drawing codes (0 moveTo, 1 lineTo, 2 curveTo, 3 quadraticCurveTo, 4 closePath), in user space
+          const d = (a[1] && a[1][0]) || []; let k = 0, cur = [], start = null;
           const flush = () => { if (cur.length) pending.push(cur); cur = []; };
-          for (const op of sub) {
-            if (op === O.rectangle) { flush(); const [x, y, w, h] = args.slice(k, k + 4); k += 4;
-              pending.push([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]].map(q => ap(ctm, ...q))); }
-            else if (op === O.moveTo) { flush(); start = ap(ctm, args[k], args[k + 1]); cur = [start]; k += 2; }
-            else if (op === O.lineTo) { cur.push(ap(ctm, args[k], args[k + 1])); k += 2; }
-            else if (op === O.curveTo) { cur.push(ap(ctm, args[k + 4], args[k + 5])); k += 6; }
-            else if (op === O.curveTo2 || op === O.curveTo3) { cur.push(ap(ctm, args[k + 2], args[k + 3])); k += 4; }
-            else if (op === O.closePath) { if (start) cur.push(start); }
+          while (k < d.length) {
+            const op = d[k++];
+            if (op === 0) { flush(); start = ap(ctm, d[k], d[k + 1]); cur = [start]; k += 2; }
+            else if (op === 1) { cur.push(ap(ctm, d[k], d[k + 1])); k += 2; }
+            else if (op === 2) { cur.push(ap(ctm, d[k + 4], d[k + 5])); k += 6; }
+            else if (op === 3) { cur.push(ap(ctm, d[k + 2], d[k + 3])); k += 4; }
+            else if (op === 4) { if (start) cur.push(start); }
+            else throw new Error(`page ${p}: a drawing code pdf.js sent (${op}) is not one Print knows; the check cannot read this page`);
           }
-          flush();
-        }
-        else if ([O.stroke, O.closeStroke, O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke, O.endPath].includes(fn)) {
-          const stroked = [O.stroke, O.closeStroke, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke].includes(fn);
-          const filled = [O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke].includes(fn);
-          if (fn !== O.endPath) for (const shape of pending) {
-            if (shape.length < 2) continue;                       // a bare moveTo (TikZ emits them): nothing is drawn
-            const pts = shape.map(toMM), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
-            const bb = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
-            const axis = pts.length >= 4 && pts.every((q, j) => j === 0 || Math.abs(q[0] - pts[j-1][0]) < 0.05 || Math.abs(q[1] - pts[j-1][1]) < 0.05);
-            const closed = pts.length >= 5 && Math.hypot(pts[0][0] - pts[pts.length-1][0], pts[0][1] - pts[pts.length-1][1]) < 0.1;
-            if (axis && closed && pts.length <= 6) rects.push({ ...bb, filled, stroked });
-            else if (stroked && pts.length === 2 && (Math.abs(pts[0][0] - pts[1][0]) < 0.3 || Math.abs(pts[0][1] - pts[1][1]) < 0.3)) segs.push(bb);   // a straight rule: maybe a box edge
-            else drawn.push(bb);
-          }
-          pending = [];
+          flush(); paint(a[0]);
         }
         else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject || fn === O.paintImageMaskXObject) {
           const c = [[0, 0], [1, 0], [0, 1], [1, 1]].map(q => toMM(ap(ctm, ...q)));
@@ -256,7 +259,9 @@ const GL = (() => {
         if (inMargin(b)) problems.push({ rule: "C2", box: b, text: `box ${b.n} reaches into the reserved margin` });
         if (b.y1 - b.y0 < MIN_BOX.h || b.x1 - b.x0 < MIN_BOX.w)
           problems.push({ rule: "C4", box: b, text: `box ${b.n} is ${(b.x1 - b.x0).toFixed(0)} x ${(b.y1 - b.y0).toFixed(0)} mm; the minimum is ${MIN_BOX.w} wide and ${MIN_BOX.h} tall` });
-        for (const c of boxes.slice(j + 1)) if (b.x0 < c.x1 && c.x0 < b.x1 && b.y0 < c.y1 && c.y0 < b.y1)
+        // boxes that share an edge touch, they do not overlap: 0.05 mm allows for rounding in the PDF's coordinates
+        // (pdf.js 5 and later give them as 32-bit numbers, so two edges drawn at one place can differ by a millionth of a mm)
+        for (const c of boxes.slice(j + 1)) if (b.x0 < c.x1 - 0.05 && c.x0 < b.x1 - 0.05 && b.y0 < c.y1 - 0.05 && c.y0 < b.y1 - 0.05)
           problems.push({ rule: "C6", box: b, text: `boxes ${b.n} and ${c.n} overlap` });
         b.drawn = drawn.some(d => d.x0 >= b.x0 - 0.5 && d.x1 <= b.x1 + 0.5 && d.y0 >= b.y0 - 0.5 && d.y1 <= b.y1 + 0.5);
         const above = texts.filter(t => t.y1 <= b.y0 + 1 && t.y1 > b.y0 - 25 && t.x0 < b.x1).sort((x, y) => y.y1 - x.y1)[0];
@@ -471,7 +476,6 @@ if (false && typeof module !== "undefined") module.exports = GL;
 <script src="gl_checkin.js"></script>
 <script src="gl_steps.js"></script>
 <script src="gl_question_check.js"></script>
-<script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/pdf-lib/pdf-lib.min.js"></script>
 <script src="lib/qrcode/qrcode.js"></script>
 <script src="lib/zxing/index.js"></script>
@@ -578,7 +582,9 @@ const GLA = (() => {
     return `<div class="code">${lines.map((l, i) => `<div class="cl">${numbered ? `<span class="ln">${i + 1}</span>` : ""}<span>${escH(l) || "&#8203;"}</span></div>`).join("")}</div>`;
   }
   function math(tex, display, ctx) {
-    try { return katex.renderToString(tex, { displayMode: display, throwOnError: true, output: "html", strict: "ignore" }); }
+    // trust stays off: the exam's mathematics may not add links, classes, ids, styles or data attributes to the page
+    // (\href, \htmlClass, \htmlId, \htmlStyle, \htmlData), whatever the KaTeX version (1.2 ships KaTeX 0.19.1)
+    try { return katex.renderToString(tex, { displayMode: display, throwOnError: true, output: "html", strict: "ignore", trust: false }); }
     catch (e) { ctx.problems.push(`${ctx.name}: the mathematics "${tex.length > 60 ? tex.slice(0, 57) + "..." : tex}" cannot be typeset (${String(e.message || e).replace(/^KaTeX parse error:\s*/, "").slice(0, 90)}); write it in standard LaTeX.`);
       return `<span class="bad">${escH(tex)}</span>`; }
   }
@@ -791,8 +797,7 @@ const GLA = (() => {
 })();
 
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: GLA.CSS }));
-pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, loaded now
-const workerFailed = new Promise((_, no) => pdfjsLib.GlobalWorkerOptions.workerPort.addEventListener("error", () => no(new Error("lib/pdfjs/pdf.worker.min.js could not be loaded")), { once: true }));
+GLW.pdfjs();   // pdf.js and its one worker, loaded now (gl_workspace.js)
 ZXingWASM.setZXingModuleOverrides({ locateFile: (p, prefix) => p.endsWith(".wasm") ? new URL("lib/zxing/zxing_reader.wasm", location.href).href : prefix + p });
 const $ = id => document.getElementById(id);
 const log = s => { $("log").textContent += new Date().toLocaleTimeString() + "  " + s + "\n"; };
@@ -801,8 +806,8 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 // Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
 // run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
 const LOADED = Promise.race([(async () => {
-  const t = await Promise.race([GLW.openPdf(pdfjsLib, { data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
-  await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
+  const t = await Promise.race([GLW.openPdf({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }), GLW.pdfWorkerFailed]);   // starts the pdf.js worker
+  await (await t.getPage(1)).getViewport({ scale: 1 }); await GLW.closePdf(t);
   await ZXingWASM.readBarcodes(new ImageData(64, 64), { formats: ["QRCode"] });   // loads the QR reader
   await GLA.fontCSS(); await Promise.all([...document.fonts].map(f => f.load()));   // the KaTeX style sheet and fonts, for Author
   for (const [k, f] of [["author", "PROMPT_author_input.md"], ["check", "PROMPT_check_author_input.md"]]) {   // the prompts Author hands out; the one copy is in examples
@@ -883,7 +888,7 @@ async function check() {
     }
     if (skipped.length) log(`source\\formula: ignored (not PDF): ${skipped.join(", ")}`);
   }
-  try { await GLW.openPdf(pdfjsLib, { data: srcBytes.slice() }).promise; }
+  try { await GLW.openPdf({ data: srcBytes.slice() }); }
   catch (e) { return refuse(`<code>${esc(srcName)}</code> cannot be opened (${esc(e.message || e)}). If it is password-protected, save it again without a password.`); }
   // made by GradeLoop Author: each box's name, wording and points, and the instructions text (optional files in source)
   authorBoxes = null; authorInstr = ""; authorHonor = "";
@@ -894,7 +899,7 @@ async function check() {
   try { authorInstr = (await (await (await s.getFileHandle("instructions.txt")).getFile()).text()).trim(); } catch (e) { /* none */ }
   $("choose").textContent = "Choose the exam folder";
   show(2); $("checkTitle").textContent = "Checking " + srcName; $("problems").innerHTML = ""; $("pages").innerHTML = "";
-  A = await GL.analyze(pdfjsLib, await GLW.openPdf(pdfjsLib, { data: srcBytes.slice() }).promise);
+  A = await GL.analyze(await GLW.pdfjs(), await GLW.openPdf({ data: srcBytes.slice() }));
   const probs = A.pages.flatMap(p => p.problems.map(x => ({ ...x, page: p.index })));
   const nBoxes = A.pages.reduce((s, p) => s + p.boxes.length, 0);
   $("checkTitle").textContent = A.ok ? `${srcName}: ready` : `${srcName}: ${probs.filter(x => x.rule !== "C3").length} thing(s) to fix`;
@@ -907,7 +912,7 @@ async function check() {
 }
 
 async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFilter = null) {
-  const doc = await GLW.openPdf(pdfjsLib, { data: bytes }).promise;
+  const doc = await GLW.openPdf({ data: bytes });
   el.innerHTML = "";
   for (let i = 1; i <= doc.numPages; i++) {
     if (pageFilter && !pageFilter(i)) continue;
@@ -1066,7 +1071,7 @@ $("approve").onclick = async () => {
   built = await GL.build(PDFLib, qrcode, srcBytes.slice(), cfg, async f => { bar(f * 0.8); await new Promise(r => setTimeout(r)); });
   // self-check, every page of every booklet: its own page code reads back, and all four corner marks are printed
   $("buildTitle").textContent = "Checking the print file, every page";
-  const doc = await GLW.openPdf(pdfjsLib, { data: built.printBytes.slice() }).promise;
+  const doc = await GLW.openPdf({ data: built.printBytes.slice() });
   const total = doc.numPages, bad = [];
   if (total !== cfg.n * built.N) bad.push(`the print file has ${total} pages; ${cfg.n} booklets of ${built.N} pages make ${cfg.n * built.N}`);
   const S = 200 / 72, mm = 200 / 25.4;                         // render scale (pt -> px) and px per mm
@@ -1151,12 +1156,12 @@ async function currentQuestions() {
   let md = null;
   try { md = await (await (await (await root.getDirectoryHandle("author")).getFileHandle("author_input.md")).getFile()).text(); } catch (e) { /* no Author */ }
   if (md !== null) { const qs = QC.questionsFromAuthor(md); if (qs.length) return { source: "author", questions: qs }; }
-  const doc = await GLW.openPdf(pdfjsLib, { data: srcBytes.slice() }).promise, pages = [];
+  const doc = await GLW.openPdf({ data: srcBytes.slice() }), pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const tc = await (await doc.getPage(i)).getTextContent();
     pages.push({ page: i, text: tc.items.map(t => t.str + (t.hasEOL ? "\n" : " ")).join("") });
   }
-  await doc.destroy();
+  await GLW.closePdf(doc);
   return { source: "pdf", questions: QC.questionsFromPdf(pages) };
 }
 async function readCheck() {
@@ -1570,7 +1575,7 @@ async function figureScreen(pre) {
     pages = []; $("fsPages").innerHTML = "";
     for (const h of AU.pdfs) {
     if (AU.pdfs.length > 1) { const hd = document.createElement("h3"); hd.style.margin = "18px 0 0"; hd.textContent = h.name; $("fsPages").appendChild(hd); }
-    doc = await GLW.openPdf(pdfjsLib, { data: await fileBytes(h) }).promise;
+    doc = await GLW.openPdf({ data: await fileBytes(h) });
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n), vp0 = page.getViewport({ scale: 1 }), scale = Math.min(1.4, 860 / vp0.width), vp = page.getViewport({ scale });
       const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; c.style.cssText = "border:1px solid var(--line);cursor:crosshair;max-width:100%;display:block;margin:10px 0 2px";
@@ -1658,7 +1663,7 @@ async function figureScreen(pre) {
     for (const n of changed) {
       if (!rects[n]) continue;
       const w = rects[n], key = w.file + "#" + w.page;
-      if (!cache[key]) { const h = AU.pdfs.find(x => x.name === w.file), d = await GLW.openPdf(pdfjsLib, { data: await fileBytes(h) }).promise, page = await d.getPage(w.page), vp = page.getViewport({ scale: 300 / 72 });
+      if (!cache[key]) { const h = AU.pdfs.find(x => x.name === w.file), d = await GLW.openPdf({ data: await fileBytes(h) }), page = await d.getPage(w.page), vp = page.getViewport({ scale: 300 / 72 });
         const big = document.createElement("canvas"); big.width = vp.width; big.height = vp.height; await page.render({ canvasContext: big.getContext("2d"), viewport: vp }).promise; cache[key] = big; }
       const f = 300 / 72, r = w.rect_pt, out = document.createElement("canvas"); out.width = Math.round(r[2] * f); out.height = Math.round(r[3] * f);
       out.getContext("2d").drawImage(cache[key], r[0] * f, r[1] * f, out.width, out.height, 0, 0, out.width, out.height);

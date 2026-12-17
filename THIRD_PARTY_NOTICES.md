@@ -12,10 +12,10 @@ GradeLoop's pages run on the outside libraries listed below. **None of them is i
 
 | Library | Version | Licence | Used for | Downloaded from | Licence text after download |
 |---|---|---|---|---|---|
-| pdf.js | 3.11.174 | Apache 2.0 | reading PDFs in the browser | npm: `pdfjs-dist` | `lib/pdfjs/LICENSE` |
+| pdf.js | 6.5.438 | Apache 2.0; its WebAssembly image decoders: JBIG2 from PDFium (BSD 3-Clause), OpenJPEG (BSD 2-Clause), qcms (MIT) | reading PDFs in the browser; its Node build (`lib/pdfjs/node`, no page loads it) runs GradeLoop's tests | npm: `pdfjs-dist` | `lib/pdfjs/LICENSE`, `lib/pdfjs/wasm/LICENSE_*` |
 | pdf-lib | 1.17.1 | MIT | writing PDFs in the browser | npm: `pdf-lib` | `lib/pdf-lib/LICENSE.md` |
 | fontkit (pdf-lib's version) | 1.1.1 | MIT | fonts for pdf-lib | npm: `@pdf-lib/fontkit`; licence text from github.com/foliojs/fontkit | `lib/fontkit/LICENSE` |
-| KaTeX | 0.16.11 | MIT | showing mathematics | npm: `katex` | `lib/katex/LICENSE` |
+| KaTeX | 0.19.1 | MIT | showing mathematics | npm: `katex` | `lib/katex/LICENSE` |
 | qrcode-generator | 1.4.4 | MIT | making the QR codes | npm: `qrcode-generator`; licence text from github.com/kazuhikoarase/qrcode-generator | `lib/qrcode/LICENSE` |
 | zxing-wasm | 3.1.8 | MIT | reading the QR codes | npm: `zxing-wasm` | `lib/zxing/LICENSE` |
 | Liberation Sans | 2.1.5 | SIL Open Font License 1.1 | the font on the Gradescope cover page and the returned PDFs | github.com/liberationfonts | `lib/fonts/LICENSE` |
@@ -24,6 +24,8 @@ GradeLoop's pages run on the outside libraries listed below. **None of them is i
 | opencv-python (Pyodide build) | 4.10.0.84 | MIT (packaging); OpenCV itself Apache 2.0; components under their own licences | finding the page marks in scans | the Pyodide distribution (cdn.jsdelivr.net/pyodide) | inside the wheel file |
 
 The NumPy and opencv-python files are checked against the SHA-256 values in Pyodide's own `pyodide-lock.json`.
+
+Checked against published security advisories (`python tools/check_advisories.py`) on 17 December 2026, release 1.2: no open advisory for any library above.
 
 ## Programs used by the Author tools (installed separately, not included)
 

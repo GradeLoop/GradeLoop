@@ -17,18 +17,38 @@
 //
 // Opening a PDF: every page opens a PDF through openPdf (GLW.openPdf), never through pdf.js's getDocument itself.
 // Why one place (1.2): pdf.js before 4.2.67 may build and run code from a font inside the PDF it opens (advisory
-// GHSA-wgrm-67xf-hhpq, CVE-2024-4367). 1.2 upgrades pdf.js, and keeps the option that closes that path,
-// isEvalSupported: false, as a second guard. It had never been set, because each of GradeLoop's calls to getDocument
-// passed its own options, written separately, and none named it. One opener sets it for every PDF;
-// tests/check_pdf_open.js fails if any page or helper calls getDocument itself.
+// GHSA-wgrm-67xf-hhpq, CVE-2024-4367). The option that closes that path, isEvalSupported: false, had never been set,
+// because each of GradeLoop's calls to getDocument passed its own options, written separately, and none named it.
+// 1.2 upgrades pdf.js to 6.5.438, which has no such path and no longer reads the option; the opener still passes it, so
+// the path stays closed if an older pdf.js is ever put back. One opener, and one loader for pdf.js itself (pdfjs), for
+// every PDF; tests/check_pdf_open.js fails if any page or helper calls getDocument or loads pdf.js itself.
 // Invariants 1 and 5: code run from a PDF inside a page could read the exam folder and connect out; a PDF is data only.
 "use strict";
 (function () {
   // In the browser this file runs on every page; in Node (the tests) it loads without a page, for its rules only.
   const BROWSER = typeof document !== "undefined";
 
-  // lib: pdf.js (window.pdfjsLib in a page); src: getDocument's options, such as { data }. Returns pdf.js's loading task.
-  function openPdf(lib, src) { return lib.getDocument({ ...src, isEvalSupported: false }); }
+  // pdf.js 6 is a JavaScript module. pdfjs() loads it once per page, with its one worker, and gives the library; a page
+  // that reads PDFs calls it as it loads, so every file is fetched while GradeLoop is serving the folder. pdf.js puts the
+  // library at globalThis.pdfjsLib, and that is the one used, so the browser test can record each call there.
+  let pdfLoad = null, workerFail = () => {};
+  const pdfWorkerFailed = new Promise((_, no) => { workerFail = no; });
+  pdfWorkerFailed.catch(() => {});   // a page that never waits on it reports nothing; one that races it sees the failure
+  function pdfjs() {
+    return pdfLoad ||= (async () => {
+      await import(new URL("lib/pdfjs/pdf.min.mjs", document.baseURI).href);
+      const lib = globalThis.pdfjsLib, w = new Worker(new URL("lib/pdfjs/pdf.worker.min.mjs", document.baseURI).href, { type: "module" });
+      w.addEventListener("error", () => workerFail(new Error("lib/pdfjs/pdf.worker.min.mjs could not be loaded")), { once: true });
+      lib.GlobalWorkerOptions.workerPort = w;
+      return lib;
+    })();
+  }
+  // pdf.js decodes some scanned images (JBIG2, JPEG 2000) with its WebAssembly parts, kept beside it
+  const PDF_WASM = BROWSER ? new URL("lib/pdfjs/wasm/", document.baseURI).href : null;
+  // src: getDocument's options, such as { data }; lib: pdf.js, given in Node, loaded by pdfjs() in a page. Gives the document.
+  async function openPdf(src, lib) { lib = lib || await pdfjs(); return lib.getDocument({ ...src, wasmUrl: PDF_WASM, isEvalSupported: false }).promise; }
+  // a document opened by openPdf is closed here: pdf.js 6 closes a document through its loading task, not the document
+  async function closePdf(doc) { await doc.loadingTask.destroy(); }
 
   // ------------------------------------------------------------------ the step names: one table, used everywhere
   // The steps of an exam, one name per step, the same on the board, the services' path, Where am I? and the loop
@@ -914,7 +934,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { openPdf, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

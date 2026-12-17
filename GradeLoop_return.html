@@ -51,11 +51,9 @@
 <script src="gl_steps.js"></script>
 <script src="gl_transform.js"></script>
 <script src="lib/pyodide/pyodide.js"></script>
-<script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/pdf-lib/pdf-lib.min.js"></script>
 <script src="lib/fontkit/fontkit.umd.min.js"></script>
-<script>pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, loaded now
-const workerFailed = new Promise((_, no) => pdfjsLib.GlobalWorkerOptions.workerPort.addEventListener("error", () => no(new Error("lib/pdfjs/pdf.worker.min.js could not be loaded")), { once: true }));</script>
+<script>GLW.pdfjs();   // pdf.js and its one worker, loaded now (gl_workspace.js)</script>
 <script>
 const $ = id => document.getElementById(id);
 const log = s => { $("log").textContent += new Date().toLocaleTimeString() + "  " + s + "\n"; };
@@ -64,8 +62,8 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 // Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
 // run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
 const LOADED = Promise.race([(async () => {
-  const t = await Promise.race([GLW.openPdf(pdfjsLib, { data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
-  await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
+  const t = await Promise.race([GLW.openPdf({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }), GLW.pdfWorkerFailed]);   // starts the pdf.js worker
+  await (await t.getPage(1)).getViewport({ scale: 1 }); await GLW.closePdf(t);
 })(), new Promise((_, no) => setTimeout(() => no(new Error("not all files arrived within 60 s")), 60000))]);
 LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's window"), e => {
   const m = "GradeLoop could not load its files (" + (e && e.message ? e.message : e) + "). Start GradeLoop again, then reload this page.";

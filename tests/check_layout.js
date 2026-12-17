@@ -19,7 +19,7 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
     let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
     const f = path.join(ROOT, path.normalize(p));
     if (req.method !== "GET" || !f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { "content-type": { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" }[path.extname(f)] || "application/octet-stream" }); res.end(fs.readFileSync(f));
+    res.writeHead(200, { "content-type": { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css" }[path.extname(f)] || "application/octet-stream" }); res.end(fs.readFileSync(f));
   });
   await new Promise(r => srv.listen(PORT, "127.0.0.1", r));
   const b = await chromium.launch({ ...(process.env.GL_CHROME ? { executablePath: process.env.GL_CHROME, args: ["--no-sandbox"] } : {}) });

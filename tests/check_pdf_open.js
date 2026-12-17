@@ -4,7 +4,7 @@
 //
 // Step: every step that reads a PDF (1 Print, 2 Sort and match, 3 Check for names, 4 AI reader, 5 Grade, 6 Return).
 // Invariants: 1 and 5. pdf.js, at its default, may build and run code from a font inside the PDF it opens (advisory
-// GHSA-wgrm-67xf-hhpq, CVE-2024-4367); isEvalSupported: false stops it. The cause of the fault in 1.1 and earlier: each
+// GHSA-wgrm-67xf-hhpq, CVE-2024-4367); isEvalSupported: false stops it. 1.2 ships pdf.js 6.5.438, which has no such path. The cause of the fault in 1.1 and earlier: each
 // call to getDocument passed its own options and none named that one. Since 1.2, gl_workspace.js's openPdf is the
 // only place that calls getDocument, and it sets the option. This test fails if any page, gl_*.js file, test or tool
 // calls getDocument itself, or if the opener stops setting the option. It runs no browser; tests/check_no_data_kept.js
@@ -20,7 +20,7 @@ function code(dir, pre = "") { const out = []; for (const e of fs.readdirSync(di
   const rel = pre ? pre + "/" + e.name : e.name;
   if (e.isDirectory()) out.push(...code(path.join(dir, e.name), rel)); else if (/\.(html|js|mjs)$/.test(e.name)) out.push(rel); } return out; }
 const files = code(ROOT), CALL = /\bgetDocument\s*\(/g;
-const OPENER = "  function openPdf(lib, src) { return lib.getDocument({ ...src, isEvalSupported: false }); }";
+const OPENER = "  async function openPdf(src, lib) { lib = lib || await pdfjs(); return lib.getDocument({ ...src, wasmUrl: PDF_WASM, isEvalSupported: false }).promise; }";
 // the one other line allowed to call getDocument: check_no_data_kept.js's recorder, which passes each page's call through unchanged
 const RECORDER = '        : src => { globalThis.__glPdfOpen({ isEvalSupported: src && "isEvalSupported" in src ? src.isEvalSupported : "not set" }); return t.getDocument(src); } }) : v; } }); });';
 
@@ -40,24 +40,32 @@ check("1 no getDocument call outside gl_workspace.js's openPdf", calls.length ==
 const ws = fs.readFileSync(path.join(ROOT, "gl_workspace.js"), "utf8");
 check("2a gl_workspace.js holds the opener, once, with isEvalSupported: false after the caller's options",
   ws.split(/\r?\n/).filter(l => l === OPENER).length === 1);
-let openPdf = () => null; try { ({ openPdf } = require(path.join(ROOT, "gl_workspace.js"))); } catch (e) { /* no Node opener: 2b and 2c fail */ }
-if (typeof openPdf !== "function") openPdf = () => null;
-let seen = null; const fake = { getDocument: o => { seen = o; return { promise: Promise.resolve("task") }; } };
-const task = openPdf(fake, { data: new Uint8Array([1]), isEvalSupported: true, verbosity: 0 });
-check("2b openPdf passes isEvalSupported: false, even when the caller asked for true", seen && seen.isEvalSupported === false, JSON.stringify(seen && { ...seen, data: "[bytes]" }));
-check("2c openPdf passes the caller's other options and returns pdf.js's loading task", seen && seen.verbosity === 0 && seen.data instanceof Uint8Array && task && task.promise instanceof Promise);
-check("2d the browser gets it as GLW.openPdf", /const API = \{ openPdf,/.test(ws) && /window\.GLW = API/.test(ws));
+let openPdf = async () => null; try { ({ openPdf } = require(path.join(ROOT, "gl_workspace.js"))); } catch (e) { /* no Node opener: 2b and 2c fail */ }
+if (typeof openPdf !== "function") openPdf = async () => null;
+(async () => {
+  let seen = null; const fake = { getDocument: o => { seen = o; return { promise: Promise.resolve("the document") }; } };
+  const doc = await openPdf({ data: new Uint8Array([1]), isEvalSupported: true, wasmUrl: "https://example.invalid/", verbosity: 0 }, fake);
+  check("2b openPdf passes isEvalSupported: false and its own wasmUrl, even when the caller asked otherwise",
+    seen && seen.isEvalSupported === false && seen.wasmUrl === null, JSON.stringify(seen && { ...seen, data: "[bytes]" }));
+  check("2c openPdf passes the caller's other options and gives the document", seen && seen.verbosity === 0 && seen.data instanceof Uint8Array && doc === "the document");
+  check("2d the browser gets it as GLW.openPdf, with GLW.closePdf, GLW.pdfjs and GLW.pdfWorkerFailed", /const API = \{ openPdf, closePdf, pdfjs, pdfWorkerFailed,/.test(ws) && /window\.GLW = API/.test(ws));
+  const destroys = files.filter(f => f !== "tests/check_pdf_open.js").flatMap(f => fs.readFileSync(path.join(ROOT, f), "utf8").split(/\r?\n/).map((l, i) => /\.destroy\(\)/.test(l.replace(/\/\/.*$/, "")) && !(f === "gl_workspace.js" && /async function closePdf/.test(l)) ? `${f}:${i + 1}` : null).filter(Boolean));
+  check("2e every document is closed through GLW.closePdf (pdf.js 6 has no destroy() on a document)", destroys.length === 0, destroys.join(", "));
 
-// 3. Every page that loads pdf.js loads gl_workspace.js before it, so GLW.openPdf is there for every call.
-const pages = files.filter(f => /^[^/]+\.html$/.test(f)), late = [], usesLib = [];
-for (const f of pages) {
-  const s = fs.readFileSync(path.join(ROOT, f), "utf8"), lib = s.indexOf('<script src="lib/pdfjs/'), w = s.indexOf('<script src="gl_workspace.js">');
-  if (lib < 0) continue; usesLib.push(f);
-  if (w < 0 || w > lib) late.push(f);
-}
-check("3 every page that loads pdf.js loads gl_workspace.js first", late.length === 0 && usesLib.length >= 6, late.join(", ") || usesLib.join(", "));
+  // 3. Only gl_workspace.js loads pdf.js and starts its worker; no page carries its own script tag or worker for it, and
+  // every page that reads PDFs loads gl_workspace.js and asks for pdf.js as it loads.
+  const own = [];
+  for (const f of files) {
+    if (f === "gl_workspace.js" || f.startsWith("tests/")) continue;
+    fs.readFileSync(path.join(ROOT, f), "utf8").split(/\r?\n/).forEach((l, i) => { if (/lib\/pdfjs\/|pdfjsLib\.GlobalWorkerOptions/.test(l.replace(/\/\/.*$/, ""))) own.push(`${f}:${i + 1}`); });
+  }
+  const readers = files.filter(f => /^[^/]+\.html$/.test(f) && /GLW\.openPdf\(/.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
+  const unloaded = readers.filter(f => { const s = fs.readFileSync(path.join(ROOT, f), "utf8"); return !s.includes('<script src="gl_workspace.js"></script>') || !/^(?:<script>)?GLW\.pdfjs\(\);/m.test(s); });
+  check("3 only gl_workspace.js loads pdf.js or starts its worker; the pages that read PDFs ask for it as they load",
+    own.length === 0 && readers.length >= 6 && unloaded.length === 0, [...own, ...unloaded].join(", ") || readers.join(", "));
 
-let fail = 0;
-for (const r of results) { console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.ok ? "" : (r.detail ? "\n        " + r.detail : "")}`); if (!r.ok) fail++; }
-console.log(fail ? `\nFAIL (${fail} of ${results.length} checks)` : `\nPASS (${results.length} checks)`);
-process.exit(fail ? 1 : 0);
+  let fail = 0;
+  for (const r of results) { console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.ok ? "" : (r.detail ? "\n        " + r.detail : "")}`); if (!r.ok) fail++; }
+  console.log(fail ? `\nFAIL (${fail} of ${results.length} checks)` : `\nPASS (${results.length} checks)`);
+  process.exit(fail ? 1 : 0);
+})();

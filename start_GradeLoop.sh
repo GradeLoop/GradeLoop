@@ -20,6 +20,9 @@ fi
 "$PY" -c '
 import http.server
 class H(http.server.SimpleHTTPRequestHandler):
+    # pdf.js is a JavaScript module (.mjs) with WebAssembly parts (.wasm); a browser refuses a module served as anything
+    # but JavaScript, and Python before 3.12 may not know .mjs, so both types are stated here
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript", ".wasm": "application/wasm"}
     def list_directory(self, path):          # never list a folder: only files are served
         self.send_error(404); return None
     def end_headers(self):

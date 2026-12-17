@@ -40,15 +40,17 @@ const results = [];
 const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail });
 
 (async () => {
-  for (const lib of ["lib/pdfjs/pdf.min.js", "lib/pdf-lib/pdf-lib.min.js"])
+  for (const lib of ["lib/pdfjs/node/pdf.min.mjs", "lib/pdf-lib/pdf-lib.min.js"])
     if (!fs.existsSync(path.join(ROOT, lib))) { console.log(`${lib} is missing: start GradeLoop once (or run python get_libraries.py) first`); process.exit(2); }
-  const pdfjs = require(path.join(ROOT, "lib/pdfjs/pdf.min.js")), { openPdf } = require(path.join(ROOT, "gl_workspace.js"));   // every PDF opened through GradeLoop's one opener
-  pdfjs.GlobalWorkerOptions.workerSrc = path.join(ROOT, "lib/pdfjs/pdf.worker.min.js");
+  // pdf.js's Node build (lib/pdfjs/node, from the same download as the pages' build), and GradeLoop's one opener
+  const { pathToFileURL } = require("url"), { openPdf, closePdf } = require(path.join(ROOT, "gl_workspace.js"));
+  const pdfjs = await import(pathToFileURL(path.join(ROOT, "lib/pdfjs/node/pdf.min.mjs")).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(ROOT, "lib/pdfjs/node/pdf.worker.min.mjs")).href;
   const PDFLib = require(path.join(ROOT, "lib/pdf-lib/pdf-lib.min.js"));
   const pdfPages = async bytes => {   // as GradeLoop_print.html's currentQuestions() reads them
-    const doc = await openPdf(pdfjs, { data: bytes, verbosity: 0 }).promise, pages = [];
+    const doc = await openPdf({ data: bytes, verbosity: 0 }, pdfjs), pages = [];
     for (let i = 1; i <= doc.numPages; i++) { const tc = await (await doc.getPage(i)).getTextContent(); pages.push({ page: i, text: tc.items.map(t => t.str + (t.hasEOL ? "\n" : " ")).join("") }); }
-    await doc.destroy(); return pages;
+    await closePdf(doc); return pages;
   };
 
   // 1. The rules on the practice set.

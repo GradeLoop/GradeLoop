@@ -115,13 +115,12 @@
 <script src="gl_record_of_use.js"></script>
 <script src="gl_checkin.js"></script>
 <script src="gl_steps.js"></script>
-<script src="lib/pdfjs/pdf.min.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const log = s => { const t = new Date().toLocaleTimeString(); $("log").textContent += `${t}  ${s}\n`; $("log").scrollTop = 1e9; };
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, shared
+GLW.pdfjs();   // pdf.js and its one worker, loaded now (gl_workspace.js)
 const P = new URLSearchParams(location.search);
 const PX = 7.87;            // pixels per mm, as on the grading page: the scan's own 200 dpi
 const LONG = 1568;          // longest side of an image sent; larger images are scaled down by the service anyway
@@ -326,7 +325,7 @@ async function cutAnswer(i, ex) {
   }
   const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule
   if (!pageNo) return null;                              // a box on a page with a name, ID or signature: never cut, never sent
-  const doc = await GLW.openPdf(pdfjsLib, { data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) }).promise;
+  const doc = await GLW.openPdf({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) });
   try {
     const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 });
     const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
@@ -336,7 +335,7 @@ async function cutAnswer(i, ex) {
     const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
     cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
     return cc;
-  } finally { await doc.destroy(); }
+  } finally { await GLW.closePdf(doc); }
 }
 const b64 = u8 => { let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
 const imgPart = u8 => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64(u8) } });

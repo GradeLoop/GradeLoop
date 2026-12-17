@@ -247,12 +247,10 @@
 <script src="gl_checkin.js"></script>
 <script src="gl_steps.js"></script>
 <script src="gl_answer_pages.js"></script>
-<script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/katex/katex.min.js"></script>
 <script src="lib/katex/auto-render.min.js"></script>
 <script>
-pdfjsLib.GlobalWorkerOptions.workerPort = new Worker("lib/pdfjs/pdf.worker.min.js");   // one worker, loaded now
-const workerFailed = new Promise((_, no) => pdfjsLib.GlobalWorkerOptions.workerPort.addEventListener("error", () => no(new Error("lib/pdfjs/pdf.worker.min.js could not be loaded")), { once: true }));
+GLW.pdfjs();   // pdf.js and its one worker, loaded now (gl_workspace.js)
 const $ = id => document.getElementById(id);
 const log = s => { $("log").textContent += new Date().toLocaleTimeString() + "  " + s + "\n"; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -263,8 +261,8 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 // Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
 // run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
 const LOADED = Promise.race([(async () => {
-  const t = await Promise.race([GLW.openPdf(pdfjsLib, { data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
-  await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
+  const t = await Promise.race([GLW.openPdf({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }), GLW.pdfWorkerFailed]);   // starts the pdf.js worker
+  await (await t.getPage(1)).getViewport({ scale: 1 }); await GLW.closePdf(t);
   await Promise.all([...document.fonts].map(f => f.load()));   // the KaTeX fonts
 })(), new Promise((_, no) => setTimeout(() => no(new Error("not all files arrived within 60 s")), 60000))]);
 LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's window"), e => {
@@ -832,7 +830,7 @@ async function makePackage(who, qs, btn) {
       for (const [j, ex] of exams.entries()) {
         const want = qi.filter(i => !isDoubt.has(qid(i) + "|" + ex)); if (!want.length) continue;
         msg(`Cutting out the answers for ${esc(who)}: booklet ${j + 1} of ${exams.length}…`);
-        const doc = await GLW.openPdf(pdfjsLib, { data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) }).promise;
+        const doc = await GLW.openPdf({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) });
         try {
           const pages = {};
           for (const i of want) {
@@ -848,7 +846,7 @@ async function makePackage(who, qs, btn) {
             const png = new Uint8Array(await (await new Promise(res => cc.toBlob(res, "image/png"))).arrayBuffer());
             entries.push({ name: `crops/${ex}/${region(i)}.png`, data: png });
           }
-        } finally { await doc.destroy(); }
+        } finally { await GLW.closePdf(doc); }
       }
     }
     for (const [sub, ext] of [["rubric", ".json"], ["ai", ".json"], ["results", ".csv"]])
@@ -1092,7 +1090,7 @@ async function openQ(i) {
     }
   } else if (!pageNo) log(`${b.name} is on a page with a name, ID or signature: its answers are not cut`);
   else for (const [j, ex] of exams.entries()) {
-    const doc = await GLW.openPdf(pdfjsLib, { data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) }).promise;
+    const doc = await GLW.openPdf({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) });
     const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 });
     const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
     const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
@@ -1101,7 +1099,7 @@ async function openQ(i) {
     const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
     cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
     cropsFull[ex] = cc.toDataURL("image/jpeg", 0.92); crops[ex] = trimBlank(cc, ex);
-    await doc.destroy(); prog(j, ex);
+    await GLW.closePdf(doc); prog(j, ex);
   }
   qImg = "";  // the question as printed, cut from the blank booklet: exam\questions\<region>.png
   try { qImg = URL.createObjectURL(await (await (await examDirH.getDirectoryHandle("questions")).getFileHandle((b.region_id || qid(b.i)).toLowerCase() + ".png")).getFile()); } catch (e) {}

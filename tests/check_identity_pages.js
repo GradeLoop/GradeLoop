@@ -30,11 +30,13 @@ const results = [];
 const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail });
 
 (async () => {
-  for (const lib of ["lib/pdfjs/pdf.min.js", "lib/pdf-lib/pdf-lib.min.js"])
+  for (const lib of ["lib/pdfjs/node/pdf.min.mjs", "lib/pdf-lib/pdf-lib.min.js"])
     if (!fs.existsSync(path.join(ROOT, lib))) { console.log(`${lib} is missing: start GradeLoop once (or run python get_libraries.py) first`); process.exit(2); }
   const PDFLib = require(path.join(ROOT, "lib/pdf-lib/pdf-lib.min.js"));
-  const pdfjs = require(path.join(ROOT, "lib/pdfjs/pdf.min.js")), { openPdf } = require(path.join(ROOT, "gl_workspace.js"));   // every PDF opened through GradeLoop's one opener
-  pdfjs.GlobalWorkerOptions.workerSrc = path.join(ROOT, "lib/pdfjs/pdf.worker.min.js");
+  // pdf.js's Node build (lib/pdfjs/node, from the same download as the pages' build), and GradeLoop's one opener
+  const { pathToFileURL } = require("url"), { openPdf, closePdf } = require(path.join(ROOT, "gl_workspace.js"));
+  const pdfjs = await import(pathToFileURL(path.join(ROOT, "lib/pdfjs/node/pdf.min.mjs")).href);
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(path.join(ROOT, "lib/pdfjs/node/pdf.worker.min.mjs")).href;
   const exam = JSON.parse(fs.readFileSync(path.join(ROOT, "demo/DEMO101_exam/exam/exam.json"), "utf8"));
 
   // the two pieces of code, as written: buildBody in Sort and match's page, and the one answer-page rule
@@ -53,7 +55,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
 
   // 2. buildBody, and what it wrote.
   const out = await buildBody(PDFLib, [scanDoc], "017", pages, exam.layout, exam.identity, exam.pages);
-  const doc = await openPdf(pdfjs, { data: out.bytes, verbosity: 0 }).promise, text = [];
+  const doc = await openPdf({ data: out.bytes, verbosity: 0 }, pdfjs), text = [];
   for (let i = 1; i <= doc.numPages; i++) text[i] = (await (await doc.getPage(i)).getTextContent()).items.map(t => t.str).join(" ");
   const answerPages = [...Array(exam.pages).keys()].map(k => k + 1).filter(k => !exam.identity.includes(k));
   check("2a buildBody: no identity page in the answer-page PDF", text.every(t => !/IDENTITY/.test(t || "")), text.slice(1).map((t, i) => `page ${i + 1}: ${t}`).join(" | "));
@@ -68,7 +70,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   check("3b bodyPage: a box on page 1 or 2 gets no page, so nothing is cut or sent", onIdentity.every(p => p === null), JSON.stringify(onIdentity));
   const reach = new Set(exam.boxes.concat(exam.identity.map(k => ({ ...exam.boxes[0], page: k }))).map(bx => bodyPage(bx, exam)).filter(Boolean));
   check("3c no page an answer can be cut from holds an identity page", [...reach].every(p => !/IDENTITY/.test(text[p] || "")));
-  await doc.destroy();
+  await closePdf(doc);
 
   // 4. One rule.
   const files = fs.readdirSync(ROOT).filter(n => /\.html$/.test(n) || (/^gl_.*\.js$/.test(n) && n !== "gl_answer_pages.js"));
