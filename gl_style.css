@@ -101,3 +101,5 @@ label.need, label.isdone { border-radius:6px; padding:2px 6px; display:inline-bl
 @media (prefers-color-scheme: dark) { .needline { color:#ff8a80; } .doneline { color:#6fd38e; } button.need, button.isdone, button[aria-disabled="true"] { color:#fff; } }
 .boardlink { margin-left:10px; font-weight:600; }
 .lead { font-size:17px; margin:0 0 10px; }
+/* One width for every step page (addendum 2, A16): Print, Sort and match, Name kept exams, Check for names, AI reader, Grade, Return */
+body.steppage { max-width:1100px; margin:24px auto; }

@@ -7,7 +7,6 @@
 <title>GradeLoop Sort and match</title>
 <link rel="stylesheet" href="gl_style.css">
 <style>
-  html { --page-width:780px; }   /* this page's width, kept (ruling 2) */
   .steps { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0 22px; }
   .steps span.done::after { content:" ✓"; }
   .check { list-style:none; padding:0; margin:12px 0 18px; }
@@ -22,7 +21,7 @@
   .nums b { display:block; font-size:24px; }
 </style>
 </head>
-<body>
+<body class="steppage">
 <header><h1>GradeLoop Sort and match</h1><span class="muted">Runs on this computer. Nothing is sent anywhere. · <a href="help.html#2-sort-and-match">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html" aria-current="step" title="Start this page over">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 <div class="steps"><span id="s1" class="now">1 Start</span><span id="s2">2 Reading</span><span id="s3">3 Your calls</span><span id="s4">4 Done</span></div>

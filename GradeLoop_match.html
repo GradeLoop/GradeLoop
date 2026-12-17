@@ -7,7 +7,6 @@
 <title>GradeLoop: match kept exams</title>
 <link rel="stylesheet" href="gl_style.css">
 <style>
-  html { --page-width:1000px; --page-margin:24px auto; }   /* this page's width, kept (ruling 2) */
   .bad { color:var(--bad); }
   input[type=text] { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); width:180px; font-variant-numeric:tabular-nums; }
   .warn { padding:10px 12px; border-radius:6px; background:var(--card); border-left:4px solid var(--bad); margin:14px 0; }
@@ -18,8 +17,8 @@
   .near button { margin:4px 6px 0 0; }
 </style>
 </head>
-<body>
-<header><h1>Name kept exams</h1><span class="muted">Runs on this computer. Nothing is sent anywhere. · <a href="help.html#2b-name-kept-exams">Help</a></span></header>
+<body class="steppage">
+<header><h1>GradeLoop Name kept exams</h1><span class="muted">Runs on this computer. Nothing is sent anywhere. · <a href="help.html#2b-name-kept-exams">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html" style="background:#FFBF00;border-color:#FFBF00;color:#022851;font-weight:600">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 <p class="lead">Name each exam GradeLoop could not match to a student. <b>Read its front page and pick the student.</b></p>
 <p class="muted">Sort and match keeps an exam when it cannot tell whose it is. Here you look at its front page and name the student. Until you do, the exam is graded with the others but not returned.</p>

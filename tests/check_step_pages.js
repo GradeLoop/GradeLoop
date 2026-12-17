@@ -306,6 +306,14 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && GLS.state("grade", "toGrade", {}).state === "grey");
 }
 
+{
+  const css = read("gl_style.css"), steps = Object.values(GLS.PAGES).map(read);
+  check("A16 one width for every step page, set in gl_style.css (body.steppage, 1100px); no step page sets its own",
+    /body\.steppage \{ max-width:1100px; margin:24px auto; \}/.test(css) && steps.every(h => h.includes('<body class="steppage">') && !/--page-width/.test(h)));
+  check("A17 every step page's title starts with GradeLoop, Name kept exams too",
+    steps.every(h => /<header><h1>GradeLoop /.test(h)));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
