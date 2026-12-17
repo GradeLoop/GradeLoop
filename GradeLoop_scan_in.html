@@ -29,7 +29,7 @@
 <p style="margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--accent, #022851);background:rgba(2,40,81,.05);border-radius:4px">At the end you choose where this exam is graded: <b>in GradeLoop</b> (steps 3 to 6), or <b>in Gradescope</b> (GradeLoop makes the upload files, one PDF per student with a printed cover).</p>
 
 <section id="v1">
-  <h2>Choose the exam folder</h2>
+  <h2 id="v1Head">Choose the exam folder</h2>
   <p class="lead">Sort and match puts every scanned page back in its booklet, and matches each booklet to its student. <b>Put the class list and the scans in their folders, then press Start.</b></p>
   <p class="muted">The exam folder Print made: it holds the <code>exam</code> files. GradeLoop reads from it and writes everything it makes into it, nowhere else.</p>
   <div class="youdo" data-auto id="youdoInputs"><b>Before Sort and match,</b> in File Explorer: put the class list in the exam folder's <code>classlist</code> folder, and the scanner's PDFs in its <code>scans</code> folder. The class list is either GradeLoop's own <code>classlist.csv</code> (columns <code>student_id</code>, <code>name</code>), or the gradebook export from your learning system (Canvas or another): GradeLoop then makes <code>classlist.csv</code> from it here.</div>
@@ -192,8 +192,9 @@ async function render(page, fx, fy, fw, fh) {
 let root, examDir, scanFiles = [], examText, blankBytes, classText, exam;
 GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("v1") && !$("v1").classList.contains("hide"), onOpen: openExam });
 async function openExam(h) {
-  $("err1").textContent = ""; root = h;
-  GLW.notOnRoute($("routeLine"), await GLW.checkin(h), "scan", "Scan in");     // design phase 2, rule 6
+  $("err1").textContent = ""; root = h; $("v1Head").classList.add("hide");     // the folder is open: no "Choose the exam folder" (A10a)
+  { const c = await GLW.checkin(h); GLW.notOnRoute($("routeLine"), c, "scan", "Scan in");     // design phase 2, rule 6
+    SCK = { ...GLS.prefill("scan", c), path: c && window.GLC ? GLC.pathOf(c) : null }; }
   handsStart();
   const items = [];
   const item = (ok, label, text) => items.push(`<li><span class="${ok ? "okmark" : "badmark"}">${ok ? "✓" : "✗"}</span><b>${label}</b><span>${text}</span></li>`);
@@ -227,7 +228,8 @@ async function openExam(h) {
     item(true, "Scans", `${scanFiles.length} file(s), ${mb.toFixed(0)} MB: ${scanFiles.map(h => h.name).join(", ")}`);
   } catch (e) { ready = false; item(false, "Scans", "no scan PDFs in <code>scans</code>"); }
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
-  GLW.done($("youdoInputs"), items.slice(1).every(t => t.includes("okmark")));   // the class list and the scans are both there
+  const both = items.slice(1).every(t => t.includes("okmark"));     // the class list and the scans are both there
+  GLW.done($("youdoInputs"), both); $("youdoInputs").classList.toggle("hide", both);     // asked only for what is missing (addendum 2, A10b)
   $("start").classList.remove("hide"); SF.inputsReady = ready; paintScan();     // grey until the class list and the scans are there
   const onlyList = items.filter(t => t.includes("badmark")).length === 1 && !$("lmsIn").classList.contains("hide");
   if (!ready) $("err1").textContent = onlyList ? "Press Make the class list, above: the checklist is read again by itself." : "Put what is marked ✗ in the exam folder, then press Change and open it again.";
@@ -236,7 +238,7 @@ async function openExam(h) {
 // no classlist.csv, but an export from a learning system: the transformer box makes classlist.csv from it, then the folder is checked again
 function lmsIn(cdir, exports) {
   $("lmsIn").classList.toggle("hide", !exports.length); if (!exports.length) return;
-  GLT.panel($("lmsInBox"), { kind: "classlist", key: exam ? exam.code : "", getPy: async () => { await engine; return py; },
+  GLT.panel($("lmsInBox"), { kind: "classlist", key: exam ? exam.code : "", prefer: SCK.transformer,     // the learning system from the check-in (A10c) getPy: async () => { await engine; return py; },
     exports: async () => Promise.all(exports.map(async h => ({ name: h.name, text: await (await h.getFile()).text() }))),
     write: async (name, bytes) => GLW.writeFile(cdir, name, bytes),
     done: () => { log("classlist.csv made by a transformer"); setTimeout(() => openExam(root), 400); } });
@@ -255,6 +257,7 @@ const p1New = [];       // exams whose page 1 arrived after the reading (rescan 
 $("start").onclick = () => { SF.started = true; paintScan(); handsStop(); run().catch(stopped); };
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "scan")
 const SF = {};
+let SCK = {};     // the check-in's answers for this exam (GLS.prefill, page "scan") and its path
 function paintScan(more = {}) { Object.assign(SF, more); GLS.paint("scan", SF); }
 function stopped(e) { M.stops++; show(2); progress(0, "Stopped: " + (e && e.message ? e.message : e), ""); log("STOP: " + (e && e.stack ? e.stack : e)); }
 
@@ -674,13 +677,8 @@ async function makeGrading() {
   await g.getDirectoryHandle("checkout", { create: true }); await g.getDirectoryHandle("results", { create: true });
   log(`grading folder made: ${files.length} answer-page files`);
   $("nextBox").innerHTML = `<b>The grading folder is ready:</b> ${files.length} answer-page files, by exam number, and nothing else, in <code>grading</code> inside this exam folder.
-    <p style="margin:8px 0 0"><b>From here on, answers travel by booklet number only, with no names.</b> The names stay in the exam folder until 6 Return joins them to the grades again.</p>
-    <ol style="margin:8px 0 0 18px">
-    <li><b>3 Check for names:</b> the AI on this computer looks for a name, ID or email a student wrote inside an answer, before anything is sent (required unless you switch it off there).</li>
-    <li><b>5 Grade:</b> write and approve each question's rubric.</li>
-    <li><b>4 AI reader</b> (optional): read the answers, then suggest rubric items for each question whose rubric is approved.</li>
-    <li><b>5 Grade:</b> grade, yourself, or by sending other graders a grader package (on the grading page) and adding their hand-back files.</li>
-    <li><b>6 Return</b>, when every question is graded.</li></ol>
+    <p style="margin:8px 0 0"><b>From here on, answers travel by booklet number only, with no names.</b> The names stay in the exam folder until Return joins them to the grades again.</p>
+    <ol style="margin:8px 0 0 18px">${GLS.nextSteps(SCK.path).map(([n, t]) => `<li><b>${esc(n)}</b>${esc(t)}</li>`).join("")}</ol>
     <p class="muted" style="margin:8px 0 0">Every step opens this exam folder by itself; you do not choose a folder again.</p>
     <div class="row" id="scanNext"></div>`;
   paintScan({ gradingMade: true, routeMade: true }); await GLW.continueBar($("scanNext"), root);
@@ -962,6 +960,8 @@ async function write() {
     const mine = CKS.grade_in === "gradescope" ? "routeGS" : "routeGL", other = mine === "routeGS" ? "routeGL" : "routeGS";
     if ($(mine)) { GLW.fromCheckin($(mine), "From your check-in."); GLW.need($(other), ""); $(other).classList.add("quiet"); } };
   mark(); $("routeBox").addEventListener("click", () => setTimeout(mark));
+  // the check-in answered where this exam is graded: not asked again (A10d); Change is still there
+  if (CKS.grade_in && $("routeGL")) { route(CKS.grade_in === "gradescope"); $("routeBox").insertAdjacentHTML("beforeend", ' <span class="fromci">From your check-in.</span>'); }
   if (CKS.booklets) $("doneText").insertAdjacentHTML("beforeend", `<p class="muted">Booklets printed: ${CKS.booklets} (from your check-in); booklets found in the scans: ${Object.keys(copies).length}.</p>`);
   $("nums").innerHTML = [["Start to written", fmt((M.t.end - M.t.start) / 1000)], ["Stops", M.stops], ["Your clicks", M.clicks], ["Your hands-on time", fmt(M.handsOn)]]
     .map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join("");

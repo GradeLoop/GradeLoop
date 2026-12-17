@@ -280,6 +280,17 @@ check("A6 the check-in: a typed value is taken as it is typed; its change (on th
 check("A9 after a check-in, the bar above the steps names the exam by its title and term from checkin.json, with no Project, Keep or Change; exams with no check-in keep 1.1's bar",
   /const ck = k === "exam" \? await checkin\(h\) : null;\s*if \(ck\) \{[^\n]*\n\s*if \(projEditing\) return; el\.classList\.remove\("hide"\); el\.innerHTML = `<b>\$\{esc\(n\)\}<\/b>`;[^\n]*return; \}\s*let P; try \{ P = await project\(h\);/.test(read("gl_workspace.js")));
 
+{
+  const s = read("GradeLoop_scan_in.html"), GLW2 = require(path.join(ROOT, "gl_workspace.js"));
+  check("A10 Sort and match asks nothing the check-in answered: no \"Choose the exam folder\" once open; the before-you-start box only for what is missing; the class-list transformer starts on the learning system; where the exam is graded taken from the check-in (Change still there)",
+    /root = h; \$\("v1Head"\)\.classList\.add\("hide"\);/.test(s) && /GLW\.done\(\$\("youdoInputs"\), both\); \$\("youdoInputs"\)\.classList\.toggle\("hide", both\);/.test(s)
+    && /kind: "classlist", key: exam \? exam\.code : "", prefer: SCK\.transformer,/.test(s) && /if \(CKS\.grade_in && \$\("routeGL"\)\) \{ route\(CKS\.grade_in === "gradescope"\);/.test(s));
+  const names = GLS.AFTER_SCAN.map(([id, n]) => GLW2.STEP[id].name === n), order = GLS.AFTER_SCAN.map(([id]) => GLW2.STEPS.findIndex(x => x.id === id));
+  check("A11 Sort and match's next steps follow the exam's own path, in order, by the steps' own names, with no numbers; Your board, not Back to Home",
+    names.every(Boolean) && order.every((x, i) => !i || x > order[i - 1]) && JSON.stringify(GLS.nextSteps(["checkin", "author", "scan", "grade", "return"]).map(x => x[0])) === '["Grade","Return"]'
+    && GLS.nextSteps(null).length === 4 && /GLS\.nextSteps\(SCK\.path\)/.test(s) && !/<li><b>[3-6] /.test(s) && !/Back to Home/.test(s));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;

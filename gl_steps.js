@@ -195,7 +195,8 @@
       f_scratch: typeof p2.scratch_page === "boolean" ? p2.scratch_page : undefined,
       check_questions: !!on.check_questions,
     };
-    if (page === "scan") return { grade_in: ["gradeloop", "gradescope"].includes(g.grade_in) ? g.grade_in : undefined, booklets: pr.booklets || undefined };
+    if (page === "scan") return { grade_in: ["gradeloop", "gradescope"].includes(g.grade_in) ? g.grade_in : undefined, booklets: pr.booklets || undefined,
+      transformer: p.learning_system === "other" ? "" : TRANSFORMER[p.learning_system] };
     if (page === "names") return { gate: !!on.names_check };
     if (page === "reader") { const ai = g.ai || {};
       return { prov: ["bedrock", "anthropic", "none"].includes(ai.service) ? ai.service : undefined, region: ai.service === "bedrock" && ai.region ? ai.region : undefined,
@@ -210,6 +211,13 @@
     if (page === "ret") return { transformer: p.learning_system === "other" ? "" : TRANSFORMER[p.learning_system], keep_scans: !!on.keep_scans };
     return {};
   }
+  // The steps after Sort and match, in the exam's own order (its path; every step without a check-in), each with what it
+  // does, by its name only (addendum 2, A11: the same words and order as the loop, the board and Where am I?)
+  const AFTER_SCAN = [["names", "Check for names", ": the AI on this computer looks for a name, ID or email a student wrote inside an answer, before anything is sent (required unless you switch it off there)."],
+    ["reader", "AI reader", ": reads the answers, and suggests rubric items for each question whose rubric is approved in Grade."],
+    ["grade", "Grade", ": write and approve each question's rubric, then grade, yourself, or by sending other graders a grader package and adding their hand-back files."],
+    ["return", "Return", ", when every question is graded."]];
+  const nextSteps = path => AFTER_SCAN.filter(([id]) => !path || path.includes(id)).map(([, n, t]) => [n, t]);
   // The drafting list offers only the assistants the solver did not take (ruling of 16 December, 16:49).
   const SERVICE_NAME = { bedrock: "Amazon Bedrock", anthropic: "Anthropic API", none: "none" };
   const draftChoices = (solver, all = CHAT_NAMES) => all.filter(x => x !== solver);
@@ -236,7 +244,7 @@
     return L.join("\n");
   }
 
-  const GLS = { SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
+  const GLS = { nextSteps, AFTER_SCAN, SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
     NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown };
   if (typeof module !== "undefined" && module.exports) module.exports = GLS; else root.GLS = GLS;
 })(typeof window !== "undefined" ? window : globalThis);
