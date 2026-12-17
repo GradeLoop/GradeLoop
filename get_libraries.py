@@ -6,10 +6,14 @@ the pages run on are not part of this repository: this script downloads each
 one, once, from the project's own official distribution, checks every file
 against the SHA-256 written in lib_sources.json, and saves it in lib/ together with that
 library's own licence text. After that GradeLoop runs with no network.
+Any file in lib/ that lib_sources.json does not list (an earlier release's
+library, after an update) is removed, and each one is named.
 
 Run it from the GradeLoop folder:
-    python get_libraries.py              download what is missing, check all
-    python get_libraries.py --check      check lib/ only, download nothing
+    python get_libraries.py              remove what is not listed, download
+                                         what is missing, check all
+    python get_libraries.py --check      check lib/ only, change nothing; a
+                                         file not listed is reported as a failure
     python get_libraries.py --from DIR   take files from another lib/ folder
                                          when their SHA-256 matches, download
                                          the rest
@@ -83,6 +87,23 @@ def download(url):
         return r.read()
 
 
+# Files in lib/ that lib_sources.json does not list, such as an earlier GradeLoop's libraries, are removed: no page
+# loads them, but a security scanner on the computer would still report an old library (ruling of the lead maintainer,
+# 17 December 2026). Only files inside lib/; lib/README.md is GradeLoop's own and stays.
+KEEP = {"README.md"}
+
+
+def unlisted():
+    listed = {rel for s in SOURCES for rel in s["files"]} | KEEP
+    out = []
+    for d, _, names in os.walk(LIB):
+        for n in names:
+            rel = os.path.relpath(os.path.join(d, n), LIB).replace(os.sep, "/")
+            if rel not in listed:
+                out.append(rel)
+    return sorted(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Fetch GradeLoop's outside libraries into lib/.")
     ap.add_argument("--check", action="store_true", help="check lib/ only; download nothing")
@@ -103,7 +124,15 @@ def main():
         for n, rels in missing.items():
             for rel in rels:
                 print("  missing or changed: lib/%s  (%s)" % (rel, n))
-        return 0 if not bad else 1
+        extra = unlisted()
+        for rel in extra:
+            print("  not listed in lib_sources.json: lib/%s  (python get_libraries.py removes it)" % rel)
+        return 0 if not bad and not extra else 1
+
+    # 1b Remove what lib_sources.json no longer lists, inside lib/ only, each file named
+    for rel in unlisted():
+        os.remove(os.path.join(LIB, *rel.split("/")))
+        print("removed  lib/%s  (not in lib_sources.json)" % rel)
 
     # 2 Copy what another lib/ folder already holds, byte for byte
     if a.src:

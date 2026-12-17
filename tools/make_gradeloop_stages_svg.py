@@ -1,7 +1,9 @@
 """GradeLoop figure for the README: the six steps as the loop drawn on the Home page.
 Writes docs/gradeloop_stages.svg: python tools/make_gradeloop_stages_svg.py docs/gradeloop_stages.svg
 Same geometry and colours as index.html (light theme); a white background so it reads on any page.
-UC Davis palette: Aggie Blue #022851, Aggie Gold #FFBF00; Proxima Nova, Arial fallback."""
+UC Davis palette: Aggie Blue #022851, Aggie Gold #FFBF00; Proxima Nova, Arial fallback.
+The steps are named, never numbered, in the loop's order (the lead maintainer's ruling R2, 16 December 2026, and
+17 December 2026 for this picture); tests/check_step_pages.js reads this picture's text for step numbers."""
 import sys
 from xml.sax.saxutils import escape as E
 BLUE, GOLD, INK, MUTED = "#022851", "#FFBF00", "#1d1d1f", "#4C4C4C"
@@ -29,15 +31,14 @@ o.append(f'<path d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150
 t(420, -22, "or grade in Gradescope: upload files, with names; they go back to the students from there", 15, fill=MUTED, italic=True)
 o.append(f'<circle cx="420" cy="60" r="7" fill="{NAMES}"/>')
 t(44, 185, "graded exams", 15, fill=MUTED, anchor="end", italic=True); t(44, 205, "back to students", 15, fill=MUTED, anchor="end", italic=True)
-ST = [(200, 60, "1", "Author and Print", "one booklet per student", "below"),
-      (640, 60, "2", "Sort and match", "scans in order, names apart", "below"),
-      (770, 190, "3", "Check for names", "on this computer", "right"),
-      (640, 320, "4", "AI reader", "reads, then suggests", "split"),
-      (420, 320, "5", "Grade", "a person decides every score", "split"),
-      (200, 320, "6", "Return", "graded PDFs, grades file", "split")]
-for x, y, n, name, sub, where in ST:
+ST = [(200, 60, "Author and Print", "one booklet per student", "below"),
+      (640, 60, "Sort and match", "scans in order, names apart", "below"),
+      (770, 190, "Check for names", "on this computer", "right"),
+      (640, 320, "AI reader", "reads, then suggests", "split"),
+      (420, 320, "Grade", "a person decides every score", "split"),
+      (200, 320, "Return", "graded PDFs, grades file", "split")]
+for x, y, name, sub, where in ST:
     o.append(f'<circle cx="{x}" cy="{y}" r="28" fill="#ffffff" stroke="{BLUE}" stroke-width="3"/>')
-    o.append(f'<text x="{x}" y="{y + 7}" font-size="19" font-weight="800" fill="{BLUE}" text-anchor="middle">{n}</text>')
     if where == "below": t(x, y + 56, name, 17, "bold"); t(x, y + 76, sub, 15, fill=MUTED)
     elif where == "right": t(x + 42, y - 4, name, 17, "bold", anchor="start"); t(x + 42, y + 16, sub, 15, fill=MUTED, anchor="start")
     else: t(x, y - 50, name, 17, "bold"); t(x, y + 48, sub, 15, fill=MUTED)
@@ -48,8 +49,8 @@ for x, col, label in [(-140, NAMES, "names present: on this computer only"),
                       (220, NONAMES, "booklet numbers only: what the AI service and graders see"),
                       (700, NONE, "no student work yet")]:
     o.append(f'<rect x="{x}" y="{ky - 9}" width="30" height="9" rx="4.5" fill="{col}"/>'); t(x + 40, ky, label, 15, fill=MUTED, anchor="start")
-t(-140, 486, "The AI is optional: without steps 3 and 4, you grade the handwriting yourself, the same way.", 15, fill=MUTED, anchor="start")
+t(-140, 486, "The AI is optional: without Check for names and the AI reader, you grade the handwriting yourself, the same way.", 15, fill=MUTED, anchor="start")
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -130 1130 660" width="1130" height="660" font-family="{FONT}" role="img" '
-       'aria-label="GradeLoop in six steps: 1 Author and Print, 2 Sort and match, 3 Check for names, 4 AI reader, 5 Grade, 6 Return, and back to the students; or, after Sort and match, grade in Gradescope">'
+       'aria-label="GradeLoop in six steps, in this order: Author and Print, Sort and match, Check for names, AI reader, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope">'
        + "\n".join(o) + "</svg>\n")
 open(sys.argv[1] if len(sys.argv) > 1 else "gradeloop_stages.svg", "w", encoding="utf-8").write(svg)

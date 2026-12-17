@@ -489,6 +489,11 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const before = new RegExp(`(?<![\\w.#-])[1-6]b? (?:${names}|Rubrics and grading)\\b`, "i");
   const docNum = ["README.md", "HELP.md"].flatMap(f => read(f).split("\n").map((l, i) => { const m = l.match(stepNum) || l.match(before); return m ? `${f}:${i + 1}: ${m[0]}` : null; }).filter(Boolean));
   check("E8 (addendum 13, L3) README.md and HELP.md name no step by its number", !docNum.length, docNum.join(" | "));
+  // addendum 14, M2: the README's picture of the steps, read as its text and its label; a lone step number (as once drawn
+  // in each step's circle) counts too
+  const svg = read("docs/gradeloop_stages.svg"), svgTexts = [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(m => m[1].trim()).concat((svg.match(/aria-label="([^"]*)"/) || [, ""])[1]);
+  const svgNum = svgTexts.filter(t => /^[1-6]b?$/.test(t) || stepNum.test(t) || before.test(t));
+  check("E8 (addendum 14, M2) the picture of the steps (docs/gradeloop_stages.svg) names no step by its number", svgTexts.length > 10 && !svgNum.length, svgNum.join(" | "));
   const sc = read("GradeLoop_scan_in.html");
   check("E9 Sort and match, with the check-in's answer of where the exam is graded: nothing on the page asks to choose it; the done screen says \"Make this exam's files.\"",
     /\$\("routeIntro"\)\.classList\.toggle\("hide", !!SCK\.grade_in\);/.test(sc) && /if \(CKS\.grade_in\) \$\("doneLead"\)\.textContent = "Make this exam's files\.";/.test(sc)

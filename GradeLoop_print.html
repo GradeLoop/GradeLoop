@@ -599,7 +599,7 @@ const GLA = (() => {
     s = s.replace(/\\textbf\{([^}]*)\}/g, "<b>$1</b>").replace(/\\(?:textit|emph)\{([^}]*)\}/g, "<i>$1</i>").replace(/\\underline\{([^}]*)\}/g, "<u>$1</u>")
          .replace(/\\texttt\{([^}]*)\}/g, "<code>$1</code>").replace(/\\([%#_&$])/g, "$1").replace(/\\textbackslash\{\}/g, "\\")
          .replace(/\*\*(\S[\s\S]*?)\*\*/g, "<b>$1</b>").replace(/(^|[^\w*])\*(\S[^*\n]*?)\*(?![\w*])/g, "$1<i>$2</i>")
-         .replace(/---/g, "—").replace(/--/g, "–").replace(/``/g, "“").replace(/''/g, "”").replace(/~/g, " ");
+         .replace(/---/g, "\u2014").replace(/--/g, "–").replace(/``/g, "“").replace(/''/g, "”").replace(/~/g, " ");
     return s.replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]);
   }
   function fig(path, ctx, cls = "fig") {

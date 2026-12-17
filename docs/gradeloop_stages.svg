@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -130 1130 660" width="1130" height="660" font-family="'Proxima Nova', Arial, Helvetica, sans-serif" role="img" aria-label="GradeLoop in six steps: 1 Author and Print, 2 Sort and match, 3 Check for names, 4 AI reader, 5 Grade, 6 Return, and back to the students; or, after Sort and match, grade in Gradescope"><rect x="-170" y="-130" width="1130" height="660" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -130 1130 660" width="1130" height="660" font-family="'Proxima Nova', Arial, Helvetica, sans-serif" role="img" aria-label="GradeLoop in six steps, in this order: Author and Print, Sort and match, Check for names, AI reader, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope"><rect x="-170" y="-130" width="1130" height="660" fill="#ffffff"/>
 <text x="-140" y="-88" font-size="28" font-weight="bold" fill="#022851" text-anchor="start">GradeLoop: one paper exam, six steps</text>
 <rect x="-140" y="-76" width="520" height="5" fill="#FFBF00"/>
 <path d="M200,60 L420,60" fill="none" stroke="#b8c0c9" stroke-width="14" stroke-linecap="round"/>
@@ -14,27 +14,21 @@
 <text x="44" y="185" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="end" font-style="italic">graded exams</text>
 <text x="44" y="205" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="end" font-style="italic">back to students</text>
 <circle cx="200" cy="60" r="28" fill="#ffffff" stroke="#022851" stroke-width="3"/>
-<text x="200" y="67" font-size="19" font-weight="800" fill="#022851" text-anchor="middle">1</text>
 <text x="200" y="116" font-size="17" font-weight="bold" fill="#1d1d1f" text-anchor="middle">Author and Print</text>
 <text x="200" y="136" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="middle">one booklet per student</text>
 <circle cx="640" cy="60" r="28" fill="#ffffff" stroke="#022851" stroke-width="3"/>
-<text x="640" y="67" font-size="19" font-weight="800" fill="#022851" text-anchor="middle">2</text>
 <text x="640" y="116" font-size="17" font-weight="bold" fill="#1d1d1f" text-anchor="middle">Sort and match</text>
 <text x="640" y="136" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="middle">scans in order, names apart</text>
 <circle cx="770" cy="190" r="28" fill="#ffffff" stroke="#022851" stroke-width="3"/>
-<text x="770" y="197" font-size="19" font-weight="800" fill="#022851" text-anchor="middle">3</text>
 <text x="812" y="186" font-size="17" font-weight="bold" fill="#1d1d1f" text-anchor="start">Check for names</text>
 <text x="812" y="206" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="start">on this computer</text>
 <circle cx="640" cy="320" r="28" fill="#ffffff" stroke="#022851" stroke-width="3"/>
-<text x="640" y="327" font-size="19" font-weight="800" fill="#022851" text-anchor="middle">4</text>
 <text x="640" y="270" font-size="17" font-weight="bold" fill="#1d1d1f" text-anchor="middle">AI reader</text>
 <text x="640" y="368" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="middle">reads, then suggests</text>
 <circle cx="420" cy="320" r="28" fill="#ffffff" stroke="#022851" stroke-width="3"/>
-<text x="420" y="327" font-size="19" font-weight="800" fill="#022851" text-anchor="middle">5</text>
 <text x="420" y="270" font-size="17" font-weight="bold" fill="#1d1d1f" text-anchor="middle">Grade</text>
 <text x="420" y="368" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="middle">a person decides every score</text>
 <circle cx="200" cy="320" r="28" fill="#ffffff" stroke="#022851" stroke-width="3"/>
-<text x="200" y="327" font-size="19" font-weight="800" fill="#022851" text-anchor="middle">6</text>
 <text x="200" y="270" font-size="17" font-weight="bold" fill="#1d1d1f" text-anchor="middle">Return</text>
 <text x="200" y="368" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="middle">graded PDFs, grades file</text>
 <text x="420" y="182" font-size="16" font-weight="normal" fill="#4C4C4C" text-anchor="middle">Each step is a page in your browser,</text>
@@ -45,4 +39,4 @@
 <text x="260" y="440" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="start">booklet numbers only: what the AI service and graders see</text>
 <rect x="700" y="431" width="30" height="9" rx="4.5" fill="#b8c0c9"/>
 <text x="740" y="440" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="start">no student work yet</text>
-<text x="-140" y="486" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="start">The AI is optional: without steps 3 and 4, you grade the handwriting yourself, the same way.</text></svg>
+<text x="-140" y="486" font-size="15" font-weight="normal" fill="#4C4C4C" text-anchor="start">The AI is optional: without Check for names and the AI reader, you grade the handwriting yourself, the same way.</text></svg>
