@@ -464,6 +464,8 @@ function itemList(r, ids) { const n = ids.map(id => r.items.findIndex(it => it.i
 
 $("send").onclick = async () => {
   if (!plan) return;
+  const release = await GLW.lockExam(examFolder || root); if (!release) return;     // another tab is writing this exam: nothing sent (addendum 6, D4)
+  try {
   paintReader({ sent: true });
   // answers clicked out in the look grid stay on this computer
   document.querySelectorAll(".thumb.out").forEach(d => { const i = +d.dataset.q, ex = d.dataset.ex;
@@ -532,6 +534,7 @@ $("send").onclick = async () => {
   const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${work.length} answers${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${doubtful} reading(s) doubtful: the graders are told to grade those from the handwriting.` : ""}${unsureN ? ` ${unsureN} answer(s) marked Unsure, with no suggestion.` : ""} Tokens in ${tin.toLocaleString()}, out ${tout.toLocaleString()}. The calls are listed in ai\\log\\${logName}.`;
   $("rText").textContent = msg; log(msg);
   $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
+  } finally { release(); }
 };
 $("stop").onclick = () => { stopping = true; GLW.need($("stop"), "grey", "Stopping after the calls in flight."); };
 $("rDone").onclick = () => { table(); heldBox(); show(2); };

@@ -253,7 +253,7 @@ async function blankGray() {
 const srcs = [], copies = {}, fronts = {};
 const noqr = [];        // pages with no QR code: {s, i, rot, claim: null | {ex, k}}; shown at the calls, never dropped silently
 const p1New = [];       // exams whose page 1 arrived after the reading (rescan or a claimed page): identified at the calls
-$("start").onclick = () => { SF.started = true; paintScan(); handsStop(); GLW.whileWriting(run, root).catch(stopped); };   // leaving mid-run asks first (addendum 6, D2)
+$("start").onclick = () => { SF.started = true; paintScan(); handsStop(); GLW.whileWriting(run, root).then(r => { if (r === GLW.REFUSED) { SF.started = false; paintScan(); } }).catch(stopped); };   // leaving mid-run asks first (addendum 6, D2); another tab writing this exam: not started (D4)
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "scan")
 const SF = {};
 let SCK = {};     // the check-in's answers for this exam (GLS.prefill, page "scan") and its path

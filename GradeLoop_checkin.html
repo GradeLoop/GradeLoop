@@ -526,7 +526,9 @@ async function save() {
   if (!dir) return true;    // nothing is written before the exam folder exists
   let text;
   try { text = GLC.serialize(C, { classNames: await classNames() }); } catch (e) { say(e.message, true); return false; }
-  await GLW.writeFile(dir, "checkin.json", text); C = GLC.load(text);
+  // one writer per exam (addendum 6, D4): another tab writing this exam, nothing is saved here
+  if ((await GLW.whileWriting(() => GLW.writeFile(dir, "checkin.json", text), dir)) === GLW.REFUSED) return false;
+  C = GLC.load(text);
   return true;
 }
 // Photos of a handwritten draft: each read upright (as the phone took it), made JPEG, and put on its own page of one PDF
@@ -690,6 +692,8 @@ async function drawAgreement() {
 $("agree").onchange = () => { $("bSign").disabled = !$("agree").checked || !!$("agMissing").textContent || !dir; };
 $("bSign").onclick = async () => {
   if (!dir) { say("Register the exam first (Your exam).", true); return; }
+  const release = await GLW.lockExam(dir); if (!release) return;     // another tab is writing this exam: nothing signed (addendum 6, D4)
+  try {
   const sig = { signed_by: C.persona.name, signed_at: GLC.stamp() };
   const html = GLC.agreementHTML(C, sig);
   // a change after signing: the old agreement is kept, under the time it was signed, never overwritten
@@ -706,6 +710,7 @@ $("bSign").onclick = async () => {
   const b = $("booklet"); b.classList.add("stapled", "staple-now"); setTimeout(() => b.classList.remove("staple-now"), 600);
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   drawBoard(); go("board"); say("Signed. Your service contract is saved with this exam.");
+  } finally { release(); }
 };
 // The board: the exam's title and term; its path, done steps filled, "you are here" outlined; one Continue, which hands
 // this exam to the step page (exam-folder, as Create does) and opens it; the service contract and what this step needs

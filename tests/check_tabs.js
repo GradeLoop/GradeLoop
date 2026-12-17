@@ -60,9 +60,11 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
     // Sort and match, on an exam folder, up to Start (the class list read in, as a person does)
     const toStart = async (p, folder) => {
       await p.goto(B + "GradeLoop_scan_in.html" + V()); await p.waitForTimeout(800); await pick(p, folder);
-      await p.click("#wsBar [data-open], #wsBar [data-choose]"); await p.waitForTimeout(3000);
-      await p.waitForFunction(() => !document.querySelector("#lmsInBox .glt-go").disabled, null, { timeout: 180000 });
-      await p.click("#lmsInBox .glt-go"); await p.waitForFunction(() => /Written|Nothing written/.test(document.querySelector("#lmsInBox .glt-out").textContent), null, { timeout: 120000 });
+      await p.click((await p.$("#wsBar [data-choose]")) ? "#wsBar [data-choose]" : "#wsBar [data-open]"); await p.waitForTimeout(3000);     // this folder, not the one remembered
+      if (await p.$("#lmsInBox .glt-go")) {     // the class list, read in once: a second tab on the same exam finds it done
+        await p.waitForFunction(() => !document.querySelector("#lmsInBox .glt-go").disabled, null, { timeout: 180000 });
+        await p.click("#lmsInBox .glt-go"); await p.waitForFunction(() => /Written|Nothing written/.test(document.querySelector("#lmsInBox .glt-out").textContent), null, { timeout: 120000 });
+      }
       await p.waitForTimeout(1500);
     };
     const running = p => p.evaluate(() => !document.getElementById("v2").classList.contains("hide") && document.getElementById("v3").classList.contains("hide") && document.getElementById("v4").classList.contains("hide"));
@@ -70,7 +72,7 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
 
     const p1 = await open();
     await p1.goto(B + "index.html" + V());
-    console.log("  copying the demo exam in, twice"); await copyIn(p1, "TABS_A"); await copyIn(p1, "TABS_B");
+    console.log("  copying the demo exam in, three times"); await copyIn(p1, "TABS_A"); await copyIn(p1, "TABS_B"); await copyIn(p1, "TABS_C");
 
     // ---------------------------------------------------------------- D2: the header never interrupts
     console.log("  D2: Sort and match, then Help and a leave mid-run");
@@ -116,6 +118,21 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
     const back = await p1.evaluate(() => document.getElementById("boardTitle").textContent);
     await p1.click("#bContinue"); await p1.waitForTimeout(2500);
     check("D3c tab 1's Your board and Continue: exam A's board, and its next page on exam A", back === "TABS_A" && await shows(p1, "TABS_A", "TABS_B"), `board ${back}, page ${p1.url()}`);
+
+    // ---------------------------------------------------------------- D4: one writer per exam
+    console.log("  D4: both tabs on Sort and match for the same exam; tab 1 starts, then tab 2");
+    await toStart(p1, "TABS_C"); await toStart(p2, "TABS_C");
+    const read2 = await p2.evaluate(() => document.body.innerText.includes("TABS_C"));
+    await p1.click("#start"); await p1.waitForTimeout(1500);
+    const busy1 = await running(p1);
+    await p2.click("#start"); await p2.waitForTimeout(1500);
+    const refused = await p2.evaluate(() => [(document.getElementById("lockLine") || {}).textContent || "", document.getElementById("v2").classList.contains("hide"), GLW.isWriting()]);
+    check("D4a tab 2, reading the same exam, may open it; its Start, while tab 1 sorts, is refused with the line and does not start (nothing written by it)",
+      read2 && busy1 && refused[0] === "This exam is being worked on in another tab. Finish there, or close that tab." && refused[1] === true && refused[2] === false && await running(p1), JSON.stringify(refused));
+    await finished(p1);
+    await p2.click("#start"); await p2.waitForTimeout(1500);
+    check("D4b once tab 1 is done, tab 2 may start: the line goes", await p2.evaluate(() => !document.getElementById("lockLine")) && (await running(p2) || await p2.evaluate(() => !document.getElementById("v3").classList.contains("hide") || !document.getElementById("v4").classList.contains("hide"))));
+    await finished(p2);
 
     check("no page error", !ERRS.length, ERRS.slice(0, 5).join(" | "));
   } catch (e) { check("the run itself", false, e.message.split("\n")[0]); }

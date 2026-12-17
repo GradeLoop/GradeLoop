@@ -749,7 +749,29 @@
   let writing = 0;
   function busy(on) { writing = Math.max(0, writing + (on ? 1 : -1)); }
   const isWriting = () => writing > 0;
-  async function whileWriting(fn, dir) { busy(true); try { return await fn(); } finally { busy(false); } }
+  // One writer per exam (addendum 6, D4): a writing page holds a Web Lock named for its exam folder while it writes. A
+  // second tab that tries to write the same exam does not start, and says so; reading it is allowed. Grade's checked-out
+  // questions keep their own guard.
+  const LOCKED = "This exam is being worked on in another tab. Finish there, or close that tab.";
+  const REFUSED = Object.freeze({ refused: true });
+  const lockName = dir => "gradeloop-exam:" + (dir && dir.name ? dir.name : "");
+  function lockSay(on) {
+    if (!BROWSER || !document.body) return; let p = document.getElementById("lockLine");
+    if (!on) { if (p) p.remove(); return; }
+    if (!p) { p = document.createElement("p"); p.id = "lockLine"; p.className = "lockline"; p.setAttribute("role", "alert"); const h = document.querySelector("header.top"); if (h) h.after(p); else document.body.prepend(p); }
+    p.textContent = LOCKED;
+  }
+  // the lock for this exam, or null when another tab holds it; release() gives it back
+  async function lockExam(dir) {
+    if (!dir || typeof navigator === "undefined" || !navigator.locks) return () => {};
+    let release; const held = new Promise(r => { release = r; });
+    const got = await new Promise(res => { navigator.locks.request(lockName(dir), { ifAvailable: true }, lock => { res(!!lock); return lock ? held : undefined; }).catch(() => res(true)); });
+    lockSay(!got); return got ? () => release() : null;
+  }
+  async function whileWriting(fn, dir) {
+    const release = await lockExam(dir); if (!release) return REFUSED;
+    busy(true); try { return await fn(); } finally { busy(false); release(); }
+  }
   if (BROWSER && typeof window !== "undefined") {
     const FH = window.FileSystemFileHandle && window.FileSystemFileHandle.prototype;
     if (FH && FH.createWritable && !FH.createWritable.glCounted) {
@@ -873,7 +895,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

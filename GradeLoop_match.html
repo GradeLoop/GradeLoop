@@ -137,7 +137,9 @@ function check(j) {
   $("ok" + j).textContent = "Confirm: this is " + s.name;
 }
 
-async function writeMatch(j, sid, name, how, outcome = "matched") {
+// one writer per exam (addendum 6, D4): false, and nothing written, while another tab writes this exam
+async function writeMatch(j, sid, name, how, outcome = "matched") { return (await GLW.whileWriting(() => writeMatchNow(j, sid, name, how, outcome), root)) !== GLW.REFUSED; }
+async function writeMatchNow(j, sid, name, how, outcome) {
   rows[j] = [rows[j][0], sid, name, outcome];
   const w = await (await idDir.getFileHandle("matches.csv")).createWritable();
   await w.write(rows.map(r => r.map(q).join(",")).join("\n") + "\n"); await w.close();
@@ -151,14 +153,14 @@ async function confirmOff(j) {                   // a student not on the class l
   if (!/^\d{9}$/.test(sid)) return say("The student ID must be 9 digits.");
   const on = roster.find(x => x.sid === sid); if (on) return say(`${esc(on.name)} is on the class list with that ID: use the box above.`);
   if (taken().has(sid)) return say("That student ID is already matched to another exam.");
-  await writeMatch(j, sid, nm, "named by the instructor from the front page; not on the class list", "for the instructor: not on the class list");
+  if (!(await writeMatch(j, sid, nm, "named by the instructor from the front page; not on the class list", "for the instructor: not on the class list"))) return;
   await render();
   $("status").innerHTML += ` <span class="ok">${esc(rows[j][0])} named: not on the class list.</span> It stays with you, the instructor: it is not graded or returned with the others.`;
 }
 async function confirm_(j) {
   const v = $("sid" + j).value.trim(), s = roster.find(x => x.sid === v);
   if (!s) return;
-  await writeMatch(j, s.sid, s.name, "named by the instructor from the front page");
+  if (!(await writeMatch(j, s.sid, s.name, "named by the instructor from the front page"))) return;
   render();
 }
 </script>

@@ -288,6 +288,8 @@ $("goLocal").onclick = async () => {
   if (!work.length) { $("localMsg").textContent = "Every answer has been checked on this computer; tick 'check again' to check them again."; return; }
   $("localMsg").textContent = "Looking for Ollama on this computer…";
   const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; return; }
+  const release = await GLW.lockExam(examFolder || root); if (!release) { $("localMsg").textContent = ""; return; }     // another tab is writing this exam (addendum 6, D4)
+  try {
   localRun = true; localStop = false; let done = 0, held = 0, failed = 0, t1 = 0; const dirty = new Set();   // t1: when the first answer, which also loads the model, finished
   GLW.need($("goLocal"), "grey", "Checking: press Stop after this answer to stop."); $("gate").disabled = true; $("stopLocal").classList.remove("hide");
   $("localFill").style.width = "0%"; $("localBar").classList.remove("hide");
@@ -313,6 +315,7 @@ $("goLocal").onclick = async () => {
   localRun = false; $("gate").disabled = false; summary(); $("stopLocal").classList.add("hide"); $("localBar").classList.add("hide");
   const msg = `Checked ${done - failed} of ${work.length} answers on this computer${localStop ? " (stopped by you)" : ""}: ${held} held back${failed ? `; ${failed} could not be checked (see the log)` : ""}. Nothing was sent.`;
   $("localMsg").className = failed ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary();
+  } finally { release(); }
 };
 $("stopLocal").onclick = () => { localStop = true; };
 window.addEventListener("beforeunload", e => { if (localRun) { e.preventDefault(); e.returnValue = ""; } });

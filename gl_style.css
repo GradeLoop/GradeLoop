@@ -143,3 +143,5 @@ body.offpath > [data-offinert] { display:none !important; }
 @media (prefers-color-scheme: dark) { .loop .st .n { fill:#022851; } }
 /* Another tab opened a different exam: this tab stays on its own (addendum 6, D3) */
 .othertab { border-left:5px solid var(--gold); background:var(--sel); border-radius:6px; padding:8px 14px; font-weight:600; }
+/* Another tab is writing this exam: this one does not start (addendum 6, D4) */
+.lockline { border-left:5px solid var(--bad); background:rgba(193,2,48,.07); border-radius:6px; padding:8px 14px; font-weight:600; }

@@ -1058,6 +1058,7 @@ $("approve").onclick = async () => {
     log("approval refused by the question check: " + g.problems.join(" "));
     return;
   }
+  const release = await GLW.lockExam(root); if (!release) return;     // another tab is writing this exam: not started (addendum 6, D4)
   show(5);
   GLW.busy(true); try {     // writing the print file into the exam folder: leaving now asks first (addendum 6, D2)
   const bar = f => { $("fill").style.width = (100 * f).toFixed(1) + "%"; $("pct").textContent = Math.floor(100 * f) + "%"; };
@@ -1140,7 +1141,7 @@ $("approve").onclick = async () => {
   $("openPrint").onclick = () => openPdf(built.printBytes); $("openKey").onclick = () => openPdf(keyBytes);
   PF.printMade = true; paintReq(); await GLW.continueBar($("printNext"), root);
   log("approval: " + JSON.stringify(approval));
-  } finally { GLW.busy(false); }
+  } finally { GLW.busy(false); release(); }
 };
 // ---------------------------------------------------------------- the question check (step 4, Questions)
 // The rules, the prompt, the reply and the gate are in gl_question_check.js (QC); this is the screen and the files.

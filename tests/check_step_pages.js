@@ -436,6 +436,22 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /new BroadcastChannel\("gradeloop"\)/.test(ws) && /if \(same\) return;/.test(ws));
 }
 
+// addendum 6, D4: one writer per exam (the browser test is tests/check_tabs.js, D4a and D4b)
+{
+  const W = require(path.join(ROOT, "gl_workspace.js")), ws = read("gl_workspace.js");
+  const uses = { "GradeLoop_scan_in.html": [/GLW\.whileWriting\(run, root\)\.then\(r => \{ if \(r === GLW\.REFUSED\)/, /GLW\.whileWriting\(makeGrading, root\)/, /GLW\.whileWriting\(makeGradescope, root\)/],
+    "GradeLoop_print.html": [/const release = await GLW\.lockExam\(root\); if \(!release\) return;/, /\} finally \{ GLW\.busy\(false\); release\(\); \}/],
+    "GradeLoop_return.html": [/\(await GLW\.whileWriting\(makeReturns, root\)\) !== GLW\.REFUSED/],
+    "GradeLoop_match.html": [/return \(await GLW\.whileWriting\(\(\) => writeMatchNow\(j, sid, name, how, outcome\), root\)\) !== GLW\.REFUSED;/],
+    "GradeLoop_names.html": [/const release = await GLW\.lockExam\(examFolder \|\| root\); if \(!release\)/],
+    "GradeLoop_reader.html": [/const release = await GLW\.lockExam\(examFolder \|\| root\); if \(!release\) return;/],
+    "GradeLoop_checkin.html": [/if \(\(await GLW\.whileWriting\(\(\) => GLW\.writeFile\(dir, "checkin\.json", text\), dir\)\) === GLW\.REFUSED\) return false;/, /const release = await GLW\.lockExam\(dir\); if \(!release\) return;/] };
+  const missing = Object.entries(uses).filter(([f, rs]) => !rs.every(r => r.test(read(f)))).map(([f]) => f);
+  check("D4c one writer per exam: each writing page takes the exam's Web Lock for its writes (Sort and match, Print, Return, Name kept exams, Check for names, the AI reader, the check-in); a tab refused says so and does not start; Grade keeps its own guard",
+    !missing.length && /navigator\.locks\.request\(lockName\(dir\), \{ ifAvailable: true \}/.test(ws) && W.LOCKED === "This exam is being worked on in another tab. Finish there, or close that tab."
+    && W.lockName({ name: "DEMO101_exam" }) === "gradeloop-exam:DEMO101_exam" && /beforeunload/.test(read("GradeLoop_grade.html")), missing.join(", "));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
