@@ -16,28 +16,87 @@
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 12px;border-bottom:4px solid var(--gold)}
   .word{font-size:22px;font-weight:800;color:var(--accent);letter-spacing:-.01em;margin:0}
   .top .links{display:flex;gap:16px;align-items:baseline} .top a{font-weight:600}
-  .door h1{font-size:clamp(28px,4vw,38px);line-height:1.1;color:var(--accent);margin:28px 0 8px}
-  .door > p{font-size:18px;margin:0 0 18px}
-  .door p.muted{font-size:15px;margin:6px 0 0}     /* the two grey lines under the buttons: one size and style */
-  .door h2{margin:22px 0 10px}
-  .choices{display:flex;flex-direction:column;gap:14px}
+  .door h1{font-size:34px;line-height:1.1;color:var(--accent);margin:18px 0 0;letter-spacing:-.01em}
+  .door p.muted{font-size:15px;margin:6px 0 0}     /* the grey lines under the buttons: one size and style */
+  .door h2{margin:6px 0 10px}
+  .choices{display:flex;flex-wrap:wrap;gap:12px}
   .choices button{font-size:18px;padding:12px 22px}
-  .choices p{margin:6px 0 0}
-  #refuse:empty{display:none}
-  .door details{margin-top:26px}
+  .door .err{margin:8px 0 0} #refuse:empty{display:none}
+  .door details{margin-top:18px}
+/* the loop: the one memorable thing on the page */
+.loop{margin:8px 0 0}
+.loop svg{width:100%;height:auto;display:block;overflow:visible}
+.seg{fill:none;stroke-width:14;stroke-linecap:round}
+.seg.names{stroke:var(--names)} .seg.nonames{stroke:var(--nonames)} .seg.none{stroke:var(--none)}
+.seg.next{stroke:var(--none);stroke-dasharray:2 22}
+.st a{cursor:pointer;text-decoration:none}
+.st circle{fill:var(--bg);stroke:var(--accent);stroke-width:3}
+.st .n{font:800 19px "Proxima Nova",Arial,sans-serif;fill:var(--accent);text-anchor:middle;dominant-baseline:central}
+.st .t{font:700 17px "Proxima Nova",Arial,sans-serif;fill:var(--fg)}
+.st .d{font:15px "Proxima Nova",Arial,sans-serif;fill:var(--muted)}
+.st a:hover circle,.st a:focus-visible circle{stroke-width:5}
+.st a:focus-visible{outline:none} .st a:focus-visible circle{stroke:var(--gold)}
+.st.done circle{fill:var(--accent);stroke:var(--accent)} .st.done .n{fill:#fff}
+.st.next circle{stroke:var(--ring);stroke-width:7}
+.st.later circle{stroke:var(--none)} .st.later .n{fill:var(--muted)}
+.mark{font:italic 15px "Proxima Nova",Arial,sans-serif;fill:var(--muted)}
+.midbox{height:104px;display:flex;flex-direction:column;justify-content:center;text-align:center;font:15px/1.4 "Proxima Nova",Arial,sans-serif;color:var(--muted)}
+.midbox b{font-size:18px;color:var(--fg);margin-bottom:3px}
+/* a long exam name wraps inside the loop at a space, or after an underscore in a folder name, never inside a word (finding 1) */
+.midbox b,.midbox span{overflow-wrap:normal;word-break:normal;hyphens:none}
+/* the Check-in point: grey (no student work), filled when the exam's check-in is signed */
+.st.ck:not(.done) circle{stroke:var(--none)} .st.ck:not(.done) .n{fill:var(--muted)}
+@media (prefers-color-scheme:dark){.st.done .n{fill:#022851}}
+  /* the door's loop: about two-thirds of About's (work order of 19:25), and the Check-in point lit gold: "Start here" */
+  .door .loop{max-width:640px;margin:14px auto 0}
+  .st.ck.start:not(.done) circle{fill:var(--gold);stroke:var(--gold)} .st.ck.start:not(.done) .n{fill:#022851}
 </style></head><body>
 <header class="top"><p class="word">GradeLoop</p><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span><a href="about.html">About</a><a href="help.html">Help</a></span></header>
 
 <main class="door">
-  <h1>Welcome to GradeLoop.</h1>
-  <p>GradeLoop keeps each exam in its own folder, inside one folder for all your exams.</p>
+  <h1>Paper exams, graded on your own computer.</h1>
+  <figure class="loop" aria-label="The GradeLoop steps, as a loop: every exam starts at Check-in">
+<svg viewBox="-150 -44 1070 424" role="img" aria-labelledby="loopTitle">
+  <title id="loopTitle">Check-in, then 1 Author and Print, then the students write the exam, 2 Sort and match (or, from there, grade in Gradescope), 3 Check for names, 4 AI reader, 5 Grade, 6 Return, and back to the students</title>
+  <!-- the track: grey before any student work, purple where names are present, pale blue where answers travel by booklet number only -->
+  <path class="seg none" d="M200,60 L420,60"/>
+  <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
+  <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
+  <path class="seg names" d="M200,320 A130,130 0 0 1 70,190"/>
+  <path class="seg next" d="M70,190 A130,130 0 0 1 200,60"/>
+
+  <text class="mark" x="420" y="34" text-anchor="middle">students write the exam</text>
+  <!-- the other way out, after Sort and match: grading in Gradescope -->
+  <defs><marker id="forkArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
+  <path d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150 L42,170" fill="none" stroke="var(--names)" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round" marker-end="url(#forkArrow)"/>
+    <text class="mark" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>
+  <circle cx="420" cy="60" r="7" fill="var(--names)"/>
+  <text class="mark" x="44" y="185" text-anchor="end">graded exams</text>
+  <text class="mark" x="44" y="205" text-anchor="end">back to students</text>
+
+  <g class="st ck start" id="st0" data-t="Check-in" data-d="Your answers for this exam, and the agreement you sign, before anything else. No student work yet."><circle cx="88" cy="64" r="16"/><text class="n" x="88" y="64">✓</text>
+    <text class="t" x="128" y="32" text-anchor="middle">Start here</text></g>
+  <g class="st" id="st1" data-t="1 Author and Print" data-d="Your exam becomes numbered booklets, one per student. Your LLM chat assistant writes out the questions; you check them and approve a proof."><circle cx="200" cy="60" r="28"/><text class="n" x="200" y="60">1</text>
+    <text class="t" x="200" y="116" text-anchor="middle">Author and Print</text><text class="d" x="200" y="136" text-anchor="middle">one booklet per student</text></g>
+  <g class="st" id="st2" data-t="2 Sort and match" data-d="Every scanned page back in its booklet, each booklet matched to its student. Names are kept apart from here on. Or make the files for Gradescope."><circle cx="640" cy="60" r="28"/><text class="n" x="640" y="60">2</text>
+    <text class="t" x="640" y="116" text-anchor="middle">Sort and match</text><text class="d" x="640" y="136" text-anchor="middle">scans in order, names apart</text></g>
+  <g class="st" id="st2c" data-t="3 Check for names" data-d="A small AI model on this computer holds back any answer that shows a name, ID or email, before anything is sent."><circle cx="770" cy="190" r="28"/><text class="n" x="770" y="190">3</text>
+    <text class="t" x="812" y="186">Check for names</text><text class="d" x="812" y="206">on this computer</text></g>
+  <g class="st" id="st3" data-t="4 AI reader" data-d="An online AI model, with your own key, types out every answer and suggests rubric items. You see the prompt in full and confirm first."><circle cx="640" cy="320" r="28"/><text class="n" x="640" y="320">4</text>
+    <text class="t" x="640" y="270" text-anchor="middle">AI reader</text><text class="d" x="640" y="368" text-anchor="middle">reads, then suggests</text></g>
+  <g class="st" id="st4" data-t="5 Grade" data-d="You approve the rubric, then grade, or send other graders a package of cut-out answers to their questions only."><circle cx="420" cy="320" r="28"/><text class="n" x="420" y="320">5</text>
+    <text class="t" x="420" y="270" text-anchor="middle">Grade</text><text class="d" x="420" y="368" text-anchor="middle">a person decides every score</text></g>
+  <g class="st" id="st5" data-t="6 Return" data-d="Names join the grades again: one graded PDF per student, and the grades file for your learning system."><circle cx="200" cy="320" r="28"/><text class="n" x="200" y="320">6</text>
+    <text class="t" x="200" y="270" text-anchor="middle">Return</text><text class="d" x="200" y="368" text-anchor="middle">graded PDFs, grades file</text></g>
+
+  <foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox"><b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span></div></foreignObject>
+</svg>
+  </figure>
   <h2>Do you have a folder for your exams?</h2>
-  <div class="choices">
-    <div><button id="bYes">Yes: open it</button></div>
-    <div><button class="quiet" id="bNo">No: help me make one</button>
-      <p class="muted">A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.</p></div>
-  </div>
+  <div class="choices"><button id="bYes">Yes: open it</button><button class="quiet" id="bNo">No: help me make one</button></div>
   <p class="err" id="refuse" role="alert"></p>
+  <p class="muted">GradeLoop keeps each exam in its own folder, inside one folder for all your exams.</p>
+  <p class="muted">A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.</p>
   <p class="muted">Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.</p>
   <details><summary>What GradeLoop does</summary>
     <ul>

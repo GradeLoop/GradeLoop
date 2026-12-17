@@ -105,13 +105,13 @@ function examFolder(name, c, { signed = false } = {}) {
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
   const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const DOOR_WORDS = ["Runs on this computer. Nothing is sent anywhere.", "About", "Help", "Welcome to GradeLoop.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
+  const DOOR_WORDS = ["Runs on this computer. Nothing is sent anywhere.", "About", "Help", "Paper exams, graded on your own computer.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
     "Do you have a folder for your exams?", "Yes: open it", "No: help me make one",
     "A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.",
     "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
   check("D1 the door: its header, both buttons and their lines, as written; What GradeLoop does closed, with a link to About",
     DOOR_WORDS.every(w => visible(doorPage).includes(w)) && /<details><summary>What GradeLoop does<\/summary>/.test(doorPage) && /<a href="about\.html">About GradeLoop<\/a>/.test(doorPage)
-    && (doorPage.match(/<li>/g) || []).length === 3, DOOR_WORDS.filter(w => !visible(doorPage).includes(w)).join(" | "));
+    && (doorPage.match(/<li>/g) || []).length === 3 && !visible(doorPage).includes("Welcome to GradeLoop."), DOOR_WORDS.filter(w => !visible(doorPage).includes(w)).join(" | "));
   const progDir = new Dir("GradeLoop-1.1").put("gl_workspace.js", "").put("start_GradeLoop.cmd", "").put("index.html", "");
   const withAuthor = new Dir("DEMO101_Final"); withAuthor.dir("author");
   const R = async d => W.examsFolderRefusal(d);
@@ -293,7 +293,24 @@ function examFolder(name, c, { signed = false } = {}) {
   check("K4 Author and Print's needs line, as written", W.STEP.author.needs === "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file.");
   check("K5 the header line on the door and the check-in: \"Runs on this computer. Nothing is sent anywhere.\"; the door's two grey lines one size",
     /<span class="muted">Runs on this computer\. Nothing is sent anywhere\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Nothing is sent anywhere\. · <a href="help\.html">Help<\/a><\/span>/.test(checkin)
-    && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 2);
+    && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 3);
+
+  // ------------------------------------------------------------------ the door with the loop (work order of 19:25, design's Amendment to section 1)
+  const DL = require(path.join(ROOT, "tests", "door_loop.js"));
+  const at = t => doorPage.indexOf(t);
+  const ord = ['<header class="top">', "<h1>Paper exams, graded on your own computer.</h1>", '<figure class="loop"', "<h2>Do you have a folder for your exams?</h2>",
+    'id="bYes"', 'id="bNo"', '<p class="err" id="refuse"', '<p class="muted">GradeLoop keeps each exam in its own folder', '<p class="muted">A window opens at Documents',
+    '<p class="muted">Your browser (Chrome or Edge)', "<details><summary>What GradeLoop does</summary>"].map(at);
+  check("L1 the door, top to bottom: header, headline, the loop, the question and both buttons, the grey lines (the first: one folder for all your exams), What GradeLoop does",
+    ord.every((x, i) => x >= 0 && (!i || x > ord[i - 1])), ord.join(","));
+  const dsvg = (doorPage.match(/<svg viewBox="-150 -44 1070 424"[\s\S]*?<\/svg>/) || [""])[0];
+  check("L2 the door's loop is About's drawing, made from it (tests/door_loop.js), with its style rules; the six stations and the Check-in point; no link inside it",
+    !!dsvg && dsvg === DL.doorLoop(about) && doorPage.includes(DL.loopCSS(about)) && !!DL.loopCSS(about)
+    && ["st0", "st1", "st2", "st2c", "st3", "st4", "st5"].every(id => dsvg.includes(`id="${id}"`)) && !/<a[\s>]/.test(dsvg) && !/id="mid"|aria-live|progKey|class="key"/.test(dsvg)
+    && !/<ul class="key">/.test(doorPage) && /\.door \.loop\{max-width:640px;/.test(doorPage));
+  check("L3 \"Start here\": the Check-in point lit gold (--gold), its label; the middle reads \"Every exam starts at Check-in\" and \"then follows the loop, one step at a time.\"",
+    /<g class="st ck start" id="st0"/.test(dsvg) && />Start here<\/text>/.test(dsvg) && /\.st\.ck\.start:not\(\.done\) circle\{fill:var\(--gold\);stroke:var\(--gold\)\}/.test(doorPage)
+    && dsvg.includes("<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>"));
 
   // ------------------------------------------------------------------ the end
   let failed = 0;
