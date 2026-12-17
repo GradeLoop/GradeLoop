@@ -16,11 +16,11 @@
 </head>
 <body class="steppage">
 <header><h1>GradeLoop Check for names</h1><span class="muted">Runs on this computer. Nothing is sent anywhere. · <a href="help.html#3-check-for-names">Help</a></span></header>
-<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_names.html" aria-current="step" title="Start this page over">3 Check for names</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <!-- 1 the grading folder -->
 <section id="v1">
-  <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to the online AI service (4 AI reader), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
+  <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to the online AI service (AI reader), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
   <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
@@ -218,7 +218,7 @@ function heldBox() {
   $("held").innerHTML = (wordBtns ? `<p style="margin:0 0 8px">${wordBtns}</p>` : "") + `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
     <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}</td>
     <td>${a.kept_out ? `<button class="small quiet" data-un="${b.i}|${ex}">Let it be sent</button>` : a.cleared ? "" : `<button class="small quiet" data-clear="${b.i}|${ex}">Clear: a false alarm</button> <button class="small quiet" data-out="${b.i}|${ex}">Keep it out</button>`}</td></tr>`).join("")}</tbody></table>
-    <p class="muted" style="font-size:14px;margin:8px 0 0">Check each against the handwriting (on the grading page, 5 Grade). A held answer is not sent, to read or to suggest; it is graded from the handwriting. Anything known about it stays on this computer.</p>`;
+    <p class="muted" style="font-size:14px;margin:8px 0 0">Check each against the handwriting (on the grading page, Grade). A held answer is not sent, to read or to suggest; it is graded from the handwriting. Anything known about it stays on this computer.</p>`;
   const act = (sel, f) => document.querySelectorAll(sel).forEach(btn => btn.onclick = async () => { const [i, ex] = btn.dataset[Object.keys(btn.dataset)[0]].split("|"); f(AI[+i].answers[ex]); await saveAI(+i); heldBox(); summary(); });
   document.querySelectorAll("[data-word]").forEach(btn => btn.onclick = async () => {
     const w = btn.dataset.word; if (CLASS) CLASS.names.delete(w);

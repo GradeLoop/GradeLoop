@@ -266,7 +266,9 @@
   // One list for the instructor, on every page: what is done (green), the one thing to do next (red), what comes later (grey).
   // Everything is worked out from the files in the exam folder; nothing is stored for it. Graders working from a package never see it.
   const PAGES = { print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
-  const PAGE_NAME = { [PAGES.print]: "1 Author and Print", [PAGES.scan]: "2 Sort and match", [PAGES.match]: "2b Name kept exams", [PAGES.names]: "3 Check for names", [PAGES.reader]: "4 AI reader", [PAGES.grade]: "5 Grade", [PAGES.ret]: "6 Return" };
+  const PAGE_NAME = { [PAGES.print]: "Author and Print", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.names]: "Check for names", [PAGES.reader]: "AI reader", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
+  // The step each page belongs to (Name kept exams is part of Sort and match)
+  const PAGE_STEP = { [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
   // what kind of data each page holds, in plain words: one place for the badge on every page and the tags in Where am I
   const DATA = { [PAGES.print]: ["none", "No student work on this page", "the exam only"],
     [PAGES.scan]: ["names", "This page holds names", "student records: the scans with their front pages, and the class list"],
@@ -445,7 +447,7 @@
       const open = it.sub && (full ? it.state === "next" || (here && it.href === here) : it.href === here);
       const sub = open ? `<ul class="glw-sub">${it.sub.map(s => `<li class="${s.done ? "done" : "later"}"><span class="glw-i">${s.done ? "✓" : "○"}</span><b>${esc(s.name)}</b> ${s.detail}</li>`).join("")}</ul>` : "";
       return `${head}<li class="glw-${it.state}${it.href === here ? " glw-here" : ""}"><span class="glw-i">${icon[it.state]}</span><div>
-        <a href="${it.href}">${it.step ? `<span class="glw-step">${it.step}</span> ` : ""}${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
+        <a href="${it.href}">${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
         <div class="glw-d">${it.detail}</div>${sub}</div></li>`; }).join("")}</ol>`;
   }
   // the button and the panel beside the page
@@ -469,6 +471,7 @@
       if (pan.classList.contains("open")) pan.querySelector(".glw-body").innerHTML = `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`;
       return; }
     let S; try { S = await examStatus(f.h); } catch (e) { return; }
+    stepBar(S);     // the board's steps at the top, this exam's lit (addendum 2, A19)
     btn.classList.toggle("glw-dot", !!S.next);
     if (pan.classList.contains("open")) {
       pan.querySelector(".glw-head b").textContent = S.name;
@@ -598,8 +601,7 @@
   // every page: 3 Check for names in the step bar, and a plain badge under it saying what kind of data the page holds
   function stepsDecorate() {
     const nav = document.querySelector(".glsteps"); if (!nav || nav.dataset.decorated) return; nav.dataset.decorated = "1";
-    const sm = nav.querySelector(`a[href="${PAGES.scan}"]`);
-    if (sm && !nav.querySelector(`a[href="${PAGES.names}"]`)) { const a = document.createElement("a"); a.href = PAGES.names; a.textContent = "3 Check for names"; sm.after(a); }
+    if (here()) stepBar(null);      // the steps, before the exam folder is read: every point lit (as 1.1, an exam with no path)
     const d = DATA[here()]; if (!d) return;
     const b = document.createElement("div"); b.className = "gldata gldata-" + d[0]; b.setAttribute("role", "note");
     b.innerHTML = `<span class="gldata-t">${esc(d[1])}</span><span class="gldata-s">${esc(d[2])}</span>`; nav.after(b);
@@ -736,14 +738,47 @@
   }
   // A page whose step the exam's check-in did not choose says so at the top, and still works (design phase 2, rule 6).
   function notOnRoute(el, c, step, what) {
-    if (!el || !c) return false; const p = stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false));
-    const off = !p.includes(step); el.classList.toggle("hide", !off); if (off) el.textContent = `This exam's check-in did not choose ${what}. You can still use this page.`; return off;
+    // the same line as the steps at the top give (addendum 3, B3): a page off the exam's path says so, and nothing else on it acts
+    if (!el || !c) return false; const G = typeof window !== "undefined" ? window.GLC : null;
+    const p = G ? G.pathOf(c) : stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false));
+    const off = !p.includes(step); el.classList.add("hide"); offPath(step, off); return off;
   }
   // A pasted reply, kept in the folder as soon as it is read, and shown again on return (addendum A2, André Knoesen's Chrome
   // run of 16 December): <folder>\pasted\<name>.txt. It holds a chat assistant's reply about the exam: no student work.
   const pastedName = n => String(n).replace(/[^A-Za-z0-9_-]+/g, "_") + ".txt";
   async function keepPasted(dir, name, text) { if (!dir) return; try { await writeFile(await dir.getDirectoryHandle("pasted", { create: true }), pastedName(name), text); } catch (e) { /* not kept: pasted again next time */ } }
   async function pastedOf(dir, name) { if (!dir) return null; try { return await (await (await (await dir.getDirectoryHandle("pasted")).getFileHandle(pastedName(name))).getFile()).text(); } catch (e) { return null; } }
+  // ------------------------------------------------------------------ the steps at the top of every step page (addendum 2, A19;
+  // ruling R2 of André Knoesen, 16 December 2026, 22:16: the tabs and the loop match). The board's eight steps, by name, in
+  // order, no numbers: this exam's steps lit (done, next, later, as on the board), the page open marked "You are here",
+  // a lit step opening its page; a step not on the exam's path grey, not a link. An exam with no check-in has no path:
+  // every step lit, as 1.1. Your board beside them. A page whose step is off the path says so, with a link to update the
+  // service contract, and nothing else on it acts.
+  function stepBarHTML(S, pageStep) {
+    const path = S && S.path ? S.path : null, at = S ? hereStep(S, path) : null, idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
+    return STEPS.map(st => {
+      const on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : -1;
+      const state = !on ? "off" : !path || idx < 0 ? "lit" : i < idx ? "done" : i === idx ? "next" : "later";
+      const mine = st.id === pageStep, cur = mine ? ' aria-current="page"' : "", you = mine ? ' <small class="youhere">You are here</small>' : "";
+      return on && st.page ? `<a class="pt ${state}${mine ? " mine" : ""}" href="${st.page}"${cur}>${esc(st.name)}${you}</a>` : `<span class="pt ${state}${mine ? " mine" : ""}"${cur}>${esc(st.name)}${you}</span>`;
+    }).join('<span class="ptsep" aria-hidden="true">›</span>') + '<span class="ptsep" aria-hidden="true">↺</span>';
+  }
+  const offLine = step => `${esc(STEP[step].name)} is not part of this exam's service contract. <a href="GradeLoop_checkin.html#change">Update the service contract</a>`;
+  function offPath(step, off) {
+    if (!BROWSER || !document.body) return;
+    let p = document.getElementById("offLine");
+    if (!off) { document.body.classList.remove("offpath"); if (p) p.remove(); for (const el of document.querySelectorAll("[data-offinert]")) { el.inert = false; delete el.dataset.offinert; } return; }
+    if (!p) { p = document.createElement("p"); p.id = "offLine"; p.className = "offline"; p.setAttribute("role", "alert"); const nav = document.querySelector(".glsteps"); if (nav) nav.after(p); else document.body.prepend(p); }
+    p.innerHTML = offLine(step); document.body.classList.add("offpath");
+    for (const el of document.body.children) if (!["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"].includes(el.tagName) && el.id !== "offLine" && !el.inert) { el.inert = true; el.dataset.offinert = "1"; }
+  }
+  function stepBar(S) {
+    const nav = BROWSER ? document.querySelector(".glsteps") : null, page = here(); if (!nav || !page) return;
+    let bar = document.getElementById("glStepBar");
+    if (!bar) { bar = document.createElement("span"); bar.id = "glStepBar"; bar.className = "steptop"; const board = nav.querySelector('a[href^="GradeLoop_checkin.html"]'); if (board) board.after(bar); else nav.prepend(bar); }
+    const html = stepBarHTML(S, PAGE_STEP[page]); if (bar.innerHTML !== html) bar.innerHTML = html;
+    offPath(PAGE_STEP[page], !!(S && S.path && !S.path.includes(PAGE_STEP[page])));
+  }
   // "From your check-in." in grey beside a field the check-in filled (rule 5); once only.
   function fromCheckin(el, text = "From your check-in.") {
     if (!el) return; const at = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type) ? (el.closest("label") || el) : el;
@@ -751,7 +786,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { stepBarHTML, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

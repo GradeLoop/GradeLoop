@@ -13,7 +13,7 @@
 </head>
 <body class="steppage">
 <header><h1>GradeLoop AI reader</h1><span class="muted">Runs on this computer. Sends only the cut-out answers you confirm. · <a href="help.html#4-ai-reader">Help</a></span></header>
-<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_names.html">3 Check for names</a><a href="GradeLoop_reader.html" aria-current="step" title="Start this page over">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <!-- 1 the grading folder -->
 <section id="v1">
@@ -57,11 +57,11 @@
 
   <h2>The questions</h2>
   <ol class="seq">
-    <li><b>Check for names</b>, in <a href="GradeLoop_names.html">3 Check for names</a>: the AI on this computer holds back any answer that shows a name, ID or email. Nothing is sent. Required unless you switch it off there.</li>
+    <li><b>Check for names</b>, in <a href="GradeLoop_names.html">Check for names</a>: the AI on this computer holds back any answer that shows a name, ID or email. Nothing is sent. Required unless you switch it off there.</li>
     <li><b>Read</b> the handwriting (OCR): the online AI service types out every answer, mathematics included. Needs no rubric.</li>
-    <li><b>Write and approve the rubric</b> for the question, in <a href="GradeLoop_grade.html">5 Grade</a> (if not done yet).</li>
+    <li><b>Write and approve the rubric</b> for the question, in <a href="GradeLoop_grade.html">Grade</a> (if not done yet).</li>
     <li><b>Suggest</b> rubric items (AI grading): the online AI service says which rubric items apply to each answer, using the reading and the rubric. Each answer is sent twice.</li>
-    <li><b>Grade</b> in <a href="GradeLoop_grade.html">5 Grade</a>: the typed reading and the suggested score are beside each handwritten answer; you accept (key <b>A</b>) or change each one.</li>
+    <li><b>Grade</b> in <a href="GradeLoop_grade.html">Grade</a>: the typed reading and the suggested score are beside each handwritten answer; you accept (key <b>A</b>) or change each one.</li>
   </ol>
   <p class="muted">The <b>Next</b> column says what each question needs. Tick the questions to work on, then press the button for that step.</p>
   <table><thead><tr><th></th><th>Question</th><th>Read</th><th>Suggested</th><th>Rubric</th><th>Next</th></tr></thead><tbody id="qrows"></tbody></table>
@@ -251,7 +251,7 @@ const isRead = a => a && typeof a.reading === "string";
 const isSugg = a => a && Array.isArray(a.met);
 const rubOk = i => GLW.rubricReady(RUB[i]);   // the grading page's rule: approved, with the final answer (gl_workspace.js)
 const rubWord = i => { const r = RUB[i]; if (!r) return '<span class="muted">none yet</span>'; if (rubOk(i)) return '<span class="ok">approved</span>';
-  return r.status === "approved" && !String(r.answer || "").trim() ? '<span class="warn">no final answer</span>' : r.status === "approved" ? '<span class="warn">draft again (5 Grade)</span>' : '<span class="warn">draft</span>'; };
+  return r.status === "approved" && !String(r.answer || "").trim() ? '<span class="warn">no final answer</span>' : r.status === "approved" ? '<span class="warn">draft again (Grade)</span>' : '<span class="warn">draft</span>'; };
 const rubStamp = r => r ? (r.edited_at || r.approved_at || "") : "";
 // what this question needs next, in words: red while something is to do, green when done
 function nextStep(i, nr, ns, old) {
@@ -260,7 +260,7 @@ function nextStep(i, nr, ns, old) {
   const held = live.filter(ex => { const a = A[ex]; return a && a.held && !a.cleared; }).length;
   const todo = t => `<span class="nexttodo">${t}</span>`;
   if (nr < n) return todo(nr ? "Read the rest" : "Read it");
-  if (!rubOk(i)) return todo(RUB[i] && RUB[i].status === "approved" ? `Add the final answer first (<a href="GradeLoop_grade.html">5 Grade</a>)` : `Write the rubric first (<a href="GradeLoop_grade.html">5 Grade</a>)`);
+  if (!rubOk(i)) return todo(RUB[i] && RUB[i].status === "approved" ? `Add the final answer first (<a href="GradeLoop_grade.html">Grade</a>)` : `Write the rubric first (<a href="GradeLoop_grade.html">Grade</a>)`);
   if (held) return todo(`Clear the ${held} answer(s) held back, below`);
   if (ns < n || old) return todo(old ? "Suggest again" : "Suggest");
   return '<span class="nextdone">Done ✓</span>';
@@ -395,7 +395,7 @@ async function prepare(step) {
   await gateLoad();
   const unchecked = work.filter(w => { const a = AI[w.i].answers[w.ex] || {}; return !a.local && !a.cleared; }).length;   // a person clearing an answer decides for it
   // the same rule for Read and Suggest: while the check is on, only answers checked on this computer (or cleared by a person) are sent
-  if (GATE && unchecked) { $("err2").innerHTML = `${unchecked} of the answers to ${step === "read" ? "read" : "suggest items for"} have not been checked for names. Check them first in <a href="GradeLoop_names.html">3 Check for names</a>, or switch the check off there if you decide to send without it.`; return; }
+  if (GATE && unchecked) { $("err2").innerHTML = `${unchecked} of the answers to ${step === "read" ? "read" : "suggest items for"} have not been checked for names. Check them first in <a href="GradeLoop_names.html">Check for names</a>, or switch the check off there if you decide to send without it.`; return; }
   if (unchecked) skipped.push(`${unchecked} of these answers have not been checked for names on this computer: the check for names was turned off`);
   plan = { step, svc, work, qs: [...new Set(work.map(w => w.i))], runs, held: heldN, ticked: qs };
   $("cTitle").textContent = step === "read" ? "Read: before anything is sent" : "Suggest: before anything is sent";
@@ -477,7 +477,7 @@ $("send").onclick = async () => {
   show(4); stopping = false; $("rDone").classList.add("hide"); $("stop").classList.remove("hide"); GLW.need($("stop"), ""); $("rErr").textContent = "";
   $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${work.length} answers, ${svc.label}`;
   const run = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
-    name_check: GATE ? "required (3 Check for names, on this computer)" : "turned off by the instructor", name_check_set_at: GATESET };
+    name_check: GATE ? "required (Check for names, on this computer)" : "turned off by the instructor", name_check_set_at: GATESET };
   let done = 0, failed = 0, tin = 0, tout = 0, next = 0, fatal = null, doubtful = 0, unsureN = 0;
   const dirty = new Set();
   const tick = () => { $("fill").style.width = (100 * done / work.length) + "%";

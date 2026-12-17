@@ -103,3 +103,17 @@ label.need, label.isdone { border-radius:6px; padding:2px 6px; display:inline-bl
 .lead { font-size:17px; margin:0 0 10px; }
 /* One width for every step page (addendum 2, A16): Print, Sort and match, Name kept exams, Check for names, AI reader, Grade, Return */
 body.steppage { max-width:1100px; margin:24px auto; }
+/* The steps at the top of every step page (addendum 2, A19): the board's eight, by name, this exam's lit; the page open
+   marked; a step off the exam's path grey. A page off the path shows one line, and nothing else on it acts. */
+.glsteps .steptop { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; border:none; padding:0; background:none; }
+.glsteps .steptop .ptsep { border:none; padding:0; }
+.steptop .pt { border:2px solid var(--accent); border-radius:14px; padding:2px 10px; font-size:13px; font-weight:600; text-decoration:none; color:var(--accent); }
+.steptop .pt.done { background:var(--accent); color:#fff; }
+.steptop .pt.next { border-color:var(--bad); }
+.steptop .pt.off { border-color:#c4c8cc; color:#9aa1a9; font-weight:400; }
+.steptop .pt.mine { box-shadow:0 0 0 2px var(--gold); }
+.glsteps .steptop .youhere { font-size:11px; font-weight:700; margin-left:4px; border:none; padding:0; }
+.steptop .ptsep { color:var(--muted); font-size:13px; }
+.offline { border-left:5px solid var(--bad); background:rgba(193,2,48,.07); border-radius:6px; padding:10px 14px; font-weight:600; }
+body.offpath > [data-offinert] { display:none !important; }
+@media (prefers-color-scheme: dark) { .steptop .pt.done { color:#022851; } }

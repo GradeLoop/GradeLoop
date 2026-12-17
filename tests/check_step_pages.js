@@ -321,6 +321,28 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /paintRet\(\{ returnsReady: ready, somethingGraded: gradedAnswers > 0 \}\)/.test(r) && /async function makeReturns\(\) \{\n  if \(!\(gradedAnswers > 0\)\) throw new Error/.test(r));
 }
 
+{
+  const C = require(path.join(ROOT, "gl_checkin.js")), W = require(path.join(ROOT, "gl_workspace.js")), ws = read("gl_workspace.js"), css = read("gl_style.css");
+  const fo = C.blank(); fo.services.format_only = true; const path0 = C.pathOf(fo);
+  const S = { path: path0, items: [{ id: "checkin", done: true }, { id: "author", done: false }] }, bar = W.stepBarHTML(S, "grade");
+  const tabs = Object.entries(GLS.PAGES).filter(([, f]) => { const m = read(f).match(/<nav class="glsteps"[^>]*>([\s\S]*?)<\/nav>/); return !m || m[1] !== '<a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>'; }).map(([pg]) => pg);
+  check("A19a no step page has the numbered tabs; at the top, the board's eight steps by name, in order, with no numbers, this exam's lit, the page open marked \"You are here\", Your board beside",
+    !tabs.length && (bar.match(/class="pt /g) || []).length === 8 && W.STEPS.every(s => bar.includes(`>${s.name}<`) || bar.includes(`>${s.name} <`)) && !/>\d /.test(bar)
+    && /<span class="pt off mine" aria-current="page">Grade <small class="youhere">You are here<\/small><\/span>/.test(bar) && /if \(here\(\)\) stepBar\(null\);/.test(ws) && /stepBar\(S\);/.test(ws), tabs.join(", "));
+  check("A19b a format-only exam's Grade page: Grade is grey and no link, the page says \"Grade is not part of this exam's service contract.\" with Update the service contract, and nothing else on it acts",
+    JSON.stringify(path0) === '["checkin","author"]' && !/href="GradeLoop_grade\.html"/.test(bar) && /<a class="pt next" href="GradeLoop_print\.html">Author and Print<\/a>/.test(bar)
+    && W.offLine("grade") === `Grade is not part of this exam's service contract. <a href="GradeLoop_checkin.html#change">Update the service contract</a>`
+    && /for \(const el of document\.body\.children\) if \(!\["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"\]\.includes\(el\.tagName\) && el\.id !== "offLine" && !el\.inert\) \{ el\.inert = true;/.test(ws)
+    && /body\.offpath > \[data-offinert\] \{ display:none !important; \}/.test(css) && /offPath\(PAGE_STEP\[page\], !!\(S && S\.path && !S\.path\.includes\(PAGE_STEP\[page\]\)\)\);/.test(ws));
+  const all = W.stepBarHTML({ items: [] }, "author");
+  check("A19c an exam with no check-in has no path: every step lit, each with a page a link, as 1.1",
+    !/pt off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));
+  const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header><h1>GradeLoop ${W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
+  const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Author and Print|Sort and match|Check for names|AI reader|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
+  check("A19d one name for each step, the same everywhere: the steps at the top, the page titles, Where am I? and Sort and match's next steps; no step numbers on any step page",
+    !titles.length && !numbered.length && !/<span class="glw-step">/.test(ws), [...titles, ...numbered].join(", "));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
