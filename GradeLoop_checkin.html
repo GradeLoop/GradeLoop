@@ -259,7 +259,8 @@
 <!-- 6 The board (design 2a, section 4) -->
 <section id="v-board" data-view>
   <h1 tabindex="-1" id="boardTitle"></h1>
-  <div class="pathrow" id="boardPath" aria-label="The steps of this exam"></div>
+  <figure class="loop" id="boardPath" aria-label="The steps of this exam"></figure>
+  <p class="muted hide" id="legacyLine">This exam was made before the check-in: every step is open, as before.</p>
   <p class="herel" id="boardHere"></p>
   <p class="needs" id="bdNeeds"></p>
   <div class="actions"><button class="big" id="bContinue"></button></div>
@@ -268,6 +269,18 @@
     <div class="box"><h3>GradeLoop will</h3><ul id="bdWill"></ul><h3>You will</h3><ul id="bdYou"></ul>
       <div class="tokrow" id="bdTokens" aria-label="Your answers that set the path"></div>
       <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open the signed service contract</button></div></details>
+  <details id="folderInfo"><summary>What is in it?</summary>
+    <div class="box"><p><b>One folder for each exam: the exam folder.</b> GradeLoop makes every folder inside it, and every step opens it by itself.</p>
+    <table class="folders">
+      <tr><td><code>author</code>, <code>source</code>, <code>print</code>, <code>exam</code></td><td>Author and Print: your exam, the print file, the exam's layout</td></tr>
+      <tr><td><code>classlist</code>, <code>scans</code></td><td><b>You put in, after the exam:</b> the class list, or your learning system's gradebook export (.csv), and the scanner's PDFs</td></tr>
+      <tr><td><code>identity</code>, <code>output</code></td><td>Sort and match: who wrote which booklet (names)</td></tr>
+      <tr><td><code>grading</code></td><td>Sort and match makes it; Check for names, the AI reader and Grade work in it: answers by booklet number, rubrics, AI readings, grades (no names)</td></tr>
+      <tr><td><code>gradescope</code></td><td>Sort and match, if you grade in Gradescope: the files to upload (names)</td></tr>
+      <tr><td><code>handoff</code></td><td>Grade: grader packages for other graders, and their hand-back files (no names)</td></tr>
+      <tr><td><code>return</code></td><td>Return: graded PDFs and the grades file (names)</td></tr>
+    </table>
+    <p class="muted">Other graders never get the exam folder: they get a grader package from Grade. More in <a href="help.html#one-folder-for-each-exam" target="_blank" rel="noopener">Help: one folder for each exam</a>.</p></div></details>
   <div class="actions"><button class="quiet small" id="bToChange">Update the service contract</button><button class="quiet small" data-go="which">Your exams</button></div>
 </section>
 
@@ -487,8 +500,8 @@ async function listExams() {
   $("beforeBox").classList.toggle("hide", !before.length);
   $("beforeList").innerHTML = before.map((x, i) => `<button class="quiet" data-before="${i}">${esc(x.name)}</button>`).join("");
 }
-// An exam made before the check-in opens on About, where 1.1's loop and "This exam" work as before
-$("beforeList").addEventListener("click", async e => { const i = e.target.dataset.before; if (i == null) return; await rememberExamFolder(before[+i].h); location.href = "about.html"; });
+// An exam made before the check-in opens on its board too (addendum 5, C2): no path, every step lit, as 1.1
+$("beforeList").addEventListener("click", async e => { const i = e.target.dataset.before; if (i == null) return; await openLegacy(before[+i]); });
 $("examList").addEventListener("click", async e => { const i = e.target.dataset.exam; if (i == null) return; await openExam(exams[+i]); });
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
@@ -497,6 +510,12 @@ async function openExam(x) {
   GLW.where({ folder: dir });
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   fill(); drawBoard(); go("board");
+}
+// an exam made before the check-in (no checkin.json): its board, from the exam folder's own state; no service contract
+async function openLegacy(x) {
+  C = GLC.blank(); dir = x.h; mode = "legacy"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; await rememberExamFolder(dir);
+  status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
+  drawBoard(); go("board"); GLW.where({ folder: dir });
 }
 async function classNames() {
   if (!dir) return [];
@@ -694,9 +713,12 @@ $("bSign").onclick = async () => {
 // behind closed boxes. "You are here" is GLW.hereStep, the answer Where am I? gives.
 let boardB = null;
 function drawBoard() {
+  for (const id of ["contract", "bToChange"]) $(id).classList.toggle("hide", mode === "legacy"); $("legacyLine").classList.toggle("hide", mode !== "legacy");
+  if (mode === "legacy") return drawLegacyBoard();
   const B = boardB = GLC.board(C, status), L = GLC.agreementLines(C);
   $("boardTitle").textContent = [B.title, B.term].filter(Boolean).join(", ");
-  $("boardPath").innerHTML = B.steps.map(x => `<span class="${x.state === "later" ? "" : x.state}"${x.state === "here" ? ' aria-current="step"' : ""}>${esc(x.name)}</span>`).join("");
+  // the one loop (addendum 5, C3): this exam's path and progress, "You are here" the board's answer
+  GLW.drawLoop($("boardPath"), { mode: "board", here: B.here, S: { path: B.path, items: status ? status.items : [], title: $("boardTitle").textContent, name: dir ? dir.name : "" } });
   $("boardHere").textContent = B.here === "done" ? "Every step is done." : `You are here: ${B.hereName}`;
   $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");
   $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : "";
@@ -706,6 +728,18 @@ function drawBoard() {
   $("bAgreement").classList.toggle("hide", !C.agreement || !dir);
   $("bdNeeds").textContent = B.needs || "Nothing: this exam is done.";
   $("bToChange").classList.toggle("hide", !dir);
+  GLW.where({ folder: dir });
+}
+// the board of an exam made before the check-in: the loop with every step lit, "You are here" from the folder (as 1.1)
+function drawLegacyBoard() {
+  const S = status || { items: [], name: dir.name }, at = GLW.hereStep(S, null), go = at === "done" ? null : GLW.continueStep(at === "checkin" ? "author" : at);
+  boardB = { legacy: true, here: at, continueTo: go, page: go ? GLW.STEP[go].page : null };
+  $("boardTitle").textContent = dir.name;
+  GLW.drawLoop($("boardPath"), { mode: "board", S: { items: S.items || [], name: dir.name } });
+  $("boardHere").textContent = at === "done" ? "Every step is done." : `You are here: ${GLW.STEP[at].name}`;
+  $("bContinue").classList.toggle("hide", !go); $("contLine").classList.toggle("hide", !go);
+  $("bContinue").textContent = go ? `Continue: ${GLW.STEP[go].name}` : "";
+  $("bdNeeds").textContent = at === "done" ? "Nothing: this exam is done." : GLW.STEP[at].needs;
   GLW.where({ folder: dir });
 }
 // Continue: the check-in itself goes on where something is still to answer, else to the agreement; every other step
@@ -733,14 +767,21 @@ for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("cl
   const want = location.hash.slice(1), allowed = async h => { try { return (await h.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { return false; } };
   const held = await GLW.DB.get("exams-parent");
   fill();
-  if (held && await allowed(held)) {
-    parent = held; await readTaken();
+  if (held && await allowed(held)) { parent = held; await readTaken(); }
+  // #board: this exam's board; #change: its board, then Update the service contract (a step page's link, addendum 2, A7 and
+  // A19). An exam made before the check-in opens on its board too (addendum 5, C2).
+  if (want === "board" || want === "change") {
+    const ex = await GLW.DB.get("exam-folder");
+    if (ex && await allowed(ex)) {
+      let ck = false; try { await ex.getFileHandle("checkin.json"); ck = true; } catch (e) { /* not an exam with a check-in */ }
+      if (ck) { await openExam({ name: ex.name, h: ex }); if (want === "change") go("change"); return; }
+      if ((await GLW.kind(ex)).kind === "exam") { await openLegacy({ name: ex.name, h: ex }); return; }
+    }
+  }
+  if (parent) {
     if (want === "new") { await listExams(); startNew(); return; }
-    // #board: this exam's board; #change: its board, then Update the service contract (a step page's link, addendum 2, A7 and A19)
-    if (want === "board" || want === "change") { const ex = await GLW.DB.get("exam-folder"); if (ex && await allowed(ex)) { try { await ex.getFileHandle("checkin.json"); await openExam({ name: ex.name, h: ex }); if (want === "change") go("change"); return; } catch (e) { /* not an exam with a check-in */ } } }
     go("which"); return;
   }
-  if (held && held.name) { storedParent = held; $("bYes").textContent = `Yes: open ${held.name}`; }
   go("welcome");
 })();
 </script>

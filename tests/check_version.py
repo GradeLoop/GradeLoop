@@ -34,8 +34,12 @@ def main():
     version, date = m.group(1), m.group(2)
     problems = []
     pages = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "*.html")))
+    # a page that only forwards to the door (about.html, for old bookmarks: addendum 6, D1) has no footer to carry a version
+    forward = re.compile(r'<meta http-equiv="refresh" content="0; url=index\.html">[\s\S]*<body></body>')
     for p in pages:
         s = read(p)
+        if forward.search(s):
+            continue
         if '<script src="gl_version.js"></script>' not in s:
             problems.append(f"{p}: does not load gl_version.js")
         if '<span class="gl-version"></span>' not in s:

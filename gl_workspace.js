@@ -20,7 +20,7 @@
   const BROWSER = typeof document !== "undefined";
 
   // ------------------------------------------------------------------ the step names: one table, used everywhere
-  // The steps of an exam, one name per step, the same on the board, the services' path, Where am I? and About
+  // The steps of an exam, one name per step, the same on the board, the services' path, Where am I? and the loop
   // (docs\drafts\CHECKIN_ENTRANCE_DESIGN_2026-12-16.md, "Step names"). page: the page the step opens (Exam day has none).
   // needs: "What this step needs from you", on the board.
   const STEPS = [
@@ -66,7 +66,7 @@
     if (at === "grade" && path && path.includes("reader") && rd && !rd.done) return "reader";
     return at;
   }
-  // About's loop, in its middle: the exam's name and "You are here" (the board's answer, hereStep). The name: for an exam
+  // The loop, in its middle: the exam's name and "You are here" (the board's answer, hereStep). The name: for an exam
   // with a check-in, its title and term (as on the board), which wrap between words; otherwise the folder name, which may
   // break only after an underscore (a <wbr> there; the page lets nothing else break inside a word).
   function loopName(S) {
@@ -75,6 +75,74 @@
   function loopMidHTML(S) {
     const at = hereStep(S, S.path || null);
     return `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(STEP[at].name)}</span>`;
+  }
+  // ------------------------------------------------------------------ the loop: one drawing for every page (addendum 5, C3)
+  // The door (no exam: Check-in gold, "Start here"), the board (this exam's progress, You are here, the key) and every step
+  // page (smaller: this exam's steps lit, the page open marked, a step off the path grey) draw the same loop, from STEPS:
+  // the same points, names and order everywhere; each page passes only what differs (mode, the exam's status, its page).
+  // No numbers. The track: grey before student work, purple where names are present, pale blue by booklet number only.
+  const LOOP_AT = {      // x, y, r; the label's x, y and anchor; the small line under it
+    checkin: [88, 64, 28, 128, 22, "middle", ""],
+    author: [200, 60, 28, 200, 116, "middle", "one booklet per student"],
+    examday: [420, 60, 20, 420, 108, "middle", "students write the exam"],
+    scan: [640, 60, 28, 640, 116, "middle", "scans in order, names apart"],
+    names: [770, 190, 28, 812, 186, "start", "on this computer"],
+    reader: [640, 320, 28, 640, 270, "middle", "reads, then suggests"],
+    grade: [420, 320, 28, 420, 270, "middle", "a person decides every score"],
+    return: [200, 320, 28, 200, 270, "middle", "graded PDFs, grades file"],
+  };
+  const LOOP_HOVER = { checkin: "Your answers for this exam, and the agreement you sign, before anything else. No student work yet.",
+    author: "Your exam becomes numbered booklets, one per student. Your chat assistant writes out the questions; you check them and approve a proof.",
+    examday: "The students write the exam; afterwards the booklets are scanned.",
+    scan: "Every scanned page back in its booklet, each booklet matched to its student. Names are kept apart from here on. Or make the files for Gradescope.",
+    names: "A small AI model on this computer holds back any answer that shows a name, ID or email, before anything is sent.",
+    reader: "An online AI model, with your own key, types out every answer and suggests rubric items. You see the prompt in full and confirm first.",
+    grade: "You approve the rubric, then grade, or send other graders a package of cut-out answers to their questions only.",
+    return: "Names join the grades again: one graded PDF per student, and the grades file for your learning system." };
+  function loopSVG(o = {}) {
+    const mode = o.mode || "door", S = o.S || null, path = S && S.path ? S.path : null;
+    const at = o.here || (S ? hereStep(S, path) : null), idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
+    const order = STEPS.map(x => x.id);
+    const pts = STEPS.map(st => {
+      const [x, y, r, lx, ly, anchor, small] = LOOP_AT[st.id], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
+      // an exam with no check-in has no path: every step on it, in the table's order (as 1.1)
+      const j = path ? i : order.indexOf(st.id), k = path ? idx : at === "done" ? order.length : order.indexOf(at);
+      // an exam made before the check-in has no check-in to be done: its Check-in point plain (lit), neither done nor to do
+      const noCheckin = !path && st.id === "checkin" && S && !(S.items || []).some(it => it.id === "checkin");
+      const state = mode === "door" || noCheckin ? "lit" : !on ? "off" : !S ? "lit" : j < k ? "done" : j === k ? "next" : "later";
+      const start = mode === "door" && st.id === "checkin", mine = mode === "step" && st.id === o.page;
+      const name = start ? "Start here" : st.name, link = mode !== "door" && on && st.page;
+      const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` + (state === "done" ? `<text class="n" x="${x}" y="${y}">✓</text>` : "") +
+        `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>` + (small && mode !== "step" ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +
+        (mine ? `<text class="you" x="${lx}" y="${y > 200 ? y + r + 26 : ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
+      return `<g class="st ${state}${start ? " start" : ""}${mine ? " mine" : ""}" id="lp-${st.id}" data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc(LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` +
+        (link ? `<a href="${st.page}">${inner}</a>` : inner) + `</g>`;
+    }).join("\n  ");
+    const mid = mode === "door" ? `<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
+      : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
+      : `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : (mode === "step" ? "Next for this exam: " : "You are here: ") + esc(STEP[at].name)}</span>`;
+    const title = STEPS.map(x => x.name).join(", then ") + ", and back to the students";
+    return `<svg viewBox="-150 -44 1070 424" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
+  <path class="seg none" d="M200,60 L420,60"/>
+  <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
+  <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
+  <path class="seg names" d="M200,320 A130,130 0 0 1 70,190"/>
+  <path class="seg next" d="M70,190 A130,130 0 0 1 200,60"/>
+  <defs><marker id="loopArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
+  <path class="fork" d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150 L42,170" marker-end="url(#loopArrow)"/>
+  <text class="mark" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>
+  <text class="mark" x="44" y="185" text-anchor="end">graded exams</text>
+  <text class="mark" x="44" y="205" text-anchor="end">back to students</text>
+  ${pts}
+  <foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>
+</svg>` + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI service and graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
+  }
+  // Draws the loop into el (a figure), and says what a step does when it is pointed at
+  function drawLoop(el, o = {}) {
+    if (!el) return; const html = loopSVG(o); if (el.dataset.drawn === html) return; el.dataset.drawn = html; el.innerHTML = html;
+    el.classList.add("loop", "loop-" + (o.mode || "door")); const m = el.querySelector(".midbox"), keep = m ? m.innerHTML : "";
+    el.querySelectorAll(".st").forEach(g => { const on = () => { if (m) m.innerHTML = `<b>${esc(g.dataset.t)}</b><span>${esc(g.dataset.d)}</span>`; }, off = () => { if (m) m.innerHTML = keep; };
+      g.addEventListener("mouseenter", on); g.addEventListener("mouseleave", off); g.addEventListener("focusin", on); g.addEventListener("focusout", off); });
   }
   // The page Continue opens for a step: Exam day has none, so its Continue goes on to Sort and match (coordinator, 12:55).
   const continueStep = id => id === "examday" ? "scan" : id;
@@ -476,7 +544,7 @@
     if (pan.classList.contains("open")) {
       pan.querySelector(".glw-head b").textContent = S.name;
       pan.querySelector(".glw-body").innerHTML = hereLine(S) + renderStatus(S, here(), false) +
-        `<p class="glw-foot">${S.path ? `<a href="GradeLoop_checkin.html#board">This exam's board</a>` : `<a href="about.html">The whole list, on the About page</a>`} · <a href="help.html">Help</a></p>`;
+        `<p class="glw-foot"><a href="GradeLoop_checkin.html#board">This exam's board</a> · <a href="help.html">Help</a></p>`;
     }
   }
   // "You are here", the same answer as the board's (hereStep), with the line still to do in that step
@@ -624,50 +692,6 @@
   if (document.body) whereInit(); else document.addEventListener("DOMContentLoaded", whereInit);
   if (document.body) projDraw(); else document.addEventListener("DOMContentLoaded", projDraw);
 
-  // the start page: the exam folder open last, and the whole list for it
-  const last = document.getElementById("lastExam");
-  if (last) DB.get("exam-folder").then(h => { if (h) last.innerHTML = `Your last exam folder: <b>${esc(h.name)}</b>.`; });
-  const homeBar = document.getElementById("homeBar");
-  if (homeBar) {
-    let homeH = null, homeTimer = null;
-    const draw = async () => {
-      if (!homeH) return; projDraw(); const S = await examStatus(homeH), el = document.getElementById("homeList");
-      const nx = S.next, empty = !(await names(homeH)).length;
-      const nextHTML = nx ? `<div class="glw-nextbox"><b>Next${empty ? " (a new exam)" : ""}:</b> ${esc(nx.title)}. <span class="muted">${nx.detail}</span><br><a class="go" href="${nx.href}">Open ${PAGE_NAME[nx.href] || "the page for it"}</a></div>`
-        : `<div class="glw-nextbox done">${FINISHED}</div>`, nextEl = document.getElementById("homeNext");
-      if (nextEl) { nextEl.innerHTML = nextHTML; el.innerHTML = renderStatus(S, null, true); } else el.innerHTML = nextHTML + renderStatus(S, null, true);
-      document.dispatchEvent(new CustomEvent("gl-status", { detail: S }));   // the start page lights up its loop
-    };
-    bar(homeBar, { key: "exam-folder", accept: ["exam", "empty"], choose: "Choose the exam folder (or a new, empty folder)", chooseOther: "Choose another exam folder", openLabel: "Exam folder", infoFor: "folderInfo",
-      onOpen: async h => { homeH = h; await draw(); clearInterval(homeTimer); homeTimer = setInterval(() => { if (document.visibilityState === "visible") draw(); }, 6000); } });
-  }
-
-  // the start page's loop lights up with the exam's progress: a step done is filled, the next one ringed in gold, the rest grey
-  const STATION = { checkin: "st0", author: "st1", print: "st1", inputs: "st2", scan: "st2", match: "st2", gs: "st2", names: "st2c", reader: "st3", rubric: "st4", grade: "st4", return: "st5", sent: "st5" };
-  document.addEventListener("gl-status", e => {
-    const S = e.detail, by = {};
-    for (const it of S.items) { const st = STATION[it.id] || (/^6$/.test(it.step) || /students/i.test(it.title) ? "st5" : /^5/.test(it.step) ? "st4" : null); if (st) (by[st] = by[st] || []).push(it); }
-    const plain = h => String(h || "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-    for (const id of ["st0", "st1", "st2", "st2c", "st3", "st4", "st5"]) {
-      const g = document.getElementById(id); if (!g) continue; const its = by[id] || [];
-      const state = S.next && its.includes(S.next) ? "next" : its.length && its.every(it => it.done) ? "done" : "later";
-      g.classList.remove("done", "next", "later"); g.classList.add(state);
-      // hover text: this step, for this exam
-      let t = g.querySelector("title"); if (!t) { t = document.createElementNS("http://www.w3.org/2000/svg", "title"); g.prepend(t); }
-      t.textContent = `${g.dataset.t}, for ${S.name}: ${state === "done" ? "done" : state === "next" ? "next" : "still to do"}.` + (its.length ? " " + its.map(it => its.length > 1 ? `${plain(it.title)}: ${plain(it.detail)}` : plain(it.detail)).filter(Boolean).join("; ") + "." : "");
-    }
-    const pk = document.getElementById("progKey"), pn = document.getElementById("progName"); if (pk && pn) { pn.textContent = S.name + ":"; pk.hidden = false; }
-    loopMid = loopMidHTML(S);
-    const m = document.getElementById("mid"); if (m && !loopHover) m.innerHTML = loopMid;
-  });
-  // pointing at a step, or tabbing to it, says what it does in the middle of the loop; leaving it brings back the exam
-  let loopMid = null, loopHover = false;
-  const loopInit = () => { const m = document.getElementById("mid"); if (!m) return; loopMid = loopMid || m.innerHTML;
-    document.querySelectorAll(".st").forEach(g => {
-      const on = () => { loopHover = true; m.innerHTML = `<b>${esc(g.dataset.t)}</b><span>${esc(g.dataset.d)}</span>`; };
-      const off = () => { loopHover = false; m.innerHTML = loopMid; };
-      g.addEventListener("mouseenter", on); g.addEventListener("mouseleave", off); g.addEventListener("focusin", on); g.addEventListener("focusout", off); }); };
-  if (document.body) loopInit(); else document.addEventListener("DOMContentLoaded", loopInit);
 
   }
   // ------------------------------------------------------------------ red until done, then green; grey says what comes first
@@ -707,17 +731,17 @@
   // Continue: <next step>, with Your board beside it, at the end of every finished step (work order of 22:00; addendum A4).
   // The next step is the one the board and Where am I? name (hereStep on the exam's path); Continue opens its page on this
   // exam (the exam folder stays remembered), Exam day's on Sort and match (continueStep). Your board: this exam's board
-  // (the check-in's), or Home for an exam made before the check-in.
+  // (the check-in's), for an exam made before the check-in too (addendum 5, C2).
   const BOARD = "GradeLoop_checkin.html#board";
   async function nextStep(dir) {
     const S = await examStatus(dir), at = hereStep(S, S.path || null);
-    if (at === "done") return { id: "done", name: "", href: S.path ? BOARD : "index.html", path: S.path || null };
+    if (at === "done") return { id: "done", name: "", href: BOARD, path: S.path || null };
     return { id: at, name: STEP[at].name, href: STEP[continueStep(at)].page || BOARD, path: S.path || null };
   }
   async function continueBar(el, dir) {
     if (!el || !dir) return null;
     let n = null; try { n = await nextStep(dir); } catch (e) { /* unreadable: the board only */ }
-    const board = n && n.path ? BOARD : "index.html";
+    const board = BOARD;     // every exam has a board, one made before the check-in too (addendum 5, C2)
     el.innerHTML = `<button type="button" id="stepNext">${n && n.id !== "done" ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${board}" class="boardlink">Your board</a>`;
     el.querySelector("#stepNext").onclick = () => { location.href = n && n.id !== "done" ? n.href : board; };
     need(el.querySelector("#stepNext"), "need"); return n;
@@ -748,35 +772,26 @@
   const pastedName = n => String(n).replace(/[^A-Za-z0-9_-]+/g, "_") + ".txt";
   async function keepPasted(dir, name, text) { if (!dir) return; try { await writeFile(await dir.getDirectoryHandle("pasted", { create: true }), pastedName(name), text); } catch (e) { /* not kept: pasted again next time */ } }
   async function pastedOf(dir, name) { if (!dir) return null; try { return await (await (await (await dir.getDirectoryHandle("pasted")).getFileHandle(pastedName(name))).getFile()).text(); } catch (e) { return null; } }
-  // ------------------------------------------------------------------ the steps at the top of every step page (addendum 2, A19;
-  // ruling R2 of André Knoesen, 16 December 2026, 22:16: the tabs and the loop match). The board's eight steps, by name, in
-  // order, no numbers: this exam's steps lit (done, next, later, as on the board), the page open marked "You are here",
-  // a lit step opening its page; a step not on the exam's path grey, not a link. An exam with no check-in has no path:
-  // every step lit, as 1.1. Your board beside them. A page whose step is off the path says so, with a link to update the
-  // service contract, and nothing else on it acts.
-  function stepBarHTML(S, pageStep) {
-    const path = S && S.path ? S.path : null, at = S ? hereStep(S, path) : null, idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
-    return STEPS.map(st => {
-      const on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : -1;
-      const state = !on ? "off" : !path || idx < 0 ? "lit" : i < idx ? "done" : i === idx ? "next" : "later";
-      const mine = st.id === pageStep, cur = mine ? ' aria-current="page"' : "", you = mine ? ' <small class="youhere">You are here</small>' : "";
-      return on && st.page ? `<a class="pt ${state}${mine ? " mine" : ""}" href="${st.page}"${cur}>${esc(st.name)}${you}</a>` : `<span class="pt ${state}${mine ? " mine" : ""}"${cur}>${esc(st.name)}${you}</span>`;
-    }).join('<span class="ptsep" aria-hidden="true">›</span>') + '<span class="ptsep" aria-hidden="true">↺</span>';
-  }
+  // ------------------------------------------------------------------ the loop at the top of every step page (addendum 2, A19,
+  // built on the one loop, addendum 5, C3; ruling R2 of André Knoesen, 16 December 2026, 22:16: the steps and the loop
+  // match). The loop, smaller: this exam's steps lit (done, next, later, as on the board), the page open marked "You are
+  // here", a lit step opening its page; a step not on the exam's path grey, not a link. An exam with no check-in has no
+  // path: every step lit, as 1.1. A page whose step is off the path says so, with a link to update the service contract,
+  // and nothing else on it acts.
   const offLine = step => `${esc(STEP[step].name)} is not part of this exam's service contract. <a href="GradeLoop_checkin.html#change">Update the service contract</a>`;
   function offPath(step, off) {
     if (!BROWSER || !document.body) return;
     let p = document.getElementById("offLine");
     if (!off) { document.body.classList.remove("offpath"); if (p) p.remove(); for (const el of document.querySelectorAll("[data-offinert]")) { el.inert = false; delete el.dataset.offinert; } return; }
-    if (!p) { p = document.createElement("p"); p.id = "offLine"; p.className = "offline"; p.setAttribute("role", "alert"); const nav = document.querySelector(".glsteps"); if (nav) nav.after(p); else document.body.prepend(p); }
+    if (!p) { p = document.createElement("p"); p.id = "offLine"; p.className = "offline"; p.setAttribute("role", "alert"); const at = document.getElementById("glStepBar") || document.querySelector(".glsteps"); if (at) at.after(p); else document.body.prepend(p); }
     p.innerHTML = offLine(step); document.body.classList.add("offpath");
-    for (const el of document.body.children) if (!["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"].includes(el.tagName) && el.id !== "offLine" && !el.inert) { el.inert = true; el.dataset.offinert = "1"; }
+    for (const el of document.body.children) if (!["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"].includes(el.tagName) && el.id !== "offLine" && el.id !== "glStepBar" && !el.inert) { el.inert = true; el.dataset.offinert = "1"; }
   }
   function stepBar(S) {
     const nav = BROWSER ? document.querySelector(".glsteps") : null, page = here(); if (!nav || !page) return;
     let bar = document.getElementById("glStepBar");
-    if (!bar) { bar = document.createElement("span"); bar.id = "glStepBar"; bar.className = "steptop"; const board = nav.querySelector('a[href^="GradeLoop_checkin.html"]'); if (board) board.after(bar); else nav.prepend(bar); }
-    const html = stepBarHTML(S, PAGE_STEP[page]); if (bar.innerHTML !== html) bar.innerHTML = html;
+    if (!bar) { bar = document.createElement("figure"); bar.id = "glStepBar"; bar.setAttribute("aria-label", "The steps of this exam"); nav.after(bar); }
+    drawLoop(bar, { mode: "step", S, page: PAGE_STEP[page] });
     offPath(PAGE_STEP[page], !!(S && S.path && !S.path.includes(PAGE_STEP[page])));
   }
   // "From your check-in." in grey beside a field the check-in filled (rule 5); once only.
@@ -786,7 +801,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { stepBarHTML, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

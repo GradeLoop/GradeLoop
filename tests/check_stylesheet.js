@@ -12,7 +12,8 @@
 "use strict";
 const fs = require("fs"), path = require("path");
 const ROOT = path.resolve(__dirname, "..");
-const PAGES = ["index.html", "about.html", "help.html", "GradeLoop_checkin.html", "GradeLoop_print.html", "GradeLoop_scan_in.html",
+// about.html only forwards to the door (addendum 6, D1): no page of its own, so not in this list
+const PAGES = ["index.html", "help.html", "GradeLoop_checkin.html", "GradeLoop_print.html", "GradeLoop_scan_in.html",
   "GradeLoop_match.html", "GradeLoop_names.html", "GradeLoop_reader.html", "GradeLoop_grade.html", "GradeLoop_return.html"];
 const LINK = '<link rel="stylesheet" href="gl_style.css">';
 const results = [];
@@ -76,7 +77,7 @@ const missingVars = [...used].filter(v => !["--page-width", "--page-margin", "--
 check("5 :root in gl_style.css holds every variable the pages use, light and dark; --warn is #8a5a00 and #ffcf66 (ruling 1)",
   sheetThere && missingVars.length === 0 && lightVars["--warn"] === "#8a5a00" && darkVars["--warn"] === "#ffcf66" && Object.keys(darkVars).length >= 9, missingVars.join(", "));
 const body = get("", "body").join(";");
-const WIDTH = { "index.html": "960px", "about.html": "960px" };     // the step pages: one width, body.steppage (addendum 2, A16, superseding ruling 2 for them)
+const WIDTH = { "index.html": "960px" };     // the step pages: one width, body.steppage (addendum 2, A16, superseding ruling 2 for them)
 const widthOf = p => ((ownStyles(pages[p]).join("\n").match(/(?:^|\n)\s*html\s*\{[^}]*--page-width\s*:\s*([^;}\s]+)/) || [, "980px"])[1]);
 check("6 body takes its width from --page-width (980px by default); index and About keep theirs (ruling 2); every step page has one width, 1100px, from gl_style.css (addendum 2, A16)",
   /max-width:var\(--page-width, 980px\)/.test(body) && PAGES.every(p => widthOf(p) === (WIDTH[p] || "980px"))

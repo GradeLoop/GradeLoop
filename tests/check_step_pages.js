@@ -324,19 +324,21 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 {
   const C = require(path.join(ROOT, "gl_checkin.js")), W = require(path.join(ROOT, "gl_workspace.js")), ws = read("gl_workspace.js"), css = read("gl_style.css");
   const fo = C.blank(); fo.services.format_only = true; const path0 = C.pathOf(fo);
-  const S = { path: path0, items: [{ id: "checkin", done: true }, { id: "author", done: false }] }, bar = W.stepBarHTML(S, "grade");
+  const S = { path: path0, items: [{ id: "checkin", done: true }, { id: "author", done: false }], name: "x" }, bar = W.loopSVG({ mode: "step", S, page: "grade" });
+  const ptsOf = svg => [...svg.matchAll(/<g class="st ([^"]*)" id="lp-(\w+)"[^>]*>/g)].map(m => ({ cls: m[1].split(" "), id: m[2], tag: m[0] }));
   const tabs = Object.entries(GLS.PAGES).filter(([, f]) => { const m = read(f).match(/<nav class="glsteps"[^>]*>([\s\S]*?)<\/nav>/); return !m || m[1] !== '<a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>'; }).map(([pg]) => pg);
-  check("A19a no step page has the numbered tabs; at the top, the board's eight steps by name, in order, with no numbers, this exam's lit, the page open marked \"You are here\", Your board beside",
-    !tabs.length && (bar.match(/class="pt /g) || []).length === 8 && W.STEPS.every(s => bar.includes(`>${s.name}<`) || bar.includes(`>${s.name} <`)) && !/>\d /.test(bar)
-    && /<span class="pt off mine" aria-current="page">Grade <small class="youhere">You are here<\/small><\/span>/.test(bar) && /if \(here\(\)\) stepBar\(null\);/.test(ws) && /stepBar\(S\);/.test(ws), tabs.join(", "));
+  check("A19a no step page has the numbered tabs; at the top, the one loop, smaller (addendum 5, C3): the eight steps by name, in order, no numbers, this exam's lit, the page open marked \"You are here\", Your board beside",
+    !tabs.length && ptsOf(bar).length === 8 && W.STEPS.every(s => bar.includes(`>${s.name}<`)) && !/class="n"[^>]*>\d/.test(bar)
+    && /<g class="st off mine" id="lp-grade"[^>]*aria-current="page">/.test(bar) && />You are here<\/text>/.test(bar) && /if \(here\(\)\) stepBar\(null\);/.test(ws) && /stepBar\(S\);/.test(ws)
+    && /drawLoop\(bar, \{ mode: "step", S, page: PAGE_STEP\[page\] \}\);/.test(ws) && /\.loop-step \{ max-width:/.test(css), tabs.join(", "));
   check("A19b a format-only exam's Grade page: Grade is grey and no link, the page says \"Grade is not part of this exam's service contract.\" with Update the service contract, and nothing else on it acts",
-    JSON.stringify(path0) === '["checkin","author"]' && !/href="GradeLoop_grade\.html"/.test(bar) && /<a class="pt next" href="GradeLoop_print\.html">Author and Print<\/a>/.test(bar)
+    JSON.stringify(path0) === '["checkin","author"]' && !/href="GradeLoop_grade\.html"/.test(bar) && /<g class="st next" id="lp-author"[^>]*><a href="GradeLoop_print\.html">/.test(bar)
     && W.offLine("grade") === `Grade is not part of this exam's service contract. <a href="GradeLoop_checkin.html#change">Update the service contract</a>`
-    && /for \(const el of document\.body\.children\) if \(!\["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"\]\.includes\(el\.tagName\) && el\.id !== "offLine" && !el\.inert\) \{ el\.inert = true;/.test(ws)
+    && /for \(const el of document\.body\.children\) if \(!\["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"\]\.includes\(el\.tagName\) && el\.id !== "offLine" && el\.id !== "glStepBar" && !el\.inert\) \{ el\.inert = true;/.test(ws)
     && /body\.offpath > \[data-offinert\] \{ display:none !important; \}/.test(css) && /offPath\(PAGE_STEP\[page\], !!\(S && S\.path && !S\.path\.includes\(PAGE_STEP\[page\]\)\)\);/.test(ws));
-  const all = W.stepBarHTML({ items: [] }, "author");
+  const all = W.loopSVG({ mode: "step", S: { items: [], name: "x" }, page: "author" });
   check("A19c an exam with no check-in has no path: every step lit, each with a page a link, as 1.1",
-    !/pt off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));
+    !/class="st off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));
   const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header><h1>GradeLoop ${W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
   const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Author and Print|Sort and match|Check for names|AI reader|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
   check("A19d one name for each step, the same everywhere: the steps at the top, the page titles, Where am I? and Sort and match's next steps; no step numbers on any step page",
@@ -358,6 +360,36 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
       && /statement: \$\("f_statement"\)\.value\.trim\(\) \|\| \(noStatement\(\) \? "" : GL\.STATEMENT\), noStatement: noStatement\(\),/.test(p)
       && /GLW\.fromCheckin\(\$\("f_statement"\), "From your check-in: no signed statement\./.test(p), none.slice(0, 120));
   }));
+}
+
+// addendum 5, C3: one loop, drawn by one function for the door, the board and every step page; addendum 5, C2: an exam
+// made before the check-in opens on its board; addendum 6, D1: About is removed
+{
+  const W = require(path.join(ROOT, "gl_workspace.js")), C = require(path.join(ROOT, "gl_checkin.js")), ck = read("GradeLoop_checkin.html");
+  const pts = svg => [...svg.matchAll(/<g class="st ([^"]*)" id="lp-(\w+)" data-step="\w+" data-t="([^"]+)"/g)].map(m => ({ cls: m[1].split(" "), id: m[2], name: m[3] }));
+  const fo = C.blank(); fo.services.format_only = true; const p = C.pathOf(fo), S = { path: p, items: [{ id: "checkin", done: true }, { id: "author", done: false }], name: "DEMO101_Final", title: "Final, Winter 2027" };
+  const door = W.loopSVG({ mode: "door" }), board = W.loopSVG({ mode: "board", S }), step = W.loopSVG({ mode: "step", S, page: "grade" }), old = W.loopSVG({ mode: "board", S: { items: [], name: "DEMO101_Quiz" } });
+  const names = [door, board, step, old].map(svg => JSON.stringify(pts(svg).map(x => [x.id, x.name])));
+  const files = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).filter(f => read(f).includes('viewBox="-150 -44 1070 424"'));
+  check("C3a one loop: its drawing is in gl_workspace.js only (GLW.loopSVG), and the door, the board, a step page and an exam made before the check-in show the same points, by the same names, in the step table's order",
+    JSON.stringify(files) === '["gl_workspace.js"]' && names.every(n => n === names[0]) && names[0] === JSON.stringify(W.STEPS.map(x => [x.id, x.name])), files.join(", ") + " " + names.join(" | "));
+  check("C3b what differs, and only that: the door has Start here (gold), no link and no key; the board has this exam's progress, You are here and the key; a step page is smaller and marks the page open; an exam with no check-in has every step lit",
+    /<g class="st lit start" id="lp-checkin"/.test(door) && !/<a /.test(door) && !/class="key"/.test(door) && door.includes("<b>Every exam starts at Check-in</b>")
+    && /class="key"/.test(board) && board.includes("You are here: Author and Print") && pts(board)[0].cls[0] === "done" && pts(board)[1].cls[0] === "next" && /<a href="GradeLoop_print\.html">/.test(board)
+    && /class="loopsvg loop-step"/.test(step) && !/class="d"/.test(step) && /<g class="st off mine" id="lp-grade"/.test(step) && step.includes("Next for this exam: Author and Print")
+    && !pts(old).some(x => x.cls.includes("off")) && /\.loop-step \{ max-width:480px;/.test(read("gl_style.css")));
+  const LB = (ck.match(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/) || [""])[0];
+  check("C2a an exam made before the check-in (no checkin.json) opens on its board, from Your exams and from a step page's Your board: the loop with every step lit, You are here and Continue from its folder; no service contract",
+    /await openLegacy\(before\[\+i\]\);/.test(ck) && /if \(\(await GLW\.kind\(ex\)\)\.kind === "exam"\) \{ await openLegacy\(\{ name: ex\.name, h: ex \}\); return; \}/.test(ck)
+    && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board", S: \{ items: S\.items \|\| \[\], name: dir\.name \} \}\);/.test(LB) && /`Continue: \$\{GLW\.STEP\[go\]\.name\}`/.test(LB)
+    && /for \(const id of \["contract", "bToChange"\]\) \$\(id\)\.classList\.toggle\("hide", mode === "legacy"\);/.test(ck) && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(ck));
+  check("C2b what About did that the board did not: What is in it? (the exam folder's contents) is on the board, once; every step page's Your board and Continue lead to the board, for every exam",
+    (ck.match(/<details id="folderInfo"><summary>What is in it\?<\/summary>/g) || []).length === 1 && /const board = BOARD;/.test(read("gl_workspace.js"))
+    && /if \(at === "done"\) return \{ id: "done", name: "", href: BOARD,/.test(read("gl_workspace.js")) && !/The whole list, on the About page/.test(read("gl_workspace.js")));
+  const linked = fs.readdirSync(ROOT).filter(f => /\.(html|js|css)$/.test(f) && f !== "about.html").filter(f => /about\.html/.test(read(f).replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*\/\/.*$/gm, "")));
+  const about = read("about.html");
+  check("D1a About is removed: no page links to about.html; about.html holds only the forward to the door (no text, no link, no button, no script)",
+    !linked.length && /<meta http-equiv="refresh" content="0; url=index\.html">/.test(about) && /<body><\/body><\/html>\s*$/.test(about) && !/<a[\s>]|<button|<script/.test(about), linked.join(", "));
 }
 
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });

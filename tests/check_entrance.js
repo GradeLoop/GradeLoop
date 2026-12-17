@@ -79,38 +79,41 @@ function examFolder(name, c, { signed = false } = {}) {
   check("S4 the board's old names (Format, Check questions, Solutions and rubrics, Grade AI-assisted, Next exam, Record of use) are gone from the board and the check-in",
     !OLD.some(n => checkin.includes(n) || read("gl_checkin.js").includes(`"${n}"`)) && !/"Record of use"|\["format", "Format"/.test(read("gl_checkin.js")) && !/STATUS_SQUARE/.test(read("gl_checkin.js")));
 
-  // ------------------------------------------------------------------ 2. About (about.html): today's Home page, moved
-  const about = read("about.html");
-  check("A1 about.html holds 1.1's loop, its key and \"This exam\" for an exam made before the check-in, on gl_workspace.js",
-    ["st1", "st2", "st2c", "st3", "st4", "st5"].every(id => about.includes(`id="${id}"`)) && /<section class="exam" id="exam">/.test(about) && /<div id="homeBar"><\/div>/.test(about)
-    && /id="homeNext"/.test(about) && /id="homeList"/.test(about) && /<script src="gl_workspace\.js"><\/script>/.test(about) && /class="gl-version"/.test(about));
-  const loopNames = [...about.matchAll(/<g class="st[^"]*" id="(st\w+)" data-t="([^"]+)"/g)].map(m => [m[1], m[2].replace(/^\d+ /, "")]);
-  check("A2 the loop's steps carry the table's names, Check-in first", JSON.stringify(loopNames.map(x => x[1])) === JSON.stringify(["Check-in", "Author and Print", "Sort and match", "Check for names", "AI reader", "Grade", "Return"]), loopNames.map(x => x[1]).join(", "));
-  const ws = read("gl_workspace.js");
-  check("A3 the Check-in point: on the loop before 1 Author and Print, grey (no student work), opening the check-in; lit done by a signed check-in",
-    /<g class="st ck" id="st0"[^>]*><a href="GradeLoop_checkin\.html">/.test(about) && about.indexOf('id="st0"') < about.indexOf('id="st1"') && /\.st\.ck:not\(\.done\) circle\{stroke:var\(--none\)\}/.test(about)
-    && /STATION = \{ checkin: "st0",/.test(ws) && /for \(const id of \["st0", "st1"/.test(ws)
+  // ------------------------------------------------------------------ 2. The loop (addendum 5, C3; About is removed, addendum 6, D1)
+  // One drawing, GLW.loopSVG, for the door, the board and every step page; About's checks (A1 to A5) now read it.
+  const ws = read("gl_workspace.js"), css = read("gl_style.css");
+  const pts = svg => [...svg.matchAll(/<g class="st ([^"]*)" id="lp-(\w+)" data-step="\w+" data-t="([^"]+)"/g)].map(m => ({ cls: m[1].split(" "), id: m[2], name: m[3] }));
+  const boardOf = (S, B) => W.loopSVG({ mode: "board", here: B.here, S: { path: B.path, items: S.items, title: [B.title, B.term].filter(Boolean).join(", "), name: S.name } });
+  const L1 = boardOf(S1, B1), L0 = boardOf(S0, B0);
+  check("A1 the loop is one drawing, GLW.loopSVG in gl_workspace.js, from the step table; the board draws it with its key; no page holds a loop of its own",
+    /function loopSVG\(o = \{\}\)/.test(ws) && /const pts = STEPS\.map\(/.test(ws) && /<ul class="key">/.test(L1) && /<figure class="loop" id="boardPath"/.test(checkin)
+    && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board"/.test(checkin) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/<svg viewBox="-150 -44 1070 424"/.test(read(f))));
+  check("A2 the loop's steps carry the table's names, Check-in first, the same on every page", JSON.stringify(pts(L1).map(x => x.name)) === JSON.stringify(TABLE), pts(L1).map(x => x.name).join(", "));
+  check("A3 the Check-in point: on the loop before Author and Print, opening the check-in on the board; the next step before signing, done after",
+    pts(L1)[0].id === "checkin" && pts(L1)[1].id === "author" && /<g class="st next" id="lp-checkin"[^>]*><a href="GradeLoop_checkin\.html">/.test(L0)
+    && pts(L1)[0].cls.includes("done") && pts(L0)[0].cls.includes("next")
     && S1.items.find(x => x.id === "checkin").done === true && S0.items.find(x => x.id === "checkin").done === false && !(await W.examStatus(new Dir("DEMO101_Quiz_FQ2026"))).items.some(x => x.id === "checkin"));
   // the coordinator's fixes of 15:30 (3 and 5): the name in the loop's middle, and its "You are here"
   const folder40 = "DEMO101_FinalExamination_SectionA_WQ2027", ln = W.loopName({ name: folder40 }), lt = W.loopName({ name: folder40, title: "Engineering 6 Final Examination, Winter 2027" });
   const breaks = ln.split("<wbr>");
   check("A4 the name in the loop wraps at a word or after an underscore, never inside a word: the title and term for an exam with a check-in, else the folder name",
-    folder40.length === 40 && /\.midbox b,\.midbox span\{overflow-wrap:normal;word-break:normal;hyphens:none\}/.test(about)
+    folder40.length === 40 && /\.loop \.midbox b, \.loop \.midbox span \{ overflow-wrap:normal; word-break:normal; hyphens:none; \}/.test(css)
     && breaks.length === (folder40.match(/_/g) || []).length + 1 && breaks.slice(0, -1).every(p => p.endsWith("_")) && breaks.join("") === folder40
-    && lt === "Engineering 6 Final Examination, Winter 2027" && !lt.includes("<wbr>") && S1.title === "Final Exam, Winter 2027" && /<b>Final Exam, Winter 2027<\/b>/.test(W.loopMidHTML(S1)));
+    && lt === "Engineering 6 Final Examination, Winter 2027" && !lt.includes("<wbr>") && S1.title === "Final Exam, Winter 2027" && /<b>Final Exam, Winter 2027<\/b>/.test(L1));
   check("A5 the line under the name in the loop is \"You are here: <step name>\", the board's answer (and Where am I?'s)",
-    W.loopMidHTML(S1).includes(`You are here: ${B1.hereName}<`) && W.loopMidHTML(S0).includes(`You are here: ${B0.hereName}<`) && /loopMid = loopMidHTML\(S\);/.test(read("gl_workspace.js"))
-    && !/"Next: " \+ esc\(S\.next\.title/.test(read("gl_workspace.js")));
+    L1.includes(`You are here: ${B1.hereName}<`) && L0.includes(`You are here: ${B0.hereName}<`) && W.loopMidHTML(S1).includes(`You are here: ${B1.hereName}<`)
+    && !/"Next: " \+ esc\(S\.next\.title/.test(ws));
 
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
   const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const DOOR_WORDS = ["Runs on this computer. Nothing is sent anywhere.", "About", "Help", "Paper exams, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
+  const DOOR_WORDS = ["Runs on this computer. Nothing is sent anywhere.", "Help", "Paper exams, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
     "Do you have a folder for your exams?", "Yes: open it", "No: help me make one",
     "A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.",
     "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
-  check("D1 the door: its header, both buttons and their lines, as written; What GradeLoop does closed, with a link to About",
-    DOOR_WORDS.every(w => visible(doorPage).includes(w)) && /<details><summary>What GradeLoop does<\/summary>/.test(doorPage) && /<a href="about\.html">About GradeLoop<\/a>/.test(doorPage)
+  check("D1 the door: its header, both buttons and their lines, as written; What GradeLoop does closed, with what About said, Help in a new tab, and no link to About (addendum 6, D1)",
+    DOOR_WORDS.every(w => visible(doorPage).includes(w)) && /<details><summary>What GradeLoop does<\/summary>/.test(doorPage) && !/about\.html/.test(doorPage.replace(/<!--[\s\S]*?-->/g, ""))
+    && visible(doorPage).includes("Students write on paper.") && /More in <a href="help\.html" target="_blank" rel="noopener">Help<\/a>/.test(doorPage)
     && (doorPage.match(/<li>/g) || []).length === 3 && !visible(doorPage).includes("Welcome to GradeLoop."), DOOR_WORDS.filter(w => !visible(doorPage).includes(w)).join(" | "));
   const progDir = new Dir("GradeLoop-1.1").put("gl_workspace.js", "").put("start_GradeLoop.cmd", "").put("index.html", "");
   const withAuthor = new Dir("DEMO101_Final"); withAuthor.dir("author");
@@ -150,9 +153,9 @@ function examFolder(name, c, { signed = false } = {}) {
     JSON.stringify(Y.before.map(x => x.name)) === '["DEMO101_Quiz_FQ2026"]');
   const allDone = { items: [{ id: "checkin", done: true }, { id: "author", done: true }, { id: "print", done: true }] };
   check("Y3 an exam whose every step on its path is done reads \"done\"", C.board(filled(c => c.services.format_only = true), allDone).here === "done");
-  check("Y4 the page: A new exam (large, navy) first, the list with Open, the closed box of older exams opening About, Only format an exam (outlined), Change back to the door",
+  check("Y4 the page: A new exam (large, navy) first, the list with Open, the closed box of older exams opening their board (addendum 5, C2), Only format an exam (outlined), Change back to the door",
     /<h1 tabindex="-1">Your exams<\/h1>/.test(checkin) && /<button class="big" id="bNew">A new exam<\/button>/.test(checkin) && /button\.big \{ font-size:18px;/.test(checkin)
-    && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /await rememberExamFolder\(before\[\+i\]\.h\); location\.href = "about\.html";/.test(checkin)
+    && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /await openLegacy\(before\[\+i\]\);/.test(checkin) && !/about\.html/.test(checkin)
     && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = \(\) => \{ location\.href = "index\.html"; \};/.test(checkin)
     && /data-exam="\$\{i\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
   check("Y5 no Project bar on the door or any check-in page", JSON.stringify(W.NO_PROJECT) === '["index.html","GradeLoop_checkin.html"]'
@@ -190,10 +193,10 @@ function examFolder(name, c, { signed = false } = {}) {
   const full = filled(), signedFull = JSON.parse(await (await (await signedEx.getFileHandle("checkin.json")).getFile()).text());
   const Bday = C.board(signedFull, mkS("print")), Brd = C.board(signedFull, mkS("names")), Bdone = C.board(signedFull, mkS("sent", { reader: true }));
   check("B1 the board's heading is the exam's title and term, never its folder name", C.board(full).title === "Final Exam" && C.board(full).term === "Winter 2027"
-    && /\$\("boardTitle"\)\.textContent = \[B\.title, B\.term\]\.filter\(Boolean\)\.join\(", "\);/.test(checkin) && !/boardTitle"\)\.textContent = [^;]*dir\.name/.test(checkin));
+    && /\$\("boardTitle"\)\.textContent = \[B\.title, B\.term\]\.filter\(Boolean\)\.join\(", "\);/.test(checkin) && !/boardTitle"\)\.textContent = [^;]*dir\.name/.test(checkin.replace(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/, "")));
   check("B2 the path: done steps filled, the current one marked \"You are here: <step name>\"",
     JSON.stringify(B1.steps.slice(0, 3).map(x => x.state)) === '["done","here","later"]' && /`You are here: \$\{B\.hereName\}`/.test(checkin)
-    && /x\.state === "here" \? ' aria-current="step"'/.test(checkin) && /\.pathrow span\.done \{ background:var\(--accent\);/.test(checkin));
+    && JSON.stringify(pts(L1).filter(x => B1.path.includes(x.id)).slice(0, 3).map(x => x.cls[0])) === '["done","next","later"]' && /\.loop \.st\.done circle \{ fill:var\(--accent\);/.test(css));
   check("B3 Continue: <step name> hands this exam to the step page and opens it; at Exam day it goes on to Sort and match",
     B1.continueName === "Author and Print" && B1.page === "GradeLoop_print.html" && Bday.hereName === "Exam day" && Bday.continueName === "Sort and match" && Bday.page === "GradeLoop_scan_in.html"
     && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(checkin) && /`Continue: \$\{B\.continueName\}`/.test(checkin)
@@ -296,23 +299,22 @@ function examFolder(name, c, { signed = false } = {}) {
     && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 4);     // phase 2b: "All you need to start is your exam" first (ruling of 21:03)
 
   // ------------------------------------------------------------------ the door with the loop (work order of 19:25, design's Amendment to section 1)
-  const DL = require(path.join(ROOT, "tests", "door_loop.js"));
   const at = t => doorPage.indexOf(t);
   const ord = ['<header class="top">', "<h1>Paper exams, graded on your own computer.</h1>", '<figure class="loop"', "<h2>Do you have a folder for your exams?</h2>",
     'id="bYes"', 'id="bNo"', '<p class="err" id="refuse"', '<p class="muted">All you need to start is your exam', '<p class="muted">GradeLoop keeps each exam in its own folder', '<p class="muted">A window opens at Documents',
     '<p class="muted">Your browser (Chrome or Edge)', "<details><summary>What GradeLoop does</summary>"].map(at);
   check("L1 the door, top to bottom: header, headline, the loop, the question and both buttons, the grey lines (the first: all you need to start is your exam; then one folder for all your exams), What GradeLoop does",
     ord.every((x, i) => x >= 0 && (!i || x > ord[i - 1])), ord.join(","));
-  const dsvg = (doorPage.match(/<svg viewBox="-150 -44 1070 424"[\s\S]*?<\/svg>/) || [""])[0];
-  check("L2 the door's loop is About's drawing, made from it (tests/door_loop.js), with its style rules; the six stations and the Check-in point; no link inside it",
-    !!dsvg && dsvg === DL.doorLoop(about) && doorPage.includes(DL.loopCSS(about)) && !!DL.loopCSS(about)
-    && ["st0", "st1", "st2", "st2c", "st3", "st4", "st5"].every(id => dsvg.includes(`id="${id}"`)) && !/<a[\s>]/.test(dsvg) && !/id="mid"|aria-live|progKey|class="key"/.test(dsvg)
-    && !/<ul class="key">/.test(doorPage) && /\.door \.loop\{max-width:760px;/.test(doorPage));
+  const dsvg = W.loopSVG({ mode: "door" });
+  check("L2 the door's loop is the one loop (GLW.drawLoop, addendum 5, C3; tests/door_loop.js retired): the eight points and the Check-in point; no link inside it, no key",
+    /<figure class="loop" id="doorLoop"/.test(doorPage) && /GLW\.drawLoop\(\$\("doorLoop"\), \{ mode: "door" \}\);/.test(doorPage) && !fs.existsSync(path.join(ROOT, "tests", "door_loop.js"))
+    && JSON.stringify(pts(dsvg).map(x => x.id)) === JSON.stringify(W.STEPS.map(x => x.id)) && !/<a[\s>]/.test(dsvg) && !/class="key"/.test(dsvg)
+    && !/<style>[\s\S]*\.seg[\s\S]*<\/style>/.test(doorPage) && /\.door \.loop\{max-width:760px;/.test(doorPage));
   check("L3 \"Start here\": the Check-in point a plain gold dot (--gold), no tick, a station's size, its label; the middle reads \"Every exam starts at Check-in\" and \"then follows the loop, one step at a time.\"",
-    /<g class="st ck start" id="st0"/.test(dsvg) && />Start here<\/text>/.test(dsvg) && /\.st\.ck\.start:not\(\.done\) circle\{fill:var\(--gold\);stroke:var\(--gold\)\}/.test(doorPage)
+    /<g class="st lit start" id="lp-checkin"/.test(dsvg) && />Start here<\/text>/.test(dsvg) && /\.loop \.st\.start circle \{ fill:var\(--gold\); stroke:var\(--gold\); \}/.test(css)
     && dsvg.includes("<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>")
-    && (() => { const g = (dsvg.match(/<g class="st ck start" id="st0"[\s\S]*?<\/g>/) || [""])[0], r0 = (g.match(/<circle [^>]*r="(\d+)"/) || [])[1],
-         r1 = (dsvg.match(/<g class="st" id="st1"[^>]*>\s*<circle [^>]*r="(\d+)"/) || [])[1];
+    && (() => { const g = (dsvg.match(/<g class="st lit start" id="lp-checkin"[\s\S]*?<\/g>/) || [""])[0], r0 = (g.match(/<circle [^>]*r="(\d+)"/) || [])[1],
+         r1 = (dsvg.match(/<g class="st lit" id="lp-author"[^>]*>\s*<circle [^>]*r="(\d+)"/) || [])[1];
          return !!g && !/class="n"|✓/.test(g) && !!r0 && r0 === r1; })());
 
   // ------------------------------------------------------------------ the end

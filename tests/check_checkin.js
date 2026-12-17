@@ -319,25 +319,11 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     sections.length === 7 && sections.every(m => m[1] === "section" && secBody(m[2]).includes(`data-problems="${m[2]}"`)) && !markerElsewhere && !/data-page=/.test(page) && /data-goto="\$\{x\.page\}"/.test(page));
   const ids = new Set([...page.matchAll(/\bid="([^"$]+)"/g)].map(m => m[1])), used = [...new Set([...page.matchAll(/\$\("([^"]+)"\)/g)].map(m => m[1]))];
   check("10b every element the page's script looks up by id exists in the page", used.length > 30 && used.every(u => ids.has(u)), used.filter(u => !ids.has(u)).join(", "));
-  // Home moved to About (about.html), and index.html is the door (design 2a, sections 1 and 6): these checks read About
-  const home = fs.readFileSync(path.join(ROOT, "about.html"), "utf8");
-  check("10c About links to the check-in", /<a class="go-checkin" href="GradeLoop_checkin\.html">Open the check-in<\/a>/.test(home));
-  // H1 to H3: the work order of 07:25 and its addendum 1 (the check-in as a prominent button on Home)
-  const BTN = '  <p><a class="go-checkin" href="GradeLoop_checkin.html">Open the check-in</a></p>\n  <p class="muted">Start a new exam, pick up an earlier one, or change a few entries.</p>\n';
-  const RULE = "a.go-checkin{display:inline-block;background:#022851;color:#fff;padding:8px 16px;border-radius:6px;text-decoration:none;font-weight:700}\n";
-  check("H1 Home's This exam section starts, after its heading, with the button Open the check-in and its grey line, word for word, styled like Open 1 Author and Print",
-    home.includes('<section class="exam" id="exam">\n  <h2>This exam</h2>\n' + BTN + '  <p class="muted">One folder holds everything for one exam.</p>\n') && home.split(RULE).length === 2
-    && (home.match(/go-checkin/g) || []).length === 2);
-  check("H2 the grey line keeps \"One folder holds everything for one exam.\" and no longer says to choose a new, empty folder",
-    home.includes('<p class="muted">One folder holds everything for one exam.</p>') && !/choose a new, empty folder/i.test(home));
-  // The rest of "This exam" as at b615fc7: undo the three changes and compare the section with b615fc7's
-  const before = home.replace(BTN + '  <p class="muted">One folder holds everything for one exam.</p>\n',
-    '  <p class="muted">One folder holds everything for one exam. For a new exam, choose a new, empty folder.</p>\n  <p><a href="GradeLoop_checkin.html">Check-in: start a new exam, pick up an earlier one, or change a few entries</a></p>\n');
-  // The page moved to about.html and its header and loop changed (design 2a, section 6), so the comparison is of the
-  // section "This exam": b615fc7's section hashes 65ac3827...
-  const secBefore = (before.match(/<section class="exam" id="exam">[\s\S]*?<\/section>/) || [""])[0];
-  check("H3 no other line of About's \"This exam\" differs from Home's at b615fc7 (sha256 of the section 65ac3827...)",
-    require("crypto").createHash("sha256").update(secBefore, "utf8").digest("hex") === "65ac3827d72a57fcc35c92af65ab923aedbfe2b0c3189f60d2041ace34987878");
+  // About (about.html) is removed (addendum 6, D1): it only forwards to the door, so 10c and H1 to H3, which read
+  // About's "This exam" (Open the check-in), become one check: the door opens the check-in, for an exam or a new one
+  const door = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), about = fs.readFileSync(path.join(ROOT, "about.html"), "utf8");
+  check("10c the door opens the check-in (Your exams, or a new exam); about.html only forwards to the door",
+    /location\.href = "GradeLoop_checkin\.html#" \+ \(make \? "new" : "exams"\);/.test(door) && /<meta http-equiv="refresh" content="0; url=index\.html">/.test(about) && /<body><\/body>/.test(about));
   // H4 to H7: addendum 2, from the third Chrome run
   const FB = { name: "EEC1_Midterm_FQ2026", all: true }, end = " filled from EEC1_Midterm_FQ2026. Update anything that has changed.";
   const ALL_VIEWS = ["which", "welcome", "services", "persona", "privacy", "protections", "exam", "before", "grading", "agreement", "board", "format", "change", "review"];

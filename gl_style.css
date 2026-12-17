@@ -103,17 +103,39 @@ label.need, label.isdone { border-radius:6px; padding:2px 6px; display:inline-bl
 .lead { font-size:17px; margin:0 0 10px; }
 /* One width for every step page (addendum 2, A16): Print, Sort and match, Name kept exams, Check for names, AI reader, Grade, Return */
 body.steppage { max-width:1100px; margin:24px auto; }
-/* The steps at the top of every step page (addendum 2, A19): the board's eight, by name, this exam's lit; the page open
-   marked; a step off the exam's path grey. A page off the path shows one line, and nothing else on it acts. */
-.glsteps .steptop { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; border:none; padding:0; background:none; }
-.glsteps .steptop .ptsep { border:none; padding:0; }
-.steptop .pt { border:2px solid var(--accent); border-radius:14px; padding:2px 10px; font-size:13px; font-weight:600; text-decoration:none; color:var(--accent); }
-.steptop .pt.done { background:var(--accent); color:#fff; }
-.steptop .pt.next { border-color:var(--bad); }
-.steptop .pt.off { border-color:#c4c8cc; color:#9aa1a9; font-weight:400; }
-.steptop .pt.mine { box-shadow:0 0 0 2px var(--gold); }
-.glsteps .steptop .youhere { font-size:11px; font-weight:700; margin-left:4px; border:none; padding:0; }
-.steptop .ptsep { color:var(--muted); font-size:13px; }
+/* A step page whose step is off the exam's path (addendum 2, A19): one line, and nothing else on it acts. */
 .offline { border-left:5px solid var(--bad); background:rgba(193,2,48,.07); border-radius:6px; padding:10px 14px; font-weight:600; }
 body.offpath > [data-offinert] { display:none !important; }
-@media (prefers-color-scheme: dark) { .steptop .pt.done { color:#022851; } }
+/* The loop: one drawing for every page, from GLW.loopSVG (addendum 5, C3). The door at its size, the board full width,
+   every step page smaller. */
+.loop { margin:8px 0 0; }
+.loop svg { width:100%; height:auto; display:block; overflow:visible; }
+.loop .seg { fill:none; stroke-width:14; stroke-linecap:round; }
+.loop .seg.names { stroke:var(--names); } .loop .seg.nonames { stroke:var(--nonames); } .loop .seg.none { stroke:var(--none); }
+.loop .seg.next { stroke:var(--none); stroke-dasharray:2 22; }
+.loop .fork { fill:none; stroke:var(--names); stroke-width:4; stroke-dasharray:7 7; stroke-linecap:round; }
+.loop .st a { cursor:pointer; text-decoration:none; }
+.loop .st circle { fill:var(--bg); stroke:var(--accent); stroke-width:3; }
+.loop .st .n { font:800 19px "Proxima Nova", Arial, sans-serif; fill:#fff; text-anchor:middle; dominant-baseline:central; }
+.loop .st .t { font:700 17px "Proxima Nova", Arial, sans-serif; fill:var(--fg); }
+.loop .st .d { font:15px "Proxima Nova", Arial, sans-serif; fill:var(--muted); }
+.loop .st .you { font:700 20px "Proxima Nova", Arial, sans-serif; fill:var(--accent); }
+.loop .st a:hover circle, .loop .st a:focus-visible circle { stroke-width:5; }
+.loop .st a:focus-visible { outline:none; } .loop .st a:focus-visible circle { stroke:var(--gold); }
+.loop .st.done circle { fill:var(--accent); stroke:var(--accent); }
+.loop .st.next circle { stroke:var(--ring); stroke-width:7; }
+.loop .st.later circle { stroke:var(--none); }
+.loop .st.off circle { stroke:var(--line); fill:var(--card); } .loop .st.off .t { fill:var(--muted); font-weight:400; }
+.loop .st.start circle { fill:var(--gold); stroke:var(--gold); }
+.loop .st.mine circle { stroke:var(--accent); stroke-width:8; }
+.loop .mark { font:italic 15px "Proxima Nova", Arial, sans-serif; fill:var(--muted); }
+.loop .midbox { height:104px; display:flex; flex-direction:column; justify-content:center; text-align:center; font:15px/1.4 "Proxima Nova", Arial, sans-serif; color:var(--muted); }
+.loop .midbox b { font-size:18px; color:var(--fg); margin-bottom:3px; }
+.loop .midbox b, .loop .midbox span { overflow-wrap:normal; word-break:normal; hyphens:none; }
+.loop-step { max-width:480px; margin:4px 0 8px; }
+.loop-step .st .t { font-size:24px; } .loop-step .mark { font-size:20px; } .loop-step .midbox { font-size:22px; } .loop-step .midbox b { font-size:24px; }
+.loop .key { display:flex; flex-wrap:wrap; gap:6px 22px; margin:4px 0 0; padding:0; list-style:none; font-size:15px; color:var(--muted); }
+.loop .key li { display:flex; align-items:center; gap:8px; } .loop .key i { display:inline-block; width:26px; height:8px; border-radius:4px; }
+.loop .pk { display:inline-block; width:14px; height:14px; border-radius:50%; margin-left:6px; border:2px solid var(--accent); background:var(--bg); }
+.loop .pk-done { background:var(--accent); } .loop .pk-next { border:4px solid var(--ring); } .loop .pk-later { border-color:var(--none); }
+@media (prefers-color-scheme: dark) { .loop .st .n { fill:#022851; } }
