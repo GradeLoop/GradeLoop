@@ -14,8 +14,20 @@
 //
 // A grader who is not the instructor gets a grader package (a zip, no names) and opens the folder it unzips to.
 // The browser keeps only the folder's handle (in IndexedDB), never its files, and asks for permission again in each session.
+//
+// Opening a PDF: every page opens a PDF through openPdf (GLW.openPdf), never through pdf.js's getDocument itself.
+// Why one place (1.1.1): pdf.js, at its default, may build and run code from a font inside the PDF it opens
+// (advisory GHSA-wgrm-67xf-hhpq, CVE-2024-4367). The option that stops this, isEvalSupported: false, was never set,
+// because each of GradeLoop's calls to getDocument passed its own options, written separately, and none named it.
+// One opener sets it for every PDF; tests/check_pdf_open.js fails if any page or helper calls getDocument itself.
+// Invariants 1 and 5: code run from a PDF inside a page could read the exam folder and connect out; a PDF is data only.
+// Runs in the browser (GLW.openPdf) and in Node (module.exports.openPdf), for Print's check and the tests that render.
 "use strict";
 (function () {
+  // lib: pdf.js (window.pdfjsLib in a page); src: getDocument's options, such as { data }. Returns pdf.js's loading task.
+  function openPdf(lib, src) { return lib.getDocument({ ...src, isEvalSupported: false }); }
+  if (typeof module !== "undefined" && module.exports) { module.exports = { openPdf }; return; }   // Node: the opener only
+
   const DB = {
     open: () => new Promise((res, rej) => { const r = indexedDB.open("gradeloop", 1); r.onupgradeneeded = () => r.result.createObjectStore("handles"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
     async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("handles").objectStore("handles").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
@@ -529,5 +541,5 @@
       g.addEventListener("mouseenter", on); g.addEventListener("mouseleave", off); g.addEventListener("focusin", on); g.addEventListener("focusout", off); }); };
   if (document.body) loopInit(); else document.addEventListener("DOMContentLoaded", loopInit);
 
-  window.GLW = { rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand };
+  window.GLW = { openPdf, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand };
 })();

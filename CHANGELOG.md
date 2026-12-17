@@ -4,6 +4,10 @@
 
 **What changed in each release.**
 
+## 1.1.1, Thursday 17 December 2026
+
+- **Security.** A crafted PDF could run code in a GradeLoop page through the PDF library pdf.js (advisory GHSA-wgrm-67xf-hhpq, CVE-2024-4367, https://github.com/advisories/GHSA-wgrm-67xf-hhpq). 1.1.1 sets the advisory's workaround on every page that opens a PDF. Everyone on 1.1 or earlier should update. 1.2 upgrades the library itself. Safe to take mid-term: yes; nothing in the exam folder changes.
+
 ## Unreleased
 
 - **One stylesheet for every page:** the styles the pages share are in `gl_style.css`, which every page links, so buttons, headings, tables and colours look the same throughout. Each page keeps its own width. Visible changes: buttons on Home, Match, Check for names, AI Reader and Grade take Print's size; some headings, tables and progress bars take Print's spacing; the Return page's warning colour matches the other pages.
