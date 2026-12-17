@@ -90,6 +90,8 @@ def download(url):
 # Files in lib/ that lib_sources.json does not list, such as an earlier GradeLoop's libraries, are removed: no page
 # loads them, but a security scanner on the computer would still report an old library (ruling of the lead maintainer,
 # 17 December 2026). Only files inside lib/; lib/README.md is GradeLoop's own and stays.
+# One rule in two languages: start_GradeLoop.ps1 (the Windows starter, which needs no Python) does the same before it
+# fetches; tests/check_lib_cleanup.py checks that both keep the same rule.
 KEEP = {"README.md"}
 
 

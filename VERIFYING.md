@@ -80,7 +80,7 @@ The script reads the source and reports four things: where each page may connect
 
 **F. The API key.** In the AI reader, paste any made-up key, change the model ID, then reload the page. The key box is empty, and the Application tab (check E) shows the service, model ID and region only.
 
-**G. The libraries.** `python get_libraries.py --check` (or `python3` on a Mac or Linux) checks every file in `lib` against its SHA-256, reports any file in `lib` that `lib_sources.json` does not list, and changes nothing.
+**G. The libraries.** `python get_libraries.py --check` (or `python3` on a Mac or Linux) checks every file in `lib` against its SHA-256, reports any file in `lib` that `lib_sources.json` does not list, and changes nothing. Starting GradeLoop, on Windows, a Mac or Linux, removes such files and names each one in its window.
 
 **H. Run our browser test (about 3 minutes; Node 18 or later).** Run the test from a copy of the GradeLoop folder, since `npm install` adds `node_modules` and `package.json` to the folder it runs in:
 

@@ -1,6 +1,7 @@
 # GradeLoop starter for Windows (start_GradeLoop.cmd runs it). Windows PowerShell 5.1, part of every Windows 10 and 11,
 # does the two jobs Python does in the macOS and Linux starters, so nothing needs to be installed:
-#   1. the first time only, fetch the outside libraries the pages run on into lib\, each file checked against the
+#   1. remove any file in lib\ that lib_sources.json does not list (an earlier release's library, after an update);
+#      the first time only, fetch the outside libraries the pages run on into lib\, each file checked against the
 #      SHA-256 in lib_sources.json (the same list get_libraries.py uses);
 #   2. serve this folder to this computer's own browser only, at http://127.0.0.1:8765/ (the address is reachable
 #      from this computer alone; nothing is sent anywhere).
@@ -21,6 +22,28 @@ function LibPath($rel) { Join-Path $Lib ($rel.Replace("/", $Sep)) }
 
 # ------------------------------------------------------------------ 1 the libraries
 $sources = Get-Content -Raw -LiteralPath (Join-Path $Root "lib_sources.json") | ConvertFrom-Json
+# Files under lib\ that lib_sources.json does not list, such as an earlier release's pdf.js, are removed before anything
+# is fetched, each one named; lib\README.md is GradeLoop's own and stays; nothing outside lib\ is touched. One rule in two
+# languages: get_libraries.py (KEEP, unlisted) does the same on macOS and Linux; tests/check_lib_cleanup.py checks both.
+# Links and junctions inside lib\ are neither followed nor removed, so the walk cannot leave lib\.
+$listed = @{ "README.md" = $true }
+foreach ($s in $sources) { foreach ($f in $s.files) { $listed[$f.path] = $true } }
+function LibFiles($dir) {
+  foreach ($i in Get-ChildItem -LiteralPath $dir -Force) {
+    if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+    if ($i.PSIsContainer) { LibFiles $i.FullName } else { $i }
+  }
+}
+if (Test-Path -LiteralPath $Lib -PathType Container) {
+  $libFull = $Lib.TrimEnd($Sep) + $Sep
+  foreach ($file in @(LibFiles $Lib)) {
+    $rel = $file.FullName.Substring($libFull.Length).Replace($Sep, "/")
+    if (-not $listed.ContainsKey($rel)) {
+      Remove-Item -LiteralPath $file.FullName -Force
+      Say ("removed  lib\" + $rel.Replace("/", "\") + "  (not in lib_sources.json)")
+    }
+  }
+}
 $total = 0; $missing = @()
 foreach ($s in $sources) {
   $need = @()

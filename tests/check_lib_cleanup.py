@@ -9,9 +9,11 @@ the lead maintainer, 17 December 2026). The test makes an install as 1.1's pins 
 file of this release's lib/, plus pdf.js 3.11.174's two files, which this release no longer lists, and one stray file.
 It then runs get_libraries.py there, taking every listed file from this folder's lib/ (--from), so nothing is downloaded.
 It fails unless each unlisted file is removed and named, lib/README.md stays, nothing outside lib/ is touched, and
---check fails on an unlisted file. The folder is removed at the end, pass or fail. It ends with PASS (exit 0) or FAIL.
+--check fails on an unlisted file. The folder is removed at the end, pass or fail. Check 6 reads the Windows starter,
+start_GradeLoop.ps1, which needs no Python, and fails if its rule drifts from get_libraries.py's. It ends with PASS (exit 0) or FAIL.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -63,6 +65,22 @@ def main():
         results.append(("5 --check then passes", code == 0, out[-400:]))
     finally:
         shutil.rmtree(t, ignore_errors=True)
+    # 6. The Windows starter (start_GradeLoop.ps1, no Python) keeps the same rule: read from its code, as this test cannot
+    # run PowerShell; the lead maintainer's recorded run on Windows is its run-time test (addendum 15, 17 December 2026)
+    with open(os.path.join(ROOT, "start_GradeLoop.ps1"), encoding="utf-8") as f:
+        ps = f.read()
+    with open(os.path.join(ROOT, "get_libraries.py"), encoding="utf-8") as f:
+        py = f.read()
+    keep_py = set(re.findall(r'"([^"]+)"', (re.search(r"^KEEP = \{([^}]*)\}", py, re.M) or [None, ""])[1]))
+    keep_ps = set(re.findall(r'"([^"]+)" = \$true', (re.search(r"^\$listed = @\{([^}]*)\}", ps, re.M) or [None, ""])[1]))
+    removal, fetch = ps.find("Remove-Item -LiteralPath $file.FullName"), ps.find("GradeLoop is fetching")
+    steps = all(x in ps for x in ("foreach ($s in $sources) { foreach ($f in $s.files) { $listed[$f.path] = $true } }",
+                                  "if (-not $listed.ContainsKey($rel))", 'Say ("removed  lib\\" + $rel', "[IO.FileAttributes]::ReparsePoint"))
+    results.append(("6 the Windows starter removes unlisted files with the same rule, before it fetches: every file lib_sources.json lists kept, "
+                    "README.md kept as in get_libraries.py, each removal named, links not followed; each file names the other",
+                    steps and 0 < removal < fetch and keep_py == keep_ps == {"README.md"} and "get_libraries.py (KEEP, unlisted)" in ps
+                    and "start_GradeLoop.ps1" in py, "steps %s, removal at %d, fetch at %d, kept: %s / %s" % (steps, removal, fetch, sorted(keep_py), sorted(keep_ps))))
+
     fail = 0
     for name, ok, *detail in results:
         print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or not detail else "\n        " + str(detail[0]).replace("\n", "\n        ")))
