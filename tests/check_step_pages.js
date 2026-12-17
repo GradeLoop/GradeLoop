@@ -269,6 +269,14 @@ check("A6 the check-in: a typed value is taken as it is typed; its change (on th
     && /<a href="GradeLoop_checkin\.html#change">Update the service contract<\/a>/.test(r) && /if \(want === "change"\) go\("change"\);/.test(read("GradeLoop_checkin.html")));
 }
 
+{
+  const g = read("GradeLoop_grade.html"), ws = read("gl_workspace.js");
+  check("A8 after a check-in, Grade opens the exam by itself, with your name from the check-in; the folder bar reads it before it opens (beforeAuto); a grader package as before",
+    /if \(\(await remembered\.queryPermission\(\{ mode \}\)\) === "granted"\) await opts\.beforeAuto\(remembered\); \} catch \(e\) \{ \/\* read nothing \*\/ \}\s*if \(remembered && opts\.auto !== false/.test(ws)
+    && /beforeAuto: async h => \{ const v = GLS\.prefill\("grade", await GLW\.checkin\(h\)\); if \(!v\.grader\) return;\s*if \(GLW\.fill\(v, \["grader"\]\)\.length\) \$\("grader"\)\.dispatchEvent\(new Event\("input"\)\);/.test(g)
+    && /canAuto: \(\) => !!\$\("grader"\)\.value\.trim\(\)/.test(g));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;

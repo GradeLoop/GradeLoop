@@ -180,6 +180,9 @@
     }
     render();
     // Chrome already allowed this folder in this session: open it straight away, without the button
+    // beforeAuto: what the page reads first from that folder (Grade: your name, from the check-in; addendum 2, A8)
+    if (remembered && opts.beforeAuto && opts.auto !== false && !/[?&]noauto\b/.test(location.search)) try {
+      if ((await remembered.queryPermission({ mode })) === "granted") await opts.beforeAuto(remembered); } catch (e) { /* read nothing */ }
     if (remembered && opts.auto !== false && !/[?&]noauto\b/.test(location.search)) try {
       if ((await remembered.queryPermission({ mode })) === "granted" && (!opts.canAuto || opts.canAuto()) && accept.includes((await kind(remembered)).kind)) go(remembered, true);
     } catch (e) { /* the button stays */ }

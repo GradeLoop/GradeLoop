@@ -375,6 +375,10 @@ const keptNote = i => { const k = pkg && pkg.withheld ? pkg.withheld.filter(w =>
   return k ? ` <span class="muted">${k} answer(s) to this question are not in your package: the instructor grades them.</span>` : ""; };
 const wsBar = GLW.bar($("wsBar"), { key: "grade-package", fallbackKey: "exam-folder", accept: ["exam", "package", "grading"], choose: "Choose the exam folder, or your grader package",
   chooseOther: "Choose another folder", openLabel: "Grading", canChange: () => held === null, canAuto: () => !!$("grader").value.trim(),
+  // after a check-in, Grade opens the exam by itself, with your name from the check-in (addendum 2, A8); a grader package as before
+  beforeAuto: async h => { const v = GLS.prefill("grade", await GLW.checkin(h)); if (!v.grader) return;
+    if (GLW.fill(v, ["grader"]).length) $("grader").dispatchEvent(new Event("input"));
+    try { if (localStorage.getItem("gl-ai") === null && GLW.fill(v, ["aiOn"]).length) $("aiOn").onchange(); } catch (e) {} },
   hint: "The exam folder (instructor), or the folder your grader package unzipped to (other graders).", onOpen: openFolder });
 async function openFolder(h, kind) {
   $("err1").textContent = "";
@@ -1669,12 +1673,7 @@ try { $("aiOn").checked = localStorage.getItem("gl-ai") !== "0"; $("readOn").che
 // The drafting chat assistant is offered only from those the solver did not take (ruling of 16 December, 16:49)
 function draftList(id, solver) { const dl = $(id); if (!dl) return; dl.innerHTML = GLS.draftChoices(String(solver || "").trim(), ["ChatGPT", "Claude", "Gemini", "Copilot"]).map(c => `<option value="${esc(c)}">`).join(""); }
 $("sWho").addEventListener("input", () => { draftList("chatNamesD", $("sWho").value); if (normChat($("dWho").value) && normChat($("dWho").value) === normChat($("sWho").value)) { $("dWho").value = ""; $("dWho").dispatchEvent(new Event("input")); } });
-// Your name, and the AI switch, from the check-in of the exam folder open last, when this browser may already read it
-(async () => { const h = await GLW.DB.get("exam-folder"); if (!h || !h.queryPermission) return;
-  try { if ((await h.queryPermission({ mode: "readwrite" })) !== "granted") return; } catch (e) { return; }
-  const v = GLS.prefill("grade", await GLW.checkin(h)); if (!v.grader) return;
-  if (GLW.fill(v, ["grader"]).length) $("grader").dispatchEvent(new Event("input"));
-  if (localStorage.getItem("gl-ai") === null && GLW.fill(v, ["aiOn"]).length) $("aiOn").onchange(); })();
+// Your name and the AI switch, from the check-in: read by the folder bar before it opens the exam by itself (beforeAuto, A8)
 $("aiOn").onchange = () => { try { localStorage.setItem("gl-ai", $("aiOn").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
 try { $("readFirst").checked = localStorage.getItem("gl-readfirst") !== "0"; } catch (e) {}
 $("readFirst").onchange = () => { try { localStorage.setItem("gl-readfirst", $("readFirst").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
