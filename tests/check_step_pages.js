@@ -527,6 +527,16 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("G3 no page or document of GradeLoop says it is approved, certified or reviewed by any institution or office", files.length > 30 && !said.length, said.join(" | "));
 }
 
+// addendum 10: VERIFYING.md brought up to 1.2
+{
+  const v = read("VERIFYING.md"), c4 = (v.match(/^\| 4 \|.*$/m) || [""])[0];
+  check("V1 to V4 VERIFYING.md: the browser test's result is for the 1.2 candidate; claim 4 names the folder that holds your exams and the handles kept for each tab, checked by the script and the browser test; the reviewers' question on SOC 2, HECVAT and approval; check L, the two-tab test",
+    /Result for the GradeLoop 1\.2 candidate, 17 December 2026/.test(v) && !/no session storage, cookies/i.test(v) && !/GradeLoop 1\.0\.0, 12 December/.test(v)
+    && /the folder that holds your exams/.test(c4) && /also kept once for each tab/.test(c4) && /every IndexedDB key the code reads or writes/.test(c4)
+    && /\*\*Does GradeLoop have a SOC 2 report or a HECVAT\? Is it approved\?\*\*/.test(v) && /\*\*L\. Run the two-tab test[^*]*\*\* From a copy of the GradeLoop folder, with `lib` present: `node tests\/check_tabs\.js`/.test(v)
+    && /checks H to L are automated/.test(v) && !/The six steps|\(line \d+\)|\.html:\d+/.test(v) && /IDB_KEYS = \{/.test(read("tools/check_privacy.py")) && /const EXPECTED_IDB = /.test(read("tests/check_no_data_kept.js")));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
