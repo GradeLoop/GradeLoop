@@ -107,8 +107,9 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   await p.goto(B + "index.html" + V());
   await copyIn("DEMO101_exam", demoFiles); await copyIn("DEMO101_rubrics", rubFiles);
 
-  step("Home: open the exam folder");
-  await p.goto(B + "index.html" + V()); await p.waitForTimeout(800);
+  // 1.1's exam view, the Home bar, is on About since the entrance (phase 2a): index.html is the door
+  step("About: open the exam folder");
+  await p.goto(B + "about.html" + V()); await p.waitForTimeout(800);
   await pick("DEMO101_exam"); await p.click("#homeBar [data-choose], #homeBar [data-open]"); await p.waitForTimeout(1500);
 
   step("2 Sort and match");

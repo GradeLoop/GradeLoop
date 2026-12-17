@@ -484,6 +484,7 @@ async function readCheckin(h) { const text = await (await (await h.getFileHandle
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
 async function openExam(x) {
   const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; ui.classNames = await classNames(); await rememberExamFolder(dir);
+  GLW.where({ folder: dir });
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   fill(); drawBoard(); go("board");
 }
@@ -523,6 +524,7 @@ async function create(nameInput) {
   let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
   catch (e) { $(nameInput === "f_folder" ? "fCreateMsg" : "eCreateMsg").textContent = e.message; return; }
   dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames(); await rememberExamFolder(dir);
+  GLW.where({ folder: dir });     // Where am I? from now on, on this page too, not only from the next one (Certifier, f12d9a6)
   fill();
 }
 $("bFile").onclick = $("bFFile").onclick = pickExamFile;

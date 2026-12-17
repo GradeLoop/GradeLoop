@@ -263,6 +263,14 @@ function examFolder(name, c, { signed = false } = {}) {
     && checkin.includes('say("Signed. Your service contract is saved with this exam.");') && checkin.includes(">Open the signed service contract</button>"),
     [fileNames.test(ckHtml) && "html", fileNames.test(ckScript) && "script", fileNames.test(replyErr) && "reply"].filter(Boolean).join(", "));
 
+  // ------------------------------------------------------------------ the Certifier's run of f12d9a6, fault 2
+  const fnOf = (src, re) => (src.match(re) || [""])[0];
+  const createFn = fnOf(checkin, /async function create\(nameInput\) \{[\s\S]*?\n\}/), openFn = fnOf(checkin, /async function openExam\(x\) \{[\s\S]*?\n\}/);
+  check("X7 right after Register the exam (Your exam and the format-only page, one function), and on opening an exam, Where am I? shows on that page",
+    /await rememberExamFolder\(dir\);\n  GLW\.where\(\{ folder: dir \}\);/.test(createFn) && /await rememberExamFolder\(dir\);\n  GLW\.where\(\{ folder: dir \}\);/.test(openFn)
+    && /\$\("bCreate"\)\.onclick = \(\) => create\("e_folder"\);/.test(checkin) && /\$\("bFCreate"\)\.onclick = \(\) => create\("f_folder"\);/.test(checkin)
+    && /function where\(opts = \{\}\) \{[^\n]*if \("folder" in opts\) whereH = opts\.folder \|\| null; whereRefresh\(\); \}/.test(read("gl_workspace.js")));
+
   // ------------------------------------------------------------------ the end
   let failed = 0;
   for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${!r.ok && r.detail ? "  (" + r.detail + ")" : ""}`); }
