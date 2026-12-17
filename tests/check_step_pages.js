@@ -232,6 +232,25 @@ const LATER = new Set();
     p.includes("<b>Add your exam as a PDF.</b> Your exam has figures. GradeLoop cuts them out of a PDF of your exam, and there isn't one here yet. <button id=\"aAddPdf\"") && /GLW\.need\(\$\("aAddPdf"\), "need"\);/.test(p));
 }
 
+// ------------------------------------------------------------------ 6 painting, on a stand-in page: every red action of every page coloured
+{
+  globalThis.GLW = require(path.join(ROOT, "gl_workspace.js"));
+  const mk = (id, tag) => { const c = new Set(), a = {}; return { id, tagName: tag, type: "", dataset: {}, disabled: true, nextElementSibling: null, cls: c, attr: a,
+    classList: { toggle: (k, on) => on ? c.add(k) : c.delete(k), contains: k => c.has(k) }, setAttribute: (k, v) => { a[k] = v; }, getAttribute: k => a[k] ?? null, removeAttribute: k => { delete a[k]; }, closest: () => null }; };
+  const wrong = [];
+  for (const pg of Object.keys(GLS.PAGES)) {
+    const rows = GLS.INVENTORY.filter(r => r.page === pg && r.red && !r.row && r.kind === "action"), els = Object.fromEntries(rows.map(r => [r.id, mk(r.id, "BUTTON")]));
+    const doc = { querySelector: sel => els[sel.slice(1)] || null };
+    const none = GLS.paint(pg, {}, doc), all = Object.fromEntries(rows.flatMap(r => [...r.ready, r.done].map(f => [f, true]))), done = GLS.paint(pg, all, doc);
+    for (const r of rows) {
+      const e = els[r.id], grey = r.ready.length > 0;
+      if (none[r.id] !== (grey ? "grey" : "need")) wrong.push(`${pg} ${r.id} before: ${none[r.id]}`);
+      if (done[r.id] !== "isdone" || !e.cls.has("isdone") || e.cls.has("need") || e.attr["aria-disabled"]) wrong.push(`${pg} ${r.id} done: ${done[r.id]}`);
+    }
+  }
+  check("R8 GLS.paint colours every required action of every page on screen: grey or red before, green once done (GLW.need sets the classes)", !wrong.length, wrong.join(", "));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
