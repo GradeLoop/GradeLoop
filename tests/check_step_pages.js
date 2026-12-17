@@ -251,6 +251,12 @@ const LATER = new Set();
   check("R8 GLS.paint colours every required action of every page on screen: grey or red before, green once done (GLW.need sets the classes)", !wrong.length, wrong.join(", "));
 }
 
+// ------------------------------------------------------------------ addendum 2 (A6 to A19) and addendum 3 (B1)
+const ck2 = read("GradeLoop_checkin.html");
+check("A6 the check-in: a typed value is taken as it is typed; its change (on the mouse going down on the next button) redraws nothing, so one press of Register the exam registers; a redraw rewrites a button's words only when they differ",
+  /const TYPED = new Set\(\["text", "number", "search", "email", "url", "textarea"\]\);\s*document\.addEventListener\("change", e => \{ if \(TYPED\.has\(e\.target\.type\)\) return;/.test(ck2)
+  && /setText\(\$\(id\), dir \? "Registered" : "Register the exam"\)/.test(ck2) && !/\$\(id\)\.textContent = dir \? "Registered"/.test(ck2));
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
