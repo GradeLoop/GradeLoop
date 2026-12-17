@@ -204,7 +204,7 @@ const LATER = new Set();
   check("W3 a finished Print ends with Continue: Exam day, and Your board beside it (A4); Continue opens the next step's page on this exam",
     at === "examday" && GLW.STEP[at].name === "Exam day" && GLW.continueStep(at) === "scan" && /await GLW\.continueBar\(\$\("printNext"\), root\)/.test(p)
     && /Continue: " \+ esc\(n\.name\)/.test(read("gl_workspace.js")) && /class="boardlink">Your board<\/a>/.test(read("gl_workspace.js")));
-  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="muted">${pg === "reader" ? "Runs on this computer. Sends only the cut-out answers you confirm." : "Runs on this computer. Nothing is sent anywhere."} · <a href="help.html#`)
+  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="muted">${pg === "reader" ? "Runs on this computer. Sends only the cut-out answers you confirm." : "Runs on this computer. Nothing is sent anywhere."}</span><a href="help.html#`)
     || !h.includes('<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>')).map(([pg]) => pg);
   check("W4 every step page's header line says what it sends, and its top bar opens Your board, not Home", !hdr.length, hdr.join(", "));
   const one = C.blank(); one.persona.name = "A. Instructor"; one.persona.chat_assistants = ["Claude"];
@@ -308,10 +308,10 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 
 {
   const css = read("gl_style.css"), steps = Object.values(GLS.PAGES).map(read);
-  check("A16 one width for every step page, set in gl_style.css (body.steppage, 1100px); no step page sets its own",
-    /body\.steppage \{ max-width:1100px; margin:24px auto; \}/.test(css) && steps.every(h => h.includes('<body class="steppage">') && !/--page-width/.test(h)));
-  check("A17 every step page's title starts with GradeLoop, Name kept exams too",
-    steps.every(h => /<header><h1>GradeLoop /.test(h)));
+  check("A16 one width for every page, set in gl_style.css's body (1100px; addendum 5, C4); no page sets its own",
+    /\nbody \{[^}]*max-width:1100px; margin:0 auto;/.test(css) && !/--page-width|body\.steppage/.test(css) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/--page-width|steppage/.test(read(f))));
+  check("A17 every step page's title starts with GradeLoop, Name kept exams too, in the one header",
+    steps.every(h => /<header class="top"><h1 class="word">GradeLoop /.test(h)));
 }
 
 {
@@ -339,7 +339,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const all = W.loopSVG({ mode: "step", S: { items: [], name: "x" }, page: "author" });
   check("A19c an exam with no check-in has no path: every step lit, each with a page a link, as 1.1",
     !/class="st off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));
-  const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header><h1>GradeLoop ${W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
+  const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header class="top"><h1 class="word">GradeLoop ${W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
   const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Author and Print|Sort and match|Check for names|AI reader|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
   check("A19d one name for each step, the same everywhere: the steps at the top, the page titles, Where am I? and Sort and match's next steps; no step numbers on any step page",
     !titles.length && !numbered.length && !/<span class="glw-step">/.test(ws), [...titles, ...numbered].join(", "));
@@ -390,6 +390,19 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const about = read("about.html");
   check("D1a About is removed: no page links to about.html; about.html holds only the forward to the door (no text, no link, no button, no script)",
     !linked.length && /<meta http-equiv="refresh" content="0; url=index\.html">/.test(about) && /<body><\/body><\/html>\s*$/.test(about) && !/<a[\s>]|<button|<script/.test(about), linked.join(", "));
+}
+
+// addendum 5, C4: one header and one width, in gl_style.css, on the door, the check-in, Help and every step page
+{
+  const W = require(path.join(ROOT, "gl_workspace.js")), css = read("gl_style.css"), ws = read("gl_workspace.js");
+  const HDR = /<header class="top"><(h1|p) class="word">GradeLoop[^<]*<\/\1><span class="links"><span class="muted">Runs on this computer\. (Nothing is sent anywhere\.|Sends only the cut-out answers you confirm\.)<\/span>(<a href="help\.html[^"]*" target="_blank" rel="noopener">Help<\/a>)?<\/span><\/header>/;
+  const pages = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && f !== "about.html");
+  const bad = pages.filter(f => { const h = read(f), m = h.match(HDR); return !m || (h.match(/<header[\s>]/g) || []).length !== 1 || (f !== "help.html" && !m[3]) || (m[2] !== "Nothing is sent anywhere." && f !== "GradeLoop_reader.html"); });
+  const own = pages.filter(f => /(^|[\s,}])(header|\.top|\.word)[\s.{,:]/.test((read(f).match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1]));
+  check("C4a one header on every page: GradeLoop and the page, the line \"Runs on this computer. Nothing is sent anywhere.\" (the AI reader says what it sends), Help in a new tab; its style in gl_style.css only",
+    !bad.length && !own.length && /header\.top \{ display:flex;[^}]*position:sticky; top:0;/.test(css) && /header\.top \.word \{ font-size:22px; font-weight:800;/.test(css), [...bad, ...own].join(", "));
+  check("C4b Where am I? sits in the header, after Help, when an exam is open; one width for every page (gl_style.css's body, 1100px)",
+    /const links = document\.querySelector\("header\.top \.links"\);[^\n]*\n\s*if \(links\) \{ links\.appendChild\(btn\);/.test(ws) && /\nbody \{[^}]*max-width:1100px;/.test(css) && pages.every(f => !/--page-width|steppage/.test(read(f))));
 }
 
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });

@@ -302,8 +302,8 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && C.pageState(C.blank(), "exam", {}).state("exam.title") === "none");
 
   // 9. GradeLoop's own parts (rule 1), and the page's structure
-  check("9a the step pages' header and step bar, with Check-in as the current step", /<header><h1>GradeLoop Check-in<\/h1><span class="muted">[^<]*<a href="help\.html">Help<\/a><\/span><\/header>/.test(page)
-    && /<nav class="glsteps" aria-label="GradeLoop steps"><a href="index\.html">Home<\/a><span aria-current="step">Check-in<\/span><a href="GradeLoop_print\.html">1 Author and Print<\/a>/.test(page));
+  check("9a the one header (addendum 5, C4): GradeLoop Check-in, the line, Help; no numbered step bar and no Home on the check-in (the board and its loop lead on)", /<header class="top"><h1 class="word">GradeLoop Check-in<\/h1><span class="links"><span class="muted">[^<]*<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(page)
+    && !/<nav class="glsteps"/.test(page) && !/>Home</.test(page));
   check("9b gl_workspace.js's You do this boxes (red until done, green) driven by the page, its switch, its buttons and messages; no tick boxes kept in the browser",
     (page.match(/class="youdo" data-auto/g) || []).length >= 3 && !/class="youdo"(?! data-auto)/.test(page) && /GLW\.done\(\$\("ydScans"\), st\.state\("scans"\) === "green"\)/.test(page) && /class="tog/.test(page)
     && /<script src="gl_workspace\.js"><\/script>/.test(page) && !/localStorage|sessionStorage/.test(page));

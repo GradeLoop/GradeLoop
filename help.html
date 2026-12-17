@@ -5,7 +5,6 @@
 <title>GradeLoop help</title>
 <link rel="stylesheet" href="gl_style.css">
 <style>
-header h1{font-size:22px;margin:0}
 nav{background:var(--card);border-radius:8px;padding:10px 14px;margin:0 0 18px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 16px}
 nav a{white-space:nowrap}
 #doc h1{display:none} #doc h2{font-size:20px;margin:30px 0 8px;padding-top:8px;border-top:1px solid var(--line);color:var(--accent);scroll-margin-top:12px}
@@ -13,7 +12,7 @@ nav a{white-space:nowrap}
 li{margin:4px 0}
 #err{color:var(--bad);font-weight:600}
 </style></head><body>
-<header><h1>GradeLoop help</h1><span class="muted"><a href="index.html">Home</a></span></header>
+<header class="top"><h1 class="word">GradeLoop help</h1><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span></span></header>
 <nav id="nav"></nav>
 <p id="err"></p>
 <div id="doc">Loading the help.</div>
@@ -55,7 +54,7 @@ function render(md) {
   if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
 }
 document.title = DOCS[DOC]; document.querySelector("header h1").textContent = DOCS[DOC];
-if (DOC !== "HELP.md") document.querySelector("header .muted").innerHTML = '<a href="index.html">Home</a> &nbsp; <a href="help.html">GradeLoop help</a>';
+if (DOC !== "HELP.md") document.querySelector("header .links").insertAdjacentHTML("beforeend", '<a href="help.html">GradeLoop help</a>');
 fetch(DOC, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(); return r.text(); }).then(render)
   .catch(() => { document.getElementById("doc").textContent = ""; document.getElementById("err").textContent = "The help could not be read: GradeLoop is not running. Start it again, or read " + DOC + " in the GradeLoop folder."; });
 </script>

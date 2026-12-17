@@ -77,11 +77,10 @@ const missingVars = [...used].filter(v => !["--page-width", "--page-margin", "--
 check("5 :root in gl_style.css holds every variable the pages use, light and dark; --warn is #8a5a00 and #ffcf66 (ruling 1)",
   sheetThere && missingVars.length === 0 && lightVars["--warn"] === "#8a5a00" && darkVars["--warn"] === "#ffcf66" && Object.keys(darkVars).length >= 9, missingVars.join(", "));
 const body = get("", "body").join(";");
-const WIDTH = { "index.html": "960px" };     // the step pages: one width, body.steppage (addendum 2, A16, superseding ruling 2 for them)
-const widthOf = p => ((ownStyles(pages[p]).join("\n").match(/(?:^|\n)\s*html\s*\{[^}]*--page-width\s*:\s*([^;}\s]+)/) || [, "980px"])[1]);
-check("6 body takes its width from --page-width (980px by default); index and About keep theirs (ruling 2); every step page has one width, 1100px, from gl_style.css (addendum 2, A16)",
-  /max-width:var\(--page-width, 980px\)/.test(body) && PAGES.every(p => widthOf(p) === (WIDTH[p] || "980px"))
-  && get("", "body.steppage").join(";") === "max-width:1100px;margin:24px auto" && PAGES.filter(p => /^GradeLoop_(?!checkin)/.test(p)).every(p => pages[p].includes('<body class="steppage">')),
+// one content width for every page, in gl_style.css's body (addendum 5, C4, superseding ruling 2 and addendum 2, A16)
+const widthOf = p => ((ownStyles(pages[p]).join("\n").match(/(?:^|\n)\s*(?:html|body)\s*\{[^}]*(?:--page-width|max-width)\s*:\s*([^;}\s]+)/) || [, "1100px"])[1]);
+check("6 one content width, 1100px, in gl_style.css's body, for the door, the check-in, Help and every step page; no page sets its own (addendum 5, C4)",
+  /max-width:1100px/.test(body) && !/--page-width/.test(body) && PAGES.every(p => widthOf(p) === "1100px") && PAGES.every(p => !/class="steppage"/.test(pages[p])) && !get("", "body.steppage").length,
   PAGES.map(p => `${p} ${widthOf(p)}`).join(", "));
 const NOT_BASE = [".card", ".card .row", ".banner", ".board", ".check li b", ".thumbs", ".steps", ".warn", ".check", ".check li"];
 check("7 the selectors that name a different thing on two pages stay out of gl_style.css (ruling 3)", sheetThere && NOT_BASE.every(s => !held.has(" | " + s)),

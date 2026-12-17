@@ -247,7 +247,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const ws8 = read("gl_workspace.js");
   check("X4 Where am I? on every check-in page, for the exam the check-in has open (finding 10)",
     /if \(\(!here\(\) && !onCheckin\(\)\) \|\| document\.getElementById\("glwBtn"\)\) return;/.test(ws8) && /const h = onCheckin\(\) \? whereH : await DB\.get\("exam-folder"\);/.test(ws8)
-    && /if \(v !== "board"\) GLW\.where\(\{ folder: dir \}\);/.test(checkin) && /<nav class="glsteps"/.test(checkin));
+    && /if \(v !== "board"\) GLW\.where\(\{ folder: dir \}\);/.test(checkin) && /const links = document\.querySelector\("header\.top \.links"\);/.test(ws8));
   check("X5 Create is renamed Register the exam; \"Created\" becomes \"Registered\"",
     (checkin.match(/data-req="create">Register the exam<\/button>/g) || []).length === 2 && /dir \? "Registered" : "Register the exam"/.test(checkin)
     && C.reds(C.blank(), "exam", {}).some(r => r.key === "create" && r.text === "Register the exam") && !/>Create<|"Create"|Created:/.test(checkin));
@@ -295,7 +295,7 @@ function examFolder(name, c, { signed = false } = {}) {
     && !boardSec.includes("needsBox") && /<button class="quiet small" id="bToChange">/.test(boardSec), order.join(","));
   check("K4 Author and Print's needs line, as written", W.STEP.author.needs === "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file.");
   check("K5 the header line on the door and the check-in: \"Runs on this computer. Nothing is sent anywhere.\"; the door's two grey lines one size",
-    /<span class="muted">Runs on this computer\. Nothing is sent anywhere\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Nothing is sent anywhere\. · <a href="help\.html">Help<\/a><\/span>/.test(checkin)
+    /<span class="muted">Runs on this computer\. Nothing is sent anywhere\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Nothing is sent anywhere\.<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(checkin)
     && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 4);     // phase 2b: "All you need to start is your exam" first (ruling of 21:03)
 
   // ------------------------------------------------------------------ the door with the loop (work order of 19:25, design's Amendment to section 1)

@@ -559,8 +559,8 @@
     const btn = document.createElement("button"); btn.id = "glwBtn"; btn.className = "hide"; btn.type = "button"; btn.textContent = "Where am I?";
     const pan = document.createElement("aside"); pan.id = "glwPanel"; pan.setAttribute("aria-label", "Where am I: this exam's steps");
     pan.innerHTML = `<div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><div class="glw-body">Reading the exam folder…</div>`;
-    const steps = document.querySelector(".glsteps");          // at the right end of the step bar, which stays at the top of the window
-    if (steps) { steps.appendChild(btn); document.body.appendChild(pan); } else document.body.append(btn, pan);
+    const links = document.querySelector("header.top .links");   // in the header, after Help (addendum 6, D1); the header stays at the top
+    if (links) { links.appendChild(btn); document.body.appendChild(pan); } else document.body.append(btn, pan);
     const toggle = on => { pan.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false"); if (on) whereRefresh(); };
     btn.onclick = () => toggle(!pan.classList.contains("open"));
     pan.querySelector(".glw-x").onclick = () => toggle(false);
@@ -591,8 +591,8 @@
     if (NO_PROJECT.includes(location.pathname.split("/").pop() || "index.html")) return null;
     let el = document.getElementById("glwProj"); if (el) return el;
     el = document.createElement("div"); el.id = "glwProj"; el.className = "hide";
-    const steps = document.querySelector(".glsteps"), home = document.getElementById("homeBar"), btn = document.getElementById("glwBtn");
-    if (steps) steps.insertBefore(el, steps.firstChild); else if (home) home.parentNode.insertBefore(el, home); else return null;
+    const steps = document.querySelector(".glsteps");
+    if (steps) steps.insertBefore(el, steps.firstChild); else return null;
     return el;
   }
   async function projDraw() {
@@ -624,8 +624,8 @@
 
   // a page says when the panel does not apply (a grader working from a package), or that the folder just changed
   function where(opts = {}) { if ("off" in opts) whereOff = !!opts.off; if ("folder" in opts) whereH = opts.folder || null; whereRefresh(); }
-  const WCSS = `.glsteps { position:sticky; top:0; z-index:800; background:var(--bg, #fff); padding:8px 0; align-items:center; }
-    .glsteps #glwBtn { position:static; margin-left:auto; box-shadow:none; padding:4px 14px; border-radius:16px; font-size:15px; }
+  const WCSS = `.glsteps { align-items:center; }
+    header.top #glwBtn { position:static; box-shadow:none; padding:4px 14px; border-radius:16px; font-size:15px; }
     #glwBtn { position:fixed; right:18px; top:12px; z-index:900; background:#FFBF00; color:#022851; border:2px solid #022851; border-radius:22px; padding:9px 18px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.25); cursor:pointer; }
     #glwBtn.hide { display:none; } #glwBtn:hover { background:#ffd24d; }
     #glwBtn.glw-dot::after { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:#C10230; margin-left:8px; vertical-align:1px; }
