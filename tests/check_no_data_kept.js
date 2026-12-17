@@ -7,7 +7,8 @@
 //   node tests/check_no_data_kept.js   [--show] [--keep] [--plant]
 //
 // Needs Node 18 or later, and GradeLoop's libraries in lib/ (the starter fetches them the first time).
-// --show runs the browser on screen; --keep leaves the browser profile for you to look at.
+// --show runs the browser on screen; --keep leaves the browser profile for you to look at. GL_CHROME=<path> runs it
+// with that Chrome in place of Playwright's own.
 // --plant tests the test: it stores two demo students' details in local storage and cache storage before the end,
 // and the run must then FAIL, naming where it found them.
 //
@@ -19,11 +20,12 @@
 //     is sent: no real key is used. The check for names gets staged replies in place of Ollama's (the page and
 //     everything it does with the replies are real), so the test needs no GPU and no Ollama.
 //  4. Reads everything the browser kept: local and session storage, IndexedDB, cookies, cache storage, service workers.
+//     It opens the exam the way a person does: the door, Yes, Your exams, the exam's board (phase 2b, addendum 5, C6).
 //  5. Closes the browser and searches every file of the profile for every name, student ID, SIS ID and login in the
 //     demo class list, and for the made-up key.
 // The exam folder: a real exam folder is a folder on the instructor's disk. Here it is the browser's private file
 // system, the only place a test can give a page a folder without a person clicking; the test copies the demo exam
-// there, straight from disk, never through the browser's HTTP cache. That one folder is where student data belongs,
+// there (in a folder "GradeLoop exams", the folder that holds the exams), straight from disk, never through the browser's HTTP cache. That one folder is where student data belongs,
 // so the search in step 5 leaves it out.
 // It ends with PASS or FAIL, and writes the full record to a JSON file next to the profile.
 "use strict";
@@ -76,7 +78,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const student = fam => { const r = rows.find(r => r[0].startsWith(fam + ",")); const [f, g] = r[0].split(",").map(s => s.trim()); return { fam: f, giv: g, id: r[1], sis: r[2], login: r[3] }; };
   const srv = await serve();
   const PROF = fs.mkdtempSync(path.join(os.tmpdir(), "gradeloop_check_"));
-  const b = await chromium.launchPersistentContext(PROF, { headless: !SHOW, viewport: { width: 1400, height: 900 } });
+  const b = await chromium.launchPersistentContext(PROF, { headless: !SHOW, viewport: { width: 1400, height: 900 }, ...(process.env.GL_CHROME ? { executablePath: process.env.GL_CHROME, args: ["--no-sandbox"] } : {}) });
   const NET = [], BLOCKED = [], ERRS = [];
   await b.route(u => !/^(http:\/\/127\.0\.0\.1[:/]|blob:|data:)/.test(u.href), r => { BLOCKED.push(r.request().url()); return r.abort(); });
   // the test's own setup: files handed to the page straight from disk (not through the HTTP cache), counted apart
@@ -94,8 +96,8 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const p = await b.newPage();
   p.on("pageerror", e => ERRS.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) ERRS.push(m.text().slice(0, 200)); });
   const step = s => console.log("  " + s);
-  const pick = name => p.evaluate(async name => { const r = await navigator.storage.getDirectory(); const d = await r.getDirectoryHandle(name); window.showDirectoryPicker = async () => d; }, name);
-  const copyIn = async (folder, files) => p.evaluate(async ([folder, files]) => { const root = await navigator.storage.getDirectory(), top = await root.getDirectoryHandle(folder, { create: true });
+  const pick = name => p.evaluate(async name => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }); const d = await r.getDirectoryHandle(name); window.showDirectoryPicker = async () => d; }, name);
+  const copyIn = async (folder, files) => p.evaluate(async ([folder, files]) => { const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), top = await root.getDirectoryHandle(folder, { create: true });
     for (const f of files) { const parts = f.split("/"); let d = top; for (const q of parts.slice(0, -1)) d = await d.getDirectoryHandle(q, { create: true });
       const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(await (await fetch("/__testdata/" + folder + "/" + f)).arrayBuffer()); await w.close(); } }, [folder, files]);
   const setupDir = (folder, files, from) => { for (const f of files) { const t = path.join(PROF + "_setup", folder, f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, from(f)); } };
@@ -107,10 +109,14 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   await p.goto(B + "index.html" + V());
   await copyIn("DEMO101_exam", demoFiles); await copyIn("DEMO101_rubrics", rubFiles);
 
-  // 1.1's exam view, the Home bar, is on About since the entrance (phase 2a): index.html is the door
-  step("About: open the exam folder");
-  await p.goto(B + "about.html" + V()); await p.waitForTimeout(800);
-  await pick("DEMO101_exam"); await p.click("#homeBar [data-choose], #homeBar [data-open]"); await p.waitForTimeout(1500);
+  // the exam opened the way a person does (phase 2b, addendum 5, C6; About is removed, addendum 6, D1): the door, Yes
+  // (the folder that holds the exams), Your exams, and the demo exam, made before the check-in, opens on its board
+  step("The door: Yes, Your exams, the demo exam's board");
+  await p.goto(B + "index.html" + V()); await p.waitForTimeout(800);
+  await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }); window.showDirectoryPicker = async () => r; });
+  await p.click("#bYes"); await p.waitForURL(/GradeLoop_checkin\.html#exams/, { timeout: 10000 }); await p.waitForTimeout(1500);
+  await p.click("#beforeBox summary"); await p.click('#beforeList button:text-is("DEMO101_exam")'); await p.waitForTimeout(1500);
+  if ((await p.$eval("#boardTitle", e => e.textContent)) !== "DEMO101_exam") throw new Error("the demo exam did not open on its board");
 
   step("2 Sort and match");
   await p.goto(B + "GradeLoop_scan_in.html" + V()); await p.waitForTimeout(800);
@@ -146,7 +152,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   step("5 Grade: rubrics, grading, a grader package");
   await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(600);
   await p.fill("#grader", "Demo Instructor"); await p.click("[data-open]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(1200);
-  await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), d = await r.getDirectoryHandle("DEMO101_rubrics"); window.showDirectoryPicker = async () => d; });
+  await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), d = await r.getDirectoryHandle("DEMO101_rubrics"); window.showDirectoryPicker = async () => d; });
   await p.click("#copyRub"); await p.waitForTimeout(1500); await p.click("#copyGo"); await p.waitForTimeout(2000);
   for (let q = 0; q < 5; q++) { const b2 = await p.$(`#planNext [data-rubgo="${q}"]`); if (!b2) continue; await b2.click(); await p.waitForSelector("#v5:not(.hide)"); await p.waitForTimeout(600); await p.click("#rApprove"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(800); }
   for (const q of [3, 4]) { await p.click(`[data-other="${q}"]`); await p.waitForTimeout(400); await p.fill(`[data-as="${q}"]`, "TA One"); await p.dispatchEvent(`[data-as="${q}"]`, "change"); await p.waitForTimeout(700); }
@@ -159,7 +165,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   await p.waitForFunction(() => /Made|not made/.test(document.getElementById("pkMsg").textContent), null, { timeout: 180000 }); await p.waitForTimeout(500);
 
   step("The other grader: the package, unzipped, graded, handed back");
-  const z = await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), hd = await (await r.getDirectoryHandle("DEMO101_exam")).getDirectoryHandle("handoff");
+  const z = await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), hd = await (await r.getDirectoryHandle("DEMO101_exam")).getDirectoryHandle("handoff");
     for await (const [nm, h] of hd.entries()) if (nm.endsWith(".zip")) { const u8 = new Uint8Array(await (await h.getFile()).arrayBuffer()); let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); } });
   const pkg = unzip(Buffer.from(z, "base64")), pkgFiles = Object.keys(pkg);
   setupDir("TA_package", pkgFiles, f => pkg[f]); await copyIn("TA_package", pkgFiles);
@@ -169,20 +175,20 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   await p.click("#hbMake"); await p.waitForTimeout(1000);
   await p.click("#openChange"); await p.waitForSelector("#v1:not(.hide)");
   await p.fill("#grader", "Demo Instructor"); await pick("DEMO101_exam"); await p.click("[data-choose]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(800);
-  await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), pk = await r.getDirectoryHandle("TA_package"); let h = null;
+  await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), pk = await r.getDirectoryHandle("TA_package"); let h = null;
     for await (const [nm, x] of pk.entries()) if (nm.startsWith("handback_")) h = x; window.showOpenFilePicker = async () => [h]; });
   await p.click("#hbAdd"); await p.waitForTimeout(1500);
 
   step("6 Return, and the grades file for Canvas");
   await p.goto(B + "GradeLoop_return.html" + V()); await p.waitForTimeout(500); await p.click("[data-open], [data-choose]"); await p.waitForTimeout(2000);
   await p.click("#make"); await p.waitForSelector("#done:not(.hide)", { timeout: 600000 }); await p.waitForTimeout(800);
-  await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), c = await (await r.getDirectoryHandle("DEMO101_exam")).getDirectoryHandle("classlist");
+  await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), c = await (await r.getDirectoryHandle("DEMO101_exam")).getDirectoryHandle("classlist");
     let h; for await (const [nm, x] of c.entries()) if (nm.startsWith("Grades-")) h = x; window.showOpenFilePicker = async () => [h]; });
   await p.waitForSelector("#lmsOut .glt-pick", { timeout: 60000 }); await p.click("#lmsOut .glt-pick"); await p.waitForTimeout(500);
   await p.fill('#lmsOut [data-k="0"]', "Demo Final"); await p.fill('#lmsOut [data-k="1"]', "https://canvas.example.edu/courses/12345"); await p.dispatchEvent('#lmsOut [data-k="1"]', "input");
   await p.click("#lmsOut .glt-go"); await p.waitForFunction(() => /Written|Nothing written/.test(document.querySelector("#lmsOut .glt-out").textContent), null, { timeout: 120000 });
   await p.check("#sentTick"); await p.waitForTimeout(1000);
-  const finished = await p.evaluate(async () => { const r = await navigator.storage.getDirectory(), ex = await r.getDirectoryHandle("DEMO101_exam");
+  const finished = await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), ex = await r.getDirectoryHandle("DEMO101_exam");
     try { await (await ex.getDirectoryHandle("return")).getFileHandle("grades.csv"); return true; } catch (e) { return false; } });
 
   if (PLANT) { const a = student("Testfam05"), c = student("Testfam03");
@@ -229,7 +235,8 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
     ["The check for names held back the staged answer, and it was cleared by a person", held >= 1],
     ["The browser kept only the expected settings (VERIFYING.md, claim 4)", unexpected.length === 0],
     ["IndexedDB holds only the exam folder's handle, never its files", idbBad.length === 0],
-    ["No session storage, cookies, cache storage or service workers", !Object.keys(kept.sessionStorage).length && !kept.cookies.length && !kept.cacheStorage.length && !kept.serviceWorkers && !kept.cookie],
+    // session storage: only the tab's random id, gl-tab (addendum 6, D3; VERIFYING.md, claim 4)
+    ["Session storage holds only the tab's id (gl-tab); no cookies, cache storage or service workers", Object.keys(kept.sessionStorage).every(k => k === "gl-tab" && /^[0-9a-z]+-[0-9a-z]+$/.test(kept.sessionStorage[k])) && !kept.cookies.length && !kept.cacheStorage.length && !kept.serviceWorkers && !kept.cookie],
     ["The API key was not kept (the reader kept the service and model only)", !/MADEUPKEY/.test(JSON.stringify(kept)) && !/key/i.test(Object.keys(JSON.parse(readerKept || "{}")).join(","))],
     [`No student name, ID, SIS ID or login, and not the key, anywhere in the browser profile (${scanned} files, ${(bytes / 1e6).toFixed(0)} MB)`, Object.keys(hits).length === 0],
     ["No page errors", ERRS.length === 0],
