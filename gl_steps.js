@@ -1,0 +1,238 @@
+// GradeLoop: the step pages' required actions and fields, in one table (work order of 16 December 2026, 22:00, phase 2b).
+//
+// For every step page: each required action (a button, field or tick the person must act on before the step can go on),
+// and each field. For each: whether it is red until done, then green (and, for a button, grey with one line saying what
+// comes first); where its value comes from for an exam made through the check-in (a checkin.json field), or why it is
+// asked on the page. docs\STEP_PAGES_INVENTORY.md is made from this table (node tools/make_step_inventory.js); the
+// test tests\check_step_pages.js walks it.
+//
+// Red, green, grey (the work order's terms): red ("need") = required and possible now; green ("isdone") = done;
+// grey = not possible yet. A page states its facts (named true or false) and GLS.paint colours every action from them.
+// Prefill, never decide (design phase 2, rule 3): GLS.prefill gives each field the check-in's value; the person still
+// presses every button and signs every sign-off. Nothing here writes to checkin.json.
+// Runs in a browser (window.GLS) and in Node (module.exports), unchanged.
+"use strict";
+(function (root) {
+  const GLR = root.GLR || (typeof require === "function" ? require("./gl_record_of_use.js") : null);
+  const GLC = root.GLC || (typeof require === "function" ? require("./gl_checkin.js") : null);
+
+  const PAGES = { print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html",
+    reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
+  const PAGE_TITLE = { print: "1 Author and Print", scan: "2 Sort and match", match: "2b Name kept exams", names: "3 Check for names",
+    reader: "4 AI reader", grade: "5 Grade", ret: "6 Return" };
+
+  // One row per required action or field.
+  //   page, step: where it is; id: the element's id (a row's element carries data-req="<id>" instead, marked row:true);
+  //   kind: "action" (a button or tick the person presses) or "field" (a value the person types or chooses);
+  //   label: its words on the page;
+  //   red: true when it is red until done, then green; for an action, ready (facts that make it possible; grey before,
+  //        with the line why) and done (the fact that makes it green);
+  //   from: the checkin.json field it is prefilled from, or asked: why it is asked here.
+  const A = (page, step, id, label, ready, why, done, extra = {}) => ({ page, step, id, kind: "action", label, red: true, ready, why, done, ...extra });
+  const F = (page, step, id, label, red, src, extra = {}) => ({ page, step, id, kind: "field", label, red: !!red, done: red ? "f_" + id : null, ready: [], why: "", ...src, ...extra });
+  const from = p => ({ from: p }), asked = r => ({ asked: r });
+
+  const INVENTORY = [
+    // ---------------------------------------------------------------- 1 Author and Print
+    A("print", "Author, step 0", "s0Add", "Add your exam file(s)", [], "", "examFile", from("exam.file")),
+    A("print", "Author, step 0", "s0Box", "Box the figures", ["examPdf"], "First add your exam as a PDF: GradeLoop cuts the figures out of it.", "figuresDone", from("exam.figures")),
+    A("print", "Author, step 0", "s0None", "My exam has no figures", [], "", "figuresDone", from("exam.figures")),
+    A("print", "Author, step 0", "s0Copy", "Copy the prompt", ["figuresDone"], "First box the figures, or press My exam has no figures.", "promptCopied", asked("the prompt carries this exam's figures, known only after the figures step")),
+    F("print", "Author, step 0", "aPasteText", "Your chat assistant's whole reply", true, asked("the chat assistant's reply exists only after the chat (design phase 2: what is still asked)")),
+    A("print", "Author, step 0", "aPasteSave", "Save it in the author folder and read it", ["pasted"], "First paste your chat assistant's whole reply in the box above.", "saved", asked("the reply is pasted here")),
+    F("print", "Author", "a_by", "Content checked by (your name)", true, from("persona.name")),
+    A("print", "Author", "aGo", "Approve the content and continue", ["contentBy"], "First type your name above.", "contentApproved", asked("a sign-off: pressed by the person (design phase 2, rule 3)")),
+    A("print", "2 Check", "toConfirm", "Continue", [], "", "confirmOpen", asked("moves on once the exam pages pass the check")),
+    F("print", "3 Confirm", "f_title", "Exam title, as printed", true, from("exam.title")),
+    F("print", "3 Confirm", "f_course", "Course", true, from("exam.course")),
+    F("print", "3 Confirm", "f_term", "Term", true, from("exam.term")),
+    F("print", "3 Confirm", "f_code", "Exam code", true, from("exam.course and exam.title (derived, as Print 1.1 derives it)")),
+    F("print", "3 Confirm", "f_n", "Booklets to print", true, from("exam.printing.booklets")),
+    F("print", "3 Confirm", "f_instr", "Instructions on page 2", false, asked("the check-in does not ask for the instructions to students; Print asks, as in 1.1 (ruling of 16 December, 05:48)")),
+    F("print", "3 Confirm", "f_statement", "Statement on page 2, signed by the student", false, from("exam.page2.signed_statement")),
+    F("print", "3 Confirm", "f_scratch", "Add a scratch page at the end", false, from("exam.page2.scratch_page")),
+    A("print", "3 Confirm", "toProof", "Make the proof", ["fieldsReady"], "First turn every field above green.", "proofMade", asked("moves on once every field is green")),
+    A("print", "4 Questions", "qCopy", "Copy the prompt", ["checkOn"], "Your check-in turned the question check off.", "qCopied", from("privacy.check_questions")),
+    F("print", "4 Questions", "qReply", "The chat assistant's whole reply", true, asked("the chat assistant's reply exists only after the chat")),
+    A("print", "4 Questions", "qRead", "Read the reply", ["qPasted"], "First paste the chat assistant's whole reply above.", "qReplyRead", asked("the reply is pasted here")),
+    F("print", "4 Questions", "q_by", "Questions checked by (your name)", true, from("persona.name")),
+    A("print", "4 Questions", "qSign", "Sign off and save", ["qDecided", "qBy"], "First choose a decision for every flagged question, and type your name.", "qSigned", asked("a sign-off: pressed by the person")),
+    A("print", "4 Questions", "qProof", "Continue to the proof", ["qGateOk"], "First sign off the questions above.", "proofShown", asked("moves on once the questions are signed off")),
+    F("print", "5 Proof", "f_by", "Print file approved by (your name)", true, from("persona.name")),
+    A("print", "5 Proof", "approve", "Approve and make the print file", ["fBy"], "First type your name above.", "printMade", asked("a sign-off: pressed by the person")),
+    A("print", "6 Print file", "stepNext", "Continue: Exam day", [], "", "left", asked("the next step on the exam's path")),
+
+    // ---------------------------------------------------------------- 2 Sort and match
+    A("scan", "1 Start", "start", "Start", ["inputsReady"], "First put the class list in the classlist folder and the scanner's PDFs in the scans folder.", "started", asked("the class list and the scans exist only after the exam")),
+    A("scan", "3 Your calls", "okCall", "Confirm this student", ["studentPicked"], "First type part of the student's name or number, and pick the student.", "confirmed", { row: true, ...asked("which student wrote a booklet is known only from its front page") }),
+    A("scan", "3 Your calls", "confirmCalls", "Confirm these calls and write", [], "", "written", asked("your calls are made here")),
+    A("scan", "4 Done", "routeGL", "In GradeLoop", [], "", "routeChosen", from("grading.grade_in")),
+    A("scan", "4 Done", "routeGS", "In Gradescope", [], "", "routeChosen", from("grading.grade_in")),
+    A("scan", "4 Done", "mkGrading", "Make the grading folder", [], "", "gradingMade", asked("made once the calls are written")),
+    A("scan", "4 Done", "mkGS", "Make the Gradescope files", [], "", "gsMade", asked("made once the calls are written")),
+    A("scan", "4 Done", "stepNext", "Continue: <next step>", ["routeMade"], "First make the grading folder, or the Gradescope files.", "left", asked("the next step on the exam's path")),
+
+    // ---------------------------------------------------------------- 2b Name kept exams
+    A("match", "Name kept exams", "okKept", "Confirm", ["studentPicked"], "First type part of the student's name or number, and pick the student.", "confirmed", { row: true, ...asked("the name is read from the front page here") }),
+    A("match", "Name kept exams", "stepNext", "Continue: <next step>", [], "", "left", asked("the next step on the exam's path")),
+
+    // ---------------------------------------------------------------- 3 Check for names
+    F("names", "Check for names", "gate", "Check for names before anything is sent", false, from("privacy.names_check")),
+    A("names", "Check for names", "gateConfirm", "Confirm: Off, as your check-in says", [], "", "gateSaved", from("privacy.names_check")),
+    A("names", "Check every answer", "goLocal", "Check every answer on this computer", ["gateOn"], "The check is switched off. Switch it On to check the answers.", "allChecked", asked("runs on this computer, on the answers")),
+    A("names", "Check every answer", "stepNext", "Continue: <next step>", ["namesDone"], "First check every answer, or switch the check off.", "left", asked("the next step on the exam's path")),
+
+    // ---------------------------------------------------------------- 4 AI reader
+    F("reader", "The online AI service", "prov", "Service", false, from("grading.ai.service")),
+    F("reader", "The online AI service", "region", "AWS region", false, from("grading.ai.region")),
+    F("reader", "The online AI service", "model", "Model ID", true, from("grading.ai.model")),
+    F("reader", "The online AI service", "key", "API key", true, asked("the key is asked every session and never saved, by design")),
+    A("reader", "The questions", "goRead", "Read the handwriting (OCR) of the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "readDone", asked("you choose the questions here")),
+    A("reader", "The questions", "goSuggest", "Suggest rubric items (AI grading) for the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "suggestDone", from("services.ai_grading")),
+    F("reader", "Confirm", "cOk", "I have read the prompt and what will be sent", true, asked("a confirmation: ticked by the person each time")),
+    A("reader", "Confirm", "send", "Send", ["cOk", "listReady"], "First tick the box above.", "sent", asked("pressed by the person")),
+    A("reader", "The questions", "stepNext", "Continue: <next step>", [], "", "left", asked("the next step on the exam's path")),
+
+    // ---------------------------------------------------------------- 5 Grade
+    F("grade", "Open", "grader", "Your name", true, from("persona.name")),
+    F("grade", "Rubrics and who grades what", "viewRead", "Other graders see the AI's typed reading", false, from("grading.graders_see")),
+    F("grade", "Rubrics and who grades what", "viewSugg", "Other graders see the AI's suggested rubric items", false, from("grading.graders_see")),
+    F("grade", "Rubrics for the whole exam", "exWho1", "Which chat assistant will you use? (solve)", true, from("grading.solutions_by")),
+    F("grade", "Rubrics for the whole exam", "exWho2", "Which chat assistant will you use? (draft)", true, from("grading.rubric_items_by")),
+    A("grade", "Rubrics and who grades what", "toGrade", "Go to grading", ["rubricsReady"], "First approve every question's rubric, with its final answer.", "left", asked("moves on once every rubric is approved")),
+    F("grade", "The rubric", "rAns", "The final answer", true, asked("the final answer is written here, or solved with a chat assistant here")),
+    F("grade", "The rubric", "sWho", "Which chat assistant will you use? (solve)", true, from("grading.solutions_by")),
+    F("grade", "The rubric", "sReply", "The chat's whole reply (solve)", true, asked("the chat assistant's reply exists only after the chat")),
+    A("grade", "The rubric", "sUse", "Use this solution", ["sPasted"], "First paste the chat's whole reply above.", "sUsed", asked("the reply is pasted here")),
+    F("grade", "The rubric", "sChecked", "I have checked the worked solution", true, asked("a confirmation: ticked by the person")),
+    F("grade", "The rubric", "rMode", "How the score is counted", false, from("grading.scoring")),
+    F("grade", "The rubric", "dWho", "Which chat assistant will you use? (draft)", true, from("grading.rubric_items_by")),
+    F("grade", "The rubric", "dReply", "The chat's whole reply (draft)", true, asked("the chat assistant's reply exists only after the chat")),
+    A("grade", "The rubric", "dUse", "Use this draft", ["dPasted"], "First paste the chat's whole reply above.", "dUsed", asked("the reply is pasted here")),
+    F("grade", "The rubric", "rBy", "Approved by", true, from("persona.name")),
+    A("grade", "The rubric", "rApprove", "Approve the rubric", ["rubricComplete"], "First finish what the line above the button still needs.", "approved", asked("a sign-off: pressed by the person")),
+    F("grade", "Grading", "aiOn", "Show AI suggestions", false, from("services.ai_grading")),
+    A("grade", "Grading", "handBack", "Done: hand this question back", [], "", "handedBack", asked("pressed by the grader")),
+    A("grade", "Rubrics and who grades what", "stepNext", "Continue: <next step>", ["allGraded"], "First grade every answer, or add every grader's hand-back file.", "left", asked("the next step on the exam's path")),
+
+    // ---------------------------------------------------------------- 6 Return
+    A("ret", "Return", "make", "Make the returns", ["returnsReady"], "First finish what the list above still needs.", "made", asked("made once every answer is graded")),
+    F("ret", "To your learning system", "transformer", "Your learning system", false, from("persona.learning_system")),
+    A("ret", "To your learning system", "lmsGo", "Make the file for your learning system", ["exportChosen"], "First choose the export from your learning system.", "lmsMade", asked("the export comes from your learning system")),
+    F("ret", "To your learning system", "sentTick", "Done: the grades and the graded exams are with the students", true, asked("only you know when the students have them")),
+  ];
+
+  // ---------------------------------------------------------------- red, green, grey
+  // state(page, id, facts): { state: "need" | "isdone" | "grey", why }
+  const rowOf = (page, id) => INVENTORY.find(r => r.page === page && r.id === id) || null;
+  function state(page, id, facts = {}) {
+    const r = rowOf(page, id); if (!r) throw new Error(`GLS: no ${page} ${id} in the inventory`);
+    if (r.done && facts[r.done]) return { state: "isdone", why: "" };
+    if (r.kind === "action" && r.ready.some(f => !facts[f])) return { state: "grey", why: r.why };
+    return { state: "need", why: "" };
+  }
+  // paint(page, facts, scope): every action and red field of the page that is on screen, coloured from the facts.
+  // A row's element (several on screen, one per exam) is painted by paintRow. Returns what it painted.
+  function paint(page, facts, scope) {
+    const doc = scope || (typeof document !== "undefined" ? document : null), out = {}; if (!doc) return out;
+    const need = root.GLW && root.GLW.need;
+    for (const r of INVENTORY) {
+      if (r.page !== page || !r.red || r.row) continue;
+      const el = doc.querySelector ? doc.querySelector("#" + r.id) : null; if (!el) continue;
+      if (r.kind === "field" && !(r.done in facts)) continue;     // a field the page has not stated yet keeps its colour
+      const s = state(page, r.id, facts); out[r.id] = s.state;
+      if (need) need(el, s.state, s.why);
+    }
+    return out;
+  }
+  function paintRow(page, id, el, facts) { const s = state(page, id, facts); if (el && root.GLW && root.GLW.need) root.GLW.need(el, s.state, s.why); return s.state; }
+
+  // ---------------------------------------------------------------- prefill: the check-in's answers, field by field
+  // Print's term field takes a term code, as in 1.1: "FQ 2026". From the check-in's term ("Winter 2027", "WQ 2027").
+  function termField(term) {
+    const t = GLC ? GLC.termCode(term) : String(term || "");
+    const m = String(t).match(/^(FQ|WQ|SQ|SS)\s*(\d{4})$/i); return m ? m[1].toUpperCase() + " " + m[2] : "";
+  }
+  // The exam code, derived as Print 1.1 derives it, from the course and the exam's kind (final, midterm, quiz) in its title:
+  // the course letters and digits and the kind (ENG6FN) when that fits in 10, else the course number and the kind (170FN).
+  function examKind(text) {
+    const b = String(text || "");
+    if (/final/i.test(b)) return "FN";
+    if (b.match(/midterm\s*_?(\d?)/i) || b.match(/\bMT\s*_?(\d?)/)) return "MT" + ((b.match(/(?:midterm|MT)\s*_?(\d)/i) || [])[1] || "");
+    if (b.match(/quiz\s*_?(\d*)/i) || b.match(/\bQ(\d+)\b/)) return "Q" + ((b.match(/(?:quiz\s*_?|\bQ)(\d+)/i) || [])[1] || "");
+    return "";
+  }
+  function examCode(course, title) {
+    const cc = String(course || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), kind = examKind(title);
+    if (!cc) return "";
+    const num = (cc.match(/\d+[A-Z]{0,2}$/) || [""])[0];
+    return ((cc + kind).length <= 10 ? cc + kind : num ? num + kind : cc).slice(0, 10);
+  }
+  // A code that is still a placeholder holds the step red (addendum A5): empty, GradeLoop's fallback "EXAM", or one letter repeated.
+  const placeholderCode = code => { const c = String(code || "").trim().toUpperCase(); return !c || c === "EXAM" || /^(.)\1+$/.test(c); };
+  const CHAT_NAMES = GLC ? GLC.CHATS.filter(x => x !== "Other") : ["Claude", "ChatGPT", "Gemini", "Microsoft Copilot"];
+  const chatOf = v => (CHAT_NAMES.includes(v) ? v : "");
+  const SEE = { reading_and_suggestions: [true, true], reading: [true, false], suggestions: [false, true], neither: [false, false] };
+  const TRANSFORMER = { canvas: "canvas.py" };
+
+  // prefill(page, c): { id: value } for the page's fields, from the check-in c (format 2, as GLC.load gives it).
+  // A value that is undefined is not filled. Nothing else: a page fills exactly what the table says.
+  function prefill(page, c) {
+    if (!c) return {};
+    const p = c.persona || {}, e = c.exam || {}, g = c.grading || {}, s = c.services || {}, pr = e.printing || {}, p2 = e.page2 || {};
+    const on = GLR ? GLR.protectionsOn(c.privacy) : (c.privacy || {});
+    const name = String(p.name || "").trim() || undefined;
+    if (page === "print") return {
+      s0Add: e.file ? String(e.file).split(/[\\/]/).pop() : undefined,
+      exam_figures: typeof e.figures === "boolean" ? e.figures : undefined,
+      a_by: name, q_by: name, f_by: name,
+      f_title: String(e.title || "").trim() || undefined, f_course: String(e.course || "").trim() || undefined,
+      f_term: termField(e.term) || undefined, f_code: examCode(e.course, e.title) || undefined,
+      f_n: Number.isInteger(pr.booklets) && pr.booklets > 0 ? pr.booklets : undefined,
+      f_statement: p2.signed_statement === false ? false : p2.signed_statement === true ? true : undefined,
+      f_scratch: typeof p2.scratch_page === "boolean" ? p2.scratch_page : undefined,
+      check_questions: !!on.check_questions,
+    };
+    if (page === "scan") return { grade_in: ["gradeloop", "gradescope"].includes(g.grade_in) ? g.grade_in : undefined, booklets: pr.booklets || undefined };
+    if (page === "names") return { gate: !!on.names_check };
+    if (page === "reader") { const ai = g.ai || {};
+      return { prov: ["bedrock", "anthropic", "none"].includes(ai.service) ? ai.service : undefined, region: ai.service === "bedrock" && ai.region ? ai.region : undefined,
+        model: ai.service !== "none" && ai.model ? ai.model : undefined, ai_grading: !!s.ai_grading }; }
+    if (page === "grade") { const see = SEE[g.graders_see];
+      return { grader: name, rBy: name, aiOn: !!s.ai_grading, viewRead: see ? see[0] : undefined, viewSugg: see ? see[1] : undefined,
+        sWho: chatOf(g.solutions_by) || undefined, exWho1: chatOf(g.solutions_by) || undefined,
+        dWho: chatOf(g.rubric_items_by) && g.rubric_items_by !== g.solutions_by ? g.rubric_items_by : undefined,
+        exWho2: chatOf(g.rubric_items_by) && g.rubric_items_by !== g.solutions_by ? g.rubric_items_by : undefined,
+        rMode: ["add", "subtract"].includes(g.scoring) ? g.scoring : undefined }; }
+    if (page === "ret") return { transformer: p.learning_system === "other" ? "" : TRANSFORMER[p.learning_system], keep_scans: !!on.keep_scans };
+    return {};
+  }
+  // The drafting list offers only the assistants the solver did not take (ruling of 16 December, 16:49).
+  const draftChoices = (solver, all = CHAT_NAMES) => all.filter(x => x !== solver);
+  // The line under a page's title when the exam's check-in did not choose that step (design phase 2, rule 6).
+  const NOT_ON_ROUTE = { reader: "AI-assisted grading", names: "the check for names", print: "printing" };
+  const notOnRouteLine = what => `This exam's check-in did not choose ${what}. You can still use this page.`;
+  const FROM = "From your check-in.";
+
+  // ---------------------------------------------------------------- the inventory as a document
+  function inventoryMarkdown() {
+    const L = ["> **Internal: not for publication.** GradeLoop project working document.", "",
+      "# GradeLoop step pages: every required action and field", "",
+      "Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step_pages.js` checks that this file matches the table there. Work order of 16 December 2026, 22:00 (phase 2b), item 1.", "",
+      "**Terms.** A *required action* is a button, field or tick the person must act on before the step can go on. *Red* (`need`): required and possible now. *Green* (`isdone`): done. *Grey*: not possible yet; pressed, it says in one line what comes first. *Prefilled*: for an exam made through the check-in, the field holds the check-in's answer and shows \"From your check-in.\"; the person can still change it, and still presses every button.", ""];
+    for (const pg of Object.keys(PAGES)) {
+      L.push(`## ${PAGE_TITLE[pg]} (\`${PAGES[pg]}\`)`, "", "| Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |", "|---|---|---|---|---|");
+      for (const r of INVENTORY.filter(x => x.page === pg)) {
+        const rg = r.red ? (r.kind === "action" ? `yes (item 3)${r.ready.length ? `; grey until ${r.ready.join(", ")}: "${r.why}"` : ""}` : "yes (item 3)") : "no: optional";
+        const src = r.from ? `\`${r.from}\` (item 4)` : `asked here, because ${r.asked}`;
+        L.push(`| ${r.step} | \`${r.id}\`${r.row ? " (one per exam)" : ""}: ${r.label} | ${r.kind} | ${rg} | ${src} |`);
+      }
+      L.push("");
+    }
+    return L.join("\n");
+  }
+
+  const GLS = { PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
+    NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown };
+  if (typeof module !== "undefined" && module.exports) module.exports = GLS; else root.GLS = GLS;
+})(typeof window !== "undefined" ? window : globalThis);
