@@ -91,7 +91,16 @@ function examFolder(name, c, { signed = false } = {}) {
     /<g class="st ck" id="st0"[^>]*><a href="GradeLoop_checkin\.html">/.test(about) && about.indexOf('id="st0"') < about.indexOf('id="st1"') && /\.st\.ck:not\(\.done\) circle\{stroke:var\(--none\)\}/.test(about)
     && /STATION = \{ checkin: "st0",/.test(ws) && /for \(const id of \["st0", "st1"/.test(ws)
     && S1.items.find(x => x.id === "checkin").done === true && S0.items.find(x => x.id === "checkin").done === false && !(await W.examStatus(new Dir("DEMO101_Quiz_FQ2026"))).items.some(x => x.id === "checkin"));
-  check("A4 a long exam name (40 characters, none of them spaces) wraps inside the loop instead of being cut off", /\.midbox b,\.midbox span\{overflow-wrap:anywhere\}/.test(about));
+  // the coordinator's fixes of 15:30 (3 and 5): the name in the loop's middle, and its "You are here"
+  const folder40 = "DEMO101_FinalExamination_SectionA_WQ2027", ln = W.loopName({ name: folder40 }), lt = W.loopName({ name: folder40, title: "Engineering 6 Final Examination, Winter 2027" });
+  const breaks = ln.split("<wbr>");
+  check("A4 the name in the loop wraps at a word or after an underscore, never inside a word: the title and term for an exam with a check-in, else the folder name",
+    folder40.length === 40 && /\.midbox b,\.midbox span\{overflow-wrap:normal;word-break:normal;hyphens:none\}/.test(about)
+    && breaks.length === (folder40.match(/_/g) || []).length + 1 && breaks.slice(0, -1).every(p => p.endsWith("_")) && breaks.join("") === folder40
+    && lt === "Engineering 6 Final Examination, Winter 2027" && !lt.includes("<wbr>") && S1.title === "Final Exam, Winter 2027" && /<b>Final Exam, Winter 2027<\/b>/.test(W.loopMidHTML(S1)));
+  check("A5 the line under the name in the loop is \"You are here: <step name>\", the board's answer (and Where am I?'s)",
+    W.loopMidHTML(S1).includes(`You are here: ${B1.hereName}<`) && W.loopMidHTML(S0).includes(`You are here: ${B0.hereName}<`) && /loopMid = loopMidHTML\(S\);/.test(read("gl_workspace.js"))
+    && !/"Next: " \+ esc\(S\.next\.title/.test(read("gl_workspace.js")));
 
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
@@ -194,7 +203,7 @@ function examFolder(name, c, { signed = false } = {}) {
     && C.board(filled(c => c.services.ai_grading = false), mkS("names")).hereName === "Grade");
   check("B5 the two closed boxes (Your service contract, with agreement.html; What this step needs from you), Update the service contract and Your exams",
     /<details id="contract"><summary>Your service contract<\/summary>/.test(checkin) && /<details id="needsBox"><summary>What this step needs from you<\/summary>/.test(checkin)
-    && /id="bAgreement">Open agreement\.html<\/button>/.test(checkin) && /id="bToChange">Update the service contract<\/button><button class="quiet" data-go="which">Your exams<\/button>/.test(checkin)
+    && /id="bAgreement">Open the signed service contract<\/button>/.test(checkin) && /id="bToChange">Update the service contract<\/button><button class="quiet" data-go="which">Your exams<\/button>/.test(checkin)
     && W.STEPS.every(x => x.needs && x.needs.length > 20) && B1.needs === W.STEP.author.needs);
   const hereName = S => (W.hereLine(S).match(/You are here: <a [^>]*>([^<]+)<\/a>/) || [])[1];
   const withPath = (S, c) => Object.assign(S, { path: C.pathOf(c) });
@@ -240,6 +249,19 @@ function examFolder(name, c, { signed = false } = {}) {
     (checkin.match(/data-req="create">Register the exam<\/button>/g) || []).length === 2 && /dir \? "Registered" : "Register the exam"/.test(checkin)
     && C.reds(C.blank(), "exam", {}).some(r => r.key === "create" && r.text === "Register the exam") && !/>Create<|"Create"|Created:/.test(checkin));
   check("X6 Scan in's step pills have no \"›\" between steps (the stylesheet review)", !/\.steps span \+ span::before/.test(read("GradeLoop_scan_in.html")));
+
+  // ------------------------------------------------------------------ the coordinator's fixes of 15:30 (1 and 2)
+  // No page text in the check-in names agreement.html or checkin.json: its HTML (comments removed), the strings its
+  // script shows (the file operations and comments removed), and the messages gl_checkin.js gives the page.
+  const ckScript = (checkin.match(/<script>\n"use strict";([\s\S]*?)<\/script>/) || [, ""])[1]
+    .replace(/\/\/[^\n]*/g, "").replace(/getFileHandle\("(agreement\.html|checkin\.json)"\)/g, "").replace(/writeFile\(dir, "(agreement\.html|checkin\.json)"/g, "");
+  const ckHtml = checkin.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<!--[\s\S]*?-->/g, "");
+  let replyErr = ""; for (const t of ["no json here", "{ not json }"]) { try { C.parseReply(t); } catch (e) { replyErr += e.message; } }
+  const fileNames = /agreement\.html|checkin\.json/;
+  check("N1 no page text in the check-in names agreement.html or checkin.json: \"Signed. Your service contract is saved with this exam.\", \"Open the signed service contract\"",
+    !fileNames.test(ckHtml) && !fileNames.test(ckScript) && !fileNames.test(replyErr) && !fileNames.test(C.reds(filled(c => c.exam.title = "sk-ant-api03-" + "x".repeat(40)), "exam", { created: true }).map(r => r.text).join(" "))
+    && checkin.includes('say("Signed. Your service contract is saved with this exam.");') && checkin.includes(">Open the signed service contract</button>"),
+    [fileNames.test(ckHtml) && "html", fileNames.test(ckScript) && "script", fileNames.test(replyErr) && "reply"].filter(Boolean).join(", "));
 
   // ------------------------------------------------------------------ the end
   let failed = 0;

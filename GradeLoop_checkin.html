@@ -266,7 +266,7 @@
   <details id="contract"><summary>Your service contract</summary>
     <div class="box"><h3>GradeLoop will</h3><ul id="bdWill"></ul><h3>You will</h3><ul id="bdYou"></ul>
       <div class="tokrow" id="bdTokens" aria-label="Your answers that set the path"></div>
-      <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open agreement.html</button></div></details>
+      <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open the signed service contract</button></div></details>
   <details id="needsBox"><summary>What this step needs from you</summary><div class="box"><p id="bdNeeds"></p></div></details>
   <div class="actions"><button class="quiet" id="bToChange">Update the service contract</button><button class="quiet" data-go="which">Your exams</button></div>
 </section>
@@ -659,7 +659,7 @@ $("bSign").onclick = async () => {
   await GLW.writeFile(dir, "checkin.json", text); C = GLC.load(text);
   const b = $("booklet"); b.classList.add("stapled", "staple-now"); setTimeout(() => b.classList.remove("staple-now"), 600);
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
-  drawBoard(); go("board"); say(`Signed. agreement.html and checkin.json are in ${dir.name}.`);
+  drawBoard(); go("board"); say("Signed. Your service contract is saved with this exam.");
 };
 // The board: the exam's title and term; its path, done steps filled, "you are here" outlined; one Continue, which hands
 // this exam to the step page (exam-folder, as Create does) and opens it; the service contract and what this step needs
@@ -687,10 +687,10 @@ $("bContinue").onclick = async () => {
   if (boardB.continueTo === "checkin") { mode = "change"; returnTo = null; fill(); const pg = GLC.route(C).find(p => GLC.reds(C, p, { ...ui, scans: true, classlist: true }).length); go(pg || "agreement"); return; }
   await rememberExamFolder(dir); location.href = boardB.page;
 };
-// agreement.html, as signed, from the exam folder (it holds no script)
+// the signed service contract (agreement.html, as signed), from the exam folder (it holds no script)
 $("bAgreement").onclick = async () => {
   try { const t = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); window.open(URL.createObjectURL(new Blob([t], { type: "text/html" })), "_blank"); }
-  catch (e) { say("agreement.html is not in the exam folder.", true); }
+  catch (e) { say("The signed service contract is not in the exam folder.", true); }
 };
 
 // "What file to provide" (ruling 10): information only; it starts closed, and its button opens and closes it

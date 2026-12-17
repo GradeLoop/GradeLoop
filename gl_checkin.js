@@ -218,7 +218,7 @@
   const PAGE_OF_PREFIX = { persona: "persona", services: "services", privacy: "privacy", exam: "exam", grading: "grading" };
   function forbiddenOn(c, page, classNames = []) {
     return forbidden(c, { classNames }).filter(f => { const pg = (LABEL[f.path] || [])[1] || PAGE_OF_PREFIX[f.path.split(".")[0]]; return pg && pageOf(page).includes(pg); })
-      .map(f => ({ key: f.path, text: `Not allowed in checkin.json: ${f.what} in ${(LABEL[f.path] || [f.path])[0]}.` }));
+      .map(f => ({ key: f.path, text: `Not allowed in your answers: ${f.what} in ${(LABEL[f.path] || [f.path])[0]}.` }));
   }
   function reds(c, page, ui = {}) {
     const out = [...missing(c, page).filter(m => !(m.path === "exam.file" && ui.fileChosen) && !(m.path === "exam.folder_name" && !ui.created))
@@ -516,8 +516,8 @@ My change:
   // The reply pasted back: the JSON in it, from the first "{" to the last "}" (a chat assistant often adds a code fence).
   function parseReply(text) {
     const t = String(text || ""), i = t.indexOf("{"), j = t.lastIndexOf("}");
-    if (i < 0 || j < i) throw new Error("The reply holds no checkin.json: paste the whole reply.");
-    let o; try { o = JSON.parse(t.slice(i, j + 1)); } catch (e) { throw new Error("The reply is not a whole checkin.json: ask the chat assistant for the whole file again."); }
+    if (i < 0 || j < i) throw new Error("The reply holds none of your answers: paste the whole reply.");
+    let o; try { o = JSON.parse(t.slice(i, j + 1)); } catch (e) { throw new Error("The reply is not whole: ask the chat assistant for its whole reply again."); }
     if (!isObj(o) || ![FORMAT, FORMAT_1].includes(o.format)) throw new Error(`The reply is not a GradeLoop check-in (its "format" is not ${FORMAT}).`);
     return o;
   }

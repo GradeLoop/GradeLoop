@@ -36,8 +36,8 @@
 .mark{font:italic 15px "Proxima Nova",Arial,sans-serif;fill:var(--muted)}
 .midbox{height:104px;display:flex;flex-direction:column;justify-content:center;text-align:center;font:15px/1.4 "Proxima Nova",Arial,sans-serif;color:var(--muted)}
 .midbox b{font-size:18px;color:var(--fg);margin-bottom:3px}
-/* a long exam name wraps inside the loop, never cut off (finding 1) */
-.midbox b,.midbox span{overflow-wrap:anywhere}
+/* a long exam name wraps inside the loop at a space, or after an underscore in a folder name, never inside a word (finding 1) */
+.midbox b,.midbox span{overflow-wrap:normal;word-break:normal;hyphens:none}
 /* the Check-in point: grey (no student work), filled when the exam's check-in is signed */
 .st.ck:not(.done) circle{stroke:var(--none)} .st.ck:not(.done) .n{fill:var(--muted)}
 @media (prefers-color-scheme:dark){.st.done .n{fill:#022851}}
@@ -103,8 +103,8 @@ a.go-checkin{display:inline-block;background:#022851;color:#fff;padding:8px 16px
   <text class="mark" x="44" y="185" text-anchor="end">graded exams</text>
   <text class="mark" x="44" y="205" text-anchor="end">back to students</text>
 
-  <g class="st ck" id="st0" data-t="Check-in" data-d="Your answers for this exam, and the agreement you sign, before anything else. No student work yet."><a href="GradeLoop_checkin.html"><circle cx="108" cy="98" r="20"/><text class="n" x="108" y="98">✓</text>
-    <text class="t" x="108" y="62" text-anchor="middle">Check-in</text></a></g>
+  <g class="st ck" id="st0" data-t="Check-in" data-d="Your answers for this exam, and the agreement you sign, before anything else. No student work yet."><a href="GradeLoop_checkin.html"><circle cx="88" cy="64" r="16"/><text class="n" x="88" y="64">✓</text>
+    <text class="t" x="128" y="32" text-anchor="middle">Check-in</text></a></g>
   <g class="st" id="st1" data-t="1 Author and Print" data-d="Your exam becomes numbered booklets, one per student. Your LLM chat assistant writes out the questions; you check them and approve a proof."><a href="GradeLoop_print.html"><circle cx="200" cy="60" r="28"/><text class="n" x="200" y="60">1</text>
     <text class="t" x="200" y="116" text-anchor="middle">Author and Print</text><text class="d" x="200" y="136" text-anchor="middle">one booklet per student</text></a></g>
   <g class="st" id="st2" data-t="2 Sort and match" data-d="Every scanned page back in its booklet, each booklet matched to its student. Names are kept apart from here on. Or make the files for Gradescope."><a href="GradeLoop_scan_in.html"><circle cx="640" cy="60" r="28"/><text class="n" x="640" y="60">2</text>

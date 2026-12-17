@@ -66,6 +66,16 @@
     if (at === "grade" && path && path.includes("reader") && rd && !rd.done) return "reader";
     return at;
   }
+  // About's loop, in its middle: the exam's name and "You are here" (the board's answer, hereStep). The name: for an exam
+  // with a check-in, its title and term (as on the board), which wrap between words; otherwise the folder name, which may
+  // break only after an underscore (a <wbr> there; the page lets nothing else break inside a word).
+  function loopName(S) {
+    return S.title ? esc(S.title) : esc(S.name).replace(/_/g, "_<wbr>");
+  }
+  function loopMidHTML(S) {
+    const at = hereStep(S, S.path || null);
+    return `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(STEP[at].name)}</span>`;
+  }
   // The page Continue opens for a step: Exam day has none, so its Continue goes on to Sort and match (coordinator, 12:55).
   const continueStep = id => id === "examday" ? "scan" : id;
 
@@ -316,6 +326,7 @@
     if (ck) {
       const pv = ck.privacy || {}, ag = await textOf(ex, "agreement.html");
       S.path = stepPath(ck.services, pv.level === "maximum" || pv.names_check !== false);
+      S.title = [ck.exam && ck.exam.title, ck.exam && ck.exam.term].map(x => String(x || "").trim()).filter(Boolean).join(", ");
       const G = typeof window !== "undefined" && window.GLC;
       let signed = false;
       if (ck.agreement && ck.agreement.sha256 && ag != null) signed = G ? await G.agreementCurrent(G.load(ck), G.sha256) : (await sha256Text(ag)) === ck.agreement.sha256;
@@ -637,7 +648,7 @@
       t.textContent = `${g.dataset.t}, for ${S.name}: ${state === "done" ? "done" : state === "next" ? "next" : "still to do"}.` + (its.length ? " " + its.map(it => its.length > 1 ? `${plain(it.title)}: ${plain(it.detail)}` : plain(it.detail)).filter(Boolean).join("; ") + "." : "");
     }
     const pk = document.getElementById("progKey"), pn = document.getElementById("progName"); if (pk && pn) { pn.textContent = S.name + ":"; pk.hidden = false; }
-    loopMid = `<b>${esc(S.name)}</b><span>${S.next ? "Next: " + esc(S.next.title.replace(/^You: /, "you: ")) : "This exam is finished."}</span>`;
+    loopMid = loopMidHTML(S);
     const m = document.getElementById("mid"); if (m && !loopHover) m.innerHTML = loopMid;
   });
   // pointing at a step, or tabbing to it, says what it does in the middle of the loop; leaving it brings back the exam
@@ -650,7 +661,7 @@
   if (document.body) loopInit(); else document.addEventListener("DOMContentLoaded", loopInit);
 
   }
-  const API = { NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();
