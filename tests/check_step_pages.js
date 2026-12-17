@@ -277,6 +277,9 @@ check("A6 the check-in: a typed value is taken as it is typed; its change (on th
     && /canAuto: \(\) => !!\$\("grader"\)\.value\.trim\(\)/.test(g));
 }
 
+check("A9 after a check-in, the bar above the steps names the exam by its title and term from checkin.json, with no Project, Keep or Change; exams with no check-in keep 1.1's bar",
+  /const ck = k === "exam" \? await checkin\(h\) : null;\s*if \(ck\) \{[^\n]*\n\s*if \(projEditing\) return; el\.classList\.remove\("hide"\); el\.innerHTML = `<b>\$\{esc\(n\)\}<\/b>`;[^\n]*return; \}\s*let P; try \{ P = await project\(h\);/.test(read("gl_workspace.js")));
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;

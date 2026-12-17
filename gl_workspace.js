@@ -529,6 +529,10 @@
     let h = projH, k = projKind;
     if (!h) { const f = await whereFolder(); if (f && !f.closed) { h = f.h; k = "exam"; } }
     if (!h) { el.classList.add("hide"); document.title = projBase; return; }
+    // after a check-in the exam is named by it: its title and term, nothing to keep or change here (addendum 2, A9)
+    const ck = k === "exam" ? await checkin(h) : null;
+    if (ck) { const G = typeof window !== "undefined" ? window.GLC : null, n = (G ? G.examName(ck) : [ck.exam && ck.exam.title, ck.exam && ck.exam.term].filter(Boolean).join(", ")) || h.name;
+      if (projEditing) return; el.classList.remove("hide"); el.innerHTML = `<b>${esc(n)}</b>`; document.title = n + " | " + projBase; return; }
     let P; try { P = await project(h); } catch (e) { return; }
     if (projEditing) return;
     const canEdit = k === "exam" || k === "empty";
