@@ -105,7 +105,7 @@ function examFolder(name, c, { signed = false } = {}) {
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
   const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const DOOR_WORDS = ["runs on this computer", "About", "Help", "Welcome to GradeLoop.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
+  const DOOR_WORDS = ["Runs on this computer. Nothing is sent anywhere.", "About", "Help", "Welcome to GradeLoop.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
     "Do you have a folder for your exams?", "Yes: open it", "No: help me make one",
     "A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.",
     "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
@@ -201,9 +201,9 @@ function examFolder(name, c, { signed = false } = {}) {
   check("B4 the AI reader comes before Grade when it is on the path; Return after Grade; every step done ends the path",
     Brd.hereName === "AI reader" && Brd.page === "GradeLoop_reader.html" && Bdone.here === "done" && Bdone.continueTo === null
     && C.board(filled(c => c.services.ai_grading = false), mkS("names")).hereName === "Grade");
-  check("B5 the two closed boxes (Your service contract, with agreement.html; What this step needs from you), Update the service contract and Your exams",
-    /<details id="contract"><summary>Your service contract<\/summary>/.test(checkin) && /<details id="needsBox"><summary>What this step needs from you<\/summary>/.test(checkin)
-    && /id="bAgreement">Open the signed service contract<\/button>/.test(checkin) && /id="bToChange">Update the service contract<\/button><button class="quiet" data-go="which">Your exams<\/button>/.test(checkin)
+  check("B5 the closed box Your service contract (with agreement.html), What this step needs from you, Update the service contract and Your exams",
+    /<details id="contract"><summary>Your service contract<\/summary>/.test(checkin) && /<p class="needs" id="bdNeeds"><\/p>/.test(checkin)
+    && /id="bAgreement">Open the signed service contract<\/button>/.test(checkin) && /id="bToChange">Update the service contract<\/button><button class="quiet small" data-go="which">Your exams<\/button>/.test(checkin)
     && W.STEPS.every(x => x.needs && x.needs.length > 20) && B1.needs === W.STEP.author.needs);
   const hereName = S => (W.hereLine(S).match(/You are here: <a [^>]*>([^<]+)<\/a>/) || [])[1];
   const withPath = (S, c) => Object.assign(S, { path: C.pathOf(c) });
@@ -270,6 +270,30 @@ function examFolder(name, c, { signed = false } = {}) {
     /await rememberExamFolder\(dir\);\n  GLW\.where\(\{ folder: dir \}\);/.test(createFn) && /await rememberExamFolder\(dir\);\n  GLW\.where\(\{ folder: dir \}\);/.test(openFn)
     && /\$\("bCreate"\)\.onclick = \(\) => create\("e_folder"\);/.test(checkin) && /\$\("bFCreate"\)\.onclick = \(\) => create\("f_folder"\);/.test(checkin)
     && /function where\(opts = \{\}\) \{[^\n]*if \("folder" in opts\) whereH = opts\.folder \|\| null; whereRefresh\(\); \}/.test(read("gl_workspace.js")));
+
+  // ------------------------------------------------------------------ André Knoesen's Chrome run of f1c23a7 (fixes of 18:45 and 18:47)
+  const twin = new Dir("GradeLoop exams");
+  for (const [nm, at] of [["Engineering6_FinalExamination_WQ2020_3", 3], ["Engineering6_FinalExamination_WQ2020_4", 4]]) {
+    const d = examFolder(nm, filled(c => { c.exam.title = "Engineering 6 Final Examination"; c.exam.term = "Winter 2020"; c.exam.folder_name = nm; })); d.items.get("checkin.json").at = at; twin.items.set(nm, d); }
+  const TW = (await C.yourExams(twin)).withCheckin;
+  const rowOf = x => `<div class="exrow"><div><b>${x.title}</b>${x.term ? ` <span>${x.term}</span>` : ""}<span class="exfolder">${x.name}</span></div>`;
+  check("K1 Your exams: under the title and term, each row names its exam folder in small grey text, so two exams of the same title and term differ",
+    TW.length === 2 && TW[0].title === TW[1].title && TW[0].term === TW[1].term && rowOf(TW[0]) !== rowOf(TW[1])
+    && checkin.includes('`<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div>')
+    && /\.exrow \.exfolder \{ display:block; font-size:13px; color:var\(--muted\); \}/.test(checkin));
+  check("K2 \"Start from the answers of\": each choice reads \"<title>, <term> (<folder name>)\"",
+    C.examChoice(TW[0]) === "Engineering 6 Final Examination, Winter 2020 (Engineering6_FinalExamination_WQ2020_4)"
+    && /earlier\.map\(\(x, i\) => `<option value="\$\{i\}">\$\{esc\(GLC\.examChoice\(x\)\)\}<\/option>`\)/.test(checkin));
+  const boardSec = checkin.slice(checkin.indexOf('<section id="v-board"'), checkin.indexOf("</section>", checkin.indexOf('<section id="v-board"')));
+  const order = ['id="boardTitle"', 'id="boardPath"', 'id="boardHere"', 'id="bdNeeds"', 'id="bContinue"', 'id="contLine"', '<details id="contract">', 'id="bToChange"'].map(t => boardSec.indexOf(t));
+  const beforeNeeds = boardSec.slice(0, boardSec.indexOf('id="bdNeeds"'));
+  check("K3 the board, top to bottom: heading, path, You are here, the step's needs (plain, no box), Continue, its line, the service contract box, then the two links, smaller",
+    order.every((x, i) => x >= 0 && (!i || x > order[i - 1])) && (beforeNeeds.match(/<details/g) || []).length === (beforeNeeds.match(/<\/details>/g) || []).length
+    && !boardSec.includes("needsBox") && /<button class="quiet small" id="bToChange">/.test(boardSec), order.join(","));
+  check("K4 Author and Print's needs line, as written", W.STEP.author.needs === "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file.");
+  check("K5 the header line on the door and the check-in: \"Runs on this computer. Nothing is sent anywhere.\"; the door's two grey lines one size",
+    /<span class="muted">Runs on this computer\. Nothing is sent anywhere\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Nothing is sent anywhere\. · <a href="help\.html">Help<\/a><\/span>/.test(checkin)
+    && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 2);
 
   // ------------------------------------------------------------------ the end
   let failed = 0;

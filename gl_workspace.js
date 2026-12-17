@@ -25,7 +25,7 @@
   // needs: "What this step needs from you", on the board.
   const STEPS = [
     { id: "checkin", name: "Check-in", page: "GradeLoop_checkin.html", needs: "Answer the questions this exam needs, then review and sign its agreement." },
-    { id: "author", name: "Author and Print", page: "GradeLoop_print.html", needs: "Your exam file. Your chat assistant turns it into GradeLoop's format; you check every question and approve the print file." },
+    { id: "author", name: "Author and Print", page: "GradeLoop_print.html", needs: "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file." },
     { id: "examday", name: "Exam day", page: null, needs: "Print the booklets and give the exam. Afterwards, scan the booklets, and put the scans and the class list in their folders inside the exam folder." },
     { id: "scan", name: "Sort and match", page: "GradeLoop_scan_in.html", needs: "The scans and the class list in their folders. You confirm any booklet GradeLoop cannot match to a student." },
     { id: "names", name: "Check for names", page: "GradeLoop_names.html", needs: "Ollama and its model, installed on this computer. You clear any answer it holds back." },

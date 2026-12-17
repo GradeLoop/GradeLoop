@@ -56,17 +56,19 @@
   .exams { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
   .exrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
   .exrow b { font-size:17px; } .exrow .exnext { margin-left:auto; color:var(--muted); }
+  .exrow .exfolder { display:block; font-size:13px; color:var(--muted); }
   button.big { font-size:18px; padding:12px 24px; }
   #beforeBox { margin-top:14px; } #beforeBox summary { cursor:pointer; color:var(--accent); font-weight:600; }
   .herel { font-size:18px; font-weight:700; color:#e8590c; margin:4px 0 2px; }
-  #contract, #needsBox { margin-top:12px; } #contract summary, #needsBox summary { cursor:pointer; color:var(--accent); font-weight:600; }
+  #contract { margin-top:12px; } #contract summary { cursor:pointer; color:var(--accent); font-weight:600; }
+  .needs { margin:4px 0 14px; }
   .tokrow { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
   .token { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:3px 10px; font-size:13px; }
   .actions { display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap; }
 </style>
 </head>
 <body>
-<header><h1>GradeLoop Check-in</h1><span class="muted">runs on this computer; it connects to nothing · <a href="help.html">Help</a></span></header>
+<header><h1>GradeLoop Check-in</h1><span class="muted">Runs on this computer. Nothing is sent anywhere. · <a href="help.html">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><span aria-current="step">Check-in</span><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 <div id="booklet" class="booklet hide" role="img" aria-label=""></div>
 <div id="banner" class="banner hide" role="status"></div>
@@ -261,14 +263,14 @@
   <h1 tabindex="-1" id="boardTitle"></h1>
   <div class="pathrow" id="boardPath" aria-label="The steps of this exam"></div>
   <p class="herel" id="boardHere"></p>
+  <p class="needs" id="bdNeeds"></p>
   <div class="actions"><button class="big" id="bContinue"></button></div>
   <p class="muted" id="contLine">Opens on this exam. Nothing to choose.</p>
   <details id="contract"><summary>Your service contract</summary>
     <div class="box"><h3>GradeLoop will</h3><ul id="bdWill"></ul><h3>You will</h3><ul id="bdYou"></ul>
       <div class="tokrow" id="bdTokens" aria-label="Your answers that set the path"></div>
       <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open the signed service contract</button></div></details>
-  <details id="needsBox"><summary>What this step needs from you</summary><div class="box"><p id="bdNeeds"></p></div></details>
-  <div class="actions"><button class="quiet" id="bToChange">Update the service contract</button><button class="quiet" data-go="which">Your exams</button></div>
+  <div class="actions"><button class="quiet small" id="bToChange">Update the service contract</button><button class="quiet small" data-go="which">Your exams</button></div>
 </section>
 
 <!-- 7 Only format an exam -->
@@ -472,7 +474,7 @@ async function listExams() {
     $("bOpenParent").onclick = async () => { if (await GLW.permit(parent, "readwrite")) listExams(); }; return; }
   taken = []; for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n);
   const Y = await GLC.yourExams(parent); exams = Y.withCheckin; before = Y.before;
-  el.innerHTML = exams.length ? exams.map((x, i) => `<div class="exrow"><b>${esc(x.title)}</b>${x.term ? `<span>${esc(x.term)}</span>` : ""}<span class="exnext">${esc(x.next)}</span><button class="small" data-exam="${i}">Open</button></div>`).join("")
+  el.innerHTML = exams.length ? exams.map((x, i) => `<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div><span class="exnext">${esc(x.next)}</span><button class="small" data-exam="${i}">Open</button></div>`).join("")
     : `<p class="muted">No exams in this folder yet.</p>`;
   $("beforeBox").classList.toggle("hide", !before.length);
   $("beforeList").innerHTML = before.map((x, i) => `<button class="quiet" data-before="${i}">${esc(x.name)}</button>`).join("");
@@ -580,7 +582,7 @@ $("bNew").onclick = () => startNew();
 function startNew() {
   C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
   earlier = exams.slice();
-  $("startFrom").innerHTML = earlier.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("") + `<option value="">None</option>`;
+  $("startFrom").innerHTML = earlier.map((x, i) => `<option value="${i}">${esc(GLC.examChoice(x))}</option>`).join("") + `<option value="">None</option>`;
   fill(); go("services");
 };
 async function applyStartFrom() {

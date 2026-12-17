@@ -650,11 +650,14 @@ My change:
         withCheckin.push({ name, h, at: f.lastModified, title: B.title || name, term: B.term, here: B.here, next: B.here === "done" ? "done" : "next: " + B.hereName });
       } else if ((await GLW.kind(h)).kind === "exam") before.push({ name, h });
     }
-    withCheckin.sort((a, b) => b.at - a.at); before.sort((a, b) => a.name.localeCompare(b.name));
+    withCheckin.sort((a, b) => b.at - a.at);     // each row also names its folder: exams of the same title and term differ there before.sort((a, b) => a.name.localeCompare(b.name));
     return { withCheckin, before };
   }
 
-  const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
+  // A choice of "Start from the answers of": "<title>, <term> (<folder name>)"
+  const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
+
+  const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
