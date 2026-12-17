@@ -69,6 +69,7 @@
     <label class="muted" style="margin-left:8px"><input type="checkbox" id="again"> read or suggest again answers already done</label>
   </p>
   <p id="err2" class="err"></p>
+  <p id="readerNext" style="margin-top:12px"></p>
 
   <h2>Names written inside answers</h2>
   <div class="box" id="held"></div>
@@ -89,7 +90,7 @@
     <div id="looks"></div>
   </details></div>
   <div class="youdo" data-auto id="ydOk"><label><input type="checkbox" id="cOk"> I have read the prompt and what will be sent, and the service above is one my institution allows for student work.</label></div>
-  <p><button id="send" disabled>Send</button> <button class="quiet" id="cBack">Back</button> <span class="muted" id="sendWhy">Send opens once you tick the box.</span></p>
+  <p><button id="send">Send</button> <button class="quiet" id="cBack">Back</button> <span class="muted" id="sendWhy">Send opens once you tick the box.</span></p>
 </section>
 
 <!-- 4 running -->
@@ -108,6 +109,8 @@
 <script src="gl_workspace.js"></script>
 <script src="gl_answer_pages.js"></script>
 <script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script>
 "use strict";
@@ -189,8 +192,8 @@ function provChanged(reset = true) {
 }
 $("prov").onchange = () => { provChanged(); remember(); };
 $("region").onchange = remember;
-$("key").oninput = () => GLW.done($("youdoKey"), $("key").value.trim().length > 0);   // green once a key is pasted
-$("model").onchange = remember;
+$("key").oninput = () => { GLW.done($("youdoKey"), $("key").value.trim().length > 0); paintReader(); };   // green once a key is pasted
+$("model").onchange = () => { remember(); paintReader(); };
 
 function service() {
   const prov = $("prov").value, model = $("model").value.trim(), key = $("key").value.trim();
@@ -260,8 +263,18 @@ function table() {
       <td>${rubWord(b.i)}</td>
       <td>${nextStep(b.i, nr, ns, old)}</td></tr>`;
   }).join("");
+  paintReader(); if (examFolder) GLW.continueBar($("readerNext"), examFolder).then(() => paintReader());
 }
 const ticked = () => [...document.querySelectorAll("[data-q]:checked")].map(c => +c.dataset.q);
+// Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "reader")
+const RF = {};
+function paintReader(more = {}) {
+  Object.assign(RF, more); const wait = !!$("send").dataset.wait;
+  GLS.paint("reader", { ...RF, keyIn: !!$("key").value.trim(), f_key: !!$("key").value.trim(), f_model: !!$("model").value.trim(), ticked: ticked().length > 0,
+    cOk: $("cOk").checked, f_cOk: $("cOk").checked, listReady: !wait });
+  if (wait && !RF.sent) GLW.need($("send"), "grey", "Send waits until the list above has finished loading.");
+}
+document.addEventListener("change", e => { if (e.target && e.target.matches && e.target.matches("[data-q]")) paintReader(); });
 
 // ---------------------------------------------------------------- the answer images, cut exactly as the grading page cuts them
 const QIMG = {};
@@ -378,17 +391,17 @@ async function prepare(step) {
   const b = Q[plan.qs[0]];
   $("cUser").textContent = userText(step, b, "(the typed reading of this answer)") + "\n\n[image: the question as printed]\n[image: one student's answer]";
   $("looks").innerHTML = ""; $("lookBox").open = false; looked = false;
-  $("cOk").checked = false; $("send").disabled = true; delete $("send").dataset.wait; GLW.done($("ydOk"), false); sendWhy(); show(3);
+  $("cOk").checked = false; delete $("send").dataset.wait; GLW.done($("ydOk"), false); paintReader({ sent: false }); sendWhy(); show(3);
 }
 $("goRead").onclick = () => prepare("read");
 $("goSuggest").onclick = () => prepare("suggest");
 $("cBack").onclick = () => { const keep = ticked(); plan = null; table(); document.querySelectorAll("[data-q]").forEach(c => c.checked = keep.includes(+c.dataset.q)); show(2); };
-$("cOk").onchange = () => { $("send").disabled = !$("cOk").checked || !!$("send").dataset.wait; GLW.done($("ydOk"), $("cOk").checked); sendWhy(); };
+$("cOk").onchange = () => { GLW.done($("ydOk"), $("cOk").checked); paintReader(); sendWhy(); };
 let looked = false;
 $("lookBox").ontoggle = async () => {
   if (!$("lookBox").open || looked || !plan) return; looked = true;
   const pl = plan, total = pl.work.length; let k = 0;
-  $("send").dataset.wait = "1"; $("send").disabled = true;
+  $("send").dataset.wait = "1"; paintReader();
   const st = document.createElement("p"); st.className = "muted"; $("looks").appendChild(st);
   for (const i of pl.qs) {
     const h = document.createElement("div"); h.innerHTML = `<h3>${esc(Q[i].name)}</h3><div class="thumbs" id="th${i}"></div>`; $("looks").appendChild(h);
@@ -403,9 +416,9 @@ $("lookBox").ontoggle = async () => {
     }
   }
   st.textContent = `All ${total} answers shown. Click any that shows a name, ID or email to keep it out.`;
-  delete $("send").dataset.wait; $("send").disabled = !$("cOk").checked; sendWhy();
+  delete $("send").dataset.wait; paintReader(); sendWhy();
 };
-function sendWhy() { $("sendWhy").textContent = !$("send").disabled ? "" : $("send").dataset.wait ? "Send opens once the list above has finished loading" + ($("cOk").checked ? "." : " and you tick the box.") : "Send opens once you tick the box."; }
+function sendWhy() { $("sendWhy").textContent = $("send").getAttribute("aria-disabled") !== "true" ? "" : $("send").dataset.wait ? "Send opens once the list above has finished loading" + ($("cOk").checked ? "." : " and you tick the box.") : "Send opens once you tick the box."; }
 
 // ---------------------------------------------------------------- 4 sending
 function parseRead(t) {
@@ -435,6 +448,7 @@ function itemList(r, ids) { const n = ids.map(id => r.items.findIndex(it => it.i
 
 $("send").onclick = async () => {
   if (!plan) return;
+  paintReader({ sent: true });
   // answers clicked out in the look grid stay on this computer
   document.querySelectorAll(".thumb.out").forEach(d => { const i = +d.dataset.q, ex = d.dataset.ex;
     AI[i].answers[ex] = { ...(AI[i].answers[ex] || {}), kept_out: true, kept_out_reason: "kept out by the instructor before sending" }; });
@@ -444,7 +458,7 @@ $("send").onclick = async () => {
   // the run's own line, for the record of use: what was planned, and what stayed on this computer
   await callLog({ type: "run", time: new Date().toISOString(), step, service: svc.prov, endpoint: svc.url, model: svc.model, answers: work.length, runs, calls: work.length * runs,
     held_back: plan.held, kept_out: plan.ticked.reduce((n, i) => n + exams.filter(ex => (AI[i].answers[ex] || {}).kept_out).length, 0), name_check: GATE ? "on" : "off" });
-  show(4); stopping = false; $("rDone").classList.add("hide"); $("stop").classList.remove("hide"); $("rErr").textContent = "";
+  show(4); stopping = false; $("rDone").classList.add("hide"); $("stop").classList.remove("hide"); GLW.need($("stop"), ""); $("rErr").textContent = "";
   $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${work.length} answers, ${svc.label}`;
   const run = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
     name_check: GATE ? "required (3 Check for names, on this computer)" : "turned off by the instructor", name_check_set_at: GATESET };
@@ -501,9 +515,9 @@ $("send").onclick = async () => {
   if (fatal) $("rErr").textContent = `Stopped: ${fatal.message}`;
   const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${work.length} answers${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${doubtful} reading(s) doubtful: the graders are told to grade those from the handwriting.` : ""}${unsureN ? ` ${unsureN} answer(s) marked Unsure, with no suggestion.` : ""} Tokens in ${tin.toLocaleString()}, out ${tout.toLocaleString()}. The calls are listed in ai\\log\\${logName}.`;
   $("rText").textContent = msg; log(msg);
-  $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); plan = null;
+  $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
 };
-$("stop").onclick = () => { stopping = true; $("stop").disabled = true; setTimeout(() => $("stop").disabled = false, 500); };
+$("stop").onclick = () => { stopping = true; GLW.need($("stop"), "grey", "Stopping after the calls in flight."); };
 $("rDone").onclick = () => { table(); heldBox(); show(2); };
 
 function csv(text) {   // the same reader as the grading page's: quoted fields, commas and line breaks inside quotes

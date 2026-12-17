@@ -20,7 +20,7 @@
   <h2>Choose the exam folder</h2>
   <p class="muted"><b>New exam, with GradeLoop Author:</b> press the button below; in the window that opens, make a new folder for this exam (in Documents, never in a system folder such as AppData) and choose it. GradeLoop makes the folders it needs inside it, and everything for this exam stays in that one folder, through to Return: this is the <b>exam folder</b>, the only folder you ever choose. Every later step opens it by itself. Author takes you through each step, starting with your LLM chat assistant.</p>
   <p class="muted"><b>Or with your own exam pages:</b> the folder for this exam. Put your exam as a PDF in its <code>source</code> folder: your own questions, written in any tool, 8.5 x 13 in pages, nothing in the top 50 mm (it holds the page code) or within 10 mm of the other edges, every answer area a drawn rectangle at least 25 mm tall and 50 mm wide, and no front page of your own (GradeLoop adds it, with the page codes and the marks). Templates that follow these rules, for LaTeX and Word, are in the <code>templates</code> folder in the GradeLoop folder. Chrome asks once for permission to read and write in the folder.</p>
-  <button id="choose">Choose the exam folder</button> <button id="resume" class="hide" disabled></button>
+  <button id="choose">Choose the exam folder</button> <button id="resume" class="hide" aria-disabled="true" data-why="Wait: GradeLoop is still loading its files."></button>
   <p id="err1" class="err"></p>
 </section>
 
@@ -34,13 +34,13 @@
   <p class="muted" id="aTotal"></p>
   <div class="pages" id="aPages"></div>
   <div id="aApprove" class="hide">
-    <div class="form" style="grid-template-columns:1fr"><div><label><b>Content checked by (your name):</b> every question word for word, the mathematics, the figures, the points and the box sizes.</label><input id="a_by" autocomplete="name" class="need"></div></div>
-    <button id="aGo" disabled>Approve the content and continue</button>
+    <div class="form" style="grid-template-columns:1fr"><div><label><b>Content checked by (your name):</b> every question word for word, the mathematics, the figures, the points and the box sizes.</label><input id="a_by" autocomplete="name"></div></div>
+    <button id="aGo">Approve the content and continue</button>
   </div>
   <div id="aPaste" class="hide" style="margin:14px 0">
     <label for="aPasteText" style="display:block;margin-bottom:6px"><b id="aPasteHead">Paste your chat assistant's whole reply here</b></label>
     <textarea id="aPasteText" rows="10" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin-bottom:8px;font-family:ui-monospace,Consolas,monospace;font-size:13px" placeholder="Paste here. The reply starts with a line such as: # EEC 1 Final: author input"></textarea>
-    <button id="aPasteSave" disabled>Save it in the author folder and read it</button> <span id="aPasteMsg"></span>
+    <button id="aPasteSave">Save it in the author folder and read it</button> <span id="aPasteMsg"></span>
   </div>
   <p><button id="aReload" class="quiet">Read again</button> <button id="aPasteOpen" class="quiet hide">Paste a corrected file from your chat assistant</button></p>
 </section>
@@ -100,20 +100,20 @@
     <h3>3. Your sign-off</h3>
     <p class="muted">Both checks side by side. For every flagged question, choose: <b>confirmed</b>, it asks for no personal information; <b>changed</b>, you will change it (then change it in your exam and press <b>Read the questions again</b>); or <b>keep the question, but never send its answers</b>: its answer boxes are graded by people only, and the AI reader never sends them.</p>
     <table><thead><tr><th>Item</th><th>First words</th><th>GradeLoop's rules</th><th>Chat assistant</th><th>Your decision</th></tr></thead><tbody id="qRows"></tbody></table>
-    <div class="form" style="grid-template-columns:1fr"><div><label><b>Questions checked by (your name):</b> every flagged question read and decided.</label><input id="q_by" autocomplete="name" class="need"></div></div>
-    <p><button id="qSign" disabled>Sign off and save</button></p>
+    <div class="form" style="grid-template-columns:1fr"><div><label><b>Questions checked by (your name):</b> every flagged question read and decided.</label><input id="q_by" autocomplete="name"></div></div>
+    <p><button id="qSign">Sign off and save</button></p>
   </div>
   <p id="qStatus"></p>
-  <button id="qProof" disabled>Continue to the proof</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to the boxes</button>
+  <button id="qProof">Continue to the proof</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to the boxes</button>
 </section>
 
 <section id="v4" class="hide">
   <h2>Proof: booklet 1, exactly as it will print</h2>
   <p class="muted">Read every page. At the bottom, type your name and approve. The coloured labels show each box's wording, points and who grades it; they are on this proof only, not on the print file.</p>
   <div class="pages" id="proof"></div>
-  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Print file approved by (your name):</b> every page above read, exactly as it will print.</label><input id="f_by" autocomplete="name" class="need"></div></div>
+  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Print file approved by (your name):</b> every page above read, exactly as it will print.</label><input id="f_by" autocomplete="name"></div></div>
   <p id="byStatus" class="err">Type your name above to approve.</p>
-  <button id="approve" disabled>Approve and make the print file</button> <button id="back" class="quiet">Back to the boxes</button>
+  <button id="approve">Approve and make the print file</button> <button id="back" class="quiet">Back to the boxes</button>
 </section>
 
 <section id="v5" class="hide">
@@ -459,6 +459,9 @@ const GL = (() => {
 if (false && typeof module !== "undefined") module.exports = GL;
 </script>
 <script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
 <script src="gl_question_check.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/pdf-lib/pdf-lib.min.js"></script>
@@ -805,6 +808,15 @@ LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's w
 });
 const VIEWS = [1, 2, 3, "Q", 4, 5];   // in the order the instructor meets them; "Q" is the question check
 function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAuthor").classList.toggle("hide", !(AU && AU.adir && !AU.step0)); const at = VIEWS.indexOf(n); VIEWS.forEach((v, i) => { $("v" + v).classList.toggle("hide", v !== n); $("s" + v).className = i < at ? "done" : i === at ? "now" : ""; }); }
+// Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "print").
+// PF: what is done and what is possible now, set where it happens; the fields' own state is read when painting.
+const PF = { checkOn: true };
+function paintReq(more = {}) {
+  Object.assign(PF, more); const v = id => $(id).value.trim(), by = id => v(id).length > 1;
+  GLS.paint("print", { ...PF, pasted: !!v("aPasteText"), f_aPasteText: !!v("aPasteText"), contentBy: by("a_by"), f_a_by: by("a_by"),
+    fieldsReady: !!(window.fieldsReady && window.fieldsReady()), qPasted: !!v("qReply"), f_qReply: !!v("qReply"), qBy: by("q_by"), f_q_by: by("q_by"),
+    fBy: !!v("f_by"), f_f_by: !!v("f_by") });
+}
 const sha = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -876,7 +888,7 @@ async function check() {
   $("checkText").textContent = `${A.pages.length} pages, ${nBoxes} answer boxes found. Formula sheets: ${formulaNames.length ? formulaNames.join(", ") + " (from source\\formula)" : "none (put them as PDFs in source\\formula to add them)"}.` + (A.ok ? " Green outlines are the boxes GradeLoop will crop and grade." : " Fix the red items in your exam, save the PDF into the source folder again, then press Check again.");
   $("problems").innerHTML = probs.map(x => `<li>Page ${x.page}: ${esc(x.text)}</li>`).join("");
   await drawPages($("pages"), srcBytes.slice(), A.pages, 1.6, null);
-  $("toConfirm").classList.toggle("hide", !A.ok); $("recheck").classList.toggle("hide", A.ok);
+  $("toConfirm").classList.toggle("hide", !A.ok); $("recheck").classList.toggle("hide", A.ok); PF.confirmOpen = false; paintReq();
   log(`checked ${srcName}: ${A.pages.length} pages, ${nBoxes} boxes, ${probs.length} notes`);
 }
 
@@ -957,12 +969,13 @@ $("toConfirm").onclick = async () => {
   window.fieldsReady = () => Object.keys(RULES).every(id => RULES[id]($(id).value) && seen.has(id));
   const paint = () => { const need = [], check = [];
     for (const [id, ok] of Object.entries(RULES)) { const el = $(id), good = ok(el.value), state = !good ? "need" : seen.has(id) ? "done" : "check";
-      el.classList.remove("need", "check", "done"); el.classList.add(state); if (state === "need") need.push(id); if (state === "check") check.push(id); }
+      GLW.need(el, state === "need" ? "need" : state === "done" ? "isdone" : ""); el.classList.toggle("check", state === "check");     // amber: a suggestion to confirm
+      if (state === "need") need.push(id); if (state === "check") check.push(id); }
     $("fieldStatus").innerHTML = !need.length && !check.length ? `<span class="ok">All fields done.</span>`
       : `<b>Before the proof:</b> ` + [need.length ? `<span class="err">fill in ${need.map(i => `<a href="#" data-go="${i}">${NAMES[i]}</a>`).join(", ")}</span>` : "",
           check.length ? `check the suggested ${check.map(i => `<a href="#" data-go="${i}">${NAMES[i]}</a>`).join(", ")} (click into each, or <button class="quiet" id="acceptAll" style="padding:3px 10px">Accept the suggested values</button>)` : ""].filter(Boolean).join("; ") + ".";
     document.querySelectorAll("#fieldStatus [data-go]").forEach(x => x.onclick = e => { e.preventDefault(); const el = $(x.dataset.go); el.scrollIntoView({ block: "center" }); el.focus(); });
-    window.pendingCheck = check;
+    window.pendingCheck = check; paintReq();
   };
   window.paintFields = paint;
   // pressed while a field still has focus: act on mousedown, before that field's blur redraws this line
@@ -973,7 +986,7 @@ $("toConfirm").onclick = async () => {
   document.querySelectorAll("#rows input").forEach(inp => inp.oninput = () => {
     const b = boxes[+inp.dataset.j], f = inp.dataset.f; b[f] = f === "people" ? inp.checked : f === "points" ? +inp.value : inp.value; tot(); });
   boxes.forEach(b => { b.points ??= 10; b.people = !!b.drawn || !!b.people; }); tot();
-  show(3);
+  PF.confirmOpen = true; PF.proofMade = false; show(3); paintReq();
 };
 
 let cfg, built;
@@ -999,19 +1012,18 @@ $("toProof").onclick = async () => {
     $("fieldStatus").className = "err"; return;
   }
   const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });
-  proofParts = { one, labels };
+  proofParts = { one, labels }; PF.proofMade = true;
   show("Q"); await questionCheck();
 };
 let proofParts = null;
 async function drawProof() {
-  show(4);
+  show(4); PF.proofShown = true; PF.printMade = false; paintReq();
   const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });   // now: the question check may have marked boxes people only
   await drawPages($("proof"), proofParts.one.printBytes.slice(), null, 1.6, labels, GL.STRIP);
   log(`proof made: ${cfg.code}, layout ${cfg.layout}`);
 }
 $("back").onclick = () => show(3);
-$("f_by").oninput = () => { const ok = !!$("f_by").value.trim(); $("approve").disabled = !ok;
-  $("f_by").classList.toggle("need", !ok); $("f_by").classList.toggle("done", ok);
+$("f_by").oninput = () => { const ok = !!$("f_by").value.trim(); paintReq();
   $("byStatus").className = ok ? "ok" : "err"; $("byStatus").textContent = ok ? "Name entered. Press Approve and make the print file." : "Type your name above to approve."; };
 
 $("approve").onclick = async () => {
@@ -1100,9 +1112,10 @@ $("approve").onclick = async () => {
   bar(1);
   $("buildTitle").textContent = "Print file ready";
   $("buildText").innerHTML = `<span class="ok">${cfg.n} booklets, ${built.N} pages each (front, points page, ${built.roles.filter(r => r === "exam").length} exam, ${built.roles.filter(r => r === "formula").length} formula, ${built.roles.filter(r => r === "scratch").length} scratch), ${(built.printBytes.length / 1048576).toFixed(1)} MB:</span> <code>print\\${printName}</code>. Self-check passed on every page of every booklet (${good} of ${total}): page code and four corner marks on the ${built.C} coded pages, and no code on the ${built.N - built.C} reference and scratch pages, which Sort and match does not track. The key copy (every box labelled; not for students) is <code>print\\key_${cfg.code}_NOT_FOR_STUDENTS.pdf</code>. The exam's record is in <code>exam</code> (<code>exam.json</code>, <code>front_blank.pdf</code>, <code>approval.json</code>); Sort and match reads it from there.<div class="youdo">Send <code>print\\${printName}</code> to be printed: double-sided (flip on the long edge), on Legal paper, stapled in the top strip. After the exam, cut the strip off before scanning.</div>Fingerprint of the print file (SHA-256): <code style="word-break:break-all">${printSha}</code>
-    <div style="margin-top:14px"><button id="openPrint">Open the print file</button> <button id="openKey" class="quiet">Open the key copy</button> <a href="index.html"><button class="quiet">Back to Home</button></a></div>`;
+    <div style="margin-top:14px"><button id="openPrint">Open the print file</button> <button id="openKey" class="quiet">Open the key copy</button></div><p id="printNext" style="margin-top:14px"></p>`;
   const openPdf = bytes => window.open(URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), "_blank");
   $("openPrint").onclick = () => openPdf(built.printBytes); $("openKey").onclick = () => openPdf(keyBytes);
+  PF.printMade = true; paintReq(); await GLW.continueBar($("printNext"), root);
   log("approval: " + JSON.stringify(approval));
 };
 // ---------------------------------------------------------------- the question check (step 4, Questions)
@@ -1141,18 +1154,19 @@ async function questionCheck() {
     `<tr><td>${q.item}</td><td>${esc(q.label)}${q.noText ? "" : `: <span class="muted">${esc(QC.firstWords(q.text))} ...</span>`}</td><td>${q.noText ? '<b class="err">no text</b>' : FLAG[rules[i].flag]}</td><td>${q.noText ? "no text layer: check this page by sight" : esc(rules[i].reasons.join("; ")) || '<span class="muted">nothing found</span>'}</td></tr>`).join("")}</tbody></table>`;
   const prompt = QC.fillPrompt(PROMPTS.questions, qs);
   $("qPrompt").textContent = prompt; $("qCopied").textContent = "";
-  $("qCopy").onclick = () => copyText(prompt, $("qCopied"));
-  $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide"); $("qSign").disabled = true;
+  $("qCopy").onclick = () => { copyText(prompt, $("qCopied")); PF.qCopied = true; paintReq(); };
+  $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide");
+  Object.assign(PF, { qCopied: false, qReplyRead: false, qDecided: false, qSigned: false, qGateOk: false, proofShown: false }); paintReq();
   let parsed = null;
   const decisions = {}, owned = qs.map(q => QC.boxesFor(q, boxState()));   // the answer boxes each question owns
   const paintSign = () => {
     const need = qs.filter((q, i) => QC.needsDecision(q, rules[i], parsed.rows[i]));
-    const ok = $("q_by").value.trim().length > 1 && need.every(q => decisions[q.item]);
-    $("q_by").className = $("q_by").value.trim().length > 1 ? "done" : "need"; $("qSign").disabled = !ok;
+    PF.qDecided = need.every(q => decisions[q.item]); PF.qSigned = false; paintReq();
   };
   $("qRead").onclick = () => {
     parsed = QC.parseReply($("qReply").value, qs);
-    if (!parsed.ok) { $("qReplyMsg").className = "err"; $("qReplyMsg").textContent = parsed.message; $("qSignBlock").classList.add("hide"); log("question check: reply refused: " + parsed.message); return; }
+    if (!parsed.ok) { $("qReplyMsg").className = "err"; $("qReplyMsg").textContent = parsed.message; $("qSignBlock").classList.add("hide"); PF.qReplyRead = false; paintReq(); log("question check: reply refused: " + parsed.message); return; }
+    PF.qReplyRead = true;
     $("qReplyMsg").className = "ok"; $("qReplyMsg").textContent = `Reply read: ${qs.length} items answered.`;
     $("qRows").innerHTML = qs.map((q, i) => {
       const r = rules[i], a = parsed.rows[i], need = QC.needsDecision(q, r, a), differ = !q.noText && r.flag !== a.flag;
@@ -1174,14 +1188,14 @@ async function questionCheck() {
     document.querySelectorAll('#rows input[data-f="people"]').forEach(inp => { inp.checked = !!boxes[+inp.dataset.j].people; });
     const rec = QC.record({ source: cur.source, questions: qs, prints, rulesFlags: rules, reply: $("qReply").value, parsed, decisions, by, at, neverBoxes });
     await putFile(await root.getDirectoryHandle("exam", { create: true }), "question_check.json", JSON.stringify(rec, null, 1));
-    log(`question check: signed off by ${by}; exam\\question_check.json written`);
+    log(`question check: signed off by ${by}; exam\\question_check.json written`); PF.qSigned = true;
     await paintGate();
   };
   const paintGate = async () => {
     const g = QC.gate(await readCheck(), prints, cur.source, boxState());
     $("qStatus").className = g.ok ? "ok" : "err";
     $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue to the proof." : "<b>Before the proof:</b> " + g.problems.map(esc).join(" ");
-    $("qProof").disabled = !g.ok;
+    PF.qGateOk = g.ok; paintReq();
   };
   await paintGate();
 }
@@ -1259,7 +1273,7 @@ async function copyText(t, el) {
   catch (e) { el.innerHTML = `Select all the text below and copy it:<textarea rows="6" readonly>${esc(t)}</textarea>`; el.querySelector("textarea").select(); }
 }
 function showPaste(head, open) {
-  $("aPasteHead").textContent = head; $("aPasteMsg").textContent = ""; $("aPasteText").value = ""; $("aPasteSave").disabled = true;
+  $("aPasteHead").textContent = head; $("aPasteMsg").textContent = ""; $("aPasteText").value = ""; PF.saved = false; paintReq();
   $("aPaste").classList.toggle("hide", !open); $("aPasteOpen").classList.toggle("hide", open);
 }
 // Step 0: the instructor's own chat assistant writes the author input; Author hands out the prompt and saves the reply
@@ -1275,14 +1289,15 @@ async function step0(adir) {
   $("aFigs").innerHTML = `<ol style="font-size:17px;line-height:1.5;padding-left:22px">
     <li><b>Your exam in the author folder.</b> <button id="s0Add" class="quiet" style="padding:3px 10px">Add your exam file(s)</button> copies them there: the exam, and any file that holds its figures (a PDF; if you wrote the exam in Word, add the Word file and a PDF of it: Author cuts the figures from the PDF).<br>
       <span id="s0Files">${files.length ? `In the author folder: ${files.map(esc).join(", ")}.` + (hasPdf ? ' <span class="ok">Ready.</span>' : ' <span class="err">No PDF yet: add one if the exam has figures.</span>') : '<span class="err">No exam file yet.</span>'}</span></li>
-    <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px" ${hasPdf ? "" : "disabled"}>${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk ? "" : '<button id="s0None" class="quiet" style="padding:3px 10px">My exam has no figures</button>'}
+    <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px">${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk ? "" : '<button id="s0None" class="quiet" style="padding:3px 10px">My exam has no figures</button>'}
       Your exam is shown; you draw a rectangle around each figure and say which question it belongs to. GradeLoop cuts them out as printed, and tells your chat assistant their names.<br>
       <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (step 1)." : !chk ? '<span class="err">Not yet.</span>' : chk.figures.length ? `${chk.figures.length} figure(s): ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
     <li><b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data). Use a new chat for each exam. Attach your exam file(s), then paste the prompt:
-      <button id="s0Copy" style="padding:3px 10px" ${chk ? "" : "disabled"}>Copy the prompt</button> <span id="s0Copied">${chk ? "" : "(after step 2: the prompt carries your figures' names)"}</span></li>
+      <button id="s0Copy" style="padding:3px 10px">Copy the prompt</button> <span id="s0Copied">${chk ? "" : "(after step 2: the prompt carries your figures' names)"}</span></li>
     <li><b>The chat assistant's reply</b> is one block of text. Copy all of it (most chats have a copy button under the reply), paste it in the box below, and press <b>Save</b>. Author reads it at once.</li>
   </ol>`;
-  $("s0Copy").onclick = () => copyText(promptWith(chk), $("s0Copied"));
+  Object.assign(PF, { examFile: files.length > 0, examPdf: hasPdf, figuresDone: !!chk, promptCopied: false, saved: false, contentApproved: false });
+  $("s0Copy").onclick = () => { copyText(promptWith(chk), $("s0Copied")); PF.promptCopied = true; paintReq(); };
   $("s0Box").onclick = () => figureScreen(true);
   if ($("s0None")) $("s0None").onclick = async () => { await putFile(adir, "figures_checked.json", JSON.stringify({ checked_at: new Date().toISOString(), figures: [], note: "no figures, said the instructor in GradeLoop Author" }, null, 1)); log("author: no figures in this exam"); await step0(adir); };
   $("s0Add").onclick = async () => {
@@ -1290,7 +1305,7 @@ async function step0(adir) {
     for (const h of hs) { await putFile(adir, h.name, await h.getFile()); log(`author: copied ${h.name} into the author folder`); }
     await step0(adir);
   };
-  showPaste("Paste your chat assistant's whole reply here", true);
+  showPaste("Paste your chat assistant's whole reply here", true); paintReq();
   log(`author: step 0 in ${root.name}\\author`);
 }
 async function savePasted() {
@@ -1303,7 +1318,7 @@ async function savePasted() {
   await putFile(adir, "author_input.md", t); log(`author: saved author_input.md (${t.length} characters)`);
   await author(adir);
 }
-$("aPasteText").oninput = () => { $("aPasteSave").disabled = !$("aPasteText").value.trim(); };
+$("aPasteText").oninput = () => paintReq();
 $("aPasteSave").onclick = () => savePasted();
 $("aPasteOpen").onclick = () => { showPaste("Paste the corrected reply from your chat assistant here", true); $("aPasteText").focus(); };
 const fileBytes = async h => new Uint8Array(await (await h.getFile()).arrayBuffer());
@@ -1489,7 +1504,7 @@ async function figureScreen(pre) {
   const sel = "";
   $("aFigs").innerHTML = `${sel}<div id="fsBar" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)">
     <div id="fsNow" style="font-size:19px;margin-bottom:6px"></div><div id="fsChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-    <p id="fsWarn" class="err" style="margin:6px 0 0"></p><button id="fsUndo" class="quiet" style="padding:3px 10px;margin-top:6px" disabled>Undo the last rectangle</button>
+    <p id="fsWarn" class="err" style="margin:6px 0 0"></p><button id="fsUndo" class="quiet" style="padding:3px 10px;margin-top:6px" aria-disabled="true" data-why="Nothing to undo yet: draw a rectangle first.">Undo the last rectangle</button>
     ${pre ? `<span style="margin-left:14px">Figure for question <input id="fsQn" style="width:4em;padding:3px" inputmode="numeric"> part <input id="fsPart" style="width:4em;padding:3px" placeholder="(none)">
     <button id="fsAdd" style="padding:3px 10px">Add a figure</button></span>` : `<span style="margin-left:14px">A figure in your exam not listed here? <select id="fsAddWhere" style="font:inherit;padding:3px">${AU.R.questions.flatMap(q => (q.parts.length && q.parts[0].label !== null ? q.parts.map((p, i) => [q.qn, i, p.name]) : [[q.qn, -1, "Question " + q.qn]])).map(([qn, pi, nm]) => `<option value="${qn}|${pi}|${esc(nm)}">${esc(nm)}</option>`).join("")}</select>
     <button id="fsAdd" class="quiet" style="padding:3px 10px">Add a figure there</button></span>`}
@@ -1509,8 +1524,8 @@ async function figureScreen(pre) {
     document.querySelectorAll("[data-fig]").forEach(b => b.onclick = () => { cur = b.dataset.fig; $("fsWarn").textContent = ""; chips(); paintAll(); });
     const left = all.filter(n => !(rects[n] || pic(n)));
     $("fsLeft").innerHTML = left.length ? `<span class="err">Not yet marked: ${left.map(n => esc(n) + " (" + esc(fq(n)) + ")").join(", ")}.</span>` : pending || (pre && !all.length) ? "" : `<span class="ok">Every figure ${pre ? "boxed so far" : ""} is marked.</span>`;
-    $("fsUse").disabled = left.length > 0 || !$("fsAll").checked;
-    $("fsUndo").disabled = !undo.length && !pending; $("fsUndo").textContent = pending ? "Remove the blue rectangle" : undo.length ? `Undo the last rectangle (${undo[undo.length - 1].name})` : "Undo the last rectangle";
+    paintReq({ figsMarked: !left.length, figsTicked: $("fsAll").checked, f_fsAll: $("fsAll").checked, figsUsed: false });
+    GLW.need($("fsUndo"), !undo.length && !pending ? "grey" : "", "Nothing to undo yet: draw a rectangle first."); $("fsUndo").textContent = pending ? "Remove the blue rectangle" : undo.length ? `Undo the last rectangle (${undo[undo.length - 1].name})` : "Undo the last rectangle";
   };
   const doUndo = () => {
     if (pending) { pending = null; $("fsWarn").textContent = "The blue rectangle is gone."; chips(); paintAll(); return; }
@@ -1599,7 +1614,7 @@ async function figureScreen(pre) {
     else if (e.key === "Enter" && pre && ["fsQn", "fsPart"].includes(document.activeElement?.id)) { e.preventDefault(); $("fsAdd").click(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !["TEXTAREA", "INPUT"].includes(document.activeElement?.tagName)) { e.preventDefault(); doUndo(); } };
   $("fsUse").onclick = async () => {
-    $("fsUse").disabled = true; $("fsWarn").textContent = "";
+    GLW.need($("fsUse"), "grey", "Saving the figures: wait a moment."); $("fsWarn").textContent = "";
     const add = Object.entries(added).filter(([n]) => rects[n]);
     if (add.length && !pre) {   // write the added figure lines into the author input, keeping the earlier file
       let text = AU.R.text; const done = [];
@@ -1632,13 +1647,13 @@ async function figureScreen(pre) {
   chips(); await open(); chips();
 }
 
-function paintBy() { const ok = $("a_by").value.trim().length > 1; $("a_by").className = ok ? "done" : "need"; $("aGo").disabled = !ok; }
+function paintBy() { PF.contentApproved = false; paintReq(); }
 async function authorApprove() {
   const by = $("a_by").value.trim(); if (!by || !AU || !AU.built) return;
-  $("aGo").disabled = true;
+  GLW.need($("aGo"), "grey", "Saving the exam pages: wait a moment.");
   const s = await root.getDirectoryHandle("source", { create: true });
   const others = (await pdfsIn(s)).filter(h => h.name !== "exam_pages.pdf");
-  if (others.length) { $("aText").innerHTML = `<span class="err"><code>source</code> also holds ${others.map(h => esc(h.name)).join(", ")}. When you use Author, your own exam file goes in the <code>author</code> folder; move it there in File Explorer, then press Approve again.</span>`; $("aGo").disabled = false; return; }
+  if (others.length) { $("aText").innerHTML = `<span class="err"><code>source</code> also holds ${others.map(h => esc(h.name)).join(", ")}. When you use Author, your own exam file goes in the <code>author</code> folder; move it there in File Explorer, then press Approve again.</span>`; paintReq(); return; }
   const put = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
   const drop = async (dir, name) => { try { await dir.removeEntry(name); } catch (e) { /* not there */ } };
   const R = AU.R;
@@ -1653,13 +1668,13 @@ async function authorApprove() {
                 exam_pages_sha256: await sha(AU.built.bytes), pages: AU.built.pages, answer_boxes: AU.built.boxes.length, note: "content approved in GradeLoop Author; the print file is approved separately in Print" };
   await put(AU.adir, "content_approval.json", JSON.stringify(rec, null, 1));
   log(`author: content approved by ${by}; source\\exam_pages.pdf written (${AU.built.pages} pages)`);
-  authorPassed = true; await check();
+  authorPassed = true; PF.contentApproved = true; await check();
 }
 
 (async () => {   // Continue with the folder chosen last
   const h = (await GLDB.get("exam-folder")) || (await GLDB.get("print-root")); if (!h || !h.requestPermission) return;
   $("resume").textContent = `Continue with ${h.name}`; $("resume").classList.remove("hide");
-  LOADED.then(async () => { $("resume").disabled = false;
+  LOADED.then(async () => { GLW.need($("resume"), "need");
     try { if (!/[?&]noauto\b/.test(location.search) && (await h.queryPermission({ mode: "readwrite" })) === "granted") $("resume").click(); } catch (e) {}   // already allowed in this session: continue by itself
   }, () => {});
   $("resume").onclick = async () => {

@@ -54,6 +54,9 @@
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
 <script src="gl_answer_pages.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script>
@@ -68,7 +71,7 @@ const LONG = 1568;          // longest side of an answer image, as the AI reader
 const qid = i => "q" + String(i).padStart(2, "0");
 const isRead = a => a && typeof a.reading === "string";
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
-let AI = {}, CLASS = null, localRun = false;
+let AI = {}, CLASS = null, localRun = false, examFolder = null, NF = {};     // examFolder: the exam folder, when it was opened (not its grading folder alone)
 
 // ---------------------------------------------------------------- files
 async function readJSON(dir, name) { try { return JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text()); } catch (e) { return null; } }
@@ -81,6 +84,7 @@ async function saveAI(i) { AI[i].updated = new Date().toISOString(); await write
 GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => !localRun, onOpen: openFolder });
 async function openFolder(h, kind) {
   $("err1").textContent = "";
+  examFolder = kind === "exam" ? h : null;
   if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
   else root = h;
   AI = {};
@@ -125,14 +129,20 @@ function summary() {
   let tot = 0, chk = 0, held = 0;
   for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
   const done = !$("gate").checked || chk === tot;
+  // red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "names")
+  Object.assign(NF, { gateOn: $("gate").checked, allChecked: tot > 0 && chk === tot, namesDone: done, gateSaved: !!GATEJ }); if (!localRun) GLS.paint("names", NF);
   // the band follows the check: may hold names until every answer is checked and none is held back
   if ($("gate").checked && tot && chk === tot && !held) GLW.dataBand("nonames", "Checked: no names found", "every answer checked on this computer; none held back");
   else GLW.dataBand("names", "This page may hold names", !$("gate").checked ? "the check is switched off: answers have not been checked for a name a student wrote inside one"
     : held ? `${held} answer(s) held back for a possible name: student records until you decide` : "answers by booklet number, not yet all checked for a name, ID or email a student wrote inside one: student records until checked");
   $("sumLine").innerHTML = `<span class="${chk === tot ? "ok" : ""}">${chk} of ${tot} answers checked</span>${held ? `, <span class="warn">${held} held back</span> (below)` : ""}.`;
-  $("nextLine").innerHTML = done
-    ? `<span class="ok">${!$("gate").checked ? "The check is off." : "Every answer is checked."}</span> Next: <a href="GradeLoop_reader.html">4 AI reader</a>${held ? "; a held answer is not sent until you clear it" : ""}.`
-    : `Next: check the ${tot - chk} answer(s) not yet checked, above. Until then the AI reader does not send them.`;
+  $("nextLine").innerHTML = (done
+    ? `<span class="ok">${!$("gate").checked ? "The check is off." : "Every answer is checked."}</span>${held ? " A held answer is not sent until you clear it." : ""}`
+    : `Next: check the ${tot - chk} answer(s) not yet checked, above. Until then the AI reader does not send them.`);
+  // Continue: the next step, once this one is done (examStatus reads the exam folder: not while the check runs)
+  if (examFolder && !localRun && done) { if (!$("namesNext")) $("nextLine").insertAdjacentHTML("afterend", '<p id="namesNext" style="margin:10px 0 0"></p>');
+    GLW.continueBar($("namesNext"), examFolder).then(() => GLS.paint("names", NF)); }
+  else if ($("namesNext")) $("namesNext").remove();
 }
 
 const QIMG = {};
@@ -271,7 +281,7 @@ $("goLocal").onclick = async () => {
   $("localMsg").textContent = "Looking for Ollama on this computer…";
   const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; return; }
   localRun = true; localStop = false; let done = 0, held = 0, failed = 0, t1 = 0; const dirty = new Set();   // t1: when the first answer, which also loads the model, finished
-  $("goLocal").disabled = true; $("gate").disabled = true; $("stopLocal").classList.remove("hide");
+  GLW.need($("goLocal"), "grey", "Checking: press Stop after this answer to stop."); $("gate").disabled = true; $("stopLocal").classList.remove("hide");
   $("localFill").style.width = "0%"; $("localBar").classList.remove("hide");
   log(`check on this computer: ${work.length} answers, ${LOCAL_MODEL}`);
   for (const { i, ex } of work) {
@@ -292,7 +302,7 @@ $("goLocal").onclick = async () => {
     if (done % 5 === 0) for (const k of [...dirty]) { dirty.delete(k); await saveAI(k); }
   }
   for (const k of dirty) await saveAI(k);
-  localRun = false; $("goLocal").disabled = false; $("gate").disabled = false; $("stopLocal").classList.add("hide"); $("localBar").classList.add("hide");
+  localRun = false; $("gate").disabled = false; summary(); $("stopLocal").classList.add("hide"); $("localBar").classList.add("hide");
   const msg = `Checked ${done - failed} of ${work.length} answers on this computer${localStop ? " (stopped by you)" : ""}: ${held} held back${failed ? `; ${failed} could not be checked (see the log)` : ""}. Nothing was sent.`;
   $("localMsg").className = failed ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary();
 };

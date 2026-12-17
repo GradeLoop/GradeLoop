@@ -80,11 +80,11 @@ def _glt_run(path, argv, work):
     const id = "glt" + Math.random().toString(36).slice(2, 7), $ = s => el.querySelector(s);
     let chosen = null, mine = null, exportFile = null, M = null;
     el.innerHTML = `<div class="glt">
-      <p class="glt-row"><label>Your learning system: <select class="glt-sel"><option value="">loading…</option></select></label>
+      <p class="glt-row"><label>Your learning system: <select class="glt-sel" data-req="transformer"><option value="">loading…</option></select></label>
         <button type="button" class="glt-mine quiet">Use my own transformer (.py)…</button></p>
       <p class="glt-in"></p>
       <div class="glt-opts"></div>
-      <p><button type="button" class="glt-go" disabled>${o.kind === "classlist" ? "Make the class list" : "Make the file for your learning system"}</button></p>
+      <p><button type="button" class="glt-go" data-req="lmsGo">${o.kind === "classlist" ? "Make the class list" : "Make the file for your learning system"}</button></p>
       <pre class="glt-out hide"></pre>
       <div class="glt-next"></div>
     </div>`;
@@ -101,11 +101,13 @@ def _glt_run(path, argv, work):
       mine = { file: h.name, text: await (await h.getFile()).text() }; pick();
     };
 
+    // red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00): GLW.need, gl_style.css
+    const goState = (st, why) => { if (window.GLW && GLW.need) GLW.need($(".glt-go"), st, why); else $(".glt-go").disabled = st === "grey"; };
     async function pick() {
-      $(".glt-go").disabled = true; $(".glt-out").classList.add("hide"); $(".glt-next").innerHTML = "";
+      goState("grey", "Wait: the transformer is starting."); $(".glt-out").classList.add("hide"); $(".glt-next").innerHTML = "";
       try {
         chosen = mine || (sel.value ? { file: sel.value, text: await (await fetch("transformers/" + sel.value, { cache: "no-store" })).text() } : null);
-        if (!chosen) { $(".glt-in").textContent = "Choose a transformer."; return; }
+        if (!chosen) { $(".glt-in").textContent = "Choose a transformer."; goState("grey", "First choose your learning system above."); return; }
         $(".glt-in").innerHTML = '<span class="muted">Starting Python in this page (a few seconds the first time)…</span>';
         const py = await python(o.getPy);
         M = await meta(py, chosen.file, chosen.text);
@@ -141,12 +143,12 @@ def _glt_run(path, argv, work):
     function ready() {
       const C = M && M[o.kind]; if (!C) return;
       const ok = !!exportFile && (C.options || []).every((op, k) => !op.required || el.querySelector(`[data-k="${k}"]`).value.trim());
-      $(".glt-go").disabled = !ok;
+      goState(ok ? "need" : "grey", !exportFile ? "First choose the export from your learning system." : "First fill in the boxes above that are not marked optional.");
     }
 
     $(".glt-go").onclick = async () => {
       const C = M[o.kind], go = $(".glt-go"), out = $(".glt-out");
-      go.disabled = true; out.classList.remove("hide", "bad"); out.textContent = "Running " + chosen.file + "…"; $(".glt-next").innerHTML = "";
+      goState("grey", "Running the transformer: wait a moment."); out.classList.remove("hide", "bad"); out.textContent = "Running " + chosen.file + "…"; $(".glt-next").innerHTML = "";
       try {
         const py = await python(o.getPy), exName = "lms_export_" + exportFile.name.replace(/[^A-Za-z0-9._-]+/g, "_");
         const inputs = { [exName]: exportFile.text, ...(o.files ? await o.files() : {}) }, dirs = {};
@@ -169,7 +171,7 @@ def _glt_run(path, argv, work):
         if (o.kind === "grades" && r.code === 0 && (C.next || []).length) $(".glt-next").innerHTML = `<div class="glt-howto"><b>Then, in ${esc(M.lms || "your learning system")}:</b><ol style="margin:4px 0 0">${C.next.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>`;
         if (r.code === 0 && o.done) o.done(r);
       } catch (e) { out.textContent = "Could not run the transformer: " + (e.message || e); out.classList.add("bad"); }
-      go.disabled = false; ready();
+      ready(); if (!out.classList.contains("bad")) goState("isdone");
     };
   }
 

@@ -40,6 +40,8 @@
     A("print", "Author, step 0", "s0Copy", "Copy the prompt", ["figuresDone"], "First box the figures, or press My exam has no figures.", "promptCopied", asked("the prompt carries this exam's figures, known only after the figures step")),
     F("print", "Author, step 0", "aPasteText", "Your chat assistant's whole reply", true, asked("the chat assistant's reply exists only after the chat (design phase 2: what is still asked)")),
     A("print", "Author, step 0", "aPasteSave", "Save it in the author folder and read it", ["pasted"], "First paste your chat assistant's whole reply in the box above.", "saved", asked("the reply is pasted here")),
+    F("print", "Figures", "fsAll", "I went through every page of my exam, and every figure in it has a rectangle", true, asked("only you can see every figure in your exam")),
+    A("print", "Figures", "fsUse", "Use these figures", ["figsMarked", "figsTicked"], "First mark every figure listed in red, and tick the box above.", "figsUsed", asked("you box the figures here")),
     F("print", "Author", "a_by", "Content checked by (your name)", true, from("persona.name")),
     A("print", "Author", "aGo", "Approve the content and continue", ["contentBy"], "First type your name above.", "contentApproved", asked("a sign-off: pressed by the person (design phase 2, rule 3)")),
     A("print", "2 Check", "toConfirm", "Continue", [], "", "confirmOpen", asked("moves on once the exam pages pass the check")),

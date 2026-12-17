@@ -118,6 +118,7 @@
     <li><b>Add each grader's hand-back file</b> when it comes back.</li>
   </ol>
   <div class="youdo" data-auto id="planNext"></div>
+  <p id="gradeNext"></p>
   <table class="board" id="plan"></table>
   <datalist id="graderNames"></datalist>
   <p id="planMsg"></p>
@@ -238,6 +239,9 @@
 <details><summary>Details</summary><pre id="log"></pre></details>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
 <script src="gl_answer_pages.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
 <script src="lib/katex/katex.min.js"></script>
@@ -267,7 +271,7 @@ LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's w
 try { $("grader").value = localStorage.getItem("gl-grader") || ""; } catch (e) {}
 // Your name first: the box is red until a name is typed, then green (a grader package carries its own name, so its folder opens without one).
 { const g = $("grader"), gh = $("graderHint");
-  const f = () => { const ok = !!g.value.trim(); g.classList.toggle("named", ok); gh.classList.toggle("named", ok); gh.textContent = ok ? "\u2713" : "Type your name first: every grade carries it."; };
+  const f = () => { const ok = !!g.value.trim(); g.classList.toggle("named", ok); GLW.need(g, ok ? "isdone" : "need"); gh.classList.toggle("named", ok); gh.textContent = ok ? "\u2713" : "Type your name first: every grade carries it."; };
   g.addEventListener("input", f); f(); }
 const show = n => { for (let i = 1; i <= 6; i++) $("v" + i).classList.toggle("hide", i !== n); $("openLine").classList.toggle("hide", n === 1 || !root); };
 
@@ -468,9 +472,11 @@ async function plan(msg) {
   if (mineLeft.length && !noRub.length) todo.push(`<b>Grade your questions</b> (${mineLeft.map(x => esc(x.b.name)).join(", ")}): press <b>Go to grading</b>, below.`);
   if (waiting.length) todo.push(`<b>Add the hand-back file</b> of ${waiting.map(esc).join(", ")} when it comes: <b>Add a hand-back file…</b>, below.`);
   let next, done = false;
-  if (!todo.length) { next = `Every question is graded. Next: <a href="GradeLoop_return.html">6 Return</a>.`; done = true; }
+  if (!todo.length) { next = `Every question is graded.`; done = true; }
   else next = todo.length === 1 ? todo[0] : `Still to do:<ul style="margin:4px 0 0 0;padding-left:20px">${todo.map(t => `<li>${t}</li>`).join("")}</ul>`;
   $("planNext").innerHTML = next; GLW.done($("planNext"), done);
+  Object.assign(GF, { rubricsReady: !noRub.length, allGraded: done }); paintGrade();
+  if (done && mode === "instructor" && examRoot) GLW.continueBar($("gradeNext"), examRoot).then(paintGrade); else $("gradeNext").innerHTML = "";
   // one row per question
   $("plan").innerHTML = `<tr><th>Question</th><th>1 Rubric</th><th>2 Who grades it</th><th>3 Status</th></tr>` + info.map(x => {
     const rub = x.ok ? '<span class="done2">approved ✓</span>' : `<span class="todo">${x.clash ? "draft again, in a different chat" : x.noAns ? "no final answer" : x.r ? "draft" : "none yet"}</span>`;
@@ -523,6 +529,10 @@ async function plan(msg) {
   show(6);
 }
 $("toGrade").onclick = () => board("");
+$("rBy").addEventListener("input", () => rNeedDraw());
+// Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "grade")
+const GF = {};
+function paintGrade(more = {}) { Object.assign(GF, more); GLS.paint("grade", { ...GF, f_grader: !!$("grader").value.trim() }); }
 
 // ---- the whole exam at once, with chat assistants of the instructor's choice: first every final answer (stage A), then every
 // rubric's items (stage B), each by one copy and one paste; the instructor then checks and approves each question
@@ -586,7 +596,7 @@ async function exDraw(info) {
           <table class="rtab" style="margin:4px 0"><tbody>${its.map((it, k) => `<tr><td style="width:28px">${k + 1}</td><td>${esc(it.text)}</td><td style="width:70px;text-align:right">${add ? "+" : "−"}${Math.abs(+it.pts)}</td></tr>`).join("")}</tbody></table>
           <div class="${add && sum !== x.b.points ? "err" : "muted"}" style="font-size:13px">${add ? (sum === x.b.points ? `The items add up to ${sum}, the full ${x.b.points} points.` : `The items add up to ${sum}, not ${x.b.points}: change them in its rubric before approving.`) : `Together the items take off up to ${sum}.`}</div>
           ${x.r.solution ? `<details><summary>Worked solution</summary><div class="exs">${esc(x.r.solution).replace(/\n/g, "<br>")}</div></details>` : ""}
-          <button class="small" data-exapprove="${x.b.i}" ${add && sum !== x.b.points ? "disabled" : ""}>Approve ${esc(x.b.name)}</button> <a href="#" class="muted" data-exedit="${x.b.i}" style="font-size:13px;margin-left:10px">Change it in its rubric</a></div>`; }).join("")}`}</div>` : ""}</div>`;
+          <button class="small${add && sum !== x.b.points ? "" : " need"}" data-exapprove="${x.b.i}" ${add && sum !== x.b.points ? `aria-disabled="true" data-why="The items add up to ${sum}, not ${x.b.points}: change them in its rubric first."` : ""}>Approve ${esc(x.b.name)}</button> <a href="#" class="muted" data-exedit="${x.b.i}" style="font-size:13px;margin-left:10px">Change it in its rubric</a></div>`; }).join("")}`}</div>` : ""}</div>`;
   GLW.done($("exA"), aDone); GLW.done($("exB"), aDone && !needItems.length && !clashes.length); if ($("exC")) GLW.done($("exC"), aDone && !needItems.length && !toApprove.length);
   if ($("exRedraft")) $("exRedraft").onclick = async () => {
     const btn = $("exRedraft"); if (!btn.dataset.sure) { btn.dataset.sure = "1"; btn.textContent = "Press again: clear those items"; return; }
@@ -773,7 +783,7 @@ async function makePackage(who, qs, btn) {
   { const nr = await notReady(); if (nr.length) return msg(`<span class="err">A grader package is made only once every question has an approved rubric with its final answer. Still to do: ${nr.map(esc).join(", ")}.</span>`); }
   const held = (await claims()).filter(c => c.alive && qs.includes(c.q));
   if (held.length) return msg(`<span class="err">${held.map(c => esc(c.grader) + " has " + qName(c.q)).join("; ")} checked out here. Hand it back first.</span>`);
-  if (btn) btn.disabled = true;
+  if (btn) GLW.need(btn, "grey", "Making the package: wait a moment.");
   try {
     const wslug = who.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "grader", id = `${exam.code}_${wslug}_${stamp()}`;
     // the answers in doubt, in every question (the package carries every question's cut-out answers)
@@ -838,7 +848,7 @@ async function makePackage(who, qs, btn) {
     msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the exam folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${qs.length} question(s), no names).` +
       (withheld.length ? `<div class="youdo"><b>You grade ${withheld.length} answer(s) yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Send <code>handoff\\${esc(id)}.zip</code> to ${esc(who)} (Box or email). ${esc(who)} unzips it (right-click, Extract All), opens GradeLoop's grading page (step 5) and chooses the unzipped folder; the package carries ${esc(who)}'s name.</div>`);
   } catch (e) { msg(`<span class="err">The package was not made: ${esc(e.message || e)}</span>`); log("package failed: " + (e.stack || e)); }
-  finally { if (btn) btn.disabled = false; }
+  finally { if (btn) GLW.need(btn, ""); }
 }
 async function makeHandback() {
   const msg = t => { $("hbMsg").innerHTML = t; };
@@ -961,11 +971,19 @@ const normChat = s => String(s || "").trim().toLowerCase();
 function whoGate(inId, btnIds, rule) {
   const x = $(inId); if (!x) return () => {};
   const f = () => { const v = x.value.trim(), why = v && rule ? rule(v) : null, ok = !!v && !why;
-    x.classList.add("who"); x.classList.toggle("named", ok);
+    x.classList.add("who"); x.classList.toggle("named", ok); GLW.need(x, ok ? "isdone" : "need");
     const h = document.querySelector(`.whohint[data-who="${inId}"]`);
     if (h) { h.classList.toggle("named", ok); h.textContent = ok ? "\u2713" : why ? why[0].toUpperCase() + why.slice(1) + "." : "Type its name first: the prompt is copied, and its reply used, only then."; }
-    btnIds.forEach(id => { const b = $(id); if (b) { b.disabled = !ok; b.title = ok ? "" : why || "Type which chat assistant you will use first"; } }); };
-  x.addEventListener("input", f); f(); return f;
+    // red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00): a Use button also waits for the pasted reply
+    const reply = { sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2" };
+    for (const id of btnIds) { const r = reply[id] && $(reply[id]); if (r && $(id) && r.dataset.was !== r.value) { r.dataset.was = r.value; delete $(id).dataset.used; } }   // a new reply: not used yet
+    btnIds.forEach(id => { const b = $(id); if (!b) return; const r = reply[id] && $(reply[id]), pasted = !r || !!r.value.trim();
+      if (!ok) return GLW.need(b, "grey", why ? why[0].toUpperCase() + why.slice(1) + "." : "First type which chat assistant you will use, above.");
+      if (GLS.rowOf("grade", id)) return GLS.paintRow("grade", id, b, { sPasted: pasted, dPasted: pasted, sUsed: b.dataset.used === "1", dUsed: b.dataset.used === "1" });
+      GLW.need(b, pasted ? "need" : "grey", "First paste the chat's whole reply above."); }); };
+  x.addEventListener("input", f);
+  for (const id of btnIds) { const r = { sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2" }[id]; if (r && $(r)) $(r).addEventListener("input", f); }
+  f(); return f;
 }
 // One chat assistant solves every question of an exam, and one other chat assistant drafts every question's items.
 // The chats already recorded in the exam's rubrics set them: the one used for most questions (on a tie, the earliest question).
@@ -1008,7 +1026,7 @@ async function notReady() { const out = []; for (const b of Q) { if (pkg && !pkg
 async function checkout(i, then = openQ) {
   if (then !== rubricQ) { const nr = await notReady(); if (nr.length) return board(`<span class="err">Grading starts only once every question has an approved rubric with its final answer. Still to do: ${nr.map(esc).join(", ")}.</span>`); }
   clearInterval(boardTimer);
-  document.querySelectorAll("[data-take],[data-open],[data-rub]").forEach(b => b.disabled = true);
+  document.querySelectorAll("[data-take],[data-open],[data-rub]").forEach(b => GLW.need(b, "grey", "Opening the question: wait a moment."));
   const since = new Date().toISOString();
   await writeClaim(i, since);
   let left = Math.max(1, (mode === "folder" || P.get("settle") ? SETTLE : 1000) / 1000);
@@ -1110,7 +1128,7 @@ function aiBar() {
     `It is sure of ${sure.length}${uns.length ? `; ${uns.length} ${uns.length === 1 ? "is" : "are"} marked <b>Unsure</b> and need you` : ""}.` +
     (todo.length ? `<div class="row" style="margin-top:6px"><button id="aiAll">Accept the AI's suggestion for ${todo.length} answer${todo.length === 1 ? "" : "s"}</button> <span class="muted">or grade each one yourself; key <kbd>A</kbd> accepts it for the selected answer.</span></div>` : ` The answers it is sure of are already graded.`);
   GLW.done(el, !todo.length && !uns.filter(ex => !(grades[ex] && rubScore(rub, grades[ex].items) != null)).length);
-  const btn = $("aiAll"); if (btn) btn.onclick = async () => { btn.disabled = true; let k = 0;
+  const btn = $("aiAll"); if (btn) btn.onclick = async () => { GLW.need(btn, "grey", "Accepting the suggestions: wait a moment."); let k = 0;
     for (const ex of todo) { const j = exams.indexOf(ex); if (j >= 0) { await set(j, ai[ex].met.length ? [...ai[ex].met] : ["none"]); k++; } }
     aiAccepted = k; log(`${Q[held].name}: AI suggestion accepted for ${k} answers`); aiBar(); };
 }
@@ -1486,6 +1504,7 @@ function rNeedDraw() {
   const n = rNeeds(), el = $("rNeed"), a = $("rAns").value.trim();
   el.className = n.length ? "needline" : "doneline";     // the line's colours: gl_style.css (phase 2b, item 2)
   const lab = rApproveLabel(); $("rApprove").textContent = lab;
+  paintGrade({ rubricComplete: !n.length && !!$("rBy").value.trim(), approved: false, f_rAns: !!a, f_rBy: !!$("rBy").value.trim(), f_sChecked: $("sChecked").checked });
   el.textContent = n.length ? (lab === "Approve the rubric" ? "Still needed before you can approve: " : `Still needed before you can press ${lab}: `) + n.join("; ") + "."
     : lab === "Approve the rubric" ? "Ready: read the items once more, then press Approve the rubric." : `Ready: press ${lab}. The items are as you approved them, so the rubric stays approved.`;
   $("sumAns").textContent = mathLine(a, 80); typeset($("sumAns"));
@@ -1551,7 +1570,7 @@ $("sUse").onclick = async () => {
   $("rAns").value = r.answer; if (r.solution) $("rSol").value = r.solution; GLW.done($("ydAns"), true);
   const chat = $("sWho").value.trim();
   e.solved = { with: "a chat assistant of the instructor's choice (reply pasted)", chat: chat || null, prompt: "prompts/solve.md", prompt_sha256: e.sSent ? await shaHex(e.sSent) : null, at: new Date().toISOString(), by: me };
-  sShowCheck(); dBuild(true);
+  sShowCheck(); dBuild(true); $("sUse").dataset.used = "1"; sGate();
   $("sOut").innerHTML = `<div class="dgood"><b>The final answer and the worked solution are filled in</b>, marked as solved by ${chat ? esc(chat) : "a chat assistant"} and not yet checked.${r.notes ? `<br><b>The AI's notes:</b> ${esc(r.notes)}` : ""}${r.end ? "" : ' <span class="err">The reply had no @@END line: it may have been cut short.</span>'}<br>
     Next: stage 2, <b>check the solution</b>; then draft the items <b>in a different chat assistant${chat ? " (not " + esc(chat) + ")" : ""}</b>.</div>`;
   typeset($("sOut"));
@@ -1577,6 +1596,7 @@ $("dUse").onclick = async () => {
   const sum = r.items.reduce((s, it) => s + it.pts, 0);
   $("dOut").innerHTML = `<div class="dgood"><b>Draft filled in: ${r.items.length} items${e.mode === "add" ? `, adding up to ${sum} of ${b.points} points` : ""}</b>, and the worked solution below the items. Check every item against your own judgment, change or remove what you would grade differently, add what is missing, then approve.${r.end ? "" : " <span class=\"err\">The reply had no @@END line: it may have been cut short; check that every item is there.</span>"}${workBox}</div>`;
   typeset($("dOut"));
+  $("dUse").dataset.used = "1"; dGate();
   log(`${b.name}: rubric items drafted with a chat assistant (${r.items.length} items); not yet approved`);
 };
 async function shaHex(t) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, "0")).join(""); }
@@ -1597,6 +1617,7 @@ $("rDraft").onclick = async () => { const name = Q[rEdit.i].name; if (await rSav
 $("rBack").onclick = () => rLeave(`Nothing was changed in the rubric for ${esc(Q[rEdit.i].name)}.`);
 
 $("handBack").onclick = async () => {
+  paintGrade({ handedBack: true });
   await writing; clearInterval(beatTimer); await dropClaim(held);
   log(`${Q[held].name}: handed back`); const name = Q[held].name; held = null; crops = {};
   board(`<span class="ok">${esc(name)} handed back; your grades are saved.</span>`);

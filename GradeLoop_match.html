@@ -28,6 +28,9 @@
 <div id="list"></div>
 
 <script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -76,7 +79,7 @@ function nearest(partial, n = 5) {               // by digits agreeing in place;
 
 async function render() {
   const open = rows.slice(1).map((r, j) => [j + 1, r]).filter(([, r]) => /NEEDS INSTRUCTOR REVIEW/.test(r[3] || ""));
-  $("status").innerHTML = open.length ? `${open.length} exam${open.length === 1 ? "" : "s"} to match.` : `<span class="ok">Every kept exam is matched. Nothing left to do here.</span> Next: <a href="GradeLoop_names.html">3 Check for names</a>, then <a href="GradeLoop_reader.html">4 AI reader</a> or <a href="GradeLoop_grade.html">5 Grade</a>.`;
+  $("status").innerHTML = open.length ? `${open.length} exam${open.length === 1 ? "" : "s"} to match.` : `<span class="ok">Every kept exam is matched. Nothing left to do here.</span>`;
   let html = "";
   for (const [j, r] of open) {
     const ex = r[0], partial = r[1] || "";
@@ -85,7 +88,7 @@ async function render() {
       <div class="near" id="near${j}"></div>
       <div class="row"><input type="text" id="sid${j}" placeholder="part of the name or number" autocomplete="off"> <span id="who${j}" class="muted"></span></div>
       <div class="near" id="hits${j}"></div>
-      <div class="row"><button id="ok${j}" disabled>Confirm</button><button class="quiet" id="later${j}">Leave for later</button><button class="quiet" id="offbtn${j}">Not on the class list</button></div>
+      <div class="row"><button id="ok${j}" data-req="okKept">Confirm</button><button class="quiet" id="later${j}">Leave for later</button><button class="quiet" id="offbtn${j}">Not on the class list</button></div>
       <div id="off${j}" class="hide" style="margin:8px 0">
         <div class="muted">For a student who is not on this quarter's class list (for example, finishing an incomplete). Type the name and student ID as written on the front page. The exam stays with you, the instructor: it is not graded or returned with the others.</div>
         <div class="row">Name: <input type="text" id="offn${j}" autocomplete="off"> Student ID: <input type="text" id="offs${j}" autocomplete="off" inputmode="numeric"></div>
@@ -95,6 +98,8 @@ async function render() {
       </div>`;
   }
   $("list").innerHTML = html;
+  for (const [j] of open) pick(j, false);     // grey until a student is picked (gl_steps.js, page "match")
+  if (!open.length) { $("list").innerHTML = '<p id="matchNext"></p>'; await GLW.continueBar($("matchNext"), root); }
   for (const [j, r] of open) {
     const ex = r[0];
     try {
@@ -113,20 +118,22 @@ async function render() {
   }
 }
 
+// Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00)
+const pick = (j, on) => GLS.paintRow("match", "okKept", $("ok" + j), { studentPicked: on, confirmed: false });     // confirmed: the card goes, the row is written
 function check(j) {
   const v = $("sid" + j).value.trim(), s = roster.find(x => x.sid === v), used = taken();
   $("hits" + j).innerHTML = ""; $("ok" + j).textContent = "Confirm";
-  if (!v) { $("who" + j).textContent = ""; $("ok" + j).disabled = true; return; }
+  if (!v) { $("who" + j).textContent = ""; pick(j, false); return; }
   if (!s) {
     const words = v.toLowerCase().split(/[\s,]+/).filter(Boolean);
     const hits = roster.filter(x => !used.has(x.sid) && words.every(w => /^\d+$/.test(w) ? x.sid.includes(w) : x.name.toLowerCase().includes(w))).slice(0, 8);
     $("who" + j).innerHTML = hits.length ? "" : `<span class="bad">no student on the class list matches</span> <span class="muted">If the student is not on the class list, use <b>Not on the class list</b>.</span>`;
     $("hits" + j).innerHTML = hits.map(x => `<button class="quiet" data-sid="${esc(x.sid)}">${esc(x.sid)} ${esc(x.name)}</button>`).join("");
     $("hits" + j).querySelectorAll("[data-sid]").forEach(b => b.onclick = () => { $("sid" + j).value = b.dataset.sid; check(j); });
-    $("ok" + j).disabled = true; return;
+    pick(j, false); return;
   }
-  if (used.has(v)) { $("who" + j).innerHTML = `<span class="bad">${esc(s.name)}: already matched to another exam</span>`; $("ok" + j).disabled = true; return; }
-  $("who" + j).innerHTML = `<span class="ok">${esc(s.name)}</span>`; $("ok" + j).disabled = false;
+  if (used.has(v)) { $("who" + j).innerHTML = `<span class="bad">${esc(s.name)}: already matched to another exam</span>`; pick(j, false); return; }
+  $("who" + j).innerHTML = `<span class="ok">${esc(s.name)}</span>`; pick(j, true);
   $("ok" + j).textContent = "Confirm: this is " + s.name;
 }
 

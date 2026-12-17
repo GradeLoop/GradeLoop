@@ -99,3 +99,4 @@ label.need, label.isdone { border-radius:6px; padding:2px 6px; display:inline-bl
 .needline { color:#C10230; font-weight:600; font-size:14px; }
 .doneline { color:#266041; font-weight:600; font-size:14px; }
 @media (prefers-color-scheme: dark) { .needline { color:#ff8a80; } .doneline { color:#6fd38e; } button.need, button.isdone, button[aria-disabled="true"] { color:#fff; } }
+.boardlink { margin-left:10px; font-weight:600; }

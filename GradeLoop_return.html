@@ -36,6 +36,7 @@
   <div id="lmsOut"></div>
   <div class="youdo" data-auto id="sentBox"><b>Last, yourself:</b> import the file into your learning system (check its preview, then save), and give each student their graded PDF. Then tick here, so <b>Where am I?</b> shows this exam as finished.
     <label class="youdo-tick" style="margin-top:6px"><input type="checkbox" id="sentTick"> Done: the grades and the graded exams are with the students</label> <span id="sentMsg" class="muted"></span></div>
+  <p id="retNext" style="margin-top:10px"></p>
   <div id="recordBox" style="margin-top:14px"></div>
 </section>
 
@@ -44,6 +45,8 @@
 <script src="gl_workspace.js"></script>
 <script src="gl_answer_pages.js"></script>
 <script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
 <script src="gl_transform.js"></script>
 <script src="lib/pyodide/pyodide.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
@@ -154,7 +157,7 @@ async function checkFolder() {
     if (wait.length) item("warnmark", "Grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
   try { bodies = await (await root.getDirectoryHandle("output")).getDirectoryHandle("bodies"); } catch (e) { ready = false; item("badmark", "Answer pages", "no output\\bodies: run Sort and match first"); }
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
-  $("make").classList.toggle("hide", !ready);
+  $("make").classList.remove("hide"); paintRet({ returnsReady: ready });     // grey until the list above is complete
   // returns made before: the learning-system box is offered for that grades.csv straight away
   $("done").classList.add("hide");
   try { const ret = await root.getDirectoryHandle("return"), f = await (await ret.getFileHandle("grades.csv")).getFile();
@@ -167,7 +170,8 @@ async function checkFolder() {
 async function sentDraw(ret) {
   let s = null, g = null; try { s = JSON.parse(await readText(ret, "sent_to_lms.json")); } catch (e) {} try { g = await (await ret.getFileHandle("grades.csv")).getFile(); } catch (e) {}
   const ok = !!(s && g && Date.parse(s.at) >= g.lastModified - 2000);
-  $("sentTick").checked = ok; GLW.done($("sentBox"), ok);
+  $("sentTick").checked = ok; GLW.done($("sentBox"), ok); paintRet({ f_sentTick: ok });
+  if (ok) GLW.continueBar($("retNext"), root); else $("retNext").innerHTML = "";
   $("sentMsg").textContent = ok ? `ticked ${new Date(s.at).toLocaleString()}` : s ? "the returns were made again after the last tick: send the new grades, then tick again" : "";
   $("sentTick").onchange = async () => {
     if ($("sentTick").checked) { let lms = ""; try { lms = JSON.parse(localStorage.getItem("glt:" + exam.code) || "{}").tr || ""; } catch (e) {}
@@ -185,11 +189,14 @@ function lmsOut(ret) {
     write: async (name, bytes) => { await GLW.writeFile(ret, name, bytes); log("written by the transformer: return\\" + name); } });
 }
 
+// Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "ret")
+const RTF = {};
+function paintRet(more = {}) { Object.assign(RTF, more); GLS.paint("ret", RTF); }
 $("make").onclick = async () => {
-  $("make").disabled = true; $("err").textContent = "";
-  try { await makeReturns(); }
+  GLW.need($("make"), "grey", "Making the returns: wait a moment."); $("err").textContent = "";
+  try { await makeReturns(); RTF.made = true; }
   catch (e) { $("prog").classList.add("hide"); $("err").textContent = "The returns were not finished: " + (e.message || e); log("returns stopped: " + (e.message || e)); }
-  finally { $("make").disabled = false; }
+  finally { paintRet(); }
 };
 async function makeReturns() {
   $("prog").classList.remove("hide");

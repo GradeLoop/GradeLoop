@@ -99,6 +99,9 @@ async function buildBody(PDFLib, srcDocs, exam, pages, layout, identity, nPages)
 if (false && typeof module !== "undefined") module.exports = { buildBody };
 </script>
 <script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
 <script src="gl_answer_pages.js"></script>
 <script src="gl_transform.js"></script>
 <script src="lib/pdfjs/pdf.min.js"></script>
@@ -219,7 +222,7 @@ async function openExam(h) {
   } catch (e) { ready = false; item(false, "Scans", "no scan PDFs in <code>scans</code>"); }
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
   GLW.done($("youdoInputs"), items.slice(1).every(t => t.includes("okmark")));   // the class list and the scans are both there
-  $("start").classList.toggle("hide", !ready);
+  $("start").classList.remove("hide"); SF.inputsReady = ready; paintScan();     // grey until the class list and the scans are there
   const onlyList = items.filter(t => t.includes("badmark")).length === 1 && !$("lmsIn").classList.contains("hide");
   if (!ready) $("err1").textContent = onlyList ? "Press Make the class list, above: the checklist is read again by itself." : "Put what is marked ✗ in the exam folder, then press Change and open it again.";
 }
@@ -243,7 +246,10 @@ async function blankGray() {
 const srcs = [], copies = {}, fronts = {};
 const noqr = [];        // pages with no QR code: {s, i, rot, claim: null | {ex, k}}; shown at the calls, never dropped silently
 const p1New = [];       // exams whose page 1 arrived after the reading (rescan or a claimed page): identified at the calls
-$("start").onclick = () => { handsStop(); run().catch(stopped); };
+$("start").onclick = () => { SF.started = true; paintScan(); handsStop(); run().catch(stopped); };
+// Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "scan")
+const SF = {};
+function paintScan(more = {}) { Object.assign(SF, more); GLS.paint("scan", SF); }
 function stopped(e) { M.stops++; show(2); progress(0, "Stopped: " + (e && e.message ? e.message : e), ""); log("STOP: " + (e && e.stack ? e.stack : e)); }
 
 async function run() {
@@ -409,7 +415,7 @@ function calls() {
       </div>
       <div class="row" style="align-items:center">Student name or number: <input id="sid_${k}" data-sid="${k}" autocomplete="off" placeholder="type part of the name or number" style="font-size:16px;padding:4px 8px;width:18em"></div>
       <div class="chips" id="who_${k}"></div>
-      <div class="row"><button id="ok_${k}" data-k="${k}" data-d="name" disabled>Confirm this student</button>
+      <div class="row"><button id="ok_${k}" data-k="${k}" data-d="name" data-req="okCall" aria-disabled="true" data-why="${esc(GLS.rowOf("scan", "okCall").why)}">Confirm this student</button>
         <button class="quiet" data-k="${k}" data-d="keep">For the instructor: student not known</button>
         <button class="quiet" data-k="${k}" data-d="void">Void (blank or spoiled)</button>
         <button class="quiet" data-off="${k}">Not on the class list</button></div>
@@ -491,7 +497,7 @@ function calls() {
   drawQs();
   const check = k => {
     const v = $("sid_" + k).value.trim(), s = getRoster().find(x => x.sid === v), ok = $("ok_" + k);
-    ok.disabled = true; ok.textContent = "Confirm this student";
+    GLS.paintRow("scan", "okCall", ok, { studentPicked: false }); ok.textContent = "Confirm this student";
     if (!v) { $("who_" + k).textContent = ""; return; }
     if (!s) {
       const used = takenSids(), words = v.toLowerCase().split(/[\s,]+/).filter(Boolean);
@@ -500,7 +506,7 @@ function calls() {
       return;
     }
     if (takenSids().has(v)) { $("who_" + k).innerHTML = `<span class="badmark">${esc(s.name)}: already matched to another exam</span>`; return; }
-    $("who_" + k).innerHTML = `<span class="okmark">${esc(s.name)}</span>`; ok.disabled = false; ok.textContent = "Confirm: this is " + s.name;
+    $("who_" + k).innerHTML = `<span class="okmark">${esc(s.name)}</span>`; GLS.paintRow("scan", "okCall", ok, { studentPicked: true }); ok.textContent = "Confirm: this is " + s.name;
   };
   const showFront = async k => {
     const p = $("p_" + k); if (!p.classList.contains("hide")) { p.classList.add("hide"); $("f_" + k).classList.add("hide"); return; }
@@ -536,7 +542,7 @@ function calls() {
     }
     if (b.id === "confirmCalls") {
       log("calls confirmed: " + Object.entries(decided).map(([k, v]) => k + " " + v).join(", "));
-      b.disabled = true; return write();
+      GLW.need(b, "grey", "Writing: wait a moment."); return write();
     }
     if (b.dataset.undo) {                     // change a call: the booklet goes back to the list, as it was read
       const k = b.dataset.undo; delete decided[k];
@@ -547,7 +553,7 @@ function calls() {
       handsStart(); return;
     }
     if (b.id === "addRescan") {
-      b.disabled = true; const nq0 = noqr.length, got = await addRescan(); b.disabled = false;
+      GLW.need(b, "grey", "Adding the rescan: wait a moment."); const nq0 = noqr.length, got = await addRescan(); GLW.need(b, "");
       for (const ex of p1New.splice(0)) await frontArrived(ex);
       for (const ex of Object.keys(copies)) if (!(ex in fronts)) { fronts[ex] = noFront(); orig[ex] = { ...fronts[ex] }; placeCard(ex); log(ex + ": front page not in the scan"); }
       if (noqr.length !== nq0) { if ($("cq")) $("cq").outerHTML = qCard(); else $("cm").insertAdjacentHTML("afterend", qCard()); drawQs(); }
@@ -644,7 +650,7 @@ async function makeGrading() {
     if (work) return msg(`<span class="badmark">This exam folder already has a grading folder with work in it (rubrics, AI readings or grades in <code>grading</code>). GradeLoop does not overwrite it. To start grading over, move or delete the <code>grading</code> folder in File Explorer first.</span>`);
     await GLW.clear(g);
   } else g = await root.getDirectoryHandle("grading", { create: true });
-  $("mkGrading").disabled = true;
+  GLW.need($("mkGrading"), "grey", "Making the grading folder: wait a moment.");
   const ge = await g.getDirectoryHandle("exam", { create: true });
   const w0 = await (await ge.getFileHandle("exam.json", { create: true })).createWritable(); await w0.write(examText); await w0.close();
   msg("Cutting each question from the print file, for the graders");
@@ -670,7 +676,8 @@ async function makeGrading() {
     <li><b>5 Grade:</b> grade, yourself, or by sending other graders a grader package (on the grading page) and adding their hand-back files.</li>
     <li><b>6 Return</b>, when every question is graded.</li></ol>
     <p class="muted" style="margin:8px 0 0">Every step opens this exam folder by itself; you do not choose a folder again.</p>
-    <div class="row"><a href="GradeLoop_names.html"><button>Next: 3 Check for names</button></a> <a href="index.html"><button class="quiet">Back to Home</button></a></div>`;
+    <div class="row" id="scanNext"></div>`;
+  paintScan({ gradingMade: true, routeMade: true }); await GLW.continueBar($("scanNext"), root);
 }
 
 
@@ -714,7 +721,7 @@ async function coverPage(out, w, h, F, name, sid, tok) {
 async function makeGradescope() {
   const msg = t => { $("gsMsg").innerHTML = t; };
   const g = await root.getDirectoryHandle("gradescope", { create: true }); await GLW.clear(g);   // made again each time: it is only ever made from this run of Sort and match
-  $("mkGS").disabled = true;
+  GLW.need($("mkGS"), "grey", "Making the Gradescope files: wait a moment.");
   const libs = window.__libs, N = exam.pages, write = async (name, data) => { const w = await (await g.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
   const fontBytes = FONT_BYTES;
   const graded = k => fronts[k].kind === "matched" && fronts[k].number && !fronts[k].off_list;   // exams for the instructor are left out
@@ -772,6 +779,7 @@ async function makeGradescope() {
   await writeRep("report.txt", report.join("\n") + "\n"); log(report.join(" | "));
   msg(`<span class="${failed.length ? "badmark" : "okmark"}">${report.slice(2).join(". ")}.</span> The upload folder, <code>gradescope</code> in the exam folder, holds the PDFs only; this report, <code>standins.csv</code>, <code>unsettled.csv</code> and <code>gradescope_template.pdf</code>, the template for the Gradescope assignment, are in the exam folder, <code>output\\gradescope_build</code>.` +
     `<div class="youdo">In Gradescope, create the assignment from <code>gradescope_template.pdf</code>, with the name and student ID regions on its cover's Name and Student ID boxes. Then, in Manage Scans, upload the PDFs in the exam folder's <code>gradescope</code> folder, in drops of 32. Then check that Manage Submissions shows ${ok} submissions, ${ok} auto-assigned. The <code>gradescope</code> folder holds names: delete it once the upload is checked. Good practice for the upload, and how to check it: <a href="help.html?doc=GRADESCOPE.md" target="_blank">Grading in Gradescope</a>.</div>`);
+  if (!failed.length) { $("gsMsg").insertAdjacentHTML("afterend", '<p id="gsNext"></p>'); paintScan({ gsMade: true, routeMade: true }); await GLW.continueBar($("gsNext"), root); }
 }
 
 // The template for the Gradescope assignment: the same cover as the students' files, with its boxes empty, then the pages of
@@ -929,7 +937,7 @@ async function write() {
     `<div class="card hide" style="margin-top:16px" id="nextBox"><b>Graded in GradeLoop: make the grading folder.</b> GradeLoop makes it inside this exam folder, as <code>grading</code>: the answer pages by exam number, with no names. Other graders never get the exam folder: they get a grader package made from <code>grading</code> on the grading page (step 5).
       <div class="row"><button id="mkGrading">Make the grading folder</button>` +
     (kept ? `<a href="GradeLoop_match.html"><button class="quiet">Name the kept exam${kept === 1 ? "" : "s"}</button></a>` : "") +
-    `<a href="index.html"><button class="quiet">Back to Home</button></a></div><p id="gradingMsg"></p></div>` +
+    `</div><p id="gradingMsg"></p></div>` +
     `<div class="card hide" style="margin-top:16px" id="gsBox"><b>Graded in Gradescope: make the upload files.</b> One file per matched exam, a printed cover (name, student ID, exam number) and then the booklet, so Gradescope matches each exam to its student itself. GradeLoop writes them inside this exam folder, in <code>gradescope</code>.
       <div class="row"><button id="mkGS">Make the Gradescope files</button></div><p id="gsMsg"></p></div>`;
   $("mkGrading").onclick = makeGrading;
@@ -939,8 +947,10 @@ async function write() {
     $("routeBox").innerHTML = `<b>Graded in ${gs ? "Gradescope" : "GradeLoop"}.</b> <button class="quiet" id="routeChange">Change</button>`;
     $("routeChange").onclick = () => { $("gsBox").classList.add("hide"); $("nextBox").classList.add("hide");
       $("routeBox").innerHTML = `<b>Next: where will this exam be graded?</b> Choose one; only that step is shown.<div class="row"><button id="routeGL">In GradeLoop</button><button id="routeGS">In Gradescope</button></div>`;
-      $("routeGS").onclick = () => route(true); $("routeGL").onclick = () => route(false); }; };
+      $("routeGS").onclick = () => route(true); $("routeGL").onclick = () => route(false); paintScan({ routeChosen: false }); };
+    paintScan({ routeChosen: true }); };
   $("routeGS").onclick = () => route(true); $("routeGL").onclick = () => route(false);
+  SF.routeChosen = false; paintScan();
   $("nums").innerHTML = [["Start to written", fmt((M.t.end - M.t.start) / 1000)], ["Stops", M.stops], ["Your clicks", M.clicks], ["Your hands-on time", fmt(M.handsOn)]]
     .map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join("");
 }

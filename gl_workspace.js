@@ -695,6 +695,24 @@
     let t; try { t = await (await (await dir.getFileHandle("checkin.json")).getFile()).text(); } catch (e) { return null; }
     try { const G = typeof window !== "undefined" ? window.GLC : null; return G ? G.load(t) : JSON.parse(t); } catch (e) { return null; }
   }
+  // Continue: <next step>, with Your board beside it, at the end of every finished step (work order of 22:00; addendum A4).
+  // The next step is the one the board and Where am I? name (hereStep on the exam's path); Continue opens its page on this
+  // exam (the exam folder stays remembered), Exam day's on Sort and match (continueStep). Your board: this exam's board
+  // (the check-in's), or Home for an exam made before the check-in.
+  const BOARD = "GradeLoop_checkin.html#board";
+  async function nextStep(dir) {
+    const S = await examStatus(dir), at = hereStep(S, S.path || null);
+    if (at === "done") return { id: "done", name: "", href: S.path ? BOARD : "index.html", path: S.path || null };
+    return { id: at, name: STEP[at].name, href: STEP[continueStep(at)].page || BOARD, path: S.path || null };
+  }
+  async function continueBar(el, dir) {
+    if (!el || !dir) return null;
+    let n = null; try { n = await nextStep(dir); } catch (e) { /* unreadable: the board only */ }
+    const board = n && n.path ? BOARD : "index.html";
+    el.innerHTML = `<button type="button" id="stepNext">${n && n.id !== "done" ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${board}" class="boardlink">Your board</a>`;
+    el.querySelector("#stepNext").onclick = () => { location.href = n && n.id !== "done" ? n.href : board; };
+    need(el.querySelector("#stepNext"), "need"); return n;
+  }
   // "From your check-in." in grey beside a field the check-in filled (rule 5); once only.
   function fromCheckin(el, text = "From your check-in.") {
     if (!el) return; const at = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type) ? (el.closest("label") || el) : el;
@@ -702,7 +720,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { need, checkin, fromCheckin, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { need, checkin, fromCheckin, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

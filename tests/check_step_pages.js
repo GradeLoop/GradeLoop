@@ -57,6 +57,51 @@ const ownStyles = html => [...html.matchAll(/<script\b[\s\S]*?<\/script>|<style>
   check("H5 the check-in colours its fields and buttons with GLW.need", /GLW\.need\(el, k === "red" \? "need" : k === "green" \? "isdone" : ""\)/.test(read("GradeLoop_checkin.html")));
 }
 
+// ------------------------------------------------------------------ 3 every required action red until done, then green
+// Elements the check-in's answers bring (item 4) are checked there.
+const LATER = new Set(["names gateConfirm"]);
+{
+  const src = {}; for (const [pg, f] of Object.entries(GLS.PAGES)) src[pg] = read(f);
+  const tf = read("gl_transform.js");
+  const order = ["gl_workspace.js", "gl_record_of_use.js", "gl_checkin.js", "gl_steps.js"];
+  const loads = Object.entries(GLS.PAGES).filter(([, f]) => { const h = read(f), at = order.map(x => h.indexOf(`<script src="${x}"></script>`)); return !(at.every(x => x > 0) && at.every((x, i) => !i || x > at[i - 1])); });
+  check("R1 every step page loads gl_workspace.js, gl_record_of_use.js, gl_checkin.js and gl_steps.js, in that order", !loads.length, loads.map(([p]) => p).join(", "));
+  const unpainted = Object.keys(GLS.PAGES).filter(pg => !new RegExp(`GLS\\.(paint|paintRow)\\("${pg}"`).test(src[pg]));
+  check("R2 every step page colours its required actions through GLS.paint (and GLW.need)", !unpainted.length, unpainted.join(", "));
+  // the walk: each red element of each page, before, possible, done
+  const bad = [];
+  for (const r of GLS.INVENTORY.filter(x => x.red)) {
+    const none = GLS.state(r.page, r.id, {}), ready = Object.fromEntries(r.ready.map(f => [f, true])), possible = GLS.state(r.page, r.id, ready), done = GLS.state(r.page, r.id, { ...ready, [r.done]: true });
+    const okBefore = r.kind === "action" && r.ready.length ? none.state === "grey" && none.why === r.why : none.state === "need";
+    if (!okBefore || possible.state !== "need" || done.state !== "isdone") bad.push(`${r.page} ${r.id}`);
+    for (const f of r.ready) { const part = GLS.state(r.page, r.id, { ...ready, [f]: false }); if (part.state !== "grey") bad.push(`${r.page} ${r.id} without ${f}`); }
+  }
+  check("R3 the walk: every required action is grey with its reason until possible, red when possible, green when done; every red field red until done, then green", !bad.length, bad.join(", "));
+  // every element is on its page, and the page states each fact its colour depends on
+  const missing = [], facts = [];
+  for (const r of GLS.INVENTORY.filter(x => !LATER.has(x.page + " " + x.id))) {
+    const inTf = ["lmsGo", "transformer"].includes(r.id), h = inTf ? tf : src[r.page];
+    const there = r.row || inTf ? h.includes(`data-req="${r.id}"`) : r.id === "stepNext" ? /GLW\.continueBar\(/.test(h) : new RegExp(`id="${r.id}"|name="${r.id}"`).test(h);
+    if (!there) missing.push(`${r.page} ${r.id}`);
+    if (r.kind === "action" && r.id !== "lmsGo" && r.id !== "stepNext") for (const f of [...r.ready, r.done]) if (!new RegExp(`\\b${f}\\b`).test(h)) facts.push(`${r.page} ${r.id}: ${f}`);
+  }
+  check("R4 every element in the table is on its page", !missing.length, missing.join(", "));
+  check("R5 every page states the facts its actions are coloured from", !facts.length, facts.join("; "));
+  // no button does nothing silently: no step page disables a button; a grey button says why (GLW.need)
+  const allowed = ['document.querySelectorAll("button").forEach(b => { b.disabled = true; })', '$("gate").disabled = true', '$("gate").disabled = false', "c.disabled = true", "c.disabled = false", 'else $(".glt-go").disabled = st === "grey"'];
+  const silent = [];
+  for (const [pg, f] of [...Object.entries(GLS.PAGES), ["tf", "gl_transform.js"]]) {
+    let h = read(f); for (const a of allowed) h = h.split(a).join("");
+    for (const m of h.matchAll(/[\w$")\]]+\.disabled = [^;]*/g)) silent.push(`${f}: ${m[0].slice(0, 60)}`);
+    for (const m of h.matchAll(/<button[^>]*\sdisabled[\s>=][^>]*>?/g)) silent.push(`${f}: ${m[0].slice(0, 60)}`);
+  }
+  check("R6 no step page disables a button (a button that cannot be pressed yet is grey and says why when pressed); the only exceptions: every button when GradeLoop cannot load its files, the name check's switch while it runs, and a grader's view switches the instructor turned off",
+    !silent.length, silent.join("; "));
+  check("R7 every finished step ends with Continue: <next step> and Your board (GLW.continueBar), not Back to Home",
+    ["print", "scan", "match", "names", "reader", "grade", "ret"].every(pg => /GLW\.continueBar\(/.test(src[pg])) && Object.values(src).every(h => !/Back to Home/.test(h)),
+    Object.entries(src).filter(([pg, h]) => !/GLW\.continueBar\(/.test(h) || /Back to Home/.test(h)).map(([pg]) => pg).join(", "));
+}
+
 let failed = 0;
 for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.ok || !r.detail ? "" : "  (" + r.detail + ")"}`); }
 console.log(failed ? `\nFAIL (${failed} of ${results.length} checks failed)` : `\nPASS (${results.length} checks)`);
