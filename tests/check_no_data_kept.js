@@ -16,13 +16,17 @@
 //  1. Serves this folder on http://127.0.0.1:8799, GET only, the way the starters do.
 //  2. Opens a fresh Chromium profile and refuses, and records, every request to any address other than 127.0.0.1.
 //  3. Runs every step: Sort and match, naming a kept exam, Check for names, rubrics, grading, a grader package and
-//     its hand-back, Return and the grades file. The AI reader is opened and a made-up API key typed in, but nothing
-//     is sent: no real key is used. The check for names gets staged replies in place of Ollama's (the page and
+//     its hand-back, Return and the grades file. The AI reader is opened, a made-up API key typed in, and its confirm
+//     screen shows the answers it would send, but nothing is sent: Send is never pressed and no real key is used. The check for names gets staged replies in place of Ollama's (the page and
 //     everything it does with the replies are real), so the test needs no GPU and no Ollama.
 //  4. Reads everything the browser kept: local and session storage, IndexedDB, cookies, cache storage, service workers.
 //     It opens the exam the way a person does: the door, Yes, Your exams, the exam's board (phase 2b, addendum 5, C6).
 //  5. Closes the browser and searches every file of the profile for every name, student ID, SIS ID and login in the
 //     demo class list, and for the made-up key.
+//  6. Records the options of every call to pdf.js's getDocument in every page (Print's check of the exam PDF is opened
+//     last, on a copy of the demo exam's source folder), and fails unless each of the six pages that read PDFs made a
+//     call and every call passed isEvalSupported: false (1.2: pdf.js before 4.2.67 may run code built from a font
+//     inside a PDF; advisory GHSA-wgrm-67xf-hhpq). The recording wraps the library in the page; it keeps nothing.
 // The exam folder: a real exam folder is a folder on the instructor's disk. Here it is the browser's private file
 // system, the only place a test can give a page a folder without a person clicking; the test copies the demo exam
 // there (in a folder "GradeLoop exams", the folder that holds the exams), straight from disk, never through the browser's HTTP cache. That one folder is where student data belongs,
@@ -96,6 +100,13 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
     return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify(hit
       ? { handwriting: "R = V/I, see Chris", names: ["Chris"], numbers: [], emails: [] } : { handwriting: "", names: [], numbers: [], emails: [] }) } }) });
   });
+  // 6. every call to pdf.js's getDocument, by page, with the one option that matters, recorded as the library arrives
+  const PDFCALLS = [];
+  await b.exposeBinding("__glPdfOpen", ({ page }, rec) => { PDFCALLS.push({ page: new URL(page.url()).pathname.slice(1), ...rec }); });
+  await b.addInitScript(() => { let lib;
+    Object.defineProperty(globalThis, "pdfjsLib", { configurable: true, enumerable: true, get: () => lib, set(v) {
+      lib = v && typeof v.getDocument === "function" ? new Proxy(v, { get: (t, k) => k !== "getDocument" ? Reflect.get(t, k)
+        : src => { globalThis.__glPdfOpen({ isEvalSupported: src && "isEvalSupported" in src ? src.isEvalSupported : "not set" }); return t.getDocument(src); } }) : v; } }); });
   const p = await b.newPage();
   p.on("pageerror", e => ERRS.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) ERRS.push(m.text().slice(0, 200)); });
   const step = s => console.log("  " + s);
@@ -148,10 +159,15 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const held = await p.$$eval("[data-clear]", x => x.length);
   const c0 = await p.$("[data-clear]"); if (c0) { await c0.click(); await p.waitForTimeout(800); }
 
-  step("4 AI reader: a made-up key typed in; nothing is sent");
+  step("4 AI reader: a made-up key typed in, the answers looked at on the confirm screen; nothing is sent");
   await p.goto(B + "GradeLoop_reader.html" + V()); await p.waitForTimeout(800);
   if (await p.$("#wsBar [data-open]")) { await p.click("#wsBar [data-open]"); await p.waitForTimeout(1500); }
   await p.fill("#key", FAKE_KEY); await p.fill("#model", "claude-opus-5-5"); await p.dispatchEvent("#model", "change"); await p.waitForTimeout(300);
+  // the confirm screen, and the answers it would send cut from the answer PDFs and shown; then Back: Send is never pressed
+  await p.waitForSelector("[data-q]", { timeout: 60000 }); await (await p.$("[data-q]")).check(); await p.waitForTimeout(300);
+  await p.click("#goRead"); await p.waitForSelector("#lookBox", { state: "visible", timeout: 60000 });
+  await p.click("#lookBox summary"); await p.waitForFunction(() => document.querySelectorAll("#looks .thumbs > *").length > 0, null, { timeout: 180000 });
+  await p.waitForTimeout(500); await p.click("#cBack"); await p.waitForTimeout(500);
 
   step("5 Grade: rubrics, grading, a grader package");
   await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(600);
@@ -195,6 +211,13 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const finished = await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), ex = await r.getDirectoryHandle("DEMO101_exam");
     try { await (await ex.getDirectoryHandle("return")).getFileHandle("grades.csv"); return true; } catch (e) { return false; } });
 
+  step("1 Print: the exam PDF checked, on a copy of the demo exam's source folder (with no author folder, Print checks the PDF)");
+  const srcFiles = demoFiles.filter(f => f.startsWith("source/"));
+  setupDir("DEMO101_print", srcFiles, f => fs.readFileSync(path.join(DEMO, f))); await copyIn("DEMO101_print", srcFiles);
+  await p.goto(B + "GradeLoop_print.html" + V()); await p.waitForTimeout(800);
+  await pick("DEMO101_print"); await p.click("#choose");
+  await p.waitForFunction(() => /ready|to fix/.test(document.getElementById("checkTitle").textContent), null, { timeout: 120000 }); await p.waitForTimeout(500);
+
   if (PLANT) { const a = student("Testfam05"), c = student("Testfam03");
     await p.evaluate(async ([x, y]) => { localStorage.setItem("planted", x); await (await caches.open("planted")).put("/planted", new Response(y)); },
       [a.fam + " " + a.login, c.giv + " " + c.sis]); }
@@ -234,6 +257,10 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const readerKept = kept.localStorage["gl-reader"] || "";
   const idbBad = kept.indexedDB.filter(s => s.db !== "gradeloop" || s.store !== "handles" || s.records.some(r => r.value !== null && !(r.value && r.value.handle)));
   const idbKeys = kept.indexedDB.flatMap(s => s.records.map(r => r.key)), idbUnexpected = idbKeys.filter(k => !EXPECTED_IDB.test(k));
+  const READERS = ["GradeLoop_print.html", "GradeLoop_scan_in.html", "GradeLoop_names.html", "GradeLoop_reader.html", "GradeLoop_grade.html", "GradeLoop_return.html"];
+  const pdfBad = PDFCALLS.filter(c => c.isEvalSupported !== false), pdfBy = READERS.map(r => `${r.replace(/^GradeLoop_|\.html$/g, "")} ${PDFCALLS.filter(c => c.page === r).length}`).join(", ")
+    + (pdfBad.length ? `; without the option: ${pdfBad.map(c => c.page + " (" + c.isEvalSupported + ")").join(", ")}` : "");
+  const pdfOk = pdfBad.length === 0 && READERS.every(r => PDFCALLS.some(c => c.page === r));
   const checks = [
     ["The whole demo ran, to the grades file", finished],
     ["No request to any address other than this computer was attempted", BLOCKED.length === 0 && outside.length === 0],
@@ -245,9 +272,10 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
     ["The API key was not kept (the reader kept the service and model only)", !/MADEUPKEY/.test(JSON.stringify(kept)) && !/key/i.test(Object.keys(JSON.parse(readerKept || "{}")).join(","))],
     [`No student name, ID, SIS ID or login, and not the key, anywhere in the browser profile (${scanned} files, ${(bytes / 1e6).toFixed(0)} MB)`, Object.keys(hits).length === 0],
     ["No page errors", ERRS.length === 0],
+    [`Every PDF opened with isEvalSupported: false, in each of the six pages that read PDFs (${PDFCALLS.length} calls: ${pdfBy})`, pdfOk],
   ];
   const record = { when: new Date().toISOString(), requests: { app: app.length, test_setup: NET.length - app.length, by_address: app.reduce((m, r) => { const u = new URL(r.url); const k = r.method + " " + (u.host || u.protocol); m[k] = (m[k] || 0) + 1; return m; }, {}), blocked: BLOCKED },
-    kept, search: { students: rows.length, strings: needles.size, files: scanned, bytes, left_out: "Default/File System (the stand-in exam folder)", hits }, errors: ERRS,
+    kept, pdf_calls: PDFCALLS, search: { students: rows.length, strings: needles.size, files: scanned, bytes, left_out: "Default/File System (the stand-in exam folder)", hits }, errors: ERRS,
     checks: checks.map(([c, ok]) => ({ check: c, ok })) };
   const out = PROF + "_record.json"; fs.writeFileSync(out, JSON.stringify(record, null, 1));
   console.log("\nRequests made by GradeLoop: " + app.length + ", by address: " + JSON.stringify(record.requests.by_address));

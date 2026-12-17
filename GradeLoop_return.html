@@ -64,7 +64,7 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 // Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
 // run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
 const LOADED = Promise.race([(async () => {
-  const t = await Promise.race([pdfjsLib.getDocument({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
+  const t = await Promise.race([GLW.openPdf(pdfjsLib, { data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
   await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
 })(), new Promise((_, no) => setTimeout(() => no(new Error("not all files arrived within 60 s")), 60000))]);
 LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's window"), e => {

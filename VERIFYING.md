@@ -90,6 +90,8 @@ npx playwright install chromium
 node tests/check_no_data_kept.js
 ```
 
+The test also records every PDF each page opens, and fails unless every one was opened with pdf.js's building of code from fonts turned off (`isEvalSupported: false`; the CHANGELOG for 1.2 says why).
+
 Add `--show` to watch the run on screen, `--keep` to keep the browser profile and look through it yourself, and `--plant` to test the test: the test then stores two demo students' details in the browser before the end, and the run must FAIL and say where it found them.
 
 **I. Run the question check test (1 minute; Node 18 or later).** From the GradeLoop folder, with `lib` present (the first start fetches it): `node tests/check_question_check.js`. The test runs the rules on a practice set of invented questions, checks that every rule has its line in the prompt, refuses replies in each wrong format, runs the gate on the demo exam (no sign-off, a flagged question without a decision, a question changed after sign-off, a question kept with "never send its answers" whose box is not people only, and a correct sign-off), and checks that the AI reader never sends a box graded by people only. The run ends with PASS or FAIL.

@@ -14,10 +14,21 @@
 //
 // A grader who is not the instructor gets a grader package (a zip, no names) and opens the folder it unzips to.
 // The browser keeps only the folder's handle (in IndexedDB), never its files, and asks for permission again in each session.
+//
+// Opening a PDF: every page opens a PDF through openPdf (GLW.openPdf), never through pdf.js's getDocument itself.
+// Why one place (1.2): pdf.js before 4.2.67 may build and run code from a font inside the PDF it opens (advisory
+// GHSA-wgrm-67xf-hhpq, CVE-2024-4367). 1.2 upgrades pdf.js, and keeps the option that closes that path,
+// isEvalSupported: false, as a second guard. It had never been set, because each of GradeLoop's calls to getDocument
+// passed its own options, written separately, and none named it. One opener sets it for every PDF;
+// tests/check_pdf_open.js fails if any page or helper calls getDocument itself.
+// Invariants 1 and 5: code run from a PDF inside a page could read the exam folder and connect out; a PDF is data only.
 "use strict";
 (function () {
   // In the browser this file runs on every page; in Node (the tests) it loads without a page, for its rules only.
   const BROWSER = typeof document !== "undefined";
+
+  // lib: pdf.js (window.pdfjsLib in a page); src: getDocument's options, such as { data }. Returns pdf.js's loading task.
+  function openPdf(lib, src) { return lib.getDocument({ ...src, isEvalSupported: false }); }
 
   // ------------------------------------------------------------------ the step names: one table, used everywhere
   // The steps of an exam, one name per step, the same on the board, the services' path, Where am I? and the loop
@@ -903,7 +914,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { openPdf, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

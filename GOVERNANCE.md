@@ -76,7 +76,7 @@ Planned:
 
 ## Before any release goes out
 
-Each release must pass a set of checks run by the certifier, independently of the people who built the release: the privacy invariants above, the demo exam from start to finish, the check for names test sets, and installation from GitHub. The checks, and the record of each release's result, are being set up for 1.1 and will be published alongside the releases. The [CHANGELOG](CHANGELOG.md) says, for every release, whether the release is safe to take mid-term.
+Each release must pass a set of checks run by the certifier, independently of the people who built the release: the privacy invariants above, the demo exam from start to finish, the check for names test sets, installation from GitHub, and `python tools/check_advisories.py`, which lists every published security advisory for a library GradeLoop pins. The checks, and the record of each release's result, are being set up for 1.1 and will be published alongside the releases. The [CHANGELOG](CHANGELOG.md) says, for every release, whether the release is safe to take mid-term.
 
 ## Who holds each role now
 
