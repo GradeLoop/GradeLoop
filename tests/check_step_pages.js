@@ -504,7 +504,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // addendum 9: "Before you sign" (ruling of André Knoesen, 17 December 2026, 08:06 to 08:09)
 {
   const ck = read("GradeLoop_checkin.html"), SENT = "Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.";
-  const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " Check with your campus before you send any.";
+  const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " Check with your campus before you send any. Run GradeLoop on a computer your campus IT manages and keeps up to date, and keep Ollama and your browser updated.";   // H5 (addendum 11), ruling of André Knoesen, 17 December 2026
   const sec = (ck.match(/<section id="v-agreement"[\s\S]*?<\/section>/) || [""])[0], box = (sec.match(/<div class="box beforesign" id="beforeSign">([\s\S]*?)<\/div>/) || [, ""])[1];
   const text = (box.match(/<p>([\s\S]*?)<\/p>/) || [, ""])[1].replace(/<[^>]+>/g, "");
   check("G1 the agreement page: a box \"Before you sign.\" with the ruled words exactly, directly above the signature; VERIFYING.md a link in a new tab; Help's section linked",
@@ -513,9 +513,13 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && sec.indexOf('id="beforeSign"') > sec.indexOf('id="agYou"') && sec.indexOf('id="beforeSign"') < sec.indexOf('<span>Signed by</span>')
     && (sec.slice(sec.indexOf('id="beforeSign"'), sec.indexOf('<span>Signed by</span>')).match(/<div/g) || []).length === 1 && /"VERIFYING\.md": "Verifying GradeLoop"/.test(read("help.html")), text);
   const help = read("HELP.md");
-  check("G2 README (under Student privacy) and HELP.md (its section \"Security reports and campus approval\") end on the institution's decision",
+  check("G2 README (under Student privacy) and HELP.md (its section \"Security reports and campus approval\") carry the sentence on the institution's decision",
     read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(SENT) && /^## Security reports and campus approval$/m.test(help)
     && help.split("## Security reports and campus approval")[1].split("\n## ")[0].includes(SENT));
+  // H5 (addendum 11, ruling of André Knoesen, 17 December 2026): patching stays with the computer's owner, in all three places (G1 holds the agreement page)
+  const PATCH = "Run GradeLoop on a computer your campus IT manages and keeps up to date, and keep Ollama and your browser updated.";
+  check("11-H5 README (under Student privacy) and HELP.md (its section \"Security reports and campus approval\") carry the patching line",
+    read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(PATCH) && help.split("## Security reports and campus approval")[1].split("\n## ")[0].includes(PATCH));
   // G3: no page or document says GradeLoop is approved, certified or reviewed by any institution or office
   const files = [];
   const walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = d ? d + "/" + e.name : e.name;
@@ -523,8 +527,10 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   walk("");
   // said of GradeLoop: GradeLoop, then within the same clause "is approved", "has been certified", "reviewed by" and so on
   const claim = /GradeLoop\b[^.;:\n]{0,60}?\b(?:(?:is|are|was|were|has been|have been|been)\s+(?:formally\s+|officially\s+)?(?:approved|certified|reviewed)\b|(?:approved|certified|reviewed)\s+by\b)/i;
-  const said = files.flatMap(f => read(f).replace(/<[^>]+>/g, " ").split(/(?<=[.!?])\s+|\n/).filter(s => claim.test(s)).map(s => `${f}: ${s.trim().slice(0, 90)}`));
-  check("G3 no page or document of GradeLoop says it is approved, certified or reviewed by any institution or office", files.length > 30 && !said.length, said.join(" | "));
+  // H6 (addendum 11, 17 December 2026): nor that GradeLoop meets, complies with, conforms to or is compliant with a standard or policy
+  const meets = /GradeLoop\b[^.;:\n]{0,60}?\b(?:compl(?:y|ies|ied)\s+with|conform(?:s|ed)?\s+to|compliant\s+with|(?:meets?|met)\b[^.;:\n]{0,60}?\b(?:standards?|polic(?:y|ies)|regulations?|rules?|requirements?)\b)/i;
+  const said = files.flatMap(f => read(f).replace(/<[^>]+>/g, " ").split(/(?<=[.!?])\s+|\n/).filter(s => claim.test(s) || meets.test(s)).map(s => `${f}: ${s.trim().slice(0, 90)}`));
+  check("G3 no page or document of GradeLoop says it is approved, certified or reviewed by any institution or office, or that it meets, complies with or conforms to a standard or policy", files.length > 30 && !said.length, said.join(" | "));
 }
 
 // addendum 10: VERIFYING.md brought up to 1.2

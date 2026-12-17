@@ -47,7 +47,7 @@ GradeLoop takes a paper exam from the exam you write to the graded exams your st
 
 ## Security reports and campus approval
 
-GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in [VERIFYING.md](VERIFYING.md), which anyone, including your campus security office, can check. **Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.** Check with your campus before you send any. The check-in shows this, under **Before you sign.**, above the signature.
+GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in [VERIFYING.md](VERIFYING.md), which anyone, including your campus security office, can check. **Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.** Check with your campus before you send any. Run GradeLoop on a computer your campus IT manages and keeps up to date, and keep Ollama and your browser updated. The check-in shows this, under **Before you sign.**, above the signature.
 
 ## Where am I?
 

@@ -29,9 +29,17 @@ The NumPy and opencv-python files are checked against the SHA-256 values in Pyod
 
 The prototype Author tools in `tools/` (kept for reference; Author itself runs in GradeLoop Print and needs none of this) call programs the user installs separately: a LaTeX system (`pdflatex`) and Poppler's command-line tools (`pdfinfo`, `pdfseparate`, `pdfunite`). They are run as separate programs; nothing from them is included in this repository.
 
-## The optional check on this computer (installed separately, not included)
+## What GradeLoop relies on but does not ship
 
-The AI reader's optional check for names calls Ollama (MIT License), which the user installs from ollama.com, and the model `qwen2.5vl:7b` (Qwen2.5-VL 7B by Alibaba Cloud's Qwen team, Apache License 2.0), which Ollama downloads. GradeLoop talks to Ollama on the user's own computer (`http://127.0.0.1:11434`); nothing from either is included in this repository.
+GradeLoop's pages and starters also run on the programs below. GradeLoop neither includes nor checks any of them: each comes from its maker, and the computer's owner keeps each one up to date.
+
+| What | Used for | Where it comes from |
+|---|---|---|
+| Google Chrome or Microsoft Edge | running every GradeLoop page | google.com/chrome or microsoft.com/edge, or the computer's IT |
+| Windows PowerShell, with .NET's `TcpListener` | the local server of the Windows starter, `start_GradeLoop.ps1` | part of Windows |
+| Python 3, with its `http.server` | the local server of the Mac and Linux starters, `start_GradeLoop.command` and `start_GradeLoop.sh` | python.org, or the Python that comes with the system |
+| Ollama (MIT License) | Check for names, on this computer only (`http://127.0.0.1:11434`) | ollama.com, installed by the user |
+| The model `qwen2.5vl:7b` (Qwen2.5-VL 7B by Alibaba Cloud's Qwen team, Apache License 2.0) | Check for names | downloaded by Ollama |
 
 ## Fonts inside the example and template PDFs
 

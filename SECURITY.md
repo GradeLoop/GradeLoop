@@ -15,7 +15,11 @@ Describe what you found, how to reproduce the problem, and which version (the re
 
 Please do not include real student data in a report. Use the demo exam (`demo/`), which has invented students only.
 
-The lead maintainer acknowledges each report as soon as possible and says what will be done. GradeLoop is provided as is, without support or warranty (see the README), so no time for a fix can be promised; a problem that could expose student data comes first.
+The lead maintainer acknowledges each report as soon as possible and says what will be done; a problem that could expose student data comes first.
+
+## How fast a fix comes
+
+A fix for a security problem in GradeLoop, or in outside code GradeLoop's pages run on, is released within one working day of GradeLoop learning of the problem, and announced in the release notes on GitHub and on gradeloop.github.io.
 
 ## What counts
 
