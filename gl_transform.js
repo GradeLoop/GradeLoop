@@ -93,6 +93,9 @@ def _glt_run(path, argv, work):
       const L = await list();
       sel.innerHTML = L.length ? L.map(t => `<option value="${esc(t.file)}">${esc(t.lms)}</option>`).join("") : `<option value="">none shipped: use your own</option>`;
       const last = remember(o.key || "any").tr; if (last && L.some(t => t.file === last)) sel.value = last;
+      // the check-in's learning system (phase 2b): it starts there, marked; another learning system has no transformer shipped
+      if (o.prefer && L.some(t => t.file === o.prefer)) { sel.value = o.prefer; if (window.GLW && GLW.fromCheckin) GLW.fromCheckin(sel); }
+      else if (o.prefer === "" && window.GLW && GLW.fromCheckin) GLW.fromCheckin(sel, "Your check-in: another learning system. Import return\\grades.csv as it is, or use your own transformer.");
       await pick();
     })();
     sel.onchange = () => { mine = null; pick(); };

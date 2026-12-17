@@ -22,6 +22,7 @@
 
 <p><b>This step joins names to grades again.</b> Until now the answers travelled by booklet number only; the returns and the grades file hold names, and are student records.</p>
 <div id="wsBar"></div>
+<p class="muted hide" id="routeLine"></p>
 <p id="err" class="err"></p>
 <ul class="check hide" id="checklist"></ul>
 <button id="make" class="hide">Make the returns</button>
@@ -96,9 +97,10 @@ const readText = async (dir, name) => await (await (await dir.getFileHandle(name
 let gdir = null;
 GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   root = h; gdir = null; try { gdir = await root.getDirectoryHandle("grading"); } catch (e) {}
+  GLW.notOnRoute($("routeLine"), await GLW.checkin(h), "return", "Return to students");     // design phase 2, rule 6
   await checkFolder();
 } });
-let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [];
+let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], CKR = {};
 GLR.mount($("recordBox"), () => root, s => log(s));
 
 async function checkFolder() {
@@ -171,7 +173,8 @@ async function sentDraw(ret) {
   let s = null, g = null; try { s = JSON.parse(await readText(ret, "sent_to_lms.json")); } catch (e) {} try { g = await (await ret.getFileHandle("grades.csv")).getFile(); } catch (e) {}
   const ok = !!(s && g && Date.parse(s.at) >= g.lastModified - 2000);
   $("sentTick").checked = ok; GLW.done($("sentBox"), ok); paintRet({ f_sentTick: ok });
-  if (ok) GLW.continueBar($("retNext"), root); else $("retNext").innerHTML = "";
+  if (ok) GLW.continueBar($("retNext"), root).then(() => { if (CKR.keep_scans) $("retNext").insertAdjacentHTML("beforeend", '<span class="whyline" style="color:var(--fg)" id="deleteAdvice">Delete the full scans when grade challenges are over.</span>'); });
+  else $("retNext").innerHTML = "";
   $("sentMsg").textContent = ok ? `ticked ${new Date(s.at).toLocaleString()}` : s ? "the returns were made again after the last tick: send the new grades, then tick again" : "";
   $("sentTick").onchange = async () => {
     if ($("sentTick").checked) { let lms = ""; try { lms = JSON.parse(localStorage.getItem("glt:" + exam.code) || "{}").tr || ""; } catch (e) {}
@@ -181,9 +184,10 @@ async function sentDraw(ret) {
     await sentDraw(ret); GLW.where({});
   };
 }
-function lmsOut(ret) {
+async function lmsOut(ret) {
+  CKR = GLS.prefill("ret", await GLW.checkin(root));     // the check-in's answers (design phase 2, Return row)
   sentDraw(ret);
-  GLT.panel($("lmsOut"), { kind: "grades", key: exam.code,
+  GLT.panel($("lmsOut"), { kind: "grades", key: exam.code, prefer: CKR.transformer,
     files: async () => ({ "grades.csv": await readText(ret, "grades.csv") }),
     pdfNames: async () => { const n = []; for await (const [k, h] of ret.entries()) if (h.kind === "file" && /\.pdf$/i.test(k)) n.push(k); return n; },
     write: async (name, bytes) => { await GLW.writeFile(ret, name, bytes); log("written by the transformer: return\\" + name); } });

@@ -25,6 +25,7 @@
 
 <!-- 2 the service and the questions -->
 <section id="v2" class="hide">
+  <p class="muted hide" id="routeLine"></p>
   <p id="examLine"></p>
   <div class="box" id="recordBox"></div>
   <div class="box" id="nameBox"></div>
@@ -158,6 +159,12 @@ async function openFolder(h, kind) {
     exams.sort(); if (!exams.length) throw new Error("no answers");
   } catch (e) { $("err1").textContent = "The grading folder is incomplete (it needs exam\\exam.json and the answers): run Sort and match again and choose In GradeLoop."; log("STOP: " + e.message); return; }
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
+  // the check-in's answers (design phase 2, AI reader row): Service, Region and Model, in place of this browser's last choice;
+  // the key is still asked, every session, and never saved
+  { const c = examFolder ? await GLW.checkin(examFolder) : null, v = GLS.prefill("reader", c);
+    GLW.notOnRoute($("routeLine"), c, "reader", "AI-assisted grading");
+    if (v.prov === "none") { $("routeLine").classList.remove("hide"); $("routeLine").textContent = "This exam's check-in chose no online AI service. You can still use this page."; }
+    else if (v.prov) { GLW.fill(v, ["prov"]); provChanged(false); GLW.fill(v, ["region", "model"], { force: true }); provChanged(false); } }
   for (const b of Q) {
     AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} };
     AI[b.i].answers = AI[b.i].answers || {};

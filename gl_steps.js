@@ -205,7 +205,8 @@
         sWho: chatOf(g.solutions_by) || undefined, exWho1: chatOf(g.solutions_by) || undefined,
         dWho: chatOf(g.rubric_items_by) && g.rubric_items_by !== g.solutions_by ? g.rubric_items_by : undefined,
         exWho2: chatOf(g.rubric_items_by) && g.rubric_items_by !== g.solutions_by ? g.rubric_items_by : undefined,
-        rMode: ["add", "subtract"].includes(g.scoring) ? g.scoring : undefined }; }
+        rMode: ["add", "subtract"].includes(g.scoring) ? g.scoring : undefined,
+        otherGraders: g.grade_in === "gradeloop" && g.graders && GLC ? GLC.otherGraders(c) : undefined }; }
     if (page === "ret") return { transformer: p.learning_system === "other" ? "" : TRANSFORMER[p.learning_system], keep_scans: !!on.keep_scans };
     return {};
   }

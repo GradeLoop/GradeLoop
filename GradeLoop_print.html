@@ -811,6 +811,9 @@ function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAu
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "print").
 // PF: what is done and what is possible now, set where it happens; the fields' own state is read when painting.
 const PF = { checkOn: true };
+// The check-in's answers for this exam (GLW.checkin, the one reader; null for an exam made with 1.1, which works as in 1.1)
+// and the fields they fill (GLS.prefill, page "print"): filled, marked "From your check-in.", never pressed for the person.
+let CK = null, CKV = {};
 function paintReq(more = {}) {
   Object.assign(PF, more); const v = id => $(id).value.trim(), by = id => v(id).length > 1;
   GLS.paint("print", { ...PF, pasted: !!v("aPasteText"), f_aPasteText: !!v("aPasteText"), contentBy: by("a_by"), f_a_by: by("a_by"),
@@ -837,6 +840,7 @@ function refuse(msg) {
 }
 async function check() {
   $("err1").textContent = "";
+  CK = await GLW.checkin(root); CKV = GLS.prefill("print", CK); PF.checkOn = CK ? !!CKV.check_questions : true;
   if (!authorPassed && await authorStart()) return;
   const top = { dirs: [], pdfs: [], other: 0 };
   for await (const [n, h] of root.entries()) { if (h.kind === "directory") top.dirs.push(n); else if (/\.pdf$/i.test(n)) top.pdfs.push(n); else top.other++; }
@@ -948,7 +952,9 @@ $("toConfirm").onclick = async () => {
     <td><input type="number" min="0" step="0.5" data-j="${j}" data-f="points" value="${b.points ?? 10}"></td>
     <td>${b.drawn ? '<b>People only</b> <span class="muted">(drawing inside)</span>' : `<label><input type="checkbox" data-j="${j}" data-f="people" ${b.people ? "checked" : ""}> people only</label>`}</td></tr>`).join("");
   const base = (authorDetails.title ? authorDetails.course + " " + authorDetails.title : srcName.replace(/\.pdf$/i, ""));   // GradeLoop Author's exam details, else the file name
-  $("f_title").value ||= authorDetails.title || base.replace(/[_-]+/g, " ");
+  const fromCk = CK ? GLW.fill(CKV, ["f_title", "f_course", "f_term", "f_code", "f_n"]) : [];     // the check-in's answers first (addendum A1)
+  if (CK && typeof CKV.f_scratch === "boolean") GLW.fill(CKV, ["f_scratch"]);
+  $("f_title").value ||= authorDetails.title || "";     // never a title from a file name (addendum A1)
   $("f_course").value ||= authorDetails.course || (base.match(/\b([A-Z]{2,4})\s*_?(\d{1,3}[A-Z]{0,2})\b/) || []).slice(1).join(" ");
   $("f_term").value ||= authorDetails.term_code || "FQ 2026";
   const kind = /final/i.test(base) ? "FN" : (base.match(/midterm\s*_?(\d?)/i) || base.match(/\bMT\s*_?(\d?)/)) ? "MT" + ((base.match(/(?:midterm|MT)\s*_?(\d)/i) || [])[1] || "")
@@ -958,14 +964,16 @@ $("toConfirm").onclick = async () => {
   const courseNum = (courseCode.match(/\d+[A-Z]{0,2}$/) || [""])[0];
   $("f_code").value ||= ((courseCode + kind).length <= 10 ? courseCode + kind : courseNum ? courseNum + kind : base.toUpperCase().replace(/[^A-Z0-9]/g, "")).slice(0, 10);
   $("f_statement").value ||= authorHonor || GL.STATEMENT;
+  if (CK && CKV.f_statement === true && $("f_statement").value === GL.STATEMENT) GLW.fromCheckin($("f_statement"), "The standard statement: from your check-in.");
+  if (CK && CKV.f_statement === false) GLW.fromCheckin($("f_statement"), "Your check-in said no signed statement; Print always prints one: shorten it here if you wish.");
   if (authorInstr) $("f_instr").value ||= authorInstr;
   const hint = () => { const c = codeOf(), n = nOf(); $("tokHint").innerHTML = $("f_n").value.trim() ? `Booklets will be numbered <b>001</b> to <b>${String(n).padStart(3, "0")}</b>; every page code also carries the exam code <b>${c}</b>.` : `Booklets will be numbered from <b>001</b>; enter how many to print.`; };
   $("f_code").oninput = hint; $("f_n").oninput = hint; hint();
   // field states: a suggested value is amber until the person has been into the field; an invalid one is red
   const RULES = { f_title: v => v.trim().length > 0, f_course: v => v.trim().length > 0, f_term: v => /^(FQ|WQ|SQ|SS)\s*\d{4}$/i.test(v.trim()),
-                  f_code: v => /^[A-Z0-9]{2,10}$/i.test(v.trim()), f_n: v => /^\d+$/.test(v.trim()) && +v >= 1 && +v <= 999 };
+                  f_code: v => /^[A-Z0-9]{2,10}$/i.test(v.trim()) && !GLS.placeholderCode(v), f_n: v => /^\d+$/.test(v.trim()) && +v >= 1 && +v <= 999 };
   const NAMES = { f_title: "Exam title", f_course: "Course", f_term: "Term", f_code: "Exam code", f_n: "Booklets to print" };
-  const seen = new Set();
+  const seen = new Set(fromCk.filter(id => id !== "f_code"));     // the check-in's own answers are green; the code it derives is a suggestion (amber)
   window.fieldsReady = () => Object.keys(RULES).every(id => RULES[id]($(id).value) && seen.has(id));
   const paint = () => { const need = [], check = [];
     for (const [id, ok] of Object.entries(RULES)) { const el = $(id), good = ok(el.value), state = !good ? "need" : seen.has(id) ? "done" : "check";
@@ -1013,11 +1021,12 @@ $("toProof").onclick = async () => {
   }
   const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });
   proofParts = { one, labels }; PF.proofMade = true;
+  if (!PF.checkOn) { await drawProof(); $("byStatus").insertAdjacentHTML("beforebegin", '<p class="muted" id="qOffLine">Your check-in turned the question check off, so Print does not ask a chat assistant to check the questions. The approval records it.</p>'); return; }
   show("Q"); await questionCheck();
 };
 let proofParts = null;
 async function drawProof() {
-  show(4); PF.proofShown = true; PF.printMade = false; paintReq();
+  show(4); PF.proofShown = true; PF.printMade = false; if (GLW.fill(CKV, ["f_by"]).length) $("f_by").oninput(); paintReq();
   const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });   // now: the question check may have marked boxes people only
   await drawPages($("proof"), proofParts.one.printBytes.slice(), null, 1.6, labels, GL.STRIP);
   log(`proof made: ${cfg.code}, layout ${cfg.layout}`);
@@ -1107,7 +1116,7 @@ $("approve").onclick = async () => {
     pages: built.roles.map((r, i) => { const k = i + 1, e = { page: k, role: r === "front" || r === "points" ? "front" : r === "exam" ? "content" : "notes", qr: GL.CODED.has(r) };
       if (r === "exam" && handOnly(k)) e.hand_graded = true; return e; }) };
   await write(examDir, `${cfg.code}.json`, JSON.stringify(record, null, 1));
-  const approval = { approved_by: $("f_by").value.trim(), approved_at: new Date().toISOString(), source: srcName, source_sha256: await sha(srcBytes), print_file: printName, print_sha256: printSha, booklets: cfg.n, layout: cfg.layout };
+  const approval = { approved_by: $("f_by").value.trim(), approved_at: new Date().toISOString(), ...(PF.checkOn ? {} : { question_check: "turned off at the check-in" }), source: srcName, source_sha256: await sha(srcBytes), print_file: printName, print_sha256: printSha, booklets: cfg.n, layout: cfg.layout };
   await write(examDir, "approval.json", JSON.stringify(approval, null, 2));
   bar(1);
   $("buildTitle").textContent = "Print file ready";
@@ -1138,7 +1147,9 @@ async function readCheck() {
   try { return JSON.parse(await (await (await (await root.getDirectoryHandle("exam")).getFileHandle("question_check.json")).getFile()).text()); } catch (e) { return null; }
 }
 const boxState = () => boxes.map(b => ({ name: b.name, page: b.page, people: !!b.people }));   // Print's answer boxes now, for the gate
+// The question check off at the check-in: the gate lets the approval through, and approval.json records it (design phase 2, Print row)
 async function questionGate() {
+  if (!PF.checkOn) return { ok: true, problems: [] };
   const cur = await currentQuestions();
   return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState());
 }
@@ -1177,7 +1188,7 @@ async function questionCheck() {
           (owned[i].length ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.never}" style="width:auto"> keep the question, but never send its answers</label> <span class="muted">(marks ${owned[i].map(esc).join(", ")} people only)</span>`
                            : '<span class="muted">keep, but never send its answers: no answer box found for this question</span>') : '<span class="muted">no flag</span>'}</td></tr>`; }).join("");
     document.querySelectorAll("#qRows input[type=radio]").forEach(x => x.onchange = () => { decisions[+x.name.slice(2)] = x.value; paintSign(); });
-    $("q_by").oninput = paintSign; $("qSignBlock").classList.remove("hide"); paintSign();
+    GLW.fill(CKV, ["q_by"]); $("q_by").oninput = paintSign; $("qSignBlock").classList.remove("hide"); paintSign();
     log(`question check: reply read, ${qs.length} items`);
   };
   $("qSign").onclick = async () => {
@@ -1284,12 +1295,15 @@ async function step0(adir) {
   $("aFixed").textContent = ""; $("aTotal").textContent = ""; $("aApprove").classList.add("hide"); $("aTable").classList.add("hide");
   const files = []; for await (const [n, h] of adir.entries()) if (h.kind === "file" && /\.(pdf|docx?)$/i.test(n)) files.push(n);
   const hasPdf = files.some(n => /\.pdf$/i.test(n));
+  // the check-in answered "Does your exam have figures?" with no: that is the answer, so the figures step is done (work order of 22:00)
+  if (CK && CKV.exam_figures === false && !(await boxedFigures(adir))) { await putFile(adir, "figures_checked.json", JSON.stringify({ checked_at: new Date().toISOString(), figures: [], note: "no figures, said the instructor at the check-in" }, null, 1)); log("author: no figures in this exam (from the check-in)"); }
   const chk = await boxedFigures(adir);
+  const ckFile = CK && CKV.s0Add && files.includes(CKV.s0Add) ? CKV.s0Add : null;     // the exam file the check-in put in author
   $("aText").innerHTML = `Everything for this exam stays in <code>${esc(root.name)}</code>; GradeLoop made the folder <code>author</code> in it for you.`;
   $("aFigs").innerHTML = `<ol style="font-size:17px;line-height:1.5;padding-left:22px">
-    <li><b>Your exam in the author folder.</b> <button id="s0Add" class="quiet" style="padding:3px 10px">Add your exam file(s)</button> copies them there: the exam, and any file that holds its figures (a PDF; if you wrote the exam in Word, add the Word file and a PDF of it: Author cuts the figures from the PDF).<br>
-      <span id="s0Files">${files.length ? `In the author folder: ${files.map(esc).join(", ")}.` + (hasPdf ? ' <span class="ok">Ready.</span>' : ' <span class="err">No PDF yet: add one if the exam has figures.</span>') : '<span class="err">No exam file yet.</span>'}</span></li>
-    <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px">${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk ? "" : '<button id="s0None" class="quiet" style="padding:3px 10px">My exam has no figures</button>'}
+    <li>${ckFile ? `<b>Your exam:</b> ${esc(ckFile)}. <span class="ok">Ready.</span> <a href="#" id="s0Add">Replace</a> <span class="fromci">From your check-in.</span><br>` : `<b>Your exam in the author folder.</b> <button id="s0Add" class="quiet" style="padding:3px 10px">Add your exam file(s)</button> copies them there: the exam, and any file that holds its figures (a PDF; if you wrote the exam in Word, add the Word file and a PDF of it: Author cuts the figures from the PDF).<br>`}
+      <span id="s0Files">${ckFile ? (files.length > 1 ? `Also in the author folder: ${files.filter(n => n !== ckFile).map(esc).join(", ")}.` : "") : files.length ? `In the author folder: ${files.map(esc).join(", ")}.` + (hasPdf ? ' <span class="ok">Ready.</span>' : ' <span class="err">No PDF yet: add one if the exam has figures.</span>') : '<span class="err">No exam file yet.</span>'}</span></li>
+    <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px">${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk || (CK && CKV.exam_figures === true) ? "" : '<button id="s0None" class="quiet" style="padding:3px 10px">My exam has no figures</button>'}${CK && typeof CKV.exam_figures === "boolean" ? ' <span class="fromci">' + (CKV.exam_figures ? "Your exam has figures" : "No figures") + ': from your check-in.</span>' : ""}
       Your exam is shown; you draw a rectangle around each figure and say which question it belongs to. GradeLoop cuts them out as printed, and tells your chat assistant their names.<br>
       <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (step 1)." : !chk ? '<span class="err">Not yet.</span>' : chk.figures.length ? `${chk.figures.length} figure(s): ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
     <li><b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data). Use a new chat for each exam. Attach your exam file(s), then paste the prompt:
@@ -1300,7 +1314,7 @@ async function step0(adir) {
   $("s0Copy").onclick = () => { copyText(promptWith(chk), $("s0Copied")); PF.promptCopied = true; paintReq(); };
   $("s0Box").onclick = () => figureScreen(true);
   if ($("s0None")) $("s0None").onclick = async () => { await putFile(adir, "figures_checked.json", JSON.stringify({ checked_at: new Date().toISOString(), figures: [], note: "no figures, said the instructor in GradeLoop Author" }, null, 1)); log("author: no figures in this exam"); await step0(adir); };
-  $("s0Add").onclick = async () => {
+  $("s0Add").onclick = async e => { if (e) e.preventDefault();
     let hs; try { hs = await window.showOpenFilePicker({ multiple: true, id: "gradeloop-exam-file", types: [{ description: "Exam (PDF or Word)", accept: { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/msword": [".doc"] } }] }); } catch (e) { return; }
     for (const h of hs) { await putFile(adir, h.name, await h.getFile()); log(`author: copied ${h.name} into the author folder`); }
     await step0(adir);
@@ -1421,7 +1435,7 @@ async function author(adir) {
   if (AU.backToFigs && $("aFigHead")) { $("aFigHead").scrollIntoView({ block: "start" }); AU.backToFigs = false; }
   await drawPages($("aPages"), built.bytes.slice(), null, 1.6, null);
   let prev = null; try { prev = JSON.parse(await (await (await adir.getFileHandle("content_approval.json")).getFile()).text()); } catch (e) {}
-  if (prev && prev.approved_by) $("a_by").value ||= prev.approved_by;
+  GLW.fill(CKV, ["a_by"]); if (prev && prev.approved_by) $("a_by").value ||= prev.approved_by;
   $("aApprove").classList.remove("hide"); paintBy(); $("aPasteOpen").classList.remove("hide");
   log(`author: ${built.pages} pages, ${built.boxes.length} boxes, ${fmt(total)} points; figures ${Object.keys(figs).length / 2}`);
 }

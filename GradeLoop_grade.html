@@ -99,6 +99,7 @@
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html" aria-current="step" title="Start this page over">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 
 <div id="openLine" class="hide"></div>
+<p class="muted hide" id="routeLine"></p>
 
 <section id="v1">
   <p class="muted">You check out a question, grade every student's answer to it, and hand it back. <b>Instructor:</b> open the exam folder; the answers are in its <code>grading</code> folder. <b>Another grader:</b> open the folder the grader package you were sent unzips to; it holds only the questions given to you, by exam number, with no names.</p>
@@ -167,7 +168,7 @@
       <p class="muted" style="margin:0 0 4px">GradeLoop copies the question and the instructions for you; you paste them into a chat assistant, and paste its whole reply back here. No student work is sent.</p>
       <ol class="seq">
         <li><label><b>Which chat assistant will you use?</b> <input type="text" id="sWho" class="who" list="chatNames" placeholder="for example Gemini" style="width:200px"></label><span class="whohint" data-who="sWho"></span>
-          <datalist id="chatNames"><option value="ChatGPT"><option value="Claude"><option value="Gemini"><option value="Copilot"></datalist></li>
+          <datalist id="chatNames"><option value="ChatGPT"><option value="Claude"><option value="Gemini"><option value="Copilot"></datalist><datalist id="chatNamesD"></datalist></li>
         <li><button id="sCopy">Copy the solve prompt</button> <span id="sCopyMsg" class="muted"></span>
           <details style="margin-top:6px"><summary>See or change the prompt before copying</summary>
             <textarea id="sPrompt" rows="12" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px"></textarea></details></li>
@@ -206,7 +207,7 @@
       <div class="dbad hide" id="dOther"></div>
       <p class="muted" style="margin:0 0 4px">GradeLoop copies the question, your final answer and the instructions for you; you paste them into a chat assistant, and paste its whole reply back here. No student work is sent. The chat writes an independent solution first: if its result does not match your final answer, nothing is filled in.</p>
       <ol class="seq">
-        <li class="dwho"><label><b>Which chat assistant will you use?</b> <input type="text" id="dWho" class="who" list="chatNames" placeholder="for example Claude" style="width:200px"></label><span class="whohint" data-who="dWho"></span></li>
+        <li class="dwho"><label><b>Which chat assistant will you use?</b> <input type="text" id="dWho" class="who" list="chatNamesD" placeholder="for example Claude" style="width:200px"></label><span class="whohint" data-who="dWho"></span></li>
         <li><button id="dCopy">Copy the draft prompt</button> <span id="dCopyMsg" class="muted"></span>
           <details style="margin-top:6px"><summary>See or change the prompt before copying</summary>
             <textarea id="dPrompt" rows="14" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px"></textarea>
@@ -344,8 +345,11 @@ let mode = "instructor", examRoot = null, pkg = null, pkgDrawn = false, pkgSig =
 // { reading, suggestions, set_by, set_at, history }. Missing: both shown. It goes into every grader package (exam\ folder),
 // a package carries only what it allows, and the grading page of a grader (not the instructor) obeys it.
 let VIEW = { reading: true, suggestions: true };
+// The check-in's answers for this exam (GLS.prefill, page "grade"): filled into their fields, marked "From your check-in."
+let GVAL = {};
 async function loadView() { VIEW = { reading: true, suggestions: true };
-  try { const j = JSON.parse(await (await (await examDirH.getFileHandle("grader_view.json")).getFile()).text()); VIEW.reading = j.reading !== false; VIEW.suggestions = j.suggestions !== false; VIEW.set_by = j.set_by; VIEW.set_at = j.set_at; VIEW.history = j.history || []; } catch (e) {} }
+  if (mode === "instructor" && GVAL.viewRead !== undefined) VIEW = { reading: GVAL.viewRead, suggestions: GVAL.viewSugg, fromCk: true };     // no grader_view.json yet: the check-in's answer
+  try { const j = JSON.parse(await (await (await examDirH.getFileHandle("grader_view.json")).getFile()).text()); VIEW.reading = j.reading !== false; VIEW.suggestions = j.suggestions !== false; delete VIEW.fromCk; VIEW.set_by = j.set_by; VIEW.set_at = j.set_at; VIEW.history = j.history || []; } catch (e) {} }
 const forGrader = () => mode !== "instructor";
 // an answer's AI record with what graders may not see taken out
 function viewStrip(a) { if (!a) return a; const b = { ...a };
@@ -380,6 +384,7 @@ async function openFolder(h, kind) {
     try { localStorage.setItem("gl-grader", me); } catch (e) {}
   }
   slug = me.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "grader";
+  { const c = kind === "exam" ? await GLW.checkin(h) : null; GVAL = GLS.prefill("grade", c); GLW.notOnRoute($("routeLine"), c, "grade", "grading"); }
   if (kind === "exam") { mode = "instructor"; examRoot = h; try { root = await h.getDirectoryHandle("grading"); } catch (e) { throw new Error("this exam folder has no grading folder yet: run Sort and match and choose In GradeLoop"); } }
   else if (kind === "package") { mode = "package"; root = h; pkg = pk; }
   else { mode = "folder"; root = h; }
@@ -474,6 +479,9 @@ async function plan(msg) {
   let next, done = false;
   if (!todo.length) { next = `Every question is graded.`; done = true; }
   else next = todo.length === 1 ? todo[0] : `Still to do:<ul style="margin:4px 0 0 0;padding-left:20px">${todo.map(t => `<li>${t}</li>`).join("")}</ul>`;
+  // the other graders, as many as the check-in's count says (design phase 2, Grade row): their names and questions are asked here
+  if (GVAL.otherGraders !== undefined && mode === "instructor") { const want = GVAL.otherGraders, have = graders.length;
+    next += `<p class="${have === want ? "doneline" : "needline"}" style="margin:8px 0 0">Other graders: ${want === 0 ? "none" : want} (from your check-in)${want ? `; named so far: ${have}${have < want ? `. Choose <b>Another grader</b> in the row of each of their questions, and type their name.` : have > want ? ". That is more than your check-in said: check the names in the table." : "."}` : have ? `; but ${have} named in the table.` : "."}</p>`; }
   $("planNext").innerHTML = next; GLW.done($("planNext"), done);
   Object.assign(GF, { rubricsReady: !noRub.length, allGraded: done }); paintGrade();
   if (done && mode === "instructor" && examRoot) GLW.continueBar($("gradeNext"), examRoot).then(paintGrade); else $("gradeNext").innerHTML = "";
@@ -512,6 +520,7 @@ async function plan(msg) {
     await w.write(JSON.stringify({ reading: r, suggestions: sg, set_by: me, set_at: now, history: hist }, null, 1)); await w.close();
     log(`what other graders see: reading ${r ? "shown" : "hidden"}, suggestions ${sg ? "shown" : "hidden"} (set by ${me})`); plan(""); };
   $("viewRead").onchange = viewSave; $("viewSugg").onchange = viewSave;
+  if (VIEW.fromCk) { GLW.fromCheckin($("viewRead")); GLW.fromCheckin($("viewSugg")); }
   document.querySelectorAll("[data-mk]").forEach(btn => btn.onclick = () => makePackage(btn.dataset.mk, qsOf(btn.dataset.mk), btn));
   document.querySelectorAll("[data-rub],[data-rubgo]").forEach(btn => btn.onclick = () => checkout(+(btn.dataset.rub ?? btn.dataset.rubgo), rubricQ));
   const setWho = async (i, v) => {
@@ -554,6 +563,8 @@ async function exDraw(info) {
   const ecAll = chatsOf(info.map(x => ({ name: x.b.name, r: x.r })));
   if (!exState.who1 && ecAll.solve) exState.who1 = ecAll.solve.name;
   if (!exState.who2 && ecAll.draft) exState.who2 = ecAll.draft.name;
+  if (!exState.who1 && !ecAll.solve && GVAL.exWho1) { exState.who1 = GVAL.exWho1; exState.ck1 = true; }     // the check-in's chat assistants, for new work
+  if (!exState.who2 && !ecAll.draft && GVAL.exWho2 && normChat(GVAL.exWho2) !== normChat(exState.who1)) { exState.who2 = GVAL.exWho2; exState.ck2 = true; }
   const toApprove = info.filter(x => !x.ok && !x.clash && ansOf(x.r) && hasItemsR(x.r) && !(x.r.solved && !x.r.solved.checked_by) && !(x.h && x.h.grader !== me));
   const qtext = {}; for (const x of info) qtext[x.b.i] = await dQuestion(x.b.i);
   const figs = arr => arr.filter(x => qtext[x.b.i] && /\[figure:/.test(qtext[x.b.i]));
@@ -563,7 +574,7 @@ async function exDraw(info) {
     <div class="youdo stage" data-auto id="exA"><h3 class="sth"><span class="stn">A</span> Every question's final answer</h3>
       ${aDone ? `<p style="margin:0">Every question has its final answer${solvers.length ? ", and every AI solution is checked" : ""}.</p>` : `<p style="margin:0 0 6px">${noAns.length ? `<b>No final answer yet:</b> ${noAns.map(x => esc(x.b.name)).join(", ")}.` : ""} ${unchecked.length ? `<b>Still to check: ${unchecked.map(x => esc(x.b.name)).join(", ")}.</b> Read each card below (the question, the final answer and the worked solution), then tick its box.` : ""}</p>`}
       ${noAns.length ? `<div class="aidraft"><h4 class="aih">Let one chat assistant solve the ${noAns.length} question${noAns.length === 1 ? "" : "s"} with no final answer</h4>
-        <ol class="seq"><li><label><b>Which chat assistant will you use?</b> <input type="text" id="exWho1" class="who" list="chatNames2" placeholder="for example Gemini" style="width:200px" value="${esc(exState.who1)}"></label><span class="whohint" data-who="exWho1"></span><datalist id="chatNames2"><option value="ChatGPT"><option value="Claude"><option value="Gemini"><option value="Copilot"></datalist></li>
+        <ol class="seq"><li><label><b>Which chat assistant will you use?</b> <input type="text" id="exWho1" class="who" list="chatNames2" placeholder="for example Gemini" style="width:200px" value="${esc(exState.who1)}"></label><span class="whohint" data-who="exWho1"></span><datalist id="chatNames2"><option value="ChatGPT"><option value="Claude"><option value="Gemini"><option value="Copilot"></datalist><datalist id="chatNames2D"></datalist></li>
         <li><button id="exCopy1">Copy the solve prompt for ${noAns.length} question${noAns.length === 1 ? "" : "s"}</button> <span id="exCopyMsg1" class="muted"></span></li>
         <li><b>In a new chat, paste (Ctrl+V)</b>${figBtns(noAns) ? ", and the images below," : ""} <b>then send.</b>${figBtns(noAns)}</li>
         <li><b>Copy the chat's whole reply</b>, paste it here, and press <b>Use these solutions</b>.<br>
@@ -582,7 +593,7 @@ async function exDraw(info) {
       ${!aDone ? `<p style="margin:0" class="muted">Opens once stage A is done: every question needs its final answer first.</p>` : !needItems.length ? (clashes.length ? `<div class="dbad"><b>Draft again, in a different chat assistant: ${clashes.map(x => esc(x.b.name)).join(", ")}.</b> Their items were drafted in the chat that solved them, or in a chat that was not named, so nothing checked that chat's work. Press <b>Clear the AI-drafted items… and draft again</b>, above; their drafting then opens here.</div>` : `<p style="margin:0">Every question has its items. Now approve each question, in stage C below.</p>`) : `
       ${solvers.length ? `<div class="dbad"><b>${solvers.map(esc).join(" and ")} solved questions here: use a different chat assistant (not ${solvers.map(esc).join(" or ")}) for the items,</b> so that the two check each other.</div>` : ""}
       <p style="margin:0 0 6px"><b>How the score is counted</b> (for every question drafted now; you can change it in each rubric): <label><input type="radio" name="exMode" value="add" ${exState.mode === "add" ? "checked" : ""}> start from zero, items add</label> <label><input type="radio" name="exMode" value="subtract" ${exState.mode === "subtract" ? "checked" : ""}> start from full marks, items take off</label></p>
-      <ol class="seq"><li><label><b>Which chat assistant will you use?</b> <input type="text" id="exWho2" class="who" list="chatNames2" placeholder="${solvers.length ? "not " + esc(solvers.join(" or ")) : "for example Claude"}" style="width:200px" value="${esc(exState.who2)}"></label><span class="whohint" data-who="exWho2"></span></li>
+      <ol class="seq"><li><label><b>Which chat assistant will you use?</b> <input type="text" id="exWho2" class="who" list="chatNames2D" placeholder="${solvers.length ? "not " + esc(solvers.join(" or ")) : "for example Claude"}" style="width:200px" value="${esc(exState.who2)}"></label><span class="whohint" data-who="exWho2"></span></li>
         <li><button id="exCopy2">Copy the draft prompt for ${needItems.length} question${needItems.length === 1 ? "" : "s"}</button> <span id="exCopyMsg2" class="muted"></span> <span class="muted">(${needItems.map(x => esc(x.b.name)).join(", ")})</span></li>
         <li><b>In a new chat${solvers.length ? ", a different one," : ""} paste (Ctrl+V)</b>${figBtns(needItems) ? ", and the images below," : ""} <b>then send.</b>${figBtns(needItems)}</li>
         <li><b>Copy the chat's whole reply</b>, paste it here, and press <b>Use these drafts</b>.<br>
@@ -657,6 +668,8 @@ async function exDraw(info) {
   if ($("exUse1")) $("exUse1").onclick = () => exUse(1, info);
   if ($("exUse2")) $("exUse2").onclick = () => exUse(2, info);
   whoGate("exWho1", ["exCopy1", "exUse1"], v => chatRule("solve", v, ecAll)); whoGate("exWho2", ["exCopy2", "exUse2"], v => chatRule("draft", v, ecAll));
+  if (exState.ck1 && $("exWho1") && $("exWho1").value === exState.who1) GLW.fromCheckin($("exWho1")); if (exState.ck2 && $("exWho2") && $("exWho2").value === exState.who2) GLW.fromCheckin($("exWho2"));
+  draftList("chatNames2D", $("exWho1") ? $("exWho1").value : ""); if ($("exWho1")) $("exWho1").addEventListener("input", () => draftList("chatNames2D", $("exWho1").value));
 }
 // a reply that says it could not solve the question (a figure not attached, say) is not a final answer
 const cantSolve = t => /\b(unknown|undetermined|cannot be (determined|solved|found|computed|calculated)|can ?not (determine|solve|compute|calculate)|unable to (determine|solve)|not (attached|provided|included)|is missing|are missing|no (image|figure|diagram) (is |was )?(attached|provided|included))\b/i.test(String(t));
@@ -1260,7 +1273,7 @@ async function rubricQ(i) {
   const old = await readRubric(root, i);
   const g = await readResults(i), used = {};
   for (const ex of Object.keys(g)) for (const id of g[ex].items) used[id] = (used[id] || 0) + 1;
-  rEdit = { i, old, used, mode: old && old.mode === "subtract" ? "subtract" : "add",
+  rEdit = { i, old, used, mode: old ? (old.mode === "subtract" ? "subtract" : "add") : GVAL.rMode || "add",     // a new rubric starts on the check-in's scoring
             items: old && old.items ? old.items.filter(it => it.id !== "none").map(it => ({ id: it.id, text: it.text, pts: old.mode === "subtract" ? Math.abs(+it.pts) : +it.pts })) : [] };
   if (!rEdit.items.length) rEdit.items.push({ id: "", text: "", pts: "" });   // its key is given when saved, one no earlier item had
   rEdit.taken = await keysTaken(i, old);
@@ -1279,6 +1292,11 @@ async function rubricQ(i) {
   rEdit.ec = await examChats(i);      // the exam's solving and drafting chats, from the other questions
   if (!$("sWho").value && !rEdit.solved && rEdit.ec.solve) $("sWho").value = rEdit.ec.solve.name;      // for new work only: a record is never named for the instructor
   if (!$("dWho").value && !rEdit.drafted && rEdit.ec.draft) $("dWho").value = rEdit.ec.draft.name;
+  // the check-in's answers, for new work on a question the exam has no chat assistants for yet (design phase 2, Grade row)
+  if (!$("sWho").value && !rEdit.solved && !rEdit.ec.solve) GLW.fill(GVAL, ["sWho"]);
+  if (!$("dWho").value && !rEdit.drafted && !rEdit.ec.draft && normChat(GVAL.dWho) !== normChat($("sWho").value)) GLW.fill(GVAL, ["dWho"]);
+  draftList("chatNamesD", $("sWho").value);
+  if (me && me === GVAL.rBy) GLW.fromCheckin($("rBy"));
   sGate(); dGate();
   $("sPrompt").value = ""; dQuestion(i).then(t => { rEdit.qtext = t; figSteps(); dBuild(true); sBuild(); });
   rEdit.qimgFile = null; figSteps();
@@ -1637,6 +1655,15 @@ $("totBtn").onclick = async () => {
 };
 $("backToBoard").onclick = () => board();
 try { $("aiOn").checked = localStorage.getItem("gl-ai") !== "0"; $("readOn").checked = localStorage.getItem("gl-read") !== "0"; } catch (e) {}
+// The drafting chat assistant is offered only from those the solver did not take (ruling of 16 December, 16:49)
+function draftList(id, solver) { const dl = $(id); if (!dl) return; dl.innerHTML = GLS.draftChoices(String(solver || "").trim(), ["ChatGPT", "Claude", "Gemini", "Copilot"]).map(c => `<option value="${esc(c)}">`).join(""); }
+$("sWho").addEventListener("input", () => { draftList("chatNamesD", $("sWho").value); if (normChat($("dWho").value) && normChat($("dWho").value) === normChat($("sWho").value)) { $("dWho").value = ""; $("dWho").dispatchEvent(new Event("input")); } });
+// Your name, and the AI switch, from the check-in of the exam folder open last, when this browser may already read it
+(async () => { const h = await GLW.DB.get("exam-folder"); if (!h || !h.queryPermission) return;
+  try { if ((await h.queryPermission({ mode: "readwrite" })) !== "granted") return; } catch (e) { return; }
+  const v = GLS.prefill("grade", await GLW.checkin(h)); if (!v.grader) return;
+  if (GLW.fill(v, ["grader"]).length) $("grader").dispatchEvent(new Event("input"));
+  if (localStorage.getItem("gl-ai") === null && GLW.fill(v, ["aiOn"]).length) $("aiOn").onchange(); })();
 $("aiOn").onchange = () => { try { localStorage.setItem("gl-ai", $("aiOn").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
 try { $("readFirst").checked = localStorage.getItem("gl-readfirst") !== "0"; } catch (e) {}
 $("readFirst").onchange = () => { try { localStorage.setItem("gl-readfirst", $("readFirst").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };

@@ -63,7 +63,7 @@
       persona: { name: "", institution: "", department: "", chat_assistants: [], learning_system: "canvas", learning_system_other: "" },
       services: { format_only: false, print: true, ai_solutions: true, ai_rubrics: true, scan_in: true, grade: true, ai_grading: true, return: true },
       privacy: { level: "maximum", check_questions: true, names_check: true, hold_unsure: true, ai_keeps_nothing: true, one_class_list: true, keep_scans: true },
-      exam: { file: "", course: "", term: "", title: "", folder_name: "",
+      exam: { file: "", figures: null, course: "", term: "", title: "", folder_name: "",     // figures: "Does your exam have figures?" (true, false, or null: not sure); Print's Author reads it (phase 2b)
         page2: { signed_statement: true, scratch_page: true },     // Instructions for students: asked by Print, as in 1.1 (ruling 11)
         printing: { students: null, extra_copies: null, paper: "legal", booklets: null } },    // Legal by default (ruling, finding 12)
       grading: { grade_in: "gradeloop", gradescope: null, ai: { service: "bedrock", region: "us-west-2", model: MODELS.bedrock },
@@ -456,7 +456,7 @@
     "persona.chat_assistants": ["Chat assistants you can use", "persona"], "persona.learning_system": ["Students see grades in", "persona"],
     "persona.learning_system_other": ["Students see grades in: other", "persona"],
     "privacy.level": ["Level", "privacy"],
-    "exam.file": ["Provide exam file", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
+    "exam.file": ["Provide exam file", "exam"], "exam.figures": ["Does your exam have figures?", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
     "exam.folder_name": ["Exam folder", "exam"], "exam.page2.signed_statement": ["Signed statement", "exam"], "exam.page2.scratch_page": ["Scratch page", "exam"],
     "exam.printing.students": ["Number of students", "exam"],
     "exam.printing.extra_copies": ["Number of extra copies", "exam"], "exam.printing.paper": ["Paper size", "exam"], "exam.printing.booklets": ["GradeLoop prints", "exam"],

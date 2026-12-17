@@ -25,6 +25,7 @@
   <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
+<p class="muted hide" id="routeLine"></p>
 
 <section id="v2" class="hide">
   <p id="examLine"></p>
@@ -32,6 +33,7 @@
     <div class="gaterow"><b style="font-size:18px">Check for names before anything is sent</b>
       <label class="tog"><input type="checkbox" id="gate" role="switch" aria-describedby="gateText"><span class="tog-t" aria-hidden="true"></span><span class="tog-w" id="gateWord"></span></label></div>
     <div id="gateText" style="margin:8px 0 0"></div>
+    <p class="hide" id="gateCk" style="margin:8px 0 0"><button id="gateConfirm">Confirm: Off, as your check-in says</button> <span class="fromci">From your check-in: the check stays on until you confirm.</span></p>
   </div>
 
   <h2>Check every answer</h2>
@@ -85,6 +87,7 @@ GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => !localRun, o
 async function openFolder(h, kind) {
   $("err1").textContent = "";
   examFolder = kind === "exam" ? h : null;
+  GLW.notOnRoute($("routeLine"), examFolder ? await GLW.checkin(examFolder) : null, "names", "the check for names");     // design phase 2, rule 6
   if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
   else root = h;
   AI = {};
@@ -107,7 +110,12 @@ async function openFolder(h, kind) {
 // grading\ai\name_check.json: { required, changed_at, history }. The AI reader reads it: while it is on, Read and Suggest send only
 // answers checked here. history keeps every change, with its time and the page that made it, so the record shows when it was on.
 let GATEJ = null;
-async function gateLoad() { GATEJ = await readJSON(await aiDir(), "name_check.json"); $("gate").checked = !(GATEJ && GATEJ.required === false); gateDraw(); }
+async function gateLoad() { GATEJ = await readJSON(await aiDir(), "name_check.json"); $("gate").checked = !(GATEJ && GATEJ.required === false);
+  // the check-in's answer (design phase 2, Check for names row): the switch starts on it; Off is saved only when you confirm it
+  const ck = examFolder ? GLS.prefill("names", await GLW.checkin(examFolder)) : {};
+  const ckOff = !GATEJ && ck.gate === false; $("gateCk").classList.toggle("hide", !ckOff); if (ckOff) $("gate").checked = false;
+  gateDraw(); }
+$("gateConfirm").onclick = () => { $("gate").checked = false; $("gate").onchange(); };
 function gateDraw() {
   const on = $("gate").checked, when = GATEJ && GATEJ.changed_at ? new Date(GATEJ.changed_at).toLocaleString() : "";
   $("gateWord").textContent = on ? "On" : "Off"; $("gateWord").className = "tog-w " + (on ? "" : "warn"); $("gateWord").style.color = on ? "var(--accent)" : ""; $("gateBox").classList.toggle("off", !on);
@@ -119,7 +127,7 @@ function gateDraw() {
 $("gate").onchange = async () => {
   const on = $("gate").checked;
   const now = new Date().toISOString(), history = [...((GATEJ && GATEJ.history) || (GATEJ ? [{ required: GATEJ.required !== false, changed_at: GATEJ.changed_at || null }] : [])), { required: on, changed_at: now }];
-  GATEJ = { required: on, changed_at: now, history };
+  GATEJ = { required: on, changed_at: now, history }; $("gateCk").classList.add("hide");
   await writeFile(await aiDir(), "name_check.json", JSON.stringify(GATEJ, null, 1));
   log(`check for names before anything is sent: ${on ? "on" : "turned off by the instructor"}`); gateDraw(); summary();
 };

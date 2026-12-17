@@ -59,7 +59,7 @@ const ownStyles = html => [...html.matchAll(/<script\b[\s\S]*?<\/script>|<style>
 
 // ------------------------------------------------------------------ 3 every required action red until done, then green
 // Elements the check-in's answers bring (item 4) are checked there.
-const LATER = new Set(["names gateConfirm"]);
+const LATER = new Set();
 {
   const src = {}; for (const [pg, f] of Object.entries(GLS.PAGES)) src[pg] = read(f);
   const tf = read("gl_transform.js");
@@ -100,6 +100,79 @@ const LATER = new Set(["names gateConfirm"]);
   check("R7 every finished step ends with Continue: <next step> and Your board (GLW.continueBar), not Back to Home",
     ["print", "scan", "match", "names", "reader", "grade", "ret"].every(pg => /GLW\.continueBar\(/.test(src[pg])) && Object.values(src).every(h => !/Back to Home/.test(h)),
     Object.entries(src).filter(([pg, h]) => !/GLW\.continueBar\(/.test(h) || /Back to Home/.test(h)).map(([pg]) => pg).join(", "));
+}
+
+// ------------------------------------------------------------------ 4 the fields filled from the check-in
+{
+  const C = require(path.join(ROOT, "gl_checkin.js"));
+  const c0 = C.blank();
+  Object.assign(c0.persona, { name: "A. Instructor", institution: "UC Davis", department: "ECE", chat_assistants: ["Claude", "Gemini"], learning_system: "canvas" });
+  Object.assign(c0.exam, { file: "author/ENG6_Final.pdf", figures: true, course: "ENG 6", term: "Winter 2027", title: "Final Examination", folder_name: "ENG6_Final_WQ2027" });
+  Object.assign(c0.exam.printing, { students: 60, extra_copies: 2 });
+  c0.exam.page2 = { signed_statement: true, scratch_page: false };
+  c0.privacy.level = "custom"; c0.privacy.names_check = false; c0.privacy.check_questions = false;
+  Object.assign(c0.grading, { grade_in: "gradeloop", ai: { service: "bedrock", region: "us-east-2", model: "us.anthropic.claude-opus-4-8" }, graders: { count: 3, instructor_grades: true },
+    graders_see: "reading", scoring: "subtract", solutions_by: "Claude", rubric_items_by: "Gemini" });
+  const c = C.load(C.serialize(C.fillDefaults(C.settle(c0))));
+  const P = pg => GLS.prefill(pg, c), pr = P("print"), sc = P("scan"), nm = P("names"), rd = P("reader"), gr = P("grade"), rt = P("ret");
+  const want = {
+    print: { s0Add: "ENG6_Final.pdf", exam_figures: true, a_by: "A. Instructor", q_by: "A. Instructor", f_by: "A. Instructor", f_title: "Final Examination", f_course: "ENG 6",
+      f_term: "WQ 2027", f_code: "ENG6FN", f_n: 62, f_statement: true, f_scratch: false, check_questions: false },
+    scan: { grade_in: "gradeloop", booklets: 62 }, names: { gate: false },
+    reader: { prov: "bedrock", region: "us-east-2", model: "us.anthropic.claude-opus-4-8", ai_grading: true },
+    grade: { grader: "A. Instructor", rBy: "A. Instructor", aiOn: true, viewRead: true, viewSugg: false, sWho: "Claude", exWho1: "Claude", dWho: "Gemini", exWho2: "Gemini", rMode: "subtract", otherGraders: 2 },
+    ret: { transformer: "canvas.py", keep_scans: true } };
+  const got = { print: pr, scan: sc, names: nm, reader: rd, grade: gr, ret: rt }, diffs = [];
+  for (const [pg, w] of Object.entries(want)) for (const [k, v] of Object.entries(w)) if (JSON.stringify(got[pg][k]) !== JSON.stringify(v)) diffs.push(`${pg} ${k}: ${JSON.stringify(got[pg][k])}, not ${JSON.stringify(v)}`);
+  check("P1 each field of the work order's table holds the check-in's value (Print, Scan in, Check for names, AI reader, Grade, Return)", !diffs.length, diffs.join("; "));
+  const holes = GLS.INVENTORY.filter(r => r.from && r.kind === "field" && !["gate"].includes(r.id) && got[r.page][r.id] === undefined && !(r.page === "ret" && r.id === "transformer"));
+  check("P2 every field the table says is filled from the check-in has a value for a filled check-in", !holes.length, holes.map(r => r.page + " " + r.id).join(", "));
+  const empty = Object.keys(GLS.PAGES).filter(pg => JSON.stringify(GLS.prefill(pg, null)) !== "{}");
+  check("P3 without checkin.json, nothing is filled: every page works as in 1.1", !empty.length, empty.join(", "));
+  // the one reader, read only
+  const pages = Object.fromEntries(Object.entries(GLS.PAGES).map(([pg, f]) => [pg, read(f)]));
+  const direct = Object.entries(pages).filter(([, h]) => /["'`]checkin\.json["'`]/.test(h)).map(([pg]) => pg);
+  check("P4 every step page reads the check-in through GLW.checkin, the one reader, and none names checkin.json itself", !direct.length && Object.entries(pages).every(([pg, h]) => pg === "match" || /GLW\.checkin\(/.test(h)), direct.join(", "));
+  const ws = read("gl_workspace.js"), reader = ws.slice(ws.indexOf("async function checkin(dir)"), ws.indexOf("// \"From your check-in.\""));
+  check("P5 nothing is written back into checkin.json: GLW.checkin only reads, and no step page writes a file of that name",
+    !/createWritable|create: true|removeEntry/.test(reader) && Object.values(pages).every(h => !/checkin\.json["'`]\s*,\s*\{\s*create/.test(h)));
+  const fills = ws.slice(ws.indexOf("function fill(vals, ids, opts = {})"), ws.indexOf("function notOnRoute("));
+  const presses = [];
+  for (const [pg, h] of Object.entries(pages)) for (const r of GLS.INVENTORY.filter(x => x.page === pg && x.kind === "action")) if (new RegExp(`\\$\\("${r.id}"\\)\\.click\\(`).test(h)) presses.push(`${pg} ${r.id}`);
+  check("P6 a field filled from the check-in is never pressed for the person: GLW.fill fills and marks, and no page presses a required action itself",
+    fills.length > 0 && !/\.click\(|dispatchEvent/.test(fills) && !presses.length, presses.join(", "));
+  const mark = Object.entries({ ...pages, ret: read("gl_transform.js") }).filter(([pg]) => pg !== "match").filter(([, h]) => !/GLW\.(fill|fromCheckin)\(|class="fromci"/.test(h)).map(([pg]) => pg);
+  check("P7 each page marks what it filled \"From your check-in.\" (GLW.fill, GLW.fromCheckin)", !mark.length && /fromci/.test(ws) && GLS.FROM === "From your check-in.", mark.join(", "));
+  // Print (addendum A1, A5)
+  const p = pages.print;
+  check("P8 Print: Confirm opens with the check-in's title, course, term, exam code and booklets; never a title from a file name (A1)",
+    /GLW\.fill\(CKV, \["f_title", "f_course", "f_term", "f_code", "f_n"\]\)/.test(p) && /\$\("f_title"\)\.value \|\|= authorDetails\.title \|\| "";/.test(p) && !/base\.replace\(\/\[_-\]\+\/g, " "\)/.test(p));
+  check("P9 the exam code is derived from course and title as Print 1.1 derives it, and a placeholder holds Confirm red; the print file is named for the code (A5)",
+    GLS.examCode("ENG 6", "Final Examination") === "ENG6FN" && GLS.examCode("EEC 170", "Midterm 2") === "EEC170MT2" && GLS.examCode("Engineering 6", "Engineering 6 Final Examination") === "6FN"
+    && ["", "EXAM", "AAAA"].every(GLS.placeholderCode) && !GLS.placeholderCode("ENG6FN") && /f_code: v => \/\^\[A-Z0-9\]\{2,10\}\$\/i\.test\(v\.trim\(\)\) && !GLS\.placeholderCode\(v\)/.test(p)
+    && p.includes("const printName = `print_${cfg.code}_LEGAL.pdf`"));
+  check("P10 Print: the exam file the check-in put in author is shown as ready, with Replace; \"Does your exam have figures?\" is asked once at the check-in, and Author skips My exam has no figures when the answer is yes, and the step when it is no",
+    /ckFile \? `<b>Your exam:<\/b> \$\{esc\(ckFile\)\}\. <span class="ok">Ready\.<\/span> <a href="#" id="s0Add">Replace<\/a>/.test(p) && /CKV\.exam_figures === false && !\(await boxedFigures\(adir\)\)/.test(p)
+    && /chk \|\| \(CK && CKV\.exam_figures === true\) \? "" : '<button id="s0None"/.test(p) && C.blank().exam.figures === null && /id="e_figs"/.test(read("GradeLoop_checkin.html")));
+  check("P11 Print: with the question check off at the check-in, Print says so, skips it, and the approval records it",
+    /if \(!PF\.checkOn\) \{ await drawProof\(\);/.test(p) && /PF\.checkOn \? \{\} : \{ question_check: "turned off at the check-in" \}/.test(p) && /async function questionGate\(\) \{\n  if \(!PF\.checkOn\) return \{ ok: true, problems: \[\] \};/.test(p));
+  // the drafting list (ruling 16:49), the key (never saved), the name check's switch, Return's advice
+  const g = pages.grade;
+  check("P12 the drafting chat assistant is offered only from those the solver did not take, on the check-in and on Grade",
+    !GLS.draftChoices("Claude").includes("Claude") && GLS.draftChoices("Claude").length === GLS.CHAT_NAMES.length - 1
+    && GLS.prefill("grade", C.load(JSON.stringify({ ...JSON.parse(JSON.stringify(c)), grading: { ...c.grading, rubric_items_by: "Claude" } }))).dWho === undefined
+    && /function draftList\(id, solver\)/.test(g) && /list="chatNamesD"/.test(g) && /list="chatNames2D"/.test(g));
+  const r = pages.reader;
+  check("P13 the AI reader fills Service, Region and Model from the check-in and never saves the key",
+    !("key" in rd) && /function remember\(\) \{ try \{ localStorage\.setItem\("gl-reader", JSON\.stringify\(\{ prov: \$\("prov"\)\.value, model: \$\("model"\)\.value\.trim\(\), region: \$\("region"\)\.value \}\)\);/.test(r)
+    && !/setItem\([^)]*\$\("key"\)/.test(r) && /GLW\.fill\(v, \["region", "model"\], \{ force: true \}\)/.test(r));
+  check("P14 Check for names: the switch starts on the check-in's answer; Off is saved only when you press Confirm",
+    /const ckOff = !GATEJ && ck\.gate === false;/.test(pages.names) && /\$\("gateConfirm"\)\.onclick = \(\) => \{ \$\("gate"\)\.checked = false; \$\("gate"\)\.onchange\(\); \};/.test(pages.names));
+  check("P15 Return: the transformer starts on the check-in's learning system; with Keep scans on, the delete advice shows once the returns are marked sent",
+    /prefer: CKR\.transformer/.test(pages.ret) && /o\.prefer && L\.some\(t => t\.file === o\.prefer\)/.test(read("gl_transform.js")) && /if \(ok\) GLW\.continueBar\(\$\("retNext"\), root\)\.then\(\(\) => \{ if \(CKR\.keep_scans\)/.test(pages.ret)
+    && pages.ret.includes("Delete the full scans when grade challenges are over."));
+  check("P16 a page whose step the check-in did not choose says so at the top, and still works (design phase 2, rule 6)",
+    ["scan", "names", "reader", "grade", "ret"].every(pg => /GLW\.notOnRoute\(\$\("routeLine"\)/.test(pages[pg])));
 }
 
 let failed = 0;

@@ -713,6 +713,25 @@
     el.querySelector("#stepNext").onclick = () => { location.href = n && n.id !== "done" ? n.href : board; };
     need(el.querySelector("#stepNext"), "need"); return n;
   }
+  // Fill a page's fields from the check-in (design phase 2, rules 3 and 5): vals is GLS.prefill(page, checkin); each value
+  // goes into its own field, marked "From your check-in."; a text field the person already filled keeps its value (force:
+  // replace it, for a page that has just made a suggestion of its own). Fills, never presses. Returns the ids filled.
+  function fill(vals, ids, opts = {}) {
+    const out = [];
+    for (const id of ids) {
+      const v = vals ? vals[id] : undefined, el = typeof document !== "undefined" ? document.getElementById(id) : null; if (v === undefined || !el) continue;
+      if (el.type === "checkbox") el.checked = !!v;
+      else if (el.tagName === "SELECT") { if (![...el.options].some(o => o.value === String(v))) continue; el.value = String(v); }
+      else { if (String(el.value).trim() && !opts.force) continue; el.value = String(v); }
+      fromCheckin(el); out.push(id);
+    }
+    return out;
+  }
+  // A page whose step the exam's check-in did not choose says so at the top, and still works (design phase 2, rule 6).
+  function notOnRoute(el, c, step, what) {
+    if (!el || !c) return false; const p = stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false));
+    const off = !p.includes(step); el.classList.toggle("hide", !off); if (off) el.textContent = `This exam's check-in did not choose ${what}. You can still use this page.`; return off;
+  }
   // "From your check-in." in grey beside a field the check-in filled (rule 5); once only.
   function fromCheckin(el, text = "From your check-in.") {
     if (!el) return; const at = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type) ? (el.closest("label") || el) : el;
@@ -720,7 +739,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { need, checkin, fromCheckin, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { need, checkin, fromCheckin, fill, notOnRoute, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

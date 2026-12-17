@@ -153,6 +153,9 @@
     <span id="lab_file">Provide exam file</span><span><button class="small" id="bFile" data-req="exam.file" aria-labelledby="lab_file bFile">Choose</button> <button class="quiet small" data-info="fileInfo" aria-expanded="false" aria-controls="fileInfo">What file to provide</button> <span id="fileName" class="muted"></span></span>
   </div>
   <div class="box hide" id="fileInfo" data-fileinfo role="note"></div>
+  <div class="box grid2">
+    <label for="e_figs">Does your exam have figures?</label><select id="e_figs"><option value="">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
+  </div>
   <h2>Read from the file. Correct anything wrong.</h2>
   <div class="box grid2">
     <label for="e_course">Course</label><input type="text" id="e_course" data-p="exam.course" data-req="exam.course">
@@ -359,6 +362,7 @@ function fill() {
   $("page2").innerHTML = tog("e_sig", "Signed statement", "exam.page2.signed_statement") + tog("e_scr", "Scratch page", "exam.page2.scratch_page");
   $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
+  $("e_figs").value = C.exam.figures === true ? "yes" : C.exam.figures === false ? "no" : "";     // asked once here; Print's Author reads it (phase 2b)
   if (!dir) $("e_folder").value = $("f_folder").value = suggestedName(); else $("e_folder").value = $("f_folder").value = dir.name;
   $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder's author folder when you press Register the exam)" : "");
   refresh();
@@ -366,6 +370,7 @@ function fill() {
 document.addEventListener("input", e => {
   const el = e.target, p = el.dataset && el.dataset.p;
   if (el.dataset && el.dataset.tick) { GLC.tick(C, el.dataset.tick, el.checked); fill(); return; }
+  if (el.id === "e_figs") { C.exam.figures = el.value === "" ? null : el.value === "yes"; refresh(); return; }
   if (el.dataset && el.dataset.chat) {
     const s = new Set(C.persona.chat_assistants); el.checked ? s.add(el.dataset.chat) : s.delete(el.dataset.chat);
     C.persona.chat_assistants = GLC.CHATS.filter(x => s.has(x)); refresh(); return;
@@ -380,7 +385,7 @@ document.addEventListener("input", e => {
   if (/^exam\.(course|term|title)$/.test(p) && !dir) { $("e_folder").value = $("f_folder").value = suggestedName(); createSay(""); }
   if (/^(privacy|grading\.ai)/.test(p)) fill(); else refresh();
 });
-document.addEventListener("change", e => { if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat || e.target.dataset.tick) && e.target.type !== "text") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+document.addEventListener("change", e => { if (e.target.id === "e_figs") return e.target.dispatchEvent(new Event("input", { bubbles: true })); if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat || e.target.dataset.tick) && e.target.type !== "text") e.target.dispatchEvent(new Event("input", { bubbles: true })); });
 const PROT_TEXT = {
   check_questions: ["Before the exam can be printed, every question is checked for a request for personal information, by fixed rules and by your chat assistant, and you sign off on each flag.", "your chat assistant"],
   names_check: ["Before an answer goes to an AI service, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],

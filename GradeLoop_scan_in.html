@@ -33,6 +33,7 @@
   <p class="muted">The exam folder Print made: it holds the <code>exam</code> files. GradeLoop reads from it and writes everything it makes into it, nowhere else.</p>
   <div class="youdo" data-auto id="youdoInputs"><b>Before Sort and match,</b> in File Explorer: put the class list in the exam folder's <code>classlist</code> folder, and the scanner's PDFs in its <code>scans</code> folder. The class list is either GradeLoop's own <code>classlist.csv</code> (columns <code>student_id</code>, <code>name</code>), or the gradebook export from your learning system (Canvas or another): GradeLoop then makes <code>classlist.csv</code> from it here.</div>
   <div id="wsBar"></div>
+  <p class="muted hide" id="routeLine"></p>
   <ul class="check hide" id="checklist"></ul>
   <div id="lmsIn" class="hide"><h2>Make the class list from your learning system's export</h2>
     <p class="muted">A transformer turns the export into GradeLoop's <code>classlist\classlist.csv</code>. It runs in this page: nothing is sent anywhere. The export stays as it is.</p><div id="lmsInBox"></div></div>
@@ -188,6 +189,7 @@ let root, examDir, scanFiles = [], examText, blankBytes, classText, exam;
 GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("v1") && !$("v1").classList.contains("hide"), onOpen: openExam });
 async function openExam(h) {
   $("err1").textContent = ""; root = h;
+  GLW.notOnRoute($("routeLine"), await GLW.checkin(h), "scan", "Scan in");     // design phase 2, rule 6
   handsStart();
   const items = [];
   const item = (ok, label, text) => items.push(`<li><span class="${ok ? "okmark" : "badmark"}">${ok ? "✓" : "✗"}</span><b>${label}</b><span>${text}</span></li>`);
@@ -951,6 +953,12 @@ async function write() {
     paintScan({ routeChosen: true }); };
   $("routeGS").onclick = () => route(true); $("routeGL").onclick = () => route(false);
   SF.routeChosen = false; paintScan();
+  // the check-in's answer (design phase 2, Scan in row): its choice is marked and red; you still press it
+  const CKS = GLS.prefill("scan", await GLW.checkin(root)), mark = () => { if (!CKS.grade_in) return;
+    const mine = CKS.grade_in === "gradescope" ? "routeGS" : "routeGL", other = mine === "routeGS" ? "routeGL" : "routeGS";
+    if ($(mine)) { GLW.fromCheckin($(mine), "From your check-in."); GLW.need($(other), ""); $(other).classList.add("quiet"); } };
+  mark(); $("routeBox").addEventListener("click", () => setTimeout(mark));
+  if (CKS.booklets) $("doneText").insertAdjacentHTML("beforeend", `<p class="muted">Booklets printed: ${CKS.booklets} (from your check-in); booklets found in the scans: ${Object.keys(copies).length}.</p>`);
   $("nums").innerHTML = [["Start to written", fmt((M.t.end - M.t.start) / 1000)], ["Stops", M.stops], ["Your clicks", M.clicks], ["Your hands-on time", fmt(M.handsOn)]]
     .map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join("");
 }
