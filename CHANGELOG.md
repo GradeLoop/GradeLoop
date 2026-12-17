@@ -4,10 +4,6 @@
 
 **What changed in each release.**
 
-## 1.1.1, Thursday 17 December 2026
-
-- **Security.** A crafted PDF could run code in a GradeLoop page through the PDF library pdf.js (advisory GHSA-wgrm-67xf-hhpq, CVE-2024-4367, https://github.com/advisories/GHSA-wgrm-67xf-hhpq). 1.1.1 sets the advisory's workaround on every page that opens a PDF. Everyone on 1.1 or earlier should update. 1.2 upgrades the library itself. Safe to take mid-term: yes; nothing in the exam folder changes.
-
 ## Unreleased
 
 - **One stylesheet for every page:** the styles the pages share are in `gl_style.css`, which every page links, so buttons, headings, tables and colours look the same throughout. Each page keeps its own width. Visible changes: buttons on Home, Match, Check for names, AI Reader and Grade take Print's size; some headings, tables and progress bars take Print's spacing; the Return page's warning colour matches the other pages.
@@ -23,6 +19,10 @@
 - **The check-in hands its exam folder to the step pages:** after Create, or after opening an exam from "Your exams", Print and Home offer to continue with that exam folder.
 - **Home:** the check-in is a button, **Open the check-in**, at the top of "This exam", with "Start a new exam, pick up an earlier one, or change a few entries." under it. The line "For a new exam, choose a new, empty folder." is gone: the check-in makes the exam folder.
 - **Check-in:** after "Start from the answers of", a banner on About you, Student privacy and Grading says what was filled, and no other page shows one. The suggested exam folder name adds `_2`, `_3`, and so on when a folder of that name is already in the exams folder. Create's refusals appear under the Exam folder box. "Add nothing now: just press Select Folder." is in bold.
+
+## 1.1.1, Thursday 17 December 2026
+
+- **Security.** A crafted PDF could run code in a GradeLoop page through the PDF library pdf.js (advisory GHSA-wgrm-67xf-hhpq, CVE-2024-4367, https://github.com/advisories/GHSA-wgrm-67xf-hhpq). 1.1.1 sets the advisory's workaround on every page that opens a PDF. Everyone on 1.1 or earlier should update. 1.2 upgrades the library itself. Safe to take mid-term: yes; nothing in the exam folder changes.
 
 ## 1.1, Tuesday 15 December 2026
 
