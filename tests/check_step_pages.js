@@ -15,6 +15,7 @@ const GLS = require(path.join(ROOT, "gl_steps.js"));
 const results = [];
 const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail: String(detail).slice(0, 300) });
 const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+const pending = [];
 
 // ------------------------------------------------------------------ 1 the inventory
 {
@@ -133,9 +134,9 @@ const LATER = new Set();
   const pages = Object.fromEntries(Object.entries(GLS.PAGES).map(([pg, f]) => [pg, read(f)]));
   const direct = Object.entries(pages).filter(([, h]) => /["'`]checkin\.json["'`]/.test(h)).map(([pg]) => pg);
   check("P4 every step page reads the check-in through GLW.checkin, the one reader, and none names checkin.json itself", !direct.length && Object.entries(pages).every(([pg, h]) => pg === "match" || /GLW\.checkin\(/.test(h)), direct.join(", "));
-  const ws = read("gl_workspace.js"), reader = ws.slice(ws.indexOf("async function checkin(dir)"), ws.indexOf("// \"From your check-in.\""));
+  const ws = read("gl_workspace.js"), reader = (ws.match(/async function checkin\(dir\) \{[\s\S]*?\n  \}/) || [""])[0];
   check("P5 nothing is written back into checkin.json: GLW.checkin only reads, and no step page writes a file of that name",
-    !/createWritable|create: true|removeEntry/.test(reader) && Object.values(pages).every(h => !/checkin\.json["'`]\s*,\s*\{\s*create/.test(h)));
+    reader.length > 50 && !/createWritable|create: true|removeEntry/.test(reader) && Object.values(pages).every(h => !/checkin\.json["'`]\s*,\s*\{\s*create/.test(h)));
   const fills = ws.slice(ws.indexOf("function fill(vals, ids, opts = {})"), ws.indexOf("function notOnRoute("));
   const presses = [];
   for (const [pg, h] of Object.entries(pages)) for (const r of GLS.INVENTORY.filter(x => x.page === pg && x.kind === "action")) if (new RegExp(`\\$\\("${r.id}"\\)\\.click\\(`).test(h)) presses.push(`${pg} ${r.id}`);
@@ -175,7 +176,66 @@ const LATER = new Set();
     ["scan", "names", "reader", "grade", "ret"].every(pg => /GLW\.notOnRoute\(\$\("routeLine"\)/.test(pages[pg])));
 }
 
+// ------------------------------------------------------------------ 5 the rest of the work order, and addendum 1
+{
+  const C = require(path.join(ROOT, "gl_checkin.js")), GLW = require(path.join(ROOT, "gl_workspace.js"));
+  const pages = Object.fromEntries(Object.entries(GLS.PAGES).map(([pg, f]) => [pg, read(f)])), p = pages.print, g = pages.grade;
+  const visible = h => h.replace(/<script\b[\s\S]*?<\/script>/g, m => m.replace(/\/\/[^\n]*/g, "")).replace(/<!--[\s\S]*?-->/g, "");
+  const keyWord = Object.entries(pages).filter(([, h]) => /key copy|\bkey_\$\{|Open the key/i.test(visible(h))).map(([pg]) => pg);
+  check("W1 the box map: \"Open the box map (not for students)\", with its line; no page calls it a key (A3)",
+    p.includes('<button id="openKey" class="quiet">Open the box map (not for students)</button>') && p.includes("The box map: every answer box labelled, for you and the graders. Solutions come later, at Grade.")
+    && p.includes("`boxmap_${cfg.code}_NOT_FOR_STUDENTS.pdf`") && !keyWord.length, keyWord.join(", "));
+  // a pasted reply kept as soon as it is read, shown again on return (A2): on stand-in folder handles
+  class File_ { constructor(t) { this.t = t; } async text() { return this.t; } }
+  class Dir { constructor() { this.items = new Map(); } async getDirectoryHandle(n, o = {}) { if (!this.items.has(n)) { if (!o.create) throw new Error("NotFound"); this.items.set(n, new Dir()); } return this.items.get(n); }
+    async getFileHandle(n, o = {}) { if (!this.items.has(n)) { if (!o.create) throw new Error("NotFound"); this.items.set(n, { t: "" }); } const f = this.items.get(n);
+      return { getFile: async () => new File_(f.t), createWritable: async () => ({ write: async d => { f.t = String(d); }, close: async () => {} }) }; } }
+  (async () => {})();
+  const ex = new Dir();
+  const kept = GLW.keepPasted(ex, "question_check_reply", "BEGIN QUESTION CHECK\n1 none\nEND").then(() => GLW.pastedOf(ex, "question_check_reply"));
+  pending.push(kept.then(t => check("W2 a pasted reply is kept in the exam folder as soon as it is read, and shown again on return, with its result, on every paste box: Print's question check, Grade's solve and draft replies (A2)",
+    t === "BEGIN QUESTION CHECK\n1 none\nEND" && ex.items.has("pasted")
+    && /PF\.qReplyRead = true; GLW\.keepPasted\(root, "question_check_reply", \$\("qReply"\)\.value\);/.test(p) && /const kept = await GLW\.pastedOf\(root, "question_check_reply"\); if \(kept\) \$\("qReply"\)\.value = kept; \}\s*if \(\$\("qReply"\)\.value\.trim\(\)\) \$\("qRead"\)\.onclick\(\);/.test(p)
+    && ["solve_", "draft_", "solve_all", "draft_all"].every(k => g.includes(`GLW.keepPasted(root, ${k.endsWith("all") ? `round === 1 ? "solve_all" : "draft_all"` : `"${k}" + qid(e.i)`}`) || g.includes(`"${k}"`))
+    && /GLW\.pastedOf\(root, key \+ qid\(i\)\)/.test(g) && /GLW\.pastedOf\(root, "solve_all"\)/.test(g))));
+  // Continue: the next step on the path (A4): after Print, Exam day
+  const S = { items: [{ id: "author", done: true }, { id: "print", done: true }, { id: "inputs", done: false }, { id: "scan", done: false }] };
+  const at = GLW.hereStep(S, ["checkin", "author", "examday", "scan"]);
+  check("W3 a finished Print ends with Continue: Exam day, and Your board beside it (A4); Continue opens the next step's page on this exam",
+    at === "examday" && GLW.STEP[at].name === "Exam day" && GLW.continueStep(at) === "scan" && /await GLW\.continueBar\(\$\("printNext"\), root\)/.test(p)
+    && /Continue: " \+ esc\(n\.name\)/.test(read("gl_workspace.js")) && /class="boardlink">Your board<\/a>/.test(read("gl_workspace.js")));
+  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="muted">${pg === "reader" ? "Runs on this computer. Sends only the cut-out answers you confirm." : "Runs on this computer. Nothing is sent anywhere."} · <a href="help.html#`)
+    || !h.includes('<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>')).map(([pg]) => pg);
+  check("W4 every step page's header line says what it sends, and its top bar opens Your board, not Home", !hdr.length, hdr.join(", "));
+  const one = C.blank(); one.persona.name = "A. Instructor"; one.persona.chat_assistants = ["Claude"];
+  const two = JSON.parse(JSON.stringify(one)); two.persona.chat_assistants = ["Claude", "Gemini"];
+  const off = JSON.parse(JSON.stringify(one)); off.services.ai_rubrics = false;
+  check("W5 About you holds Next when AI help with solutions and rubrics is ticked with one chat assistant, with its one red line (ruling of 16:52)",
+    C.problems(one, "persona").some(x => x.text === "AI help with solutions and rubrics needs two different chat assistants, one to solve and one to check. Tick a second one, or go back and untick that service.")
+    && !C.nextAvailable(one, "persona", {}) && !C.problems(two, "persona").length && !C.problems(off, "persona").length);
+  const claims = [...Object.values(pages), read("GradeLoop_checkin.html"), read("help.html"), read("HELP.md")].filter(h => /(GradeLoop|it) (ensures|guarantees|makes sure)[^.]*two (different )?chat assistants/i.test(h));
+  check("W6 no page says GradeLoop ensures two chat assistants; Grade says \"You choose two different chat assistants, and you confirm that each reply came from the one named.\" (16:53)",
+    !claims.length && (g.match(/You choose two different chat assistants, and you confirm that each reply came from the one named\./g) || []).length >= 2);
+  check("W7 GradeLoop 1.2: gl_version.js, and a CHANGELOG heading 1.2 that gathers the check-in release",
+    require(path.join(ROOT, "gl_version.js")).version === "1.2" && /^## 1\.2, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.2, ") < read("CHANGELOG.md").indexOf("## 1.1, "));
+  const SECTIONS = { print: ["v1", "vA", "v2", "v3", "vQ", "v4", "v5"], scan: ["v1", "v2", "v3", "v4"], names: ["v2"], reader: ["v2", "v3", "v4"], grade: ["v6", "v2", "v3", "v5"] };
+  const noLead = [];
+  for (const [pg, secs] of Object.entries(SECTIONS)) for (const sec of secs) { const m = pages[pg].match(new RegExp(`<section id="${sec}"[^>]*>\\n(?:\\s*<h2[^>]*>.*?</h2>\\n)?\\s*<p class="lead">([^\\n]+)</p>`)); if (!m || !/<b>|\./.test(m[1])) noLead.push(pg + " " + sec); }
+  for (const pg of ["match", "ret"]) if (!/<\/nav>\n<p class="lead">/.test(pages[pg])) noLead.push(pg);
+  check("W8 each step on a step page opens with one plain line: what it is for and what to do, the key instruction in bold (rule 4)", !noLead.length, noLead.join(", "));
+  const ck = read("GradeLoop_checkin.html");
+  check("W9 the check-in accepts photos of a handwritten draft (JPEG, PNG, HEIC) and combines them into one PDF for Author; HEIC the browser cannot read is refused with what to do (ruling of 21:03)",
+    [".jpg", ".jpeg", ".png", ".heic"].every(x => Object.values(C.EXAM_FILE_TYPES).flat().includes(x)) && C.isPhoto("IMG_0001.HEIC") && !C.isPhoto("exam.pdf")
+    && /return new File\(\[await GLC\.photosPdf\(PDFLib, jpegs\)\], GLC\.PHOTOS_PDF/.test(ck) && /imageOrientation: "from-image"/.test(ck) && /Chrome and Edge cannot open HEIC photos/.test(ck)
+    && /<script src="lib\/pdf-lib\/pdf-lib\.min\.js"><\/script>/.test(ck));
+  check("W10 Author, written for a first-time user: \"Add your exam as a PDF.\", why, and one button, Add the PDF, red until the PDF is there",
+    p.includes("<b>Add your exam as a PDF.</b> Your exam has figures. GradeLoop cuts them out of a PDF of your exam, and there isn't one here yet. <button id=\"aAddPdf\"") && /GLW\.need\(\$\("aAddPdf"\), "need"\);/.test(p));
+}
+
+Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
+function report() {
 let failed = 0;
 for (const r of results) { if (!r.ok) failed++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.ok || !r.detail ? "" : "  (" + r.detail + ")"}`); }
 console.log(failed ? `\nFAIL (${failed} of ${results.length} checks failed)` : `\nPASS (${results.length} checks)`);
 process.exit(failed ? 1 : 0);
+}

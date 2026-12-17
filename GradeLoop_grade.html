@@ -95,8 +95,8 @@
 </style>
 </head>
 <body>
-<header><h1>GradeLoop grading</h1><span class="muted">for graders: answer pages by exam number only; the files stay in the grading folder · <a href="help.html#5-grade">Help</a></span></header>
-<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html" aria-current="step" title="Start this page over">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<header><h1>GradeLoop grading</h1><span class="muted">Runs on this computer. Nothing is sent anywhere. · <a href="help.html#5-grade">Help</a></span></header>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html" aria-current="step" title="Start this page over">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 
 <div id="openLine" class="hide"></div>
 <p class="muted hide" id="routeLine"></p>
@@ -110,6 +110,7 @@
 
 <section id="v6" class="hide">
   <h2>Rubrics and who grades what</h2>
+  <p class="lead">Approve a rubric for each question, choose who grades it, then grade. <b>Do what the red box below says next.</b></p>
   <p class="muted" id="planText"></p>
   <ol class="seq">
     <li><b>Write and approve the rubric, with its final answer,</b> of each question. Grading starts once every question has one.</li>
@@ -132,6 +133,7 @@
 
 <section id="v2" class="hide">
   <h2>Questions</h2>
+  <p class="lead"><b>Check out a question to grade it.</b></p>
   <p class="muted" id="boardText"></p>
   <table class="board" id="board"></table>
   <p id="claimMsg"></p>
@@ -140,6 +142,7 @@
 </section>
 
 <section id="v3" class="hide">
+  <p class="lead">Grade every answer to this question. <b>Then press Done: hand this question back.</b></p>
   <div class="banner"><span id="holdText"></span><button id="handBack">Done: hand this question back</button></div>
   <div id="loading" class="hide"><div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct"></div></div><div class="muted" id="loadText"></div></div>
   <h2 id="qTitle"></h2>
@@ -154,6 +157,7 @@
 
 <section id="v5" class="hide">
   <h2 id="rTitle"></h2>
+  <p class="lead">The rubric decides every score for this question. <b>Fill in each red stage, then press Approve the rubric.</b></p>
   <p class="muted">The rubric decides every score for this question: a grader applies its items to each answer, and the score is worked out from them. It is the instructor's to write and approve. The page opens at the next thing to do; a finished stage folds to one line (press <b>Change</b> to open it). <b>Approve</b> is in the bar at the bottom, with what is still needed.</p>
   <div class="qbox" id="rQ"></div>
 
@@ -205,7 +209,7 @@
     <details class="aidraft" id="dWrap"><summary class="aih">Or let an LLM chat assistant draft the items for you</summary>
     <div id="dBox">
       <div class="dbad hide" id="dOther"></div>
-      <p class="muted" style="margin:0 0 4px">GradeLoop copies the question, your final answer and the instructions for you; you paste them into a chat assistant, and paste its whole reply back here. No student work is sent. The chat writes an independent solution first: if its result does not match your final answer, nothing is filled in.</p>
+      <p class="muted" style="margin:0 0 4px">You choose two different chat assistants, and you confirm that each reply came from the one named. GradeLoop copies the question, your final answer and the instructions for you; you paste them into a chat assistant, and paste its whole reply back here. No student work is sent. The chat writes an independent solution first: if its result does not match your final answer, nothing is filled in.</p>
       <ol class="seq">
         <li class="dwho"><label><b>Which chat assistant will you use?</b> <input type="text" id="dWho" class="who" list="chatNamesD" placeholder="for example Claude" style="width:200px"></label><span class="whohint" data-who="dWho"></span></li>
         <li><button id="dCopy">Copy the draft prompt</button> <span id="dCopyMsg" class="muted"></span>
@@ -561,6 +565,8 @@ async function exDraw(info) {
   const clashes = info.filter(x => x.clash && hasItemsR(x.r));
   const solvers = [...new Set(info.map(x => x.r && x.r.solved && x.r.solved.chat).filter(Boolean))];
   const ecAll = chatsOf(info.map(x => ({ name: x.b.name, r: x.r })));
+  if (!exState.reply1) exState.reply1 = (await GLW.pastedOf(root, "solve_all")) || "";     // replies pasted before (A2)
+  if (!exState.reply2) exState.reply2 = (await GLW.pastedOf(root, "draft_all")) || "";
   if (!exState.who1 && ecAll.solve) exState.who1 = ecAll.solve.name;
   if (!exState.who2 && ecAll.draft) exState.who2 = ecAll.draft.name;
   if (!exState.who1 && !ecAll.solve && GVAL.exWho1) { exState.who1 = GVAL.exWho1; exState.ck1 = true; }     // the check-in's chat assistants, for new work
@@ -570,7 +576,7 @@ async function exDraw(info) {
   const figs = arr => arr.filter(x => qtext[x.b.i] && /\[figure:/.test(qtext[x.b.i]));
   const figBtns = arr => figs(arr).length ? `<p class="figred" style="margin:6px 0">${figs(arr).map(x => esc(x.b.name)).join(", ")} ${figs(arr).length === 1 ? "has a figure" : "have figures"}: after pasting the prompt, paste ${figs(arr).length === 1 ? "its image" : "each image"} into the same message: ${figs(arr).map(x => `<button class="small" data-eximg="${x.b.i}">Copy ${esc(x.b.name)}'s image</button>`).join(" ")} <span class="muted" id="exImgMsg"></span></p>` : "";
   box.innerHTML = `<div class="exam-ai"><h3 class="aih" style="margin-top:0">Rubrics for the whole exam, with LLM chat assistants <span class="muted">(optional; no student work is sent)</span></h3>
-    <p class="muted" style="margin:0 0 8px">First every question's final answer, then every question's rubric items, each in one round: GradeLoop copies all the questions for you, you paste them into a chat assistant, and paste its whole reply back here. Or do each question in its own rubric (its button in the question table, above). Either way, you check and approve each question yourself.</p>
+    <p class="muted" style="margin:0 0 8px">First every question's final answer, then every question's rubric items, each in one round: GradeLoop copies all the questions for you, you paste them into a chat assistant, and paste its whole reply back here. Or do each question in its own rubric (its button in the question table, above). Either way, you check and approve each question yourself. <b>You choose two different chat assistants, and you confirm that each reply came from the one named.</b></p>
     <div class="youdo stage" data-auto id="exA"><h3 class="sth"><span class="stn">A</span> Every question's final answer</h3>
       ${aDone ? `<p style="margin:0">Every question has its final answer${solvers.length ? ", and every AI solution is checked" : ""}.</p>` : `<p style="margin:0 0 6px">${noAns.length ? `<b>No final answer yet:</b> ${noAns.map(x => esc(x.b.name)).join(", ")}.` : ""} ${unchecked.length ? `<b>Still to check: ${unchecked.map(x => esc(x.b.name)).join(", ")}.</b> Read each card below (the question, the final answer and the worked solution), then tick its box.` : ""}</p>`}
       ${noAns.length ? `<div class="aidraft"><h4 class="aih">Let one chat assistant solve the ${noAns.length} question${noAns.length === 1 ? "" : "s"} with no final answer</h4>
@@ -736,6 +742,7 @@ $("copyRub").onclick = async () => {
 };
 async function exUse(round, info) {
   const out = $("exOut" + round), reply = $("exReply" + round).value;
+  GLW.keepPasted(root, round === 1 ? "solve_all" : "draft_all", reply);     // kept as soon as it is read (A2)
   if ($("exWho" + round) && !$("exWho" + round).value.trim()) { out.innerHTML = '<div class="dbad">Type which chat assistant you used first, above.</div>'; $("exWho" + round).focus(); return; }
   const blocks = exBlocks(reply), names = Object.keys(blocks);
   if (!names.length) { out.innerHTML = `<div class="dbad">The reply has no @@QUESTION blocks. Copy the chat's whole reply, from the first @@QUESTION to @@END${reply.trim() ? "; if the chat answered in its own words, the prompt was probably not pasted in full" : ""}.</div>`; return; }
@@ -1297,6 +1304,10 @@ async function rubricQ(i) {
   if (!$("dWho").value && !rEdit.drafted && !rEdit.ec.draft && normChat(GVAL.dWho) !== normChat($("sWho").value)) GLW.fill(GVAL, ["dWho"]);
   draftList("chatNamesD", $("sWho").value);
   if (me && me === GVAL.rBy) GLW.fromCheckin($("rBy"));
+  // a reply pasted before for this question, kept in the folder (A2): shown again, with what it did
+  for (const [box, key, out, used] of [["sReply", "solve_", "sOut", rEdit.solved], ["dReply", "draft_", "dOut", rEdit.drafted]]) {
+    const kept = await GLW.pastedOf(root, key + qid(i)); if (!kept) continue; $(box).value = kept;
+    $(out).innerHTML = `<div class="muted">The reply you pasted before is shown again. ${used ? "It is used in this rubric." : "Press " + (box === "sReply" ? "Use this solution" : "Use this draft") + " to use it."}</div>`; }
   sGate(); dGate();
   $("sPrompt").value = ""; dQuestion(i).then(t => { rEdit.qtext = t; figSteps(); dBuild(true); sBuild(); });
   rEdit.qimgFile = null; figSteps();
@@ -1588,7 +1599,7 @@ $("sUse").onclick = async () => {
   $("rAns").value = r.answer; if (r.solution) $("rSol").value = r.solution; GLW.done($("ydAns"), true);
   const chat = $("sWho").value.trim();
   e.solved = { with: "a chat assistant of the instructor's choice (reply pasted)", chat: chat || null, prompt: "prompts/solve.md", prompt_sha256: e.sSent ? await shaHex(e.sSent) : null, at: new Date().toISOString(), by: me };
-  sShowCheck(); dBuild(true); $("sUse").dataset.used = "1"; sGate();
+  sShowCheck(); dBuild(true); $("sUse").dataset.used = "1"; sGate(); GLW.keepPasted(root, "solve_" + qid(e.i), $("sReply").value);     // kept as soon as it is read (A2)
   $("sOut").innerHTML = `<div class="dgood"><b>The final answer and the worked solution are filled in</b>, marked as solved by ${chat ? esc(chat) : "a chat assistant"} and not yet checked.${r.notes ? `<br><b>The AI's notes:</b> ${esc(r.notes)}` : ""}${r.end ? "" : ' <span class="err">The reply had no @@END line: it may have been cut short.</span>'}<br>
     Next: stage 2, <b>check the solution</b>; then draft the items <b>in a different chat assistant${chat ? " (not " + esc(chat) + ")" : ""}</b>.</div>`;
   typeset($("sOut"));
@@ -1614,7 +1625,7 @@ $("dUse").onclick = async () => {
   const sum = r.items.reduce((s, it) => s + it.pts, 0);
   $("dOut").innerHTML = `<div class="dgood"><b>Draft filled in: ${r.items.length} items${e.mode === "add" ? `, adding up to ${sum} of ${b.points} points` : ""}</b>, and the worked solution below the items. Check every item against your own judgment, change or remove what you would grade differently, add what is missing, then approve.${r.end ? "" : " <span class=\"err\">The reply had no @@END line: it may have been cut short; check that every item is there.</span>"}${workBox}</div>`;
   typeset($("dOut"));
-  $("dUse").dataset.used = "1"; dGate();
+  $("dUse").dataset.used = "1"; dGate(); GLW.keepPasted(root, "draft_" + qid(e.i), $("dReply").value);     // kept as soon as it is read (A2)
   log(`${b.name}: rubric items drafted with a chat assistant (${r.items.length} items); not yet approved`);
 };
 async function shaHex(t) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, "0")).join(""); }

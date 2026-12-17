@@ -13,8 +13,8 @@
 </style>
 </head>
 <body>
-<header><h1>GradeLoop AI reader</h1><span class="muted">sends cut-out answers, checked for names first, by your choice, to the online AI service you name · <a href="help.html#4-ai-reader">Help</a></span></header>
-<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_names.html">3 Check for names</a><a href="GradeLoop_reader.html" aria-current="step" title="Start this page over">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<header><h1>GradeLoop AI reader</h1><span class="muted">Runs on this computer. Sends only the cut-out answers you confirm. · <a href="help.html#4-ai-reader">Help</a></span></header>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_names.html">3 Check for names</a><a href="GradeLoop_reader.html" aria-current="step" title="Start this page over">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 
 <!-- 1 the grading folder -->
 <section id="v1">
@@ -25,6 +25,7 @@
 
 <!-- 2 the service and the questions -->
 <section id="v2" class="hide">
+  <p class="lead">The online AI service types out each answer and suggests rubric items. <b>Paste your API key, tick the questions, then press Read or Suggest.</b></p>
   <p class="muted hide" id="routeLine"></p>
   <p id="examLine"></p>
   <div class="box" id="recordBox"></div>
@@ -80,6 +81,7 @@
 <!-- 3 before sending: the prompt in full, what is sent, a look at the answers -->
 <section id="v3" class="hide">
   <h2 id="cTitle"></h2>
+  <p class="lead">Read what will be sent. <b>Tick the box, then press Send.</b></p>
   <div class="box" id="cWhat"></div>
   <h3>The prompt, in full <span class="muted" id="cSha"></span></h3>
   <pre class="prompt" id="cPrompt"></pre>
@@ -97,6 +99,7 @@
 <!-- 4 running -->
 <section id="v4" class="hide">
   <h2 id="rTitle"></h2>
+  <p class="lead">GradeLoop sends the answers you confirmed and keeps each reply.</p>
   <div class="bar"><div id="fill"></div></div>
   <p id="rText" class="muted"></p>
   <p><button class="quiet" id="stop">Stop after the calls in flight</button> <button id="rDone" class="hide">Back to the questions</button></p>

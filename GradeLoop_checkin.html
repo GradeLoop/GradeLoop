@@ -111,7 +111,7 @@
   </div>
   <div data-show="chats">
     <h2>Chat assistants you can use</h2>
-    <div class="box togs" id="chatSwitches" role="group" aria-label="Chat assistants you can use"></div>
+    <div class="box togs" id="chatSwitches" role="group" aria-label="Chat assistants you can use" data-req="persona.chat_assistants"></div>
     <p class="muted">GradeLoop recommends none over the others.</p>
   </div>
   <div data-show="learningSystem">
@@ -318,6 +318,7 @@
 <script src="gl_workspace.js"></script>
 <script src="gl_record_of_use.js"></script>
 <script src="gl_checkin.js"></script>
+<script src="lib/pdf-lib/pdf-lib.min.js"></script>
 <script>
 "use strict";
 // The page's state: the check-in being filled (C), the exam folder once created or opened (dir), the exams folder
@@ -503,10 +504,26 @@ async function save() {
   await GLW.writeFile(dir, "checkin.json", text); C = GLC.load(text);
   return true;
 }
+// Photos of a handwritten draft: each read upright (as the phone took it), made JPEG, and put on its own page of one PDF
+async function photosToPdf(hs) {
+  const jpegs = [];
+  for (const h of hs) {
+    let bm; try { bm = await createImageBitmap(await h.getFile(), { imageOrientation: "from-image" }); }
+    catch (e) { throw new Error(`This browser cannot read ${h.name}. ${/\.heic$/i.test(h.name) ? "Chrome and Edge cannot open HEIC photos: on the phone, save or send them as JPEG (on an iPhone: Settings, Camera, Formats, Most Compatible), then choose them again." : "Choose it again, or save it as JPEG."}`); }
+    const s = Math.min(1, 2400 / Math.max(bm.width, bm.height)), c = document.createElement("canvas"); c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+    jpegs.push({ bytes: new Uint8Array(await (await new Promise(r => c.toBlob(r, "image/jpeg", 0.9))).arrayBuffer()) });
+  }
+  return new File([await GLC.photosPdf(PDFLib, jpegs)], GLC.PHOTOS_PDF, { type: "application/pdf" });
+}
 async function pickExamFile() {
-  let hs; try { hs = await window.showOpenFilePicker({ id: "gradeloop-exam-file", excludeAcceptAllOption: true, types: [{ description: "Exam (PDF, Word, or GradeLoop's author file)", accept: GLC.EXAM_FILE_TYPES }] }); } catch (e) { return; }
-  if (!Object.values(GLC.EXAM_FILE_TYPES).flat().some(x => hs[0].name.toLowerCase().endsWith(x))) { say("Provide a PDF, a Word file (.docx) or GradeLoop's author file (.md).", true); return; }
-  examFile = await hs[0].getFile();
+  let hs; try { hs = await window.showOpenFilePicker({ id: "gradeloop-exam-file", multiple: true, excludeAcceptAllOption: true, types: [{ description: "Exam (PDF, Word, GradeLoop's author file, or photos)", accept: GLC.EXAM_FILE_TYPES }] }); } catch (e) { return; }
+  if (!hs.every(h => Object.values(GLC.EXAM_FILE_TYPES).flat().some(x => h.name.toLowerCase().endsWith(x)))) { say("Provide a PDF, a Word file (.docx), GradeLoop's author file (.md), or photos of a handwritten draft (JPEG, PNG or HEIC).", true); return; }
+  const photos = hs.filter(h => GLC.isPhoto(h.name));
+  if (photos.length && photos.length < hs.length) { say("Choose either your exam file, or the photos of your handwritten draft, not both.", true); return; }
+  if (!photos.length && hs.length > 1) { say("Only one exam file at a time. Photos of a handwritten draft may be several.", true); return; }
+  if (photos.length) { say(`Combining ${photos.length} photo${photos.length === 1 ? "" : "s"} into one PDF…`); try { examFile = await photosToPdf(photos); } catch (e) { say(e.message, true); return; } say(`${photos.length} photo${photos.length === 1 ? "" : "s"} combined into ${GLC.PHOTOS_PDF}, one page each.`); }
+  else examFile = await hs[0].getFile();
   if (/\.md$/i.test(examFile.name)) { const d = GLC.examDetails(await examFile.text()); if (d) for (const k of ["course", "term", "title"]) if (d[k]) C.exam[k] = d[k]; }
   if (dir) { const au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(examFile.name), examFile); C.exam.file = GLC.authorPath(examFile.name); examFile = null; await save(); }
   else C.exam.file = "";

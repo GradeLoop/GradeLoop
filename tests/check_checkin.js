@@ -93,8 +93,8 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // 3. Red until done; Next held while anything is red; Paper starts on Legal
   const b0 = C.blank(), ui0 = {}, uiAll = { created: true, scans: true, classlist: true };
   const keys = (c, pg, u) => C.reds(c, pg, u).map(x => x.key).join(",");
-  check("3a a new check-in: Name red on Persona; the exam file, Create, students and extra copies red on Exam Profile; both Select this folder red on Before Scan in; Paper on Legal",
-    keys(b0, "persona", ui0) === "persona.name" && keys(b0, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
+  check("3a a new check-in: Name red on Persona, and the chat assistants (AI help with solutions and rubrics needs two, ruling of 16:52); the exam file, Create, students and extra copies red on Exam Profile; both Select this folder red on Before Scan in; Paper on Legal",
+    keys(b0, "persona", ui0) === "persona.name,persona.chat_assistants" && keys(b0, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
     && keys(b0, "before", ui0) === "scans,classlist" && b0.exam.printing.paper === "legal" && !/<option value=""><\/option>/.test(page));
   const states = [b0, filled(), v(c => c.persona.name = ""), raw(c => c.grading.graders.count = 0), v(c => c.grading.rubric_items_by = c.grading.solutions_by), v(c => c.grading.ai.model = "x")];
   const uis = [{}, uiAll, { created: true }, { created: true, scans: true }, { fileChosen: true }];
@@ -234,10 +234,10 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the exam folder's author folder when you press Register the exam")      /* Create renamed Register the exam (design 2a, section 7) */);
 
   // F1 to F8: the work order of 05:50 and its addenda 1 to 5 (rulings 10 and 11)
-  check("F1 the exam file window accepts exactly .pdf, .docx and .md, on Your exam and the format-only page (one list, GLC.EXAM_FILE_TYPES)",
-    JSON.stringify(Object.values(C.EXAM_FILE_TYPES).flat().sort()) === '[".docx",".md",".pdf"]' && (page.match(/accept: GLC\.EXAM_FILE_TYPES/g) || []).length === 1
+  check("F1 the exam file window accepts exactly .pdf, .docx and .md, and photos of a handwritten draft (.jpg, .jpeg, .png, .heic; ruling of 21:03), on Your exam and the format-only page (one list, GLC.EXAM_FILE_TYPES)",
+    JSON.stringify(Object.values(C.EXAM_FILE_TYPES).flat().sort()) === '[".docx",".heic",".jpeg",".jpg",".md",".pdf",".png"]' && (page.match(/accept: GLC\.EXAM_FILE_TYPES/g) || []).length === 1
     && /\$\("bFile"\)\.onclick = \$\("bFFile"\)\.onclick = pickExamFile;/.test(page) && !/\.tex"|\.txt"|text\/x-tex|text\/plain/.test(page));
-  const INFO = "Your exam as it stands now, as a PDF or Word file. A rough draft is fine.\n"
+  const INFO = "Your exam as it stands now, as a PDF or Word file, or photos of a handwritten draft. A rough draft is fine.\n"
     + "Where GradeLoop meets it: in Author, your chat assistant turns your exam into GradeLoop's format, and you check and finish every question there. Nothing is final until you approve the print file.\n"
     + "If your exam has figures, Author cuts them from a PDF. If you wrote the exam in Word, provide the Word file now and add a PDF of it in Author.\n"
     + "Already have GradeLoop's author file (.md)? If your chat assistant has already written it with GradeLoop's prompt, choose that file instead. Author then opens at its review step.";

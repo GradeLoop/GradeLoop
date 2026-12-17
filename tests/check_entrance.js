@@ -105,7 +105,7 @@ function examFolder(name, c, { signed = false } = {}) {
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
   const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const DOOR_WORDS = ["Runs on this computer. Nothing is sent anywhere.", "About", "Help", "Paper exams, graded on your own computer.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
+  const DOOR_WORDS = ["Runs on this computer. Nothing is sent anywhere.", "About", "Help", "Paper exams, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
     "Do you have a folder for your exams?", "Yes: open it", "No: help me make one",
     "A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.",
     "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
@@ -293,15 +293,15 @@ function examFolder(name, c, { signed = false } = {}) {
   check("K4 Author and Print's needs line, as written", W.STEP.author.needs === "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file.");
   check("K5 the header line on the door and the check-in: \"Runs on this computer. Nothing is sent anywhere.\"; the door's two grey lines one size",
     /<span class="muted">Runs on this computer\. Nothing is sent anywhere\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Nothing is sent anywhere\. · <a href="help\.html">Help<\/a><\/span>/.test(checkin)
-    && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 3);
+    && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 4);     // phase 2b: "All you need to start is your exam" first (ruling of 21:03)
 
   // ------------------------------------------------------------------ the door with the loop (work order of 19:25, design's Amendment to section 1)
   const DL = require(path.join(ROOT, "tests", "door_loop.js"));
   const at = t => doorPage.indexOf(t);
   const ord = ['<header class="top">', "<h1>Paper exams, graded on your own computer.</h1>", '<figure class="loop"', "<h2>Do you have a folder for your exams?</h2>",
-    'id="bYes"', 'id="bNo"', '<p class="err" id="refuse"', '<p class="muted">GradeLoop keeps each exam in its own folder', '<p class="muted">A window opens at Documents',
+    'id="bYes"', 'id="bNo"', '<p class="err" id="refuse"', '<p class="muted">All you need to start is your exam', '<p class="muted">GradeLoop keeps each exam in its own folder', '<p class="muted">A window opens at Documents',
     '<p class="muted">Your browser (Chrome or Edge)', "<details><summary>What GradeLoop does</summary>"].map(at);
-  check("L1 the door, top to bottom: header, headline, the loop, the question and both buttons, the grey lines (the first: one folder for all your exams), What GradeLoop does",
+  check("L1 the door, top to bottom: header, headline, the loop, the question and both buttons, the grey lines (the first: all you need to start is your exam; then one folder for all your exams), What GradeLoop does",
     ord.every((x, i) => x >= 0 && (!i || x > ord[i - 1])), ord.join(","));
   const dsvg = (doorPage.match(/<svg viewBox="-150 -44 1070 424"[\s\S]*?<\/svg>/) || [""])[0];
   check("L2 the door's loop is About's drawing, made from it (tests/door_loop.js), with its style rules; the six stations and the Check-in point; no link inside it",

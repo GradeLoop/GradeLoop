@@ -187,6 +187,7 @@
   const pageOf = pg => pg === "format" ? ["persona", "exam"] : [pg];
   function missing(c, page) { return REQUIRED.filter(([p, pg, , applies]) => (!page || pageOf(page).includes(pg)) && applies(c) && empty(get(c, p))).map(([p, pg, label]) => ({ path: p, page: pg, label })); }
 
+  const TWO_CHATS = "AI help with solutions and rubrics needs two different chat assistants, one to solve and one to check. Tick a second one, or go back and untick that service.";
   // Problems: answers that are wrong rather than missing (both red too).
   function problems(c, page) {
     const out = [], on = pg => !page || pageOf(page).includes(pg);
@@ -198,8 +199,12 @@
       if (show.gradeloopRoute(c) && !(Number.isInteger(c.grading.graders.count) && c.grading.graders.count >= 1))
         out.push({ page: "grading", path: "grading.graders.count", text: "Graders: 1 or more." });
     }
+    // AI help with solutions and rubrics needs two different chat assistants: one solves, the other checks (André Knoesen,
+    // 16 December 2026, 16:52). About you holds Next until a second is ticked or the service is unticked.
+    if (on("persona") && !c.services.format_only && c.services.ai_solutions && c.services.ai_rubrics && chatsOf(c).length < 2)
+      out.push({ page: "persona", path: "persona.chat_assistants", text: TWO_CHATS });
     if (on("exam") && c.exam.printing.paper === "letter")
-      out.push({ page: "exam", path: "exam.printing.paper", text: "Letter is not available yet: GradeLoop 1.1 prints on Legal paper." });
+      out.push({ page: "exam", path: "exam.printing.paper", text: "Letter is not available yet: GradeLoop prints on Legal paper." });
     return out;
   }
   // The two-chat rule (1.1, gl_workspace.js chatClash): one chat assistant solves, a different one drafts the items.
@@ -357,10 +362,23 @@
   const AUTHOR = "author";
   // The exam files the check-in accepts: only those Print's Author uses (ruling 10): a PDF or Word file, which Author's
   // step 0 lists, or GradeLoop's own author file (.md), which Author opens at its review step.
-  const EXAM_FILE_TYPES = { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "text/markdown": [".md"] };
+  // Photos of a handwritten draft too (André Knoesen, 16 December 2026, 21:03): JPEG, PNG or HEIC, combined into one PDF
+  // for Author (photosPdf), each photo on its own page, upright as the phone took it.
+  const PHOTO_TYPES = { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/heic": [".heic"] };
+  const EXAM_FILE_TYPES = { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "text/markdown": [".md"], ...PHOTO_TYPES };
+  const isPhoto = n => Object.values(PHOTO_TYPES).flat().some(x => String(n || "").toLowerCase().endsWith(x));
+  const PHOTOS_PDF = "handwritten_exam.pdf";
+  // jpegs: [{ bytes }] (each photo as JPEG, already upright); returns the PDF's bytes. Each page 8.5 in wide, its height in
+  // proportion to the photo.
+  async function photosPdf(PDFLib, jpegs) {
+    const doc = await PDFLib.PDFDocument.create();
+    for (const j of jpegs) { const img = await doc.embedJpg(j.bytes), w = 612, h = Math.round(612 * img.height / img.width);
+      doc.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h }); }
+    return doc.save();
+  }
   // "What file to provide" (ruling 10): information only; shown on Your exam and on the format-only page.
   const FILE_INFO = [
-    ["Your exam as it stands now", ", as a PDF or Word file. A rough draft is fine."],
+    ["Your exam as it stands now", ", as a PDF or Word file, or photos of a handwritten draft. A rough draft is fine."],
     ["Where GradeLoop meets it:", " in Author, your chat assistant turns your exam into GradeLoop's format, and you check and finish every question there. Nothing is final until you approve the print file."],
     ["If your exam has figures,", " Author cuts them from a PDF. If you wrote the exam in Word, provide the Word file now and add a PDF of it in Author."],
     ["Already have GradeLoop's author file (.md)?", " If your chat assistant has already written it with GradeLoop's prompt, choose that file instead. Author then opens at its review step."],
@@ -657,7 +675,7 @@ My change:
   // A choice of "Start from the answers of": "<title>, <term> (<folder name>)"
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
-  const GLC = { FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
+  const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,

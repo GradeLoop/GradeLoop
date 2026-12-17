@@ -23,13 +23,14 @@
 </style>
 </head>
 <body>
-<header><h1>GradeLoop Sort and match</h1><span class="muted">runs on this computer; the files never leave this computer · <a href="help.html#2-sort-and-match">Help</a></span></header>
-<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html" aria-current="step" title="Start this page over">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<header><h1>GradeLoop Sort and match</h1><span class="muted">Runs on this computer. Nothing is sent anywhere. · <a href="help.html#2-sort-and-match">Help</a></span></header>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a><a href="GradeLoop_print.html">1 Author and Print</a><a href="GradeLoop_scan_in.html" aria-current="step" title="Start this page over">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 <div class="steps"><span id="s1" class="now">1 Start</span><span id="s2">2 Reading</span><span id="s3">3 Your calls</span><span id="s4">4 Done</span></div>
 <p style="margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--accent, #022851);background:rgba(2,40,81,.05);border-radius:4px">At the end you choose where this exam is graded: <b>in GradeLoop</b> (steps 3 to 6), or <b>in Gradescope</b> (GradeLoop makes the upload files, one PDF per student with a printed cover).</p>
 
 <section id="v1">
   <h2>Choose the exam folder</h2>
+  <p class="lead">Sort and match puts every scanned page back in its booklet, and matches each booklet to its student. <b>Put the class list and the scans in their folders, then press Start.</b></p>
   <p class="muted">The exam folder Print made: it holds the <code>exam</code> files. GradeLoop reads from it and writes everything it makes into it, nowhere else.</p>
   <div class="youdo" data-auto id="youdoInputs"><b>Before Sort and match,</b> in File Explorer: put the class list in the exam folder's <code>classlist</code> folder, and the scanner's PDFs in its <code>scans</code> folder. The class list is either GradeLoop's own <code>classlist.csv</code> (columns <code>student_id</code>, <code>name</code>), or the gradebook export from your learning system (Canvas or another): GradeLoop then makes <code>classlist.csv</code> from it here.</div>
   <div id="wsBar"></div>
@@ -43,18 +44,21 @@
 
 <section id="v2" class="hide">
   <h2 id="phase">Reading the scans</h2>
+  <p class="lead">GradeLoop reads every scanned page. Nothing to do until it asks.</p>
   <div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
   <div class="muted" id="detail"></div>
 </section>
 
 <section id="v3" class="hide">
   <h2>Your calls</h2>
+  <p class="lead">GradeLoop could not decide these booklets alone. <b>Make a call for each one.</b></p>
   <p class="muted" id="callsIntro"></p>
   <div id="calls"></div>
 </section>
 
 <section id="v4" class="hide">
   <h2 id="doneTitle">Sort and match is done</h2>
+  <p class="lead"><b>Choose where this exam is graded, then make its files.</b></p>
   <p id="doneText"></p>
   <div class="nums" id="nums"></div>
 </section>

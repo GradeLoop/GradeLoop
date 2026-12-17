@@ -30,7 +30,7 @@ GradeLoop takes a paper exam from the exam you write to the graded exams your st
 |---|---|---|---|
 | `author` | You (with **Add your exam file**) and Author | Your exam file(s), your LLM chat assistant's file `author_input.md`, the figures cut from your exam | No |
 | `source` | Author, or you without Author | The exam pages as laid out (`exam_pages.pdf`), reference sheets in `source\formula` | No |
-| `print` | Print | The print file `print_<code>_LEGAL.pdf`, and the key copy `key_<code>_NOT_FOR_STUDENTS.pdf` (never print it for students) | No |
+| `print` | Print | The print file `print_<code>_LEGAL.pdf`, and the box map `boxmap_<code>_NOT_FOR_STUDENTS.pdf`: every answer box labelled, for you and the graders (never print it for students; the solutions come later, at Grade) | No |
 | `exam` | Print | The exam record Sort and match reads: which page is which, where each answer box is | No |
 | `classlist` | You, after the exam | GradeLoop's class list, `classlist.csv` (`student_id`, `name`), or the gradebook export from your learning system, from which Sort and match makes `classlist.csv` with a transformer | **Yes** |
 | `scans` | You, after the exam | The scanner's PDFs | **Yes** (front pages) |
@@ -80,7 +80,7 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 
 ## 1 Author and Print
 
-**When:** before the exam. **Bring:** your exam as a PDF (and the Word file, if you wrote it in Word; a separate file of figures is fine), and your LLM chat assistant (ChatGPT, Gemini, Copilot, Claude or another; it sees the exam only, never student data). **You get:** in `print`, the print file to send to print, and the key copy.
+**When:** before the exam. **Bring:** your exam as a PDF (and the Word file, if you wrote it in Word; a separate file of figures is fine), and your LLM chat assistant (ChatGPT, Gemini, Copilot, Claude or another; it sees the exam only, never student data). **You get:** in `print`, the print file to send to print, and the box map.
 
 **With Author (a new exam):** choose a new, empty exam folder. Author opens at step 0:
 
@@ -118,10 +118,10 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 | | **Sign off and save** | Writes `exam\question_check.json`: every question's fingerprint, both checks' flags and reasons, your decision on each flagged question, your name and the time, and the reply as pasted. Needs your name in "Questions checked by" and a decision on every flagged question | After deciding every flagged question |
 | | **Continue to the proof** | Builds booklet 1 exactly as booklet 1 will print, with each box labelled. Shown only when the questions are signed off and none has changed since | Questions signed off |
 | | Read the questions again (outlined) | Reads the questions again, after you changed one in your exam | After changing a question |
-| Proof | **Approve and make the print file** | First checks `exam\question_check.json`: refused while the questions are not signed off, a flagged question is not confirmed, or a question changed after sign-off. Then builds every booklet, checks every page of every booklet, and writes the print file and the key copy. Needs your name in "Approved by" | Only after reading every proof page |
+| Proof | **Approve and make the print file** | First checks `exam\question_check.json`: refused while the questions are not signed off, a flagged question is not confirmed, or a question changed after sign-off. Then builds every booklet, checks every page of every booklet, and writes the print file and the box map. Needs your name in "Approved by" | Only after reading every proof page |
 | | Back to the boxes (outlined) | Returns to Confirm to change names, points or the code | Something on the proof is wrong |
 
-Send `print\print_<code>_LEGAL.pdf` to print, **double-sided** (flip on the long edge), on Legal paper. **Never send** `key_<code>_NOT_FOR_STUDENTS.pdf`: the key copy is for you and the graders.
+Send `print\print_<code>_LEGAL.pdf` to print, **double-sided** (flip on the long edge), on Legal paper. **Never send** `boxmap_<code>_NOT_FOR_STUDENTS.pdf`: the box map is for you and the graders.
 
 ### Checking the questions before printing
 

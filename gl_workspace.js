@@ -732,6 +732,11 @@
     if (!el || !c) return false; const p = stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false));
     const off = !p.includes(step); el.classList.toggle("hide", !off); if (off) el.textContent = `This exam's check-in did not choose ${what}. You can still use this page.`; return off;
   }
+  // A pasted reply, kept in the folder as soon as it is read, and shown again on return (addendum A2, André Knoesen's Chrome
+  // run of 16 December): <folder>\pasted\<name>.txt. It holds a chat assistant's reply about the exam: no student work.
+  const pastedName = n => String(n).replace(/[^A-Za-z0-9_-]+/g, "_") + ".txt";
+  async function keepPasted(dir, name, text) { if (!dir) return; try { await writeFile(await dir.getDirectoryHandle("pasted", { create: true }), pastedName(name), text); } catch (e) { /* not kept: pasted again next time */ } }
+  async function pastedOf(dir, name) { if (!dir) return null; try { return await (await (await (await dir.getDirectoryHandle("pasted")).getFileHandle(pastedName(name))).getFile()).text(); } catch (e) { return null; } }
   // "From your check-in." in grey beside a field the check-in filled (rule 5); once only.
   function fromCheckin(el, text = "From your check-in.") {
     if (!el) return; const at = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type) ? (el.closest("label") || el) : el;
@@ -739,7 +744,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { need, checkin, fromCheckin, fill, notOnRoute, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

@@ -5,7 +5,7 @@
 // Step: every page. Invariants: none (no student data, no connection).
 "use strict";
 (function (root) {
-  const GL_VERSION = { version: "1.1", date: "15 December 2026" };
+  const GL_VERSION = { version: "1.2", date: "30 December 2026" };
   root.GL_VERSION = GL_VERSION;
   if (typeof document !== "undefined") {
     const fill = () => document.querySelectorAll(".gl-version").forEach(e => { e.textContent = `${GL_VERSION.version}, ${GL_VERSION.date}`; });

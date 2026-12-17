@@ -12,12 +12,13 @@
 </style>
 </head>
 <body>
-<header><h1>GradeLoop Author and Print</h1><span class="muted">runs on this computer; the files never leave this computer · <a href="help.html#1-author-and-print">Help</a></span></header>
-<nav class="glsteps" aria-label="GradeLoop steps"><a href="index.html">Home</a><a href="GradeLoop_print.html" aria-current="step" title="Start this page over">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
+<header><h1>GradeLoop Author and Print</h1><span class="muted">Runs on this computer. Nothing is sent anywhere. · <a href="help.html#1-author-and-print">Help</a></span></header>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a><a href="GradeLoop_print.html" aria-current="step" title="Start this page over">1 Author and Print</a><a href="GradeLoop_scan_in.html">2 Sort and match</a><a href="GradeLoop_reader.html">4 AI reader</a><a href="GradeLoop_grade.html">5 Grade</a><a href="GradeLoop_return.html">6 Return</a></nav>
 <div class="steps"><span id="s1" class="now">1 Your exam</span><span id="s2">2 Check</span><span id="s3">3 Confirm</span><span id="sQ">4 Questions</span><span id="s4">5 Proof</span><span id="s5">6 Print file</span></div>
 
 <section id="v1">
   <h2>Choose the exam folder</h2>
+  <p class="lead">Choose this exam's folder. GradeLoop finds everything else in it.</p>
   <p class="muted"><b>New exam, with GradeLoop Author:</b> press the button below; in the window that opens, make a new folder for this exam (in Documents, never in a system folder such as AppData) and choose it. GradeLoop makes the folders it needs inside it, and everything for this exam stays in that one folder, through to Return: this is the <b>exam folder</b>, the only folder you ever choose. Every later step opens it by itself. Author takes you through each step, starting with your LLM chat assistant.</p>
   <p class="muted"><b>Or with your own exam pages:</b> the folder for this exam. Put your exam as a PDF in its <code>source</code> folder: your own questions, written in any tool, 8.5 x 13 in pages, nothing in the top 50 mm (it holds the page code) or within 10 mm of the other edges, every answer area a drawn rectangle at least 25 mm tall and 50 mm wide, and no front page of your own (GradeLoop adds it, with the page codes and the marks). Templates that follow these rules, for LaTeX and Word, are in the <code>templates</code> folder in the GradeLoop folder. Chrome asks once for permission to read and write in the folder.</p>
   <button id="choose">Choose the exam folder</button> <button id="resume" class="hide" aria-disabled="true" data-why="Wait: GradeLoop is still loading its files."></button>
@@ -26,6 +27,7 @@
 
 <section id="vA" class="hide">
   <h2 id="aTitle">Author</h2>
+  <p class="lead">Your chat assistant writes your exam in GradeLoop's format; <b>you check every question here</b>.</p>
   <p id="aText" class="muted"></p>
   <div id="aProblems"></div>
   <p id="aFixed" class="muted"></p>
@@ -48,6 +50,7 @@
 
 <section id="v2" class="hide">
   <h2 id="checkTitle">Checking your exam</h2>
+  <p class="lead">GradeLoop checks your exam pages against the printing rules. <b>Fix anything red, or press Continue.</b></p>
   <p id="checkText" class="muted"></p>
   <ul class="problems" id="problems"></ul>
   <div class="pages" id="pages"></div>
@@ -56,6 +59,7 @@
 
 <section id="v3" class="hide">
   <h2>Confirm the exam</h2>
+  <p class="lead">Check the exam's details, answer boxes and page 2. <b>Turn every coloured field green, then press Make the proof.</b></p>
   <div id="todo" style="position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:8px;margin-bottom:12px">
   <p class="legend" style="margin:0;font-size:17px"><b>To do: turn every coloured field green.</b><span style="background:var(--bad)"></span><b>Red</b>: fill it in.<span style="background:#F18A00"></span><b>Amber</b>: a suggestion; click into it to confirm it. Then press <b>Make the proof</b> at the bottom.</p>
   <p id="fieldStatus" style="margin:6px 0 0"></p>
@@ -71,7 +75,7 @@
   <p class="muted" id="tokHint"></p>
   <h3>2. Answer boxes</h3>
   <p class="muted">One row per box, in reading order. Names are suggested from the text above each box. A box with a drawing inside is graded by people only; that cannot be switched to AI.</p>
-  <table><thead><tr><th>Box</th><th>Page</th><th>Name (points table)</th><th>Full wording (key copy)</th><th>Points</th><th>Graded by</th></tr></thead><tbody id="rows"></tbody></table>
+  <table><thead><tr><th>Box</th><th>Page</th><th>Name (points table)</th><th>Full wording (box map)</th><th>Points</th><th>Graded by</th></tr></thead><tbody id="rows"></tbody></table>
   <p class="muted" id="total"></p>
   <h3>3. Page 2 and the scratch page</h3>
   <div class="form" style="grid-template-columns:1fr">
@@ -85,6 +89,7 @@
 
 <section id="vQ" class="hide">
   <h2>Check the questions</h2>
+  <p class="lead">Your chat assistant checks that no question asks students for personal information. <b>Paste its reply below; you confirm.</b></p>
   <p class="muted">A question that asks students for personal information (a name, an ID, an email address, a phone number, an address, or their health, family, money or where they live) puts that information into the answers. Before the print file is made, every question is checked: GradeLoop's rules first, then your own chat assistant, then you sign off on every question either check flags. <span id="qSource"></span></p>
   <h3>1. GradeLoop's rules</h3>
   <div id="qRules"></div>
@@ -109,6 +114,7 @@
 
 <section id="v4" class="hide">
   <h2>Proof: booklet 1, exactly as it will print</h2>
+  <p class="lead">Booklet 1, exactly as it will print. <b>Read every page, type your name, then press Approve and make the print file.</b></p>
   <p class="muted">Read every page. At the bottom, type your name and approve. The coloured labels show each box's wording, points and who grades it; they are on this proof only, not on the print file.</p>
   <div class="pages" id="proof"></div>
   <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Print file approved by (your name):</b> every page above read, exactly as it will print.</label><input id="f_by" autocomplete="name"></div></div>
@@ -118,6 +124,7 @@
 
 <section id="v5" class="hide">
   <h2 id="buildTitle">Making the print file</h2>
+  <p class="lead">GradeLoop makes one booklet per student and checks every page of every booklet.</p>
   <div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
   <p id="buildText"></p>
 </section>
@@ -1080,7 +1087,8 @@ $("approve").onclick = async () => {
   }
   const good = total - bad.length;
   if (bad.length) { $("buildTitle").textContent = "Stopped: the print file did not check out"; $("buildText").innerHTML = `<span class="err">${bad.length} problem(s); nothing was written.</span><ul>${bad.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; log("self-check failed: " + bad.join("; ")); return; }
-  // the key copy: booklet 1 with every box labelled (name, points, who grades it); for the instructor, never printed for students
+  // the box map: booklet 1 with every box labelled (name, points, who grades it); for the instructor and the graders, never
+  // printed for students. Not the solutions: those come at Grade (addendum A3, André Knoesen's Chrome run of 16 December)
   const key = await PDFLib.PDFDocument.load(built.printBytes.slice());
   for (let i = key.getPageCount() - 1; i >= built.N; i--) key.removePage(i);
   const kf = await key.embedFont(PDFLib.StandardFonts.HelveticaBold), kp = key.getPages();
@@ -1091,14 +1099,14 @@ $("approve").onclick = async () => {
     pg.drawRectangle({ x: b.x0 / (25.4 / 72), y: yTop - 14, width: w, height: 14, color: b.people ? PDFLib.rgb(0.70, 0.15, 0.12) : PDFLib.rgb(0.12, 0.37, 0.66) });
     pg.drawText(t, { x: b.x0 / (25.4 / 72) + 4, y: yTop - 10.5, size: 9, font: kf, color: PDFLib.rgb(1, 1, 1) });
   }
-  key.setTitle(`${cfg.code} key copy: not for students`);
+  key.setTitle(`${cfg.code} box map: not for students`);
   const keyBytes = await key.save();
   $("buildTitle").textContent = "Writing into the exam folder";
   const write = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
   const printDir = await root.getDirectoryHandle("print", { create: true }), examDir = await root.getDirectoryHandle("exam", { create: true });
   const printName = `print_${cfg.code}_LEGAL.pdf`, printSha = await sha(built.printBytes);
   await write(printDir, printName, built.printBytes);
-  await write(printDir, `key_${cfg.code}_NOT_FOR_STUDENTS.pdf`, keyBytes);
+  await write(printDir, `boxmap_${cfg.code}_NOT_FOR_STUDENTS.pdf`, keyBytes);
   await write(examDir, "front_blank.pdf", built.blankBytes);
   const exam = { code: cfg.code, title: cfg.title, layout: cfg.layout, pages: built.C, identity: [1, 2], page_roles: built.roles.filter(r => GL.CODED.has(r)),
                  uncoded_pages: built.roles.filter(r => !GL.CODED.has(r)), printed_pages: built.N, course: cfg.course, term: cfg.term,
@@ -1120,8 +1128,8 @@ $("approve").onclick = async () => {
   await write(examDir, "approval.json", JSON.stringify(approval, null, 2));
   bar(1);
   $("buildTitle").textContent = "Print file ready";
-  $("buildText").innerHTML = `<span class="ok">${cfg.n} booklets, ${built.N} pages each (front, points page, ${built.roles.filter(r => r === "exam").length} exam, ${built.roles.filter(r => r === "formula").length} formula, ${built.roles.filter(r => r === "scratch").length} scratch), ${(built.printBytes.length / 1048576).toFixed(1)} MB:</span> <code>print\\${printName}</code>. Self-check passed on every page of every booklet (${good} of ${total}): page code and four corner marks on the ${built.C} coded pages, and no code on the ${built.N - built.C} reference and scratch pages, which Sort and match does not track. The key copy (every box labelled; not for students) is <code>print\\key_${cfg.code}_NOT_FOR_STUDENTS.pdf</code>. The exam's record is in <code>exam</code> (<code>exam.json</code>, <code>front_blank.pdf</code>, <code>approval.json</code>); Sort and match reads it from there.<div class="youdo">Send <code>print\\${printName}</code> to be printed: double-sided (flip on the long edge), on Legal paper, stapled in the top strip. After the exam, cut the strip off before scanning.</div>Fingerprint of the print file (SHA-256): <code style="word-break:break-all">${printSha}</code>
-    <div style="margin-top:14px"><button id="openPrint">Open the print file</button> <button id="openKey" class="quiet">Open the key copy</button></div><p id="printNext" style="margin-top:14px"></p>`;
+  $("buildText").innerHTML = `<span class="ok">${cfg.n} booklets, ${built.N} pages each (front, points page, ${built.roles.filter(r => r === "exam").length} exam, ${built.roles.filter(r => r === "formula").length} formula, ${built.roles.filter(r => r === "scratch").length} scratch), ${(built.printBytes.length / 1048576).toFixed(1)} MB:</span> <code>print\\${printName}</code>. Self-check passed on every page of every booklet (${good} of ${total}): page code and four corner marks on the ${built.C} coded pages, and no code on the ${built.N - built.C} reference and scratch pages, which Sort and match does not track. The box map (every answer box labelled; not for students) is <code>print\\boxmap_${cfg.code}_NOT_FOR_STUDENTS.pdf</code>. The exam's record is in <code>exam</code> (<code>exam.json</code>, <code>front_blank.pdf</code>, <code>approval.json</code>); Sort and match reads it from there.<div class="youdo">Send <code>print\\${printName}</code> to be printed: double-sided (flip on the long edge), on Legal paper, stapled in the top strip. After the exam, cut the strip off before scanning.</div>Fingerprint of the print file (SHA-256): <code style="word-break:break-all">${printSha}</code>
+    <div style="margin-top:14px"><button id="openPrint">Open the print file</button> <button id="openKey" class="quiet">Open the box map (not for students)</button></div><p class="muted" style="margin:6px 0 0">The box map: every answer box labelled, for you and the graders. Solutions come later, at Grade.</p><p id="printNext" style="margin-top:14px"></p>`;
   const openPdf = bytes => window.open(URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), "_blank");
   $("openPrint").onclick = () => openPdf(built.printBytes); $("openKey").onclick = () => openPdf(keyBytes);
   PF.printMade = true; paintReq(); await GLW.continueBar($("printNext"), root);
@@ -1177,7 +1185,7 @@ async function questionCheck() {
   $("qRead").onclick = () => {
     parsed = QC.parseReply($("qReply").value, qs);
     if (!parsed.ok) { $("qReplyMsg").className = "err"; $("qReplyMsg").textContent = parsed.message; $("qSignBlock").classList.add("hide"); PF.qReplyRead = false; paintReq(); log("question check: reply refused: " + parsed.message); return; }
-    PF.qReplyRead = true;
+    PF.qReplyRead = true; GLW.keepPasted(root, "question_check_reply", $("qReply").value);     // kept as soon as it is read (A2)
     $("qReplyMsg").className = "ok"; $("qReplyMsg").textContent = `Reply read: ${qs.length} items answered.`;
     $("qRows").innerHTML = qs.map((q, i) => {
       const r = rules[i], a = parsed.rows[i], need = QC.needsDecision(q, r, a), differ = !q.noText && r.flag !== a.flag;
@@ -1209,6 +1217,9 @@ async function questionCheck() {
     PF.qGateOk = g.ok; paintReq();
   };
   await paintGate();
+  // a reply read before, kept in the exam folder (A2): shown again, with its result
+  if (!$("qReply").value.trim()) { const kept = await GLW.pastedOf(root, "question_check_reply"); if (kept) $("qReply").value = kept; }
+  if ($("qReply").value.trim()) $("qRead").onclick();
 }
 $("qProof").onclick = () => drawProof();
 $("qAgain").onclick = () => questionCheck();
@@ -1227,7 +1238,9 @@ const promptWith = chk => PROMPTS.author + (!chk ? "" : chk.figures.length
     + chk.figures.map(f => `- ![](figures/${f.name}): ${whereOf(f)}${f.page ? `, page ${f.page}${f.file ? " of " + f.file : ""}` : ""}`).join("\n") + "\n"
   : "\n\nThis exam has no figures: write no figure lines.\n");
 function addPdfNote() {   // the figures are cut from the exam PDF: without one in the author folder, ask for it (not the chat assistant)
-  $("aText").insertAdjacentHTML("beforeend", `<p class="err" style="margin-top:10px">Also, not for your chat assistant: Author cuts the figures from your exam as a PDF, and the author folder has none. <button id="aAddPdf" class="quiet" style="padding:3px 10px">Add your exam file</button></p>`);
+  // written for a first-time user (André Knoesen, 16 December 2026, 07:38): what is missing, why, and the one button, red until the PDF is there
+  $("aText").insertAdjacentHTML("beforeend", `<p style="margin-top:10px"><b>Add your exam as a PDF.</b> Your exam has figures. GradeLoop cuts them out of a PDF of your exam, and there isn't one here yet. <button id="aAddPdf" style="padding:3px 10px">Add the PDF</button></p>`);
+  GLW.need($("aAddPdf"), "need");
   $("aAddPdf").onclick = async () => { let hs; try { hs = await window.showOpenFilePicker({ multiple: true, id: "gradeloop-exam-file", types: [{ description: "Exam (PDF)", accept: { "application/pdf": [".pdf"] } }] }); } catch (e) { return; }
     for (const h of hs) { await putFile(AU.adir, h.name, await h.getFile()); log(`author: copied ${h.name} into the author folder`); } await author(AU.adir); };
 }
@@ -1306,7 +1319,7 @@ async function step0(adir) {
     <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px">${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk || (CK && CKV.exam_figures === true) ? "" : '<button id="s0None" class="quiet" style="padding:3px 10px">My exam has no figures</button>'}${CK && typeof CKV.exam_figures === "boolean" ? ' <span class="fromci">' + (CKV.exam_figures ? "Your exam has figures" : "No figures") + ': from your check-in.</span>' : ""}
       Your exam is shown; you draw a rectangle around each figure and say which question it belongs to. GradeLoop cuts them out as printed, and tells your chat assistant their names.<br>
       <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (step 1)." : !chk ? '<span class="err">Not yet.</span>' : chk.figures.length ? `${chk.figures.length} figure(s): ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
-    <li><b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data). Use a new chat for each exam. Attach your exam file(s), then paste the prompt:
+    <li><b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data). Use a new chat for each exam. <b>Attach your exam file(s), then paste the prompt:</b>
       <button id="s0Copy" style="padding:3px 10px">Copy the prompt</button> <span id="s0Copied">${chk ? "" : "(after step 2: the prompt carries your figures' names)"}</span></li>
     <li><b>The chat assistant's reply</b> is one block of text. Copy all of it (most chats have a copy button under the reply), paste it in the box below, and press <b>Save</b>. Author reads it at once.</li>
   </ol>`;
@@ -1410,7 +1423,7 @@ async function author(adir) {
     if (needPdf) addPdfNote();
     log(`author: ${problems.length} problem(s)`); return;
   }
-  if (needPdf) { $("aTitle").textContent = "Author: your exam as a PDF is needed for the figures"; $("aTitle").className = "err"; $("aText").textContent = ""; $("aTable").classList.add("hide"); $("aTotal").textContent = ""; addPdfNote(); return; }
+  if (needPdf) { $("aTitle").textContent = "Author: add your exam as a PDF"; $("aTitle").className = "err"; $("aText").textContent = ""; $("aTable").classList.add("hide"); $("aTotal").textContent = ""; addPdfNote(); return; }
   if (missing.length || (pdfs.length && !(await hasFile(adir, "figures_checked.json")))) return figureScreen();   // the instructor boxes every figure once
   $("aTitle").textContent = "Author: drawing the exam pages"; $("aTitle").className = "";
   const built = await buildExamPages(laid);
