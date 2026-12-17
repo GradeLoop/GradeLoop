@@ -516,7 +516,7 @@ async function photosToPdf(hs) {
   const jpegs = [];
   for (const h of hs) {
     let bm; try { bm = await createImageBitmap(await h.getFile(), { imageOrientation: "from-image" }); }
-    catch (e) { throw new Error(`This browser cannot read ${h.name}. ${/\.heic$/i.test(h.name) ? "Chrome and Edge cannot open HEIC photos: on the phone, save or send them as JPEG (on an iPhone: Settings, Camera, Formats, Most Compatible), then choose them again." : "Choose it again, or save it as JPEG."}`); }
+    catch (e) { throw new Error(`This browser cannot read ${h.name}. ${/\.heic$/i.test(h.name) ? "Chrome and Edge cannot open iPhone HEIC photos. The easiest fix: email the photos to yourself from the iPhone and use the attachments; the iPhone sends them as JPEG. Or save them as JPEG, or set the iPhone camera to Most Compatible." : "Choose it again, or save it as JPEG."}`); }
     const s = Math.min(1, 2400 / Math.max(bm.width, bm.height)), c = document.createElement("canvas"); c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s);
     const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
     jpegs.push({ bytes: new Uint8Array(await (await new Promise(r => c.toBlob(r, "image/jpeg", 0.9))).arrayBuffer()) });

@@ -224,9 +224,9 @@ const LATER = new Set();
   for (const pg of ["match", "ret"]) if (!/<\/nav>\n<p class="lead">/.test(pages[pg])) noLead.push(pg);
   check("W8 each step on a step page opens with one plain line: what it is for and what to do, the key instruction in bold (rule 4)", !noLead.length, noLead.join(", "));
   const ck = read("GradeLoop_checkin.html");
-  check("W9 the check-in accepts photos of a handwritten draft (JPEG, PNG, HEIC) and combines them into one PDF for Author; HEIC the browser cannot read is refused with what to do (ruling of 21:03)",
+  check("W9 the check-in accepts photos of a handwritten draft (JPEG, PNG, HEIC) and combines them into one PDF for Author; HEIC the browser cannot read is refused with what to do, the easiest fix first: email the photos to yourself (ruling of 21:03; addendum 4, B7)",
     [".jpg", ".jpeg", ".png", ".heic"].every(x => Object.values(C.EXAM_FILE_TYPES).flat().includes(x)) && C.isPhoto("IMG_0001.HEIC") && !C.isPhoto("exam.pdf")
-    && /return new File\(\[await GLC\.photosPdf\(PDFLib, jpegs\)\], GLC\.PHOTOS_PDF/.test(ck) && /imageOrientation: "from-image"/.test(ck) && /Chrome and Edge cannot open HEIC photos/.test(ck)
+    && /return new File\(\[await GLC\.photosPdf\(PDFLib, jpegs\)\], GLC\.PHOTOS_PDF/.test(ck) && /imageOrientation: "from-image"/.test(ck) && ck.includes("Chrome and Edge cannot open iPhone HEIC photos. The easiest fix: email the photos to yourself from the iPhone and use the attachments; the iPhone sends them as JPEG. Or save them as JPEG, or set the iPhone camera to Most Compatible.")
     && /<script src="lib\/pdf-lib\/pdf-lib\.min\.js"><\/script>/.test(ck));
   check("W10 Author, written for a first-time user: \"Add your exam as a PDF.\", why, and one button, Add the PDF, red until the PDF is there",
     p.includes("<b>Add your exam as a PDF.</b> Your exam has figures. GradeLoop cuts them out of a PDF of your exam, and there isn't one here yet. <button id=\"aAddPdf\"") && /GLW\.need\(\$\("aAddPdf"\), "need"\);/.test(p));
