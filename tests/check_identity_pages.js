@@ -33,7 +33,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   for (const lib of ["lib/pdfjs/pdf.min.js", "lib/pdf-lib/pdf-lib.min.js"])
     if (!fs.existsSync(path.join(ROOT, lib))) { console.log(`${lib} is missing: start GradeLoop once (or run python get_libraries.py) first`); process.exit(2); }
   const PDFLib = require(path.join(ROOT, "lib/pdf-lib/pdf-lib.min.js"));
-  const pdfjs = require(path.join(ROOT, "lib/pdfjs/pdf.min.js"));
+  const pdfjs = require(path.join(ROOT, "lib/pdfjs/pdf.min.js")), { openPdf } = require(path.join(ROOT, "gl_workspace.js"));   // every PDF opened through GradeLoop's one opener
   pdfjs.GlobalWorkerOptions.workerSrc = path.join(ROOT, "lib/pdfjs/pdf.worker.min.js");
   const exam = JSON.parse(fs.readFileSync(path.join(ROOT, "demo/DEMO101_exam/exam/exam.json"), "utf8"));
 
@@ -53,7 +53,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
 
   // 2. buildBody, and what it wrote.
   const out = await buildBody(PDFLib, [scanDoc], "017", pages, exam.layout, exam.identity, exam.pages);
-  const doc = await pdfjs.getDocument({ data: out.bytes, verbosity: 0 }).promise, text = [];
+  const doc = await openPdf(pdfjs, { data: out.bytes, verbosity: 0 }).promise, text = [];
   for (let i = 1; i <= doc.numPages; i++) text[i] = (await (await doc.getPage(i)).getTextContent()).items.map(t => t.str).join(" ");
   const answerPages = [...Array(exam.pages).keys()].map(k => k + 1).filter(k => !exam.identity.includes(k));
   check("2a buildBody: no identity page in the answer-page PDF", text.every(t => !/IDENTITY/.test(t || "")), text.slice(1).map((t, i) => `page ${i + 1}: ${t}`).join(" | "));

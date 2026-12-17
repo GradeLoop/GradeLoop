@@ -155,7 +155,7 @@ let FONT_BYTES;   // read by the Gradescope hand-off
 // Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
 // run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
 const LOADED = Promise.race([(async () => {
-  const t = await Promise.race([pdfjsLib.getDocument({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
+  const t = await Promise.race([GLW.openPdf(pdfjsLib, { data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
   await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
   await ZXingWASM.readBarcodes(new ImageData(64, 64), { formats: ["QRCode"] });   // loads the QR reader
   const r = await fetch("lib/fonts/LiberationSans-Regular.ttf"); if (!r.ok) throw new Error("lib/fonts/LiberationSans-Regular.ttf: " + r.status);
@@ -266,7 +266,7 @@ function lmsIn(cdir, exports) {
 }
 
 async function blankGray() {
-  const doc = await pdfjsLib.getDocument({ data: blankBytes.slice() }).promise;
+  const doc = await GLW.openPdf(pdfjsLib, { data: blankBytes.slice() }).promise;
   const img = await render(await doc.getPage(1), 0, 0, 1, 1);
   return core.to_gray(img.data, img.width, img.height);
 }
@@ -286,7 +286,7 @@ async function run() {
   for (const h of scanFiles) {
     progress(0, "Opening " + h.name + " ...", "");
     const buf = new Uint8Array(await (await h.getFile()).arrayBuffer());
-    const js = await pdfjsLib.getDocument({ data: buf.slice() }).promise;
+    const js = await GLW.openPdf(pdfjsLib, { data: buf.slice() }).promise;
     docs.push({ name: h.name, js, buf }); pagesAll += js.numPages;
   }
   const t0 = performance.now();
@@ -357,7 +357,7 @@ async function addRescan() {
   for (const h of hs) {
     const f = await h.getFile(), buf = new Uint8Array(await f.arrayBuffer());
     if (srcs.some(x => x.name === f.name)) { got.push(`${f.name}: already read`); continue; }
-    const js = await pdfjsLib.getDocument({ data: buf.slice() }).promise, s = srcs.length;
+    const js = await GLW.openPdf(pdfjsLib, { data: buf.slice() }).promise, s = srcs.length;
     srcs.push({ name: f.name, js, buf });
     const w = await (await dir.getFileHandle(f.name, { create: true })).createWritable(); await w.write(buf); await w.close();
     let filled = 0, kept = 0, nq = 0;
@@ -645,7 +645,7 @@ async function writeQuestions(ge) {
   const pdir = await root.getDirectoryHandle("print"); let fh = null;
   for await (const [n, h] of pdir.entries()) if (h.kind === "file" && /^print_.*\.pdf$/i.test(n)) fh = h;
   if (!fh) throw new Error("no print file in the print folder");
-  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await (await fh.getFile()).arrayBuffer()) }).promise;
+  const doc = await GLW.openPdf(pdfjsLib, { data: new Uint8Array(await (await fh.getFile()).arrayBuffer()) }).promise;
   const P = exam.paper || {}, top = (P.print && P.print.page_top) || 0, below = P.qr ? P.qr[3] + 2 : 50, Wd = (P.page && P.page.width) || 215.9, S = 150 / 25.4;
   const qd = await ge.getDirectoryHandle("questions", { create: true }), pages = {}; let n = 0;
   for (const [i, b] of exam.boxes.entries()) {
@@ -778,7 +778,7 @@ async function makeGradescope() {
     if (gone.length) standins.push([tok, gone.join(" ")]);
     const bytes = await out.save({ useObjectStreams: false });
     // read it back: N + 1 pages; the cover's printed student ID and exam number are the match's
-    const chk = await pdfjsLib.getDocument({ data: bytes.slice() }).promise, bad = [];
+    const chk = await GLW.openPdf(pdfjsLib, { data: bytes.slice() }).promise, bad = [];
     if (chk.numPages !== N + 1) bad.push("pages");
     const txt = (await (await chk.getPage(1)).getTextContent()).items.map(t => t.str).join(" ");
     if (!txt.includes(f.number)) bad.push("cover student number"); if (!txt.includes(tok)) bad.push("cover exam number");
@@ -829,7 +829,7 @@ async function gradescopeTemplate(fontBytes) {
       out.addPage([W, H]).drawPage(e, { x: 0, y: 0 });
     }
     const bytes = await out.save({ useObjectStreams: false });
-    const chk = await pdfjsLib.getDocument({ data: bytes.slice() }).promise; let ok = chk.numPages === C + 1;
+    const chk = await GLW.openPdf(pdfjsLib, { data: bytes.slice() }).promise; let ok = chk.numPages === C + 1;
     if (ok) { const t = (await (await chk.getPage(1)).getTextContent()).items.map(x => x.str).join(" "); ok = /COVER PAGE/.test(t) && /Student ID/.test(t); }
     if (ok) { const t = (await (await chk.getPage(2)).getTextContent()).items.map(x => x.str).join(" "); ok = t.includes(exam.title || exam.code || ""); }
     await chk.destroy();

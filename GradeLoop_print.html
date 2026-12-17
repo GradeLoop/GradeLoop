@@ -199,8 +199,8 @@ const GL = (() => {
   const ap = (m, x, y) => [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]];
 
   // ---------------------------------------------------------------- check (C1 to C8)
-  async function analyze(pdfjsLib, bytes) {
-    const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+  // doc: the exam PDF, already opened (GLW.openPdf in the page; require("gl_workspace.js").openPdf in Node)
+  async function analyze(pdfjsLib, doc) {
     const O = pdfjsLib.OPS, pages = []; let gn = 0;     // box numbers run across pages
     for (let p = 1; p <= doc.numPages; p++) {
       const page = await doc.getPage(p);
@@ -834,7 +834,7 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 // Every file this page needs is loaded now, while GradeLoop is serving this folder, so that no step of a
 // run depends on GradeLoop still running later. If a file cannot be loaded, the page says so before any work.
 const LOADED = Promise.race([(async () => {
-  const t = await Promise.race([pdfjsLib.getDocument({ data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
+  const t = await Promise.race([GLW.openPdf(pdfjsLib, { data: new TextEncoder().encode("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 10 10]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF") }).promise, workerFailed]);   // starts the pdf.js worker
   await (await t.getPage(1)).getViewport({ scale: 1 }); await t.destroy();
   await ZXingWASM.readBarcodes(new ImageData(64, 64), { formats: ["QRCode"] });   // loads the QR reader
   await GLA.fontCSS(); await Promise.all([...document.fonts].map(f => f.load()));   // the KaTeX style sheet and fonts, for Author
@@ -901,7 +901,7 @@ async function check() {
     }
     if (skipped.length) log(`source\\formula: ignored (not PDF): ${skipped.join(", ")}`);
   }
-  try { await pdfjsLib.getDocument({ data: srcBytes.slice() }).promise; }
+  try { await GLW.openPdf(pdfjsLib, { data: srcBytes.slice() }).promise; }
   catch (e) { return refuse(`<code>${esc(srcName)}</code> cannot be opened (${esc(e.message || e)}). If it is password-protected, save it again without a password.`); }
   // made by GradeLoop Author: each box's name, wording and points, and the instructions text (optional files in source)
   authorBoxes = null; authorInstr = ""; authorHonor = "";
@@ -912,7 +912,7 @@ async function check() {
   try { authorInstr = (await (await (await s.getFileHandle("instructions.txt")).getFile()).text()).trim(); } catch (e) { /* none */ }
   $("choose").textContent = "Choose the exam folder";
   show(2); $("checkTitle").textContent = "Checking " + srcName; $("problems").innerHTML = ""; $("pages").innerHTML = "";
-  A = await GL.analyze(pdfjsLib, srcBytes.slice());
+  A = await GL.analyze(pdfjsLib, await GLW.openPdf(pdfjsLib, { data: srcBytes.slice() }).promise);
   const probs = A.pages.flatMap(p => p.problems.map(x => ({ ...x, page: p.index })));
   const nBoxes = A.pages.reduce((s, p) => s + p.boxes.length, 0);
   $("checkTitle").textContent = A.ok ? `${srcName}: ready` : `${srcName}: ${probs.filter(x => x.rule !== "C3").length} thing(s) to fix`;
@@ -925,7 +925,7 @@ async function check() {
 }
 
 async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFilter = null) {
-  const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+  const doc = await GLW.openPdf(pdfjsLib, { data: bytes }).promise;
   el.innerHTML = "";
   for (let i = 1; i <= doc.numPages; i++) {
     if (pageFilter && !pageFilter(i)) continue;
@@ -1075,7 +1075,7 @@ $("approve").onclick = async () => {
   built = await GL.build(PDFLib, qrcode, srcBytes.slice(), cfg, async f => { bar(f * 0.8); await new Promise(r => setTimeout(r)); });
   // self-check, every page of every booklet: its own page code reads back, and all four corner marks are printed
   $("buildTitle").textContent = "Checking the print file, every page";
-  const doc = await pdfjsLib.getDocument({ data: built.printBytes.slice() }).promise;
+  const doc = await GLW.openPdf(pdfjsLib, { data: built.printBytes.slice() }).promise;
   const total = doc.numPages, bad = [];
   if (total !== cfg.n * built.N) bad.push(`the print file has ${total} pages; ${cfg.n} booklets of ${built.N} pages make ${cfg.n * built.N}`);
   const S = 200 / 72, mm = 200 / 25.4;                         // render scale (pt -> px) and px per mm
@@ -1157,7 +1157,7 @@ async function currentQuestions() {
   let md = null;
   try { md = await (await (await (await root.getDirectoryHandle("author")).getFileHandle("author_input.md")).getFile()).text(); } catch (e) { /* no Author */ }
   if (md !== null) { const qs = QC.questionsFromAuthor(md); if (qs.length) return { source: "author", questions: qs }; }
-  const doc = await pdfjsLib.getDocument({ data: srcBytes.slice() }).promise, pages = [];
+  const doc = await GLW.openPdf(pdfjsLib, { data: srcBytes.slice() }).promise, pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const tc = await (await doc.getPage(i)).getTextContent();
     pages.push({ page: i, text: tc.items.map(t => t.str + (t.hasEOL ? "\n" : " ")).join("") });
@@ -1568,7 +1568,7 @@ async function figureScreen(pre) {
     pages = []; $("fsPages").innerHTML = "";
     for (const h of AU.pdfs) {
     if (AU.pdfs.length > 1) { const hd = document.createElement("h3"); hd.style.margin = "18px 0 0"; hd.textContent = h.name; $("fsPages").appendChild(hd); }
-    doc = await pdfjsLib.getDocument({ data: await fileBytes(h) }).promise;
+    doc = await GLW.openPdf(pdfjsLib, { data: await fileBytes(h) }).promise;
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n), vp0 = page.getViewport({ scale: 1 }), scale = Math.min(1.4, 860 / vp0.width), vp = page.getViewport({ scale });
       const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; c.style.cssText = "border:1px solid var(--line);cursor:crosshair;max-width:100%;display:block;margin:10px 0 2px";
@@ -1656,7 +1656,7 @@ async function figureScreen(pre) {
     for (const n of changed) {
       if (!rects[n]) continue;
       const w = rects[n], key = w.file + "#" + w.page;
-      if (!cache[key]) { const h = AU.pdfs.find(x => x.name === w.file), d = await pdfjsLib.getDocument({ data: await fileBytes(h) }).promise, page = await d.getPage(w.page), vp = page.getViewport({ scale: 300 / 72 });
+      if (!cache[key]) { const h = AU.pdfs.find(x => x.name === w.file), d = await GLW.openPdf(pdfjsLib, { data: await fileBytes(h) }).promise, page = await d.getPage(w.page), vp = page.getViewport({ scale: 300 / 72 });
         const big = document.createElement("canvas"); big.width = vp.width; big.height = vp.height; await page.render({ canvasContext: big.getContext("2d"), viewport: vp }).promise; cache[key] = big; }
       const f = 300 / 72, r = w.rect_pt, out = document.createElement("canvas"); out.width = Math.round(r[2] * f); out.height = Math.round(r[3] * f);
       out.getContext("2d").drawImage(cache[key], r[0] * f, r[1] * f, out.width, out.height, 0, 0, out.width, out.height);
