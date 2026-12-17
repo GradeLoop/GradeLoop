@@ -211,6 +211,7 @@
     return {};
   }
   // The drafting list offers only the assistants the solver did not take (ruling of 16 December, 16:49).
+  const SERVICE_NAME = { bedrock: "Amazon Bedrock", anthropic: "Anthropic API", none: "none" };
   const draftChoices = (solver, all = CHAT_NAMES) => all.filter(x => x !== solver);
   // The line under a page's title when the exam's check-in did not choose that step (design phase 2, rule 6).
   const NOT_ON_ROUTE = { reader: "AI-assisted grading", names: "the check for names", print: "printing" };
@@ -235,7 +236,7 @@
     return L.join("\n");
   }
 
-  const GLS = { PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
+  const GLS = { SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
     NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown };
   if (typeof module !== "undefined" && module.exports) module.exports = GLS; else root.GLS = GLS;
 })(typeof window !== "undefined" ? window : globalThis);

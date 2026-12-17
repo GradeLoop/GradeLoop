@@ -736,7 +736,8 @@ for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("cl
   if (held && await allowed(held)) {
     parent = held; await readTaken();
     if (want === "new") { await listExams(); startNew(); return; }
-    if (want === "board") { const ex = await GLW.DB.get("exam-folder"); if (ex && await allowed(ex)) { try { await ex.getFileHandle("checkin.json"); await openExam({ name: ex.name, h: ex }); return; } catch (e) { /* not an exam with a check-in */ } } }
+    // #board: this exam's board; #change: its board, then Update the service contract (a step page's link, addendum 2, A7 and A19)
+    if (want === "board" || want === "change") { const ex = await GLW.DB.get("exam-folder"); if (ex && await allowed(ex)) { try { await ex.getFileHandle("checkin.json"); await openExam({ name: ex.name, h: ex }); if (want === "change") go("change"); return; } catch (e) { /* not an exam with a check-in */ } } }
     go("which"); return;
   }
   if (held && held.name) { storedParent = held; $("bYes").textContent = `Yes: open ${held.name}`; }

@@ -257,6 +257,18 @@ check("A6 the check-in: a typed value is taken as it is typed; its change (on th
   /const TYPED = new Set\(\["text", "number", "search", "email", "url", "textarea"\]\);\s*document\.addEventListener\("change", e => \{ if \(TYPED\.has\(e\.target\.type\)\) return;/.test(ck2)
   && /setText\(\$\(id\), dir \? "Registered" : "Register the exam"\)/.test(ck2) && !/\$\(id\)\.textContent = dir \? "Registered"/.test(ck2));
 
+{
+  const C = require(path.join(ROOT, "gl_checkin.js")), r = read("GradeLoop_reader.html");
+  const c = C.blank(); c.persona.name = "A. Instructor"; c.grading.ai = { service: "bedrock", region: "us-west-2", model: "us.anthropic.claude-opus-4-8" };
+  const v = GLS.prefill("reader", C.load(C.serialize(C.fillDefaults(C.settle(c)))));
+  check("A7 the AI reader shows the signed service, region and model, read only, with a link to update the service contract; it never offers another service",
+    v.prov === "bedrock" && v.region === "us-west-2" && v.model === "us.anthropic.claude-opus-4-8"
+    && /else if \(v\.prov\) \{ GLW\.fill\(v, \["prov"\]\); provChanged\(false\); GLW\.fill\(v, \["region", "model"\], \{ force: true \}\); provChanged\(false\);/.test(r)
+    && /for \(const el of document\.querySelectorAll\("\.svcPick"\)\) el\.classList\.add\("hide"\);/.test(r)
+    && ["prov", "region", "model"].every(id => new RegExp(`id="${id}" class="[^"]*svcPick`).test(r))
+    && /<a href="GradeLoop_checkin\.html#change">Update the service contract<\/a>/.test(r) && /if \(want === "change"\) go\("change"\);/.test(read("GradeLoop_checkin.html")));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
