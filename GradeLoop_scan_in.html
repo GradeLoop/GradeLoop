@@ -500,7 +500,7 @@ function calls() {
   let html = "";
   if (unused.length) html += `<div class="card" id="cu"><b>${unused.length} unused booklet(s)</b> <span class="muted">page 1 has no name, no number and no bubbles</span>
     <div class="chips">${unused.map(k => `<label><input type="checkbox" checked data-u="${k}"> ${k}</label>`).join("")}</div>
-    <div class="row"><button id="voidAll">Void all ticked</button></div></div>`;
+    <div class="row"><button id="voidAll" class="need">Void all ticked</button></div></div>`;     // red: the next thing to do (A13)
   for (const k of aside) html += card(k);
   $("calls").innerHTML = `<div class="muted" style="margin:0 0 10px"><b>Front pages and suggestions show students' names and numbers: student records.</b> Do not take a screenshot of this screen, share it, or paste it into a chat assistant. When you ask anyone for help (a colleague, IT support or a chat assistant), describe the problem in words, without names or numbers.</div>` + (Object.keys(missingPages()).length ? missingCard() : "") + (noqr.length ? qCard() : "") + html;
   drawQs();
@@ -541,7 +541,7 @@ function calls() {
       await drawPage(q, $("qimg_" + j), 40); if (!$("qbig").classList.contains("hide") && $("qbig").dataset.j === String(j)) await drawPage(q, $("qbigimg"), 110);
       return refreshAll();
     }
-    if (b.id === "voidAll") {
+    if (b.id === "voidAll") { SF.voided = true;
       let back = "";
       document.querySelectorAll("[data-u]").forEach(cb => { const k = cb.dataset.u;
         if (cb.checked) decided[k] = "void";

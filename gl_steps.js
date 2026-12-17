@@ -66,6 +66,8 @@
 
     // ---------------------------------------------------------------- 2 Sort and match
     A("scan", "1 Start", "start", "Start", ["inputsReady"], "First put the class list in the classlist folder and the scanner's PDFs in the scans folder.", "started", asked("the class list and the scans exist only after the exam")),
+    A("scan", "1 Start", "lmsGo", "Make the class list", ["exportChosen"], "First choose the export from your learning system.", "lmsMade", asked("the export comes from your learning system")),
+    A("scan", "3 Your calls", "voidAll", "Void all ticked", [], "", "voided", asked("which booklets are void is your call")),
     A("scan", "3 Your calls", "okCall", "Confirm this student", ["studentPicked"], "First type part of the student's name or number, and pick the student.", "confirmed", { row: true, ...asked("which student wrote a booklet is known only from its front page") }),
     A("scan", "3 Your calls", "confirmCalls", "Confirm these calls and write", [], "", "written", asked("your calls are made here")),
     A("scan", "4 Done", "routeGL", "In GradeLoop", [], "", "routeChosen", from("grading.grade_in")),
@@ -89,6 +91,7 @@
     F("reader", "The online AI service", "region", "AWS region", false, from("grading.ai.region")),
     F("reader", "The online AI service", "model", "Model ID", true, from("grading.ai.model")),
     F("reader", "The online AI service", "key", "API key", true, asked("the key is asked every session and never saved, by design")),
+    A("reader", "The questions", "qTick", "The question's tick", [], "", "ticked", { row: true, ...asked("you choose the questions here") }),
     A("reader", "The questions", "goRead", "Read the handwriting (OCR) of the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "readDone", asked("you choose the questions here")),
     A("reader", "The questions", "goSuggest", "Suggest rubric items (AI grading) for the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "suggestDone", from("services.ai_grading")),
     F("reader", "Confirm", "cOk", "I have read the prompt and what will be sent", true, asked("a confirmation: ticked by the person each time")),
@@ -101,6 +104,7 @@
     F("grade", "Rubrics and who grades what", "viewSugg", "Other graders see the AI's suggested rubric items", false, from("grading.graders_see")),
     F("grade", "Rubrics for the whole exam", "exWho1", "Which chat assistant will you use? (solve)", true, from("grading.solutions_by")),
     F("grade", "Rubrics for the whole exam", "exWho2", "Which chat assistant will you use? (draft)", true, from("grading.rubric_items_by")),
+    A("grade", "Rubrics and who grades what", "writeRubric", "Write the rubric (one per question)", [], "", "approved", { row: true, ...asked("each question's rubric is yours to approve") }),
     A("grade", "Rubrics and who grades what", "toGrade", "Go to grading", ["rubricsReady"], "First approve every question's rubric, with its final answer.", "left", asked("moves on once every rubric is approved")),
     F("grade", "The rubric", "rAns", "The final answer", true, asked("the final answer is written here, or solved with a chat assistant here")),
     F("grade", "The rubric", "sWho", "Which chat assistant will you use? (solve)", true, from("grading.solutions_by")),

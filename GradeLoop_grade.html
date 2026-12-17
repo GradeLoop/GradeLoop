@@ -497,7 +497,7 @@ async function plan(msg) {
   $("plan").innerHTML = `<tr><th>Question</th><th>1 Rubric</th><th>2 Who grades it</th><th>3 Status</th></tr>` + info.map(x => {
     const rub = x.ok ? '<span class="done2">approved ✓</span>' : `<span class="todo">${x.clash ? "draft again, in a different chat" : x.noAns ? "no final answer" : x.r ? "draft" : "none yet"}</span>`;
     const hasItems = !!(x.r && x.r.items && x.r.items.some(it => it.id !== "none" && String(it.text || "").trim()));
-    const rbtn = x.h && x.h.grader !== me ? `<span class="muted">${esc(x.h.grader)} has it</span>` : `<button class="small ${x.ok ? "quiet" : ""}" data-rub="${x.b.i}">${x.ok ? "Change the rubric" : x.clash ? "Draft the items again" : x.noAns ? "Add the final answer" : x.r && hasItems && String(x.r.answer || "").trim() ? "Check and approve" : x.r ? "Finish the rubric" : "Write the rubric"}</button>`;
+    const rbtn = x.h && x.h.grader !== me ? `<span class="muted">${esc(x.h.grader)} has it</span>` : `<button class="small ${x.ok ? "isdone" : "need"}" data-rub="${x.b.i}" data-req="writeRubric">${x.ok ? "Change the rubric" : x.clash ? "Draft the items again" : x.noAns ? "Add the final answer" : x.r && hasItems && String(x.r.answer || "").trim() ? "Check and approve" : x.r ? "Finish the rubric" : "Write the rubric"}</button>`;
     const other = !!x.who || x.open;
     const choose = `<span class="pick"><button class="small ${other ? "quiet" : ""}" data-me="${x.b.i}">Me</button><button class="small ${other ? "" : "quiet"}" data-other="${x.b.i}">Another grader</button></span>` +
       (other ? `<br><input type="text" list="graderNames" data-as="${x.b.i}" value="${esc(x.who)}" placeholder="the grader's name, then Enter" style="width:190px;margin-top:4px">` : "");
@@ -966,7 +966,7 @@ async function board(msg) {
     if (pkg && (!r || r.status !== "approved")) state = `<span class="busy">no approved rubric in this package: ask the instructor for a new package</span>`;
     else if (!r || r.status !== "approved") { state = `<span class="busy">${r ? "rubric drafted, not yet approved" : "no rubric yet"}${h ? ": " + esc(h.grader) + " is writing it" : ""}</span>`;
       if (mode === "instructor") state += ` <span class="muted">(write it under <i>Rubrics and who grades what</i>)</span>`;
-      else if (!h || h.grader === me) act = `<button class="small quiet" data-rub="${b.i}">${r ? "Finish the rubric" : "Write the rubric"}</button>`; }
+      else if (!h || h.grader === me) act = `<button class="small need" data-rub="${b.i}" data-req="writeRubric">${r ? "Finish the rubric" : "Write the rubric"}</button>`; }     // red until approved (A13)
     else if (h && h.grader === me) { state = `<span class="mine">you have it</span>`; act = `<button class="small" data-open="${b.i}">Continue</button>`; }
     else if (h) { state = `<span class="busy">${esc(h.grader)} is grading it (since ${new Date(h.since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})</span>`; }
     else if (nr.length) state = `<span class="busy">waits: grading starts once every question has an approved rubric with its final answer (still to do: ${nr.map(esc).join(", ")})</span>`;

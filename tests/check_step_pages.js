@@ -291,6 +291,21 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && GLS.nextSteps(null).length === 4 && /GLS\.nextSteps\(SCK\.path\)/.test(s) && !/<li><b>[3-6] /.test(s) && !/Back to Home/.test(s));
 }
 
+{
+  const n = read("GradeLoop_names.html"), s = read("GradeLoop_scan_in.html"), r = read("GradeLoop_reader.html"), g = read("GradeLoop_grade.html");
+  check("A12 Check for names: once every answer is checked (or the check is off), Continue to the next step on the exam's path; the switch starts on the check-in's answer",
+    /if \(examFolder && !localRun && done\) \{[^\n]*\n\s*GLW\.continueBar\(\$\("namesNext"\), examFolder\)/.test(n) && /const ckOff = !GATEJ && ck\.gate === false;/.test(n));
+  const rows = ["scan lmsGo", "scan voidAll", "scan start", "scan okCall", "scan confirmCalls", "scan mkGrading", "match okKept", "names goLocal", "reader goRead", "reader goSuggest", "reader qTick", "grade writeRubric", "grade toGrade", "grade handBack", "ret make"];
+  const missing = rows.filter(k => !GLS.INVENTORY.some(x => x.page + " " + x.id === k && x.red));
+  check("A13 every required action the walk met is in the inventory, red while it is the next thing to do and green once done: Make the class list, Start, Void all ticked, Confirm this student, Confirm these calls and write, Make the grading folder; Confirm; Check every answer; Read, Suggest and their question ticks; Write the rubric, Go to grading, Done: hand this question back; Make the returns",
+    !missing.length && /<button id="voidAll" class="need">/.test(s) && /data-q="\$\{b\.i\}" data-req="qTick"/.test(r) && /GLS\.paintRow\("reader", "qTick", c, \{ ticked: c\.checked \}\)/.test(r)
+    && /<button class="small \$\{x\.ok \? "isdone" : "need"\}" data-rub="\$\{x\.b\.i\}" data-req="writeRubric">/.test(g) && /<button class="small need" data-rub="\$\{b\.i\}" data-req="writeRubric">/.test(g), missing.join(", "));
+  check("A14 the grey buttons the walk found say why when pressed: Confirm this student, Confirm (kept exams), Use these solutions until a reply is pasted, Go to grading until every rubric is approved",
+    /data-req="okCall" aria-disabled="true" data-why=/.test(s) && /GLS\.paintRow\("match", "okKept"/.test(read("GradeLoop_match.html"))
+    && /const reply = \{ sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2" \};/.test(g) && /Object\.assign\(GF, \{ rubricsReady: !noRub\.length/.test(g)
+    && GLS.state("grade", "toGrade", {}).state === "grey");
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;

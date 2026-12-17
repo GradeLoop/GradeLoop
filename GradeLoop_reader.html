@@ -272,7 +272,7 @@ function table() {
       <td colspan="4" class="muted">Graded by people only: its answers are never sent to an online AI service, to read or to suggest.</td></tr>`;
     const A = AI[b.i].answers, nr = exams.filter(ex => isRead(A[ex])).length, ns = exams.filter(ex => isSugg(A[ex])).length;
     const old = ns && AI[b.i].suggest && AI[b.i].suggest.rubric !== rubStamp(RUB[b.i]);
-    return `<tr><td><input type="checkbox" data-q="${b.i}"></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
+    return `<tr><td><label><input type="checkbox" data-q="${b.i}" data-req="qTick"></label></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
       <td class="${nr === exams.length ? "ok" : ""}">${nr}/${exams.length}</td>
       <td class="${ns === exams.length && !old ? "ok" : ""}">${ns}/${exams.length}${old ? ' <span class="warn">(rubric changed since; suggest again)</span>' : ""}</td>
       <td>${rubWord(b.i)}</td>
@@ -288,6 +288,8 @@ function paintReader(more = {}) {
   GLS.paint("reader", { ...RF, keyIn: !!$("key").value.trim(), f_key: !!$("key").value.trim(), f_model: !!$("model").value.trim(), ticked: ticked().length > 0,
     cOk: $("cOk").checked, f_cOk: $("cOk").checked, listReady: !wait });
   if (wait && !RF.sent) GLW.need($("send"), "grey", "Send waits until the list above has finished loading.");
+  // the question ticks Read and Suggest need: red until one is ticked, then the ticked ones green (addendum 2, A13)
+  const any = ticked().length > 0; for (const c of document.querySelectorAll("[data-q]")) { if (any && !c.checked) GLW.need(c, ""); else GLS.paintRow("reader", "qTick", c, { ticked: c.checked }); }
 }
 document.addEventListener("change", e => { if (e.target && e.target.matches && e.target.matches("[data-q]")) paintReader(); });
 

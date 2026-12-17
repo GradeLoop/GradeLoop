@@ -45,6 +45,8 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
 | 1 Start | `start`: Start | action | yes (item 3); grey until inputsReady: "First put the class list in the classlist folder and the scanner's PDFs in the scans folder." | asked here, because the class list and the scans exist only after the exam |
+| 1 Start | `lmsGo`: Make the class list | action | yes (item 3); grey until exportChosen: "First choose the export from your learning system." | asked here, because the export comes from your learning system |
+| 3 Your calls | `voidAll`: Void all ticked | action | yes (item 3) | asked here, because which booklets are void is your call |
 | 3 Your calls | `okCall` (one per exam): Confirm this student | action | yes (item 3); grey until studentPicked: "First type part of the student's name or number, and pick the student." | asked here, because which student wrote a booklet is known only from its front page |
 | 3 Your calls | `confirmCalls`: Confirm these calls and write | action | yes (item 3) | asked here, because your calls are made here |
 | 4 Done | `routeGL`: In GradeLoop | action | yes (item 3) | `grading.grade_in` (item 4) |
@@ -77,6 +79,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | The online AI service | `region`: AWS region | field | no: optional | `grading.ai.region` (item 4) |
 | The online AI service | `model`: Model ID | field | yes (item 3) | `grading.ai.model` (item 4) |
 | The online AI service | `key`: API key | field | yes (item 3) | asked here, because the key is asked every session and never saved, by design |
+| The questions | `qTick` (one per exam): The question's tick | action | yes (item 3) | asked here, because you choose the questions here |
 | The questions | `goRead`: Read the handwriting (OCR) of the ticked questions | action | yes (item 3); grey until keyIn, ticked: "First paste your API key above, and tick the questions." | asked here, because you choose the questions here |
 | The questions | `goSuggest`: Suggest rubric items (AI grading) for the ticked questions | action | yes (item 3); grey until keyIn, ticked: "First paste your API key above, and tick the questions." | `services.ai_grading` (item 4) |
 | Confirm | `cOk`: I have read the prompt and what will be sent | field | yes (item 3) | asked here, because a confirmation: ticked by the person each time |
@@ -92,6 +95,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Rubrics and who grades what | `viewSugg`: Other graders see the AI's suggested rubric items | field | no: optional | `grading.graders_see` (item 4) |
 | Rubrics for the whole exam | `exWho1`: Which chat assistant will you use? (solve) | field | yes (item 3) | `grading.solutions_by` (item 4) |
 | Rubrics for the whole exam | `exWho2`: Which chat assistant will you use? (draft) | field | yes (item 3) | `grading.rubric_items_by` (item 4) |
+| Rubrics and who grades what | `writeRubric` (one per exam): Write the rubric (one per question) | action | yes (item 3) | asked here, because each question's rubric is yours to approve |
 | Rubrics and who grades what | `toGrade`: Go to grading | action | yes (item 3); grey until rubricsReady: "First approve every question's rubric, with its final answer." | asked here, because moves on once every rubric is approved |
 | The rubric | `rAns`: The final answer | field | yes (item 3) | asked here, because the final answer is written here, or solved with a chat assistant here |
 | The rubric | `sWho`: Which chat assistant will you use? (solve) | field | yes (item 3) | `grading.solutions_by` (item 4) |
