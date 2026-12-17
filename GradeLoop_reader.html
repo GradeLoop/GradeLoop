@@ -12,7 +12,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop AI reader</h1><span class="links"><span class="muted">Runs on this computer. Sends only the cut-out answers you confirm.</span><a href="help.html#4-ai-reader" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop AI reader</h1><span class="links"><span class="muted">Runs on this computer. Sends only the cut-out answers you confirm.</span><a href="help.html#ai-reader" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <!-- 1 the grading folder -->
@@ -613,7 +613,7 @@ async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.
 function nameBox() {
   let tot = 0, chk = 0, held = 0;
   for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
-  $("nameBox").innerHTML = `<b>Check for names</b> (<a href="GradeLoop_names.html">3</a>): ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. ` +
+  $("nameBox").innerHTML = `<b><a href="GradeLoop_names.html">Check for names</a></b>: ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. ` +
     `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${tot} answers checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
     (GATE && chk < tot ? ` Read and Suggest send only checked answers: <a href="GradeLoop_names.html">check the rest in Check for names</a>.` : "");
 }

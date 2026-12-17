@@ -22,7 +22,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Sort and match</h1><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span><a href="help.html#2-sort-and-match" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Sort and match</h1><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span><a href="help.html#sort-and-match" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <div class="steps"><span id="s1" class="now">1 Start</span><span id="s2">2 Reading</span><span id="s3">3 Your calls</span><span id="s4">4 Done</span></div>
 <p id="routeIntro" style="margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--accent, #022851);background:rgba(2,40,81,.05);border-radius:4px">At the end you choose where this exam is graded: <b>in GradeLoop</b> (Check for names to Return), or <b>in Gradescope</b> (GradeLoop makes the upload files, one PDF per student with a printed cover).</p>
@@ -678,7 +678,7 @@ async function makeGrading() {
   log(`grading folder made: ${files.length} answer-page files`);
   $("nextBox").innerHTML = `<b>The grading folder is ready:</b> ${files.length} answer-page files, by exam number, and nothing else, in <code>grading</code> inside this exam folder.
     <p style="margin:8px 0 0"><b>From here on, answers travel by booklet number only, with no names.</b> The names stay in the exam folder until Return joins them to the grades again.</p>
-    <ol style="margin:8px 0 0 18px">${GLS.nextSteps(SCK.path).map(([n, t]) => `<li><b>${esc(n)}</b>${esc(t)}</li>`).join("")}</ol>
+    <ul style="margin:8px 0 0 18px">${GLS.nextSteps(SCK.path).map(([n, t]) => `<li><b>${esc(n)}</b>${esc(t)}</li>`).join("")}</ul>
     <p class="muted" style="margin:8px 0 0">Every step opens this exam folder by itself; you do not choose a folder again.</p>
     <div class="row" id="scanNext"></div>`;
   paintScan({ gradingMade: true, routeMade: true }); await GLW.continueBar($("scanNext"), root);

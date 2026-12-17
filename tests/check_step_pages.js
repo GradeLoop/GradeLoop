@@ -474,9 +474,11 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     /\.hide \+ \.fromci, \[hidden\] \+ \.fromci \{ display:none; \}/.test(read("gl_style.css")));
   const names = W.STEPS.map(s => s.name).concat(["Name kept exams", "Match page", "check for names", "grading page"]).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   const stepNum = new RegExp(`(${names})\\s*\\((?:step )?[1-6]b?\\)|\\bin [1-6]b?<\\/a>|\\(step [1-6]b?\\b|\\bsteps? [1-6]b?\\b`, "i");
+  // the page as it reads: tags taken out, so a number that is a link's text counts too (addendum 8, F1)
+  const shown = f => { const t = textOf(read(f)); return t + "\n" + t.replace(/<[^>]+>/g, ""); };
   const textOf = h => h.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n").replace(/<!--[\s\S]*?-->/g, "").replace(/\/\/ [^\n]*/g, "");
   const numbered = [...fs.readdirSync(ROOT).filter(f => /^GradeLoop_.*\.html$|^index\.html$/.test(f)), "gl_workspace.js", "gl_question_check.js", "gl_steps.js", "gl_checkin.js"]
-    .filter(f => stepNum.test(textOf(read(f)))).map(f => f + ": " + textOf(read(f)).match(stepNum)[0]);
+    .filter(f => stepNum.test(shown(f))).map(f => f + ": " + shown(f).match(stepNum)[0]);
   check("E8 no page refers to a step by its number: no \"(3)\" or \"in 3\" beside a step's name or link, no \"step 5\"", !numbered.length, numbered.join(" | "));
   const sc = read("GradeLoop_scan_in.html");
   check("E9 Sort and match, with the check-in's answer of where the exam is graded: nothing on the page asks to choose it; the done screen says \"Make this exam's files.\"",
@@ -484,6 +486,19 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /<p id="routeIntro"[^>]*>At the end you choose where this exam is graded/.test(sc));
   check("E10 Author's button says what it reads: Read the author folder again, after you change a file in it yourself",
     /<button id="aReload" class="quiet">Read the author folder again<\/button> <span class="muted"[^>]*>after you change a file in it yourself<\/span>/.test(read("GradeLoop_print.html")) && !/>Read again</.test(read("GradeLoop_print.html")));
+}
+
+// addendum 8: the last step numbers (F1 is in E8 above, which now reads the page as it reads, link texts included)
+{
+  const help = read("HELP.md"), slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const heads = new Set([...help.matchAll(/^#{1,3} (.*)$/gm)].map(m => slug(m[1])));
+  const links = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).flatMap(f => [...read(f).matchAll(/help\.html#([a-z0-9-]+)/g)].map(m => [f, m[1]]));
+  const lost = links.filter(([, a]) => !heads.has(a)).map(([f, a]) => `${f} #${a}`);
+  check("F2 HELP.md's headings carry no step numbers, and every help.html#... link in every page finds its heading",
+    !/^## [0-9]/m.test(help) && links.length >= 8 && !lost.length, lost.join(", "));
+  const sc = read("GradeLoop_scan_in.html");
+  check("F3 Sort and match's done screen lists the next steps unnumbered, in the path's order",
+    /<ul style="margin:8px 0 0 18px">\$\{GLS\.nextSteps\(SCK\.path\)\.map/.test(sc) && !/<ol[^>]*>\$\{GLS\.nextSteps/.test(sc));
 }
 
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
