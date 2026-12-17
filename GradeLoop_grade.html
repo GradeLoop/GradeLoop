@@ -548,6 +548,7 @@ $("rBy").addEventListener("input", () => rNeedDraw());
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "grade")
 const GF = {};
 function paintGrade(more = {}) { Object.assign(GF, more); GLS.paint("grade", { ...GF, f_grader: !!$("grader").value.trim() }); }
+GLS.watch("grade", () => paintGrade());   // every field in gl_steps.js repaints as it changes
 
 // ---- the whole exam at once, with chat assistants of the instructor's choice: first every final answer (stage A), then every
 // rubric's items (stage B), each by one copy and one paste; the instructor then checks and approves each question

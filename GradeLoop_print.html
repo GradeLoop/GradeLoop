@@ -835,6 +835,7 @@ function paintReq(more = {}) {
     fieldsReady: !!(window.fieldsReady && window.fieldsReady()), qPasted: !!v("qReply"), f_qReply: !!v("qReply"), qBy: by("q_by"), f_q_by: by("q_by"),
     fBy: !!v("f_by"), f_f_by: !!v("f_by") });
 }
+GLS.watch("print", () => paintReq());   // every field in gl_steps.js repaints as it changes (addendum 13, L1: the reply box had no listener)
 const sha = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 

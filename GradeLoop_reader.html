@@ -291,6 +291,7 @@ function paintReader(more = {}) {
   // the question ticks Read and Suggest need: red until one is ticked, then the ticked ones green (addendum 2, A13)
   const any = ticked().length > 0; for (const c of document.querySelectorAll("[data-q]")) { if (any && !c.checked) GLW.need(c, ""); else GLS.paintRow("reader", "qTick", c, { ticked: c.checked }); }
 }
+GLS.watch("reader", () => paintReader());   // every field in gl_steps.js repaints as it changes
 document.addEventListener("change", e => { if (e.target && e.target.matches && e.target.matches("[data-q]")) paintReader(); });
 
 // ---------------------------------------------------------------- the answer images, cut exactly as the grading page cuts them

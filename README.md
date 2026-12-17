@@ -21,7 +21,7 @@ GradeLoop is free software from the University of California, developed at UC Da
 
 The principles GradeLoop is built on: [PRINCIPLES.md](PRINCIPLES.md). Who GradeLoop is for, and how requests and releases are handled: [GOVERNANCE.md](GOVERNANCE.md).
 
-![GradeLoop in six steps: 1 Author and Print, 2 Sort and match, 3 Check for names (on this computer), 4 AI reader, 5 Grade, 6 Return, and back to the students; or, after Sort and match, grade in Gradescope](docs/gradeloop_stages.svg)
+![GradeLoop in six steps, in this order: Author and Print, Sort and match, Check for names (on this computer), AI reader, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope](docs/gradeloop_stages.svg)
 
 ## From a handwritten problem to the printed exam
 
@@ -49,7 +49,7 @@ Every step is in [examples/5_EEC130B_handwritten](examples/5_EEC130B_handwritten
 
 **Sort and match.** After the exam, the booklets are scanned (300 dpi greyscale), in any order and either way up. Scanning is the slowest step and the one most likely to go wrong; [SCANNING.md](SCANNING.md) says how to do it reliably and how long to allow. Sort and match, on the instructor's computer, puts every page back in its booklet from the QR codes and matches each booklet to its student from the bubbles, using the class list (GradeLoop's own `classlist.csv`, made from the gradebook export of the course's learning system; see [Learning systems](#learning-systems-canvas-and-others)). It asks a person only about what it cannot settle: a missing page, an unused booklet, an ID it cannot match. Here, both booklets were matched with no question asked. Sort and match then makes the grading folder, inside the exam folder: the answer pages by booklet number, with no names. Taking the front page off is not quite enough, because students sometimes write their name or ID inside an answer; how GradeLoop deals with that is in [Names written inside answers](#names-written-inside-answers).
 
-**The rubric, before grading.** For each question, the instructor writes a rubric on the grading page: the items a grader looks for, each with its points, and the question's final answer, and approves it. Grading starts only once every question has an approved rubric with its final answer. The items can be drafted with a chat assistant of the instructor's choice, by copy and paste, from the question and the instructor's final answer (no student work): the AI works the problem, and drafts a worked solution and the items only if its result agrees with the instructor's; the instructor keeps, changes or adds items, and approves. An instructor without a final answer can have a chat assistant solve the question first, checks the solution, and drafts the items in a different chat ([Help: 5 Grade](HELP.md#5-grade)).
+**The rubric, before grading.** For each question, the instructor writes a rubric on the grading page: the items a grader looks for, each with its points, and the question's final answer, and approves it. Grading starts only once every question has an approved rubric with its final answer. The items can be drafted with a chat assistant of the instructor's choice, by copy and paste, from the question and the instructor's final answer (no student work): the AI works the problem, and drafts a worked solution and the items only if its result agrees with the instructor's; the instructor keeps, changes or adds items, and approves. An instructor without a final answer can have a chat assistant solve the question first, checks the solution, and drafts the items in a different chat ([Help: Grade](HELP.md#grade)).
 
 **Grading on screen.** A grader checks out one question and sees it as printed at the top, then every student's answer below, by booklet number only, never by name. Clicking a rubric item, or pressing its number key, scores the answer. In the picture, the problem above has been answered by hand on two booklets (invented students), scanned, and read in by Sort and match. Above each handwritten answer is a typed reading of it, mathematics included, as the AI reader shows it: the grader checks it against the handwriting, and grades the handwriting. In this picture the two readings were typed in for illustration, not made by an AI reader run.
 
@@ -93,12 +93,12 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 | Video | What it shows | Length |
 |---|---|---|
 | [What GradeLoop is](https://gradeloop.github.io/) | The whole loop in five minutes: how GradeLoop helps at every step, from your draft to your gradebook, while respecting student privacy | 5:07 |
-| [1 AI in GradeLoop](https://gradeloop.github.io/#ai) | The three kinds of AI model GradeLoop uses, what each one is given, and why | 6:34 |
-| [2 Author and Print](https://gradeloop.github.io/#author-and-print) | From a handwritten problem to printed, numbered booklets | 6:30 |
-| [3 Sort and match](https://gradeloop.github.io/#sort-and-match) | Every scanned page back in its booklet, each booklet matched to its student | 3:20 |
-| [4 Check for names, and the AI reader](https://gradeloop.github.io/#check-for-names-and-ai-reader) | Names written inside answers caught on your computer, then the AI reader | 3:06 |
-| [5 Rubrics and grading](https://gradeloop.github.io/#rubrics-and-grading) | A rubric drafted with a chat assistant, grading on screen, a second grader | 4:35 |
-| [6 Return](https://gradeloop.github.io/#return) | One graded PDF per student, and the grades for the gradebook | 2:11 |
+| [AI in GradeLoop](https://gradeloop.github.io/#ai) | The three kinds of AI model GradeLoop uses, what each one is given, and why | 6:34 |
+| [Author and Print](https://gradeloop.github.io/#author-and-print) | From a handwritten problem to printed, numbered booklets | 6:30 |
+| [Sort and match](https://gradeloop.github.io/#sort-and-match) | Every scanned page back in its booklet, each booklet matched to its student | 3:20 |
+| [Check for names, and the AI reader](https://gradeloop.github.io/#check-for-names-and-ai-reader) | Names written inside answers caught on your computer, then the AI reader | 3:06 |
+| [Rubrics and grading](https://gradeloop.github.io/#rubrics-and-grading) | A rubric drafted with a chat assistant, grading on screen, a second grader | 4:35 |
+| [Return](https://gradeloop.github.io/#return) | One graded PDF per student, and the grades for the gradebook | 2:11 |
 | [7 Try it yourself](https://gradeloop.github.io/#try-it-yourself) | The demo exam from start to finish, to repeat on your own computer | 4:42 |
 
 ## Student privacy
@@ -129,7 +129,7 @@ Taking the front page off is not enough. Students sometimes write their name, st
 
 1. **Do not invite it.** No question asks for a name or ID, and the front page tells students to keep their name, ID and email off every other page.
 2. **Keep the pages with names at home.** The front page and the signed instructions page never leave the instructor's computer; answers go on by booklet number only.
-3. **A machine looks first, on the instructor's computer (step 3, Check for names).** A small AI model running locally (Ollama) looks at every cut-out answer before anything is sent, and holds back any that shows a name, a number shaped like a student ID, or an email address. Nothing leaves the computer. It is required before the AI reader sends anything, unless the instructor switches it off, and that choice is recorded. Tested on 92 invented answer boxes, 29 with a planted name, ID or email (some hidden in hard ways) and 10 traps such as Maxwell's equations and the speed of light written out: it held every planted answer and none of the others. The test sets, and a script that reruns them with GradeLoop's own check on your computer, are in [tests/check_for_names](tests/check_for_names/).
+3. **A machine looks first, on the instructor's computer (Check for names).** A small AI model running locally (Ollama) looks at every cut-out answer before anything is sent, and holds back any that shows a name, a number shaped like a student ID, or an email address. Nothing leaves the computer. It is required before the AI reader sends anything, unless the instructor switches it off, and that choice is recorded. Tested on 92 invented answer boxes, 29 with a planted name, ID or email (some hidden in hard ways) and 10 traps such as Maxwell's equations and the speed of light written out: it held every planted answer and none of the others. The test sets, and a script that reruns them with GradeLoop's own check on your computer, are in [tests/check_for_names](tests/check_for_names/).
 4. **The instructor confirms before anything leaves, and the app checks what comes back.** Before sending, the AI reader shows the prompt and what each call carries, and the instructor confirms; the instructor may also look through the answers and click out any, which then stays on the computer. The reader is told never to copy a name, ID or email but to mark it [NAME], [ID] or [EMAIL] and flag it. After reading, the app checks every typed reading on the instructor's computer for those marks, email addresses, numbers shaped like a student ID, and, if the instructor adds it, the names and IDs in the class list.
 5. **A person decides on each flagged answer:** clear a false alarm with one click, or keep the answer away from the AI service and grade it from the handwriting. A flagged answer is not sent, to read or to suggest, until it is cleared.
 
@@ -149,7 +149,7 @@ GradeLoop 1.2, 30 December 2026. What changed, release by release: [CHANGELOG.md
 | Sort and match, with the hand-off to Gradescope (good practice for the upload: [GRADESCOPE.md](GRADESCOPE.md)) | In use since Fall 2026 |
 | AI reader: read, then suggest | New in this release; tested against a simulated service, and with the Anthropic API on the demo exam. Two services: the Anthropic API, and Amazon Bedrock in the institution's own AWS account (tested against a simulated Bedrock) |
 | Rubric, Grade and Return | New in this release; tried on one exam and on the demo exam |
-| 3 Check for names: a local model looks for names before anything is sent, behind a switch the instructor sets | New in this release; needs Ollama. Tested on invented exams |
+| Check for names: a local model looks for names before anything is sent, behind a switch the instructor sets | New in this release; needs Ollama. Tested on invented exams |
 | Learning systems (class list in, grades out) | New in this release: generic files, and a transformer for Canvas, tested on Canvas sandbox courses with a few students |
 
 With the AI reader's suggestions on, the grading page puts similar answers next to each other (all correct, right idea, no credit, unsure), so a grader can mark a run of alike answers in a row.

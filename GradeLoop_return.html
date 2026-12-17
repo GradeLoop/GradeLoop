@@ -200,6 +200,7 @@ async function lmsOut(ret) {
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "ret")
 const RTF = {};
 function paintRet(more = {}) { Object.assign(RTF, more); GLS.paint("ret", RTF); }
+GLS.watch("ret", () => paintRet());   // every field in gl_steps.js repaints as it changes
 $("make").onclick = async () => {
   GLW.need($("make"), "grey", "Making the returns: wait a moment."); $("err").textContent = "";
   try { if ((await GLW.whileWriting(makeReturns, root)) !== GLW.REFUSED) RTF.made = true; }

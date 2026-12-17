@@ -157,7 +157,8 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     if (logDir) for await (const [n, h] of logDir.entries()) if (h.kind === "file" && /\.jsonl$/i.test(n)) logs.push({ name: n, text: await (await h.getFile()).text() });
     const author = await sub(examFolder, "author"), exam = await sub(examFolder, "exam");
     const ex = exam && await json(exam, "exam.json");
-    return { logs, checkin: await json(examFolder, "checkin.json"), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
+    // the check-in through GLW.checkin, the one reader (design phase 2, rule 1; addendum 13, L4), never the file itself
+    return { logs, checkin: await root.GLW.checkin(examFolder), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
       questionCheck: exam && await json(exam, "question_check.json"), examCode: ex && ex.code || "" };
   }
   const pageVersion = () => (root.GL_VERSION ? `${root.GL_VERSION.version} (${root.GL_VERSION.date})` : "unknown");   // gl_version.js, the one place

@@ -53,7 +53,7 @@ GradeLoop is software, provided at no cost, that runs on your computer. It is no
 
 Each exam's board shows where it stands (for an exam made before the check-in, About does), and Where am I? lists every step for this exam, grouped under the step names: done in green, the one thing to do next in red, what comes later in grey, with a button that goes straight to the next thing. On every step's page, the **Where am I?** button (top right, at the end of the step bar, which stays in view as you scroll) opens the same list beside the page; a red dot on the button means something is waiting. The step you are on opens up to one line per question. Every line links to the page where that thing is done.
 
-**What kind of data each page holds.** Under the step bar, every page says in plain words what it holds: **This page holds names** (2 Sort and match, 2b Name kept exams, 6 Return), **This page may hold names** (3 Check for names: the answers are by booklet number, but until they are checked one may show a name a student wrote, so they are still student records), **No names on this page** (4 AI reader, 5 Grade), or **No student work** (1 Author and Print). **Where am I?** tags each step the same way. Names leave the answers at the end of Sort and match, and come back to them in Return.
+**What kind of data each page holds.** Under the step bar, every page says in plain words what it holds: **This page holds names** (Sort and match, Name kept exams, Return), **This page may hold names** (Check for names: the answers are by booklet number, but until they are checked one may show a name a student wrote, so they are still student records), **No names on this page** (AI reader, Grade), or **No student work** (Author and Print). **Where am I?** tags each step the same way. Names leave the answers at the end of Sort and match, and come back to them in Return.
 
 The list is worked out from the files in the exam folder each time it is shown; nothing is stored for it, so it is always as current as the folder. Graders working from a grader package do not see it.
 
@@ -183,11 +183,11 @@ GradeLoop uses two AIs, and says which each time: **the AI on this computer**, a
 
 It needs Ollama (free, from ollama.com) and its model `qwen2.5vl:7b` (about 6 GB, downloaded once with `ollama pull qwen2.5vl:7b`); see `INSTALL.md`, part 4. The page says plainly if Ollama is not running or the model is missing. On a computer with an NVIDIA graphics card of 16 GB or more it takes about a second an answer; on a laptop without one, about 40 seconds an answer, so a whole final can take a day.
 
-Tested in December 2026 on invented exams, written by hand with planted names, ID numbers and emails, among them hard cases (initials, crossed-out names, IDs split over two lines, written up the margin or upside down) and traps (Maxwell, Faraday, the speed of light written out in full): with this model it caught every planted item and flagged none of the traps. No check of handwriting is perfect; after Read, the AI reader checks every typed reading as well (4 AI reader).
+Tested in December 2026 on invented exams, written by hand with planted names, ID numbers and emails, among them hard cases (initials, crossed-out names, IDs split over two lines, written up the margin or upside down) and traps (Maxwell, Faraday, the speed of light written out in full): with this model it caught every planted item and flagged none of the traps. No check of handwriting is perfect; after Read, the AI reader checks every typed reading as well (AI reader).
 
 ## AI reader
 
-**When:** after 3 Check for names, before grading; optional. **Who:** the instructor. **Bring:** the exam folder (the page opens its `grading` folder), and an API key for the AI service your institution allows for student work: the Anthropic API, or Amazon Bedrock in your institution's own AWS account (a Bedrock API key, a US region, and a model ID that starts with `us.`). **You get:** in `grading\ai`, a typed reading of every answer and suggested rubric items, which the grading page shows beside the handwriting; and in `grading\ai\log`, one line for every call made: what was sent and what came back.
+**When:** after Check for names, before grading; optional. **Who:** the instructor. **Bring:** the exam folder (the page opens its `grading` folder), and an API key for the AI service your institution allows for student work: the Anthropic API, or Amazon Bedrock in your institution's own AWS account (a Bedrock API key, a US region, and a model ID that starts with `us.`). **You get:** in `grading\ai`, a typed reading of every answer and suggested rubric items, which the grading page shows beside the handwriting; and in `grading\ai\log`, one line for every call made: what was sent and what came back.
 
 **The online AI service.** Type the model ID and paste your API key. The key stays in the page's memory only: it is never written to a file or to the browser's storage, and closing the page forgets it. **Test the connection** sends one line of text, no student work.
 
@@ -221,7 +221,7 @@ GradeLoop is open source under the MIT License, so an institution may adapt it t
 3. **Is your data used to train models?** It should not be.
 4. **Where is it processed?** In a region your institution accepts.
 5. **What is logged?** Turn off any logging of what is sent, unless your institution requires it.
-6. **What goes out?** Send the least that does the job: with GradeLoop, one cut-out answer at a time, checked first on your computer for names written inside (3 Check for names, on by default).
+6. **What goes out?** Send the least that does the job: with GradeLoop, one cut-out answer at a time, checked first on your computer for names written inside (Check for names, on by default).
 
 If you adapt GradeLoop, run the checks in VERIFYING.md on your copy, and say in your own documentation what you changed.
 
@@ -229,7 +229,7 @@ If you adapt GradeLoop, run the checks in VERIFYING.md on your copy, and say in 
 
 **Graded by people only.** A question whose boxes are graded by people only (a box with a drawing, a box you ticked *people only* in Print, or a question you kept with its answers never sent) is never sent, to read or to suggest: its row says so and cannot be ticked.
 
-**Check for names first.** While the check for names is on, Read sends only answers checked in 3 Check for names; the box at the top of this page says how many are checked and links to it.
+**Check for names first.** While the check for names is on, Read sends only answers checked in Check for names; the box at the top of this page says how many are checked and links to it.
 
 **Names written inside answers.** Answers held back in 3 are listed here too. The reader is told to write [NAME], [ID] or [EMAIL] instead of copying one, and to flag it. After reading, the page also checks every reading on your computer for those marks, an email address, and a number shaped like a student ID; **Check against the class list too** adds the class list's names and IDs (read in this page only, never written or sent). A flagged answer, by either check, is held back: nothing about it is sent, to read or to suggest (even with **read or suggest again** ticked), until you clear it as a false alarm or keep it out.
 

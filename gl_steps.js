@@ -142,14 +142,17 @@
   }
   // paint(page, facts, scope): every action and red field of the page that is on screen, coloured from the facts.
   // A row's element (several on screen, one per exam) is painted by paintRow. Returns what it painted.
+  // A red field the page states no fact for is read from the field itself: ticked, or holding text (addendum 13, L2:
+  // two such fields were left plain, because their pages never stated them). A fact the page states wins.
+  const filled = el => /^(checkbox|radio)$/.test(el.type) ? !!el.checked : !!String(el.value == null ? "" : el.value).trim();
   function paint(page, facts, scope) {
     const doc = scope || (typeof document !== "undefined" ? document : null), out = {}; if (!doc) return out;
     const need = root.GLW && root.GLW.need;
     for (const r of INVENTORY) {
       if (r.page !== page || !r.red || r.row) continue;
       const el = doc.querySelector ? doc.querySelector("#" + r.id) : null; if (!el) continue;
-      if (r.kind === "field" && !(r.done in facts)) continue;     // a field the page has not stated yet keeps its colour
-      const s = state(page, r.id, facts); out[r.id] = s.state;
+      const f = r.kind === "field" && !(r.done in facts) ? { ...facts, [r.done]: filled(el) } : facts;
+      const s = state(page, r.id, f); out[r.id] = s.state;
       if (need) need(el, s.state, s.why);
     }
     return out;
@@ -158,6 +161,15 @@
   const keyLine = v => `Paste your API key for ${SERVICE_NAME[v.prov] || v.prov}${v.prov === "bedrock" && v.region ? ", " + v.region : ""}.`;
   // Return, some answers not graded (addendum 7, E3): the plain line above Make the returns
   const ungradedLine = n => `${n} answer${n === 1 ? " is" : "s are"} not graded yet: ${n === 1 ? "it shows" : "they show"} as "not graded" on each return.`;
+  // watch(page, repaint): the page repaints whenever the person types in, pastes into, ticks or chooses any field this table
+  // lists for it (addendum 13, L1: Read the reply stayed grey after a paste, because that one box had no listener). One
+  // listener on the document, after the field's own handlers, so fields drawn later are covered too.
+  function watch(page, repaint, scope) {
+    const doc = scope || (typeof document !== "undefined" ? document : null); if (!doc || !doc.addEventListener) return;
+    const ids = new Set(INVENTORY.filter(r => r.page === page && r.kind === "field").map(r => r.id));
+    const on = e => { if (e.target && ids.has(e.target.id)) repaint(); };
+    doc.addEventListener("input", on); doc.addEventListener("change", on);
+  }
   function paintRow(page, id, el, facts) { const s = state(page, id, facts); if (el && root.GLW && root.GLW.need) root.GLW.need(el, s.state, s.why); return s.state; }
 
   // ---------------------------------------------------------------- prefill: the check-in's answers, field by field
@@ -255,7 +267,7 @@
     return L.join("\n");
   }
 
-  const GLS = { keyLine, ungradedLine, nextSteps, AFTER_SCAN, SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
+  const GLS = { keyLine, ungradedLine, nextSteps, AFTER_SCAN, SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, watch, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
     NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown };
   if (typeof module !== "undefined" && module.exports) module.exports = GLS; else root.GLS = GLS;
 })(typeof window !== "undefined" ? window : globalThis);

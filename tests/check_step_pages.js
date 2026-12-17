@@ -134,6 +134,10 @@ const LATER = new Set();
   const pages = Object.fromEntries(Object.entries(GLS.PAGES).map(([pg, f]) => [pg, read(f)]));
   const direct = Object.entries(pages).filter(([, h]) => /["'`]checkin\.json["'`]/.test(h)).map(([pg]) => pg);
   check("P4 every step page reads the check-in through GLW.checkin, the one reader, and none names checkin.json itself", !direct.length && Object.entries(pages).every(([pg, h]) => pg === "match" || /GLW\.checkin\(/.test(h)), direct.join(", "));
+  // addendum 13, L4: GradeLoop's own .js files too; gl_workspace.js holds the one reader, and gl_checkin.js is the check-in itself
+  const directJs = fs.readdirSync(ROOT).filter(f => /^gl_.*\.js$/.test(f) && !["gl_workspace.js", "gl_checkin.js"].includes(f))
+    .filter(f => read(f).split("\n").some(l => /["'`]checkin\.json["'`]/.test(l.replace(/\/\/.*$/, ""))));
+  check("P4b no gl_*.js file but the one reader (gl_workspace.js) and the check-in (gl_checkin.js) names checkin.json in its code", !directJs.length, directJs.join(", "));
   const ws = read("gl_workspace.js"), reader = (ws.match(/async function checkin\(dir\) \{[\s\S]*?\n  \}/) || [""])[0];
   check("P5 nothing is written back into checkin.json: GLW.checkin only reads, and no step page writes a file of that name",
     reader.length > 50 && !/createWritable|create: true|removeEntry/.test(reader) && Object.values(pages).every(h => !/checkin\.json["'`]\s*,\s*\{\s*create/.test(h)));
@@ -480,6 +484,11 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const numbered = [...fs.readdirSync(ROOT).filter(f => /^GradeLoop_.*\.html$|^index\.html$/.test(f)), "gl_workspace.js", "gl_question_check.js", "gl_steps.js", "gl_checkin.js"]
     .filter(f => stepNum.test(shown(f))).map(f => f + ": " + shown(f).match(stepNum)[0]);
   check("E8 no page refers to a step by its number: no \"(3)\" or \"in 3\" beside a step's name or link, no \"step 5\"", !numbered.length, numbered.join(" | "));
+  // addendum 13, L3: README.md and HELP.md (the Help page is built from it) name no step by its number either, and write no
+  // number before a step's name ("3 Check for names"); gl_steps.js keeps the numbered titles as data, so pages are not read for this form
+  const before = new RegExp(`(?<![\\w.#-])[1-6]b? (?:${names}|Rubrics and grading)\\b`, "i");
+  const docNum = ["README.md", "HELP.md"].flatMap(f => read(f).split("\n").map((l, i) => { const m = l.match(stepNum) || l.match(before); return m ? `${f}:${i + 1}: ${m[0]}` : null; }).filter(Boolean));
+  check("E8 (addendum 13, L3) README.md and HELP.md name no step by its number", !docNum.length, docNum.join(" | "));
   const sc = read("GradeLoop_scan_in.html");
   check("E9 Sort and match, with the check-in's answer of where the exam is graded: nothing on the page asks to choose it; the done screen says \"Make this exam's files.\"",
     /\$\("routeIntro"\)\.classList\.toggle\("hide", !!SCK\.grade_in\);/.test(sc) && /if \(CKS\.grade_in\) \$\("doneLead"\)\.textContent = "Make this exam's files\.";/.test(sc)
@@ -541,6 +550,31 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /the folder that holds your exams/.test(c4) && /also kept once for each tab/.test(c4) && /every IndexedDB key the code reads or writes/.test(c4)
     && /\*\*Does GradeLoop have a SOC 2 report or a HECVAT\? Is it approved\?\*\*/.test(v) && /\*\*L\. Run the two-tab test[^*]*\*\* From a copy of the GradeLoop folder, with `lib` present: `node tests\/check_tabs\.js`/.test(v)
     && /checks H to L are automated/.test(v) && !/The six steps|\(line \d+\)|\.html:\d+/.test(v) && /IDB_KEYS = \{/.test(read("tools/check_privacy.py")) && /const EXPECTED_IDB = /.test(read("tests/check_no_data_kept.js")));
+}
+
+// addendum 13: L1 and L2, every red field repaints as it changes, and none is left plain (browser test: check_fields_paint.js)
+{
+  const redPages = [...new Set(GLS.INVENTORY.filter(r => r.kind === "field" && r.red && !r.row).map(r => r.page))];
+  const unwatched = redPages.filter(pg => !new RegExp(`GLS\\.watch\\("${pg}", `).test(read(GLS.PAGES[pg])));
+  check("L1 every step page with a red field calls GLS.watch, so each field the inventory lists repaints as it changes", redPages.length >= 4 && !unwatched.length, unwatched.join(", ") || redPages.join(", "));
+  // GLS.paint on a stand-in page: a red field the page states no fact for is read from the field itself
+  const painted = {}, el = (id, v) => ({ id, type: id === "sentTick" ? "checkbox" : "textarea", value: v, checked: !!v, closest: () => null });
+  const els = { sReply: el("sReply", ""), sentTick: el("sentTick", true) };
+  const saved = globalThis.GLW; globalThis.GLW = { need: (e, st) => { painted[e.id] = st; } };
+  try { GLS.paint("grade", {}, { querySelector: q => els[q.slice(1)] || null }); GLS.paint("ret", {}, { querySelector: q => els[q.slice(1)] || null }); } finally { globalThis.GLW = saved; }
+  check("L2 GLS.paint reads an unstated red field from the field itself: an empty reply box red, a ticked box green", painted.sReply === "need" && painted.sentTick === "isdone", JSON.stringify(painted));
+}
+
+// addendum 13: L5, the SOC 2 / HECVAT answer links Help's section; and every link into HELP.md lands on a heading it has
+{
+  const v = read("VERIFYING.md"), soc = (v.match(/^\*\*Does GradeLoop have a SOC 2 report or a HECVAT\?.*$/m) || [""])[0];
+  check("L5 VERIFYING.md's SOC 2 / HECVAT answer links Help's section \"Security reports and campus approval\"",
+    /\]\(HELP\.md#security-reports-and-campus-approval\)/.test(soc), soc.slice(-160));
+  const slug = h => h.trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-");
+  const heads = new Set(read("HELP.md").split("\n").filter(l => /^#/.test(l)).map(l => slug(l.replace(/^#+/, ""))));
+  const files = fs.readdirSync(ROOT).filter(f => /\.(md|html)$|^gl_.*\.js$/.test(f)).concat(fs.readdirSync(path.join(ROOT, "docs")).filter(f => /\.md$/.test(f)).map(f => "docs/" + f));
+  const broken = files.flatMap(f => [...read(f).matchAll(/(?:HELP\.md|help\.html)#([\w-]+)/g)].filter(m => !heads.has(m[1])).map(m => `${f}: #${m[1]}`));
+  check("L3b every link into HELP.md (from a document, a page or gl_*.js) lands on a heading HELP.md has", files.length > 20 && !broken.length, broken.join(", "));
 }
 
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
