@@ -106,7 +106,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const allRedKeys = new Set(); for (const c of states) for (const u of uis) for (const pg of ["persona", "exam", "before", "grading", "format"]) for (const x of C.reds(c, pg, u)) allRedKeys.add(x.key);
   check("3d the page: every red the rules can give has an element that turns red and green; Next held by the page's one state; red and green from it",
     [...allRedKeys].every(k => reqs.has(k)) && /btn\.disabled = !st\.next;/.test(page)
-    && /const pg = sec\.dataset\.section, st = GLC\.pageState\(C, pg, ui\);/.test(page) && /el\.classList\.toggle\("need", k === "red"\); el\.classList\.toggle\("isdone", k === "green"\)/.test(page)
+    && /const pg = sec\.dataset\.section, st = GLC\.pageState\(C, pg, ui\);/.test(page) && /GLW\.need\(el, k === "red" \? "need" : k === "green" \? "isdone" : ""\)/.test(page)
     && !/\(required\)|Choose one/.test(page), [...allRedKeys].filter(k => !reqs.has(k)).join(", "));
 
   // 4. Create makes nothing when refused; Select this folder turns green only for the right folder
@@ -291,7 +291,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // 4. Every colour and Next from the one state: no separate path
   check("D8 every colour and Next come from GLC.pageState only; Created is green", (refreshSrc.match(/\.disabled = /g) || []).length === 3
     && !/GLC\.(reds|nextAvailable)\(/.test(refreshSrc) && !/ui\.(scans|classlist)/.test(refreshSrc)
-    && C.pageState(filled(), "exam", uiAll).state("create") === "green" && /button\.isdone:disabled \{ opacity:1; \}/.test(page)
+    && C.pageState(filled(), "exam", uiAll).state("create") === "green" && /button\.isdone:disabled \{ opacity:1; \}/.test(fs.readFileSync(path.join(ROOT, "gl_style.css"), "utf8"))
     && ["services", "persona", "privacy", "exam", "before", "grading", "format"].every(pg => states.every(c => uis.every(u => { const st = C.pageState(c, pg, u); return st.next === !st.reds.length && st.reds.every(r => st.state(r.key) === "red"); }))));
   // 5. "Provide exam file" once on Exam Profile; the button reads Choose
   const examSec = page.slice(page.indexOf('id="v-exam"'), page.indexOf("</section>", page.indexOf('id="v-exam"')));

@@ -81,7 +81,7 @@
   .rtab input:focus { outline:3px solid #FFBF00; outline-offset:0; }
   #dWrap > summary { font-size:16px; font-weight:600; color:var(--accent, #022851); }
   #rBar { position:sticky; bottom:0; z-index:700; background:var(--bg, #fff); border-top:3px solid #FFBF00; padding:8px 0 10px; margin-top:16px; }
-  #rBar .rbtns { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } #rNeed { margin:0 0 6px; font-weight:600; } #rNeed.ready { color:#266041; } #rNeed.need { color:#C10230; }
+  #rBar .rbtns { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } #rNeed { margin:0 0 6px; font-weight:600; }
   #rMsg:empty { display:none; } #rMsg { margin-top:6px; }
   #sUnfold { display:none; margin:6px 0 0; } .sfolded #sUnfold { display:inline-block; } .sfolded #sBox { display:none; }
   .aidraft h4.aih { margin:2px 0 4px; font-size:15px; color:var(--accent, #022851); }
@@ -1484,7 +1484,7 @@ function rApproveLabel() {
 function rNeedDraw() {
   if (!rEdit) return;
   const n = rNeeds(), el = $("rNeed"), a = $("rAns").value.trim();
-  el.className = n.length ? "need" : "ready";
+  el.className = n.length ? "needline" : "doneline";     // the line's colours: gl_style.css (phase 2b, item 2)
   const lab = rApproveLabel(); $("rApprove").textContent = lab;
   el.textContent = n.length ? (lab === "Approve the rubric" ? "Still needed before you can approve: " : `Still needed before you can press ${lab}: `) + n.join("; ") + "."
     : lab === "Approve the rubric" ? "Ready: read the items once more, then press Approve the rubric." : `Ready: press ${lab}. The items are as you approved them, so the rubric stays approved.`;

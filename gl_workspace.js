@@ -661,7 +661,48 @@
   if (document.body) loopInit(); else document.addEventListener("DOMContentLoaded", loopInit);
 
   }
-  const API = { loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  // ------------------------------------------------------------------ red until done, then green; grey says what comes first
+  // (work order of 16 December 2026, 22:00, the rule of André Knoesen, 21:37). One helper for the check-in and every step
+  // page; the colours are .need, .isdone and [aria-disabled] in gl_style.css. state: "need" (red: required and possible now),
+  // "isdone" (green: done), "grey" (not possible yet: the button stays pressable and, pressed, says why in one line),
+  // or "" (plain). A tick box is coloured on its label.
+  function need(el, state, why = "") {
+    if (!el) return;
+    const tick = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type), t = tick ? (el.closest("label") || el) : el;
+    t.classList.toggle("need", state === "need"); t.classList.toggle("isdone", state === "isdone");
+    const btn = el.tagName === "BUTTON" || el.getAttribute("role") === "button";
+    if (btn) {
+      if (state === "grey") { el.setAttribute("aria-disabled", "true"); el.dataset.why = why || "Not yet: finish the step above first."; el.disabled = false; }   // never silent (rule 3)
+      else { el.removeAttribute("aria-disabled"); delete el.dataset.why; whyClear(el); if (state === "need") el.disabled = false; }   // green may stay disabled ("Registered")
+    }
+  }
+  const whyOf = el => { const n = el.nextElementSibling; return n && n.classList.contains("whyline") ? n : null; };
+  function whyClear(el) { const w = whyOf(el); if (w) w.remove(); }
+  function whyShow(el) {
+    let w = whyOf(el);
+    if (!w) { w = document.createElement("span"); w.className = "whyline"; w.setAttribute("role", "alert"); el.insertAdjacentElement("afterend", w); }
+    w.textContent = el.dataset.why || "Not yet.";
+  }
+  if (BROWSER) document.addEventListener("click", e => {
+    const b = e.target && e.target.closest ? e.target.closest('[aria-disabled="true"]') : null; if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation(); whyShow(b);
+  }, true);
+  // The check-in's answers for an exam folder (design phase 2, rule 1: the one reader): format 2, a format 1 file read as
+  // the check-in reads it; null when the folder has no checkin.json (an exam made with 1.1: every page works as in 1.1).
+  // Read only: no page writes checkin.json but the check-in (rule 4).
+  async function checkin(dir) {
+    if (!dir || !dir.getFileHandle) return null;
+    let t; try { t = await (await (await dir.getFileHandle("checkin.json")).getFile()).text(); } catch (e) { return null; }
+    try { const G = typeof window !== "undefined" ? window.GLC : null; return G ? G.load(t) : JSON.parse(t); } catch (e) { return null; }
+  }
+  // "From your check-in." in grey beside a field the check-in filled (rule 5); once only.
+  function fromCheckin(el, text = "From your check-in.") {
+    if (!el) return; const at = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type) ? (el.closest("label") || el) : el;
+    const n = at.nextElementSibling; if (n && n.classList.contains("fromci")) { n.textContent = text; return; }
+    const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
+  }
+
+  const API = { need, checkin, fromCheckin, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

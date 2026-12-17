@@ -26,12 +26,7 @@
   textarea { width:100%; min-height:120px; font-size:14px; }
   .tog.plain .tog-t { background:#9aa1a9; }
   .togs { display:flex; flex-direction:column; gap:8px; }
-  /* red: an action still to take; green: done (design v2, rule 6), in the "You do this" colours of gl_workspace.js */
-  .need { border:2px solid var(--bad) !important; } .isdone { border:2px solid var(--ok) !important; }
-  button.need { background:var(--bad); border-color:var(--bad); color:#fff; } button.isdone { background:var(--ok); border-color:var(--ok); color:#fff; }
-  button.isdone:disabled { opacity:1; }     /* "Registered": done, so green, not the grey of an unavailable button */
-  .needline { color:#C10230; font-weight:600; font-size:14px; } .doneline { color:#266041; font-weight:600; font-size:14px; }
-  @media (prefers-color-scheme: dark) { .needline { color:#ff8a80; } .doneline { color:#6fd38e; } }
+  /* red, green and grey (.need, .isdone): gl_style.css, set by GLW.need (phase 2b, item 2) */
   /* the booklet: one box per page of this route, done filled, the current page outlined in gold (rule 2) */
   .booklet { display:flex; gap:5px; margin:0 0 10px; } .booklet span { width:16px; height:21px; border:2px solid var(--accent); border-radius:2px; position:relative; }
   .booklet span.done { background:var(--accent); } .booklet span.cur { border-color:#FFBF00; border-width:3px; }
@@ -442,7 +437,7 @@ function refresh() {
   // colour and Next come from one object, GLC.pageState (the Certifier's T22b), and from nothing else.
   for (const sec of document.querySelectorAll("section[data-section]")) {
     const pg = sec.dataset.section, st = GLC.pageState(C, pg, ui);
-    for (const el of sec.querySelectorAll("[data-req]")) { const k = st.state(el.dataset.req); el.classList.toggle("need", k === "red"); el.classList.toggle("isdone", k === "green"); }
+    for (const el of sec.querySelectorAll("[data-req]")) { const k = st.state(el.dataset.req); GLW.need(el, k === "red" ? "need" : k === "green" ? "isdone" : ""); }
     if (pg === "before") { GLW.done($("ydScans"), st.state("scans") === "green"); GLW.done($("ydClass"), st.state("classlist") === "green"); }
     sec.querySelector(`[data-problems="${pg}"]`).innerHTML = st.reds.map(x => `<p class="needline">${esc(x.text)}</p>`).join("");
     const btn = sec.querySelector("[data-next]") || (pg === "format" ? $("bFSave") : null);
