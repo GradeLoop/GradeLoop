@@ -47,8 +47,8 @@
 /* the Check-in point: grey (no student work), filled when the exam's check-in is signed */
 .st.ck:not(.done) circle{stroke:var(--none)} .st.ck:not(.done) .n{fill:var(--muted)}
 @media (prefers-color-scheme:dark){.st.done .n{fill:#022851}}
-  /* the door's loop: about two-thirds of About's (work order of 19:25), and the Check-in point lit gold: "Start here" */
-  .door .loop{max-width:640px;margin:14px auto 0}
+  /* the door's loop: about four-fifths of About's (19:30 fixes; first 640px, work order of 19:25), and the Check-in point lit gold: "Start here" */
+  .door .loop{max-width:760px;margin:14px auto 0}
   .st.ck.start:not(.done) circle{fill:var(--gold);stroke:var(--gold)} .st.ck.start:not(.done) .n{fill:#022851}
 </style></head><body>
 <header class="top"><p class="word">GradeLoop</p><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span><a href="about.html">About</a><a href="help.html">Help</a></span></header>
@@ -74,7 +74,7 @@
   <text class="mark" x="44" y="185" text-anchor="end">graded exams</text>
   <text class="mark" x="44" y="205" text-anchor="end">back to students</text>
 
-  <g class="st ck start" id="st0" data-t="Check-in" data-d="Your answers for this exam, and the agreement you sign, before anything else. No student work yet."><circle cx="88" cy="64" r="16"/><text class="n" x="88" y="64">✓</text>
+  <g class="st ck start" id="st0" data-t="Check-in" data-d="Your answers for this exam, and the agreement you sign, before anything else. No student work yet."><circle cx="88" cy="64" r="28"/>
     <text class="t" x="128" y="32" text-anchor="middle">Start here</text></g>
   <g class="st" id="st1" data-t="1 Author and Print" data-d="Your exam becomes numbered booklets, one per student. Your LLM chat assistant writes out the questions; you check them and approve a proof."><circle cx="200" cy="60" r="28"/><text class="n" x="200" y="60">1</text>
     <text class="t" x="200" y="116" text-anchor="middle">Author and Print</text><text class="d" x="200" y="136" text-anchor="middle">one booklet per student</text></g>

@@ -11,6 +11,10 @@ function doorLoop(aboutHtml) {
   svg = svg.replace(/<a [^>]*>/g, "").replace(/<\/a>/g, "");
   svg = svg.replace('<g class="st ck" id="st0"', '<g class="st ck start" id="st0"');
   svg = svg.replace(/(<g class="st ck start" id="st0"[\s\S]*?<text class="t"[^>]*>)Check-in(<\/text>)/, "$1Start here$2");
+  // the door's Start here point: a plain gold dot, no tick, the size of a numbered station (19:30 fixes, item 1)
+  const r = (svg.match(/<g class="st" id="st1"[^>]*>\s*<circle [^>]*r="(\d+)"/) || [])[1];
+  svg = svg.replace(/(<g class="st ck start" id="st0"[^>]*>\s*<circle [^>]*)r="\d+"/, `$1r="${r}"`);
+  svg = svg.replace(/(<g class="st ck start" id="st0"[^>]*>\s*<circle [^>]*\/>)\s*<text class="n"[^>]*>[^<]*<\/text>/, "$1");
   svg = svg.replace(/<div xmlns="http:\/\/www\.w3\.org\/1999\/xhtml" class="midbox" id="mid" aria-live="polite">[\s\S]*?<\/div>/,
     '<div xmlns="http://www.w3.org/1999/xhtml" class="midbox"><b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span></div>');
   return svg;

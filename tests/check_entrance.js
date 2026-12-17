@@ -307,10 +307,13 @@ function examFolder(name, c, { signed = false } = {}) {
   check("L2 the door's loop is About's drawing, made from it (tests/door_loop.js), with its style rules; the six stations and the Check-in point; no link inside it",
     !!dsvg && dsvg === DL.doorLoop(about) && doorPage.includes(DL.loopCSS(about)) && !!DL.loopCSS(about)
     && ["st0", "st1", "st2", "st2c", "st3", "st4", "st5"].every(id => dsvg.includes(`id="${id}"`)) && !/<a[\s>]/.test(dsvg) && !/id="mid"|aria-live|progKey|class="key"/.test(dsvg)
-    && !/<ul class="key">/.test(doorPage) && /\.door \.loop\{max-width:640px;/.test(doorPage));
-  check("L3 \"Start here\": the Check-in point lit gold (--gold), its label; the middle reads \"Every exam starts at Check-in\" and \"then follows the loop, one step at a time.\"",
+    && !/<ul class="key">/.test(doorPage) && /\.door \.loop\{max-width:760px;/.test(doorPage));
+  check("L3 \"Start here\": the Check-in point a plain gold dot (--gold), no tick, a station's size, its label; the middle reads \"Every exam starts at Check-in\" and \"then follows the loop, one step at a time.\"",
     /<g class="st ck start" id="st0"/.test(dsvg) && />Start here<\/text>/.test(dsvg) && /\.st\.ck\.start:not\(\.done\) circle\{fill:var\(--gold\);stroke:var\(--gold\)\}/.test(doorPage)
-    && dsvg.includes("<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>"));
+    && dsvg.includes("<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>")
+    && (() => { const g = (dsvg.match(/<g class="st ck start" id="st0"[\s\S]*?<\/g>/) || [""])[0], r0 = (g.match(/<circle [^>]*r="(\d+)"/) || [])[1],
+         r1 = (dsvg.match(/<g class="st" id="st1"[^>]*>\s*<circle [^>]*r="(\d+)"/) || [])[1];
+         return !!g && !/class="n"|✓/.test(g) && !!r0 && r0 === r1; })());
 
   // ------------------------------------------------------------------ the end
   let failed = 0;
