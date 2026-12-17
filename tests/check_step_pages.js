@@ -470,7 +470,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const rd = read("GradeLoop_reader.html");
   check("E7a the AI reader, with a signed service: the line asks only for the key, naming the service (and region)",
     GLS.keyLine({ prov: "bedrock", region: "us-west-2" }) === "Paste your API key for Amazon Bedrock, us-west-2." && /\$\("youdoKey"\)\.textContent = GLS\.keyLine\(v\);/.test(rd));
-  check("E7b a \"From your check-in.\" note goes with its field: a hidden field's note is hidden (gl_style.css; the browser test is check_loop_layout.js)",
+  check("E7b a \"From your check-in.\" note goes with its field: a hidden field's note is hidden (gl_style.css; the browser test is check_layout.js)",
     /\.hide \+ \.fromci, \[hidden\] \+ \.fromci \{ display:none; \}/.test(read("gl_style.css")));
   const names = W.STEPS.map(s => s.name).concat(["Name kept exams", "Match page", "check for names", "grading page"]).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   const stepNum = new RegExp(`(${names})\\s*\\((?:step )?[1-6]b?\\)|\\bin [1-6]b?<\\/a>|\\(step [1-6]b?\\b|\\bsteps? [1-6]b?\\b`, "i");
