@@ -122,7 +122,8 @@
     A("grade", "Rubrics and who grades what", "stepNext", "Continue: <next step>", ["allGraded"], "First grade every answer, or add every grader's hand-back file.", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 6 Return
-    A("ret", "Return", "make", "Make the returns", ["returnsReady"], "First finish what the list above still needs.", "made", asked("made once every answer is graded")),
+    A("ret", "Return", "make", "Make the returns", ["somethingGraded", "returnsReady"], "First finish what the list above still needs.", "made",
+      { whys: { somethingGraded: "Nothing is graded yet: grade the answers in Grade first." }, ...asked("made once answers are graded; with nothing graded, nothing is returned (ruling R1, 22:14)") }),
     F("ret", "To your learning system", "transformer", "Your learning system", false, from("persona.learning_system")),
     A("ret", "To your learning system", "lmsGo", "Make the file for your learning system", ["exportChosen"], "First choose the export from your learning system.", "lmsMade", asked("the export comes from your learning system")),
     F("ret", "To your learning system", "sentTick", "Done: the grades and the graded exams are with the students", true, asked("only you know when the students have them")),
@@ -134,7 +135,7 @@
   function state(page, id, facts = {}) {
     const r = rowOf(page, id); if (!r) throw new Error(`GLS: no ${page} ${id} in the inventory`);
     if (r.done && facts[r.done]) return { state: "isdone", why: "" };
-    if (r.kind === "action" && r.ready.some(f => !facts[f])) return { state: "grey", why: r.why };
+    if (r.kind === "action") { const f = r.ready.find(x => !facts[x]); if (f) return { state: "grey", why: (r.whys && r.whys[f]) || r.why }; }
     return { state: "need", why: "" };
   }
   // paint(page, facts, scope): every action and red field of the page that is on screen, coloured from the facts.

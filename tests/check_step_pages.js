@@ -73,7 +73,7 @@ const LATER = new Set();
   const bad = [];
   for (const r of GLS.INVENTORY.filter(x => x.red)) {
     const none = GLS.state(r.page, r.id, {}), ready = Object.fromEntries(r.ready.map(f => [f, true])), possible = GLS.state(r.page, r.id, ready), done = GLS.state(r.page, r.id, { ...ready, [r.done]: true });
-    const okBefore = r.kind === "action" && r.ready.length ? none.state === "grey" && none.why === r.why : none.state === "need";
+    const okBefore = r.kind === "action" && r.ready.length ? none.state === "grey" && none.why === ((r.whys && r.whys[r.ready[0]]) || r.why) : none.state === "need";
     if (!okBefore || possible.state !== "need" || done.state !== "isdone") bad.push(`${r.page} ${r.id}`);
     for (const f of r.ready) { const part = GLS.state(r.page, r.id, { ...ready, [f]: false }); if (part.state !== "grey") bad.push(`${r.page} ${r.id} without ${f}`); }
   }
@@ -312,6 +312,13 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     /body\.steppage \{ max-width:1100px; margin:24px auto; \}/.test(css) && steps.every(h => h.includes('<body class="steppage">') && !/--page-width/.test(h)));
   check("A17 every step page's title starts with GradeLoop, Name kept exams too",
     steps.every(h => /<header><h1>GradeLoop /.test(h)));
+}
+
+{
+  const r = read("GradeLoop_return.html"), none = GLS.state("ret", "make", { returnsReady: true, somethingGraded: false });
+  check("A18 Return with nothing graded: Make the returns is grey and says \"Nothing is graded yet: grade the answers in Grade first.\"; nothing is written to return (ruling R1)",
+    none.state === "grey" && none.why === "Nothing is graded yet: grade the answers in Grade first." && GLS.state("ret", "make", { returnsReady: true, somethingGraded: true }).state === "need"
+    && /paintRet\(\{ returnsReady: ready, somethingGraded: gradedAnswers > 0 \}\)/.test(r) && /async function makeReturns\(\) \{\n  if \(!\(gradedAnswers > 0\)\) throw new Error/.test(r));
 }
 
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });

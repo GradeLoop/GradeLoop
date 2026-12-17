@@ -116,7 +116,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
-| Return | `make`: Make the returns | action | yes (item 3); grey until returnsReady: "First finish what the list above still needs." | asked here, because made once every answer is graded |
+| Return | `make`: Make the returns | action | yes (item 3); grey until somethingGraded, returnsReady: "First finish what the list above still needs." | asked here, because made once answers are graded; with nothing graded, nothing is returned (ruling R1, 22:14) |
 | To your learning system | `transformer`: Your learning system | field | no: optional | `persona.learning_system` (item 4) |
 | To your learning system | `lmsGo`: Make the file for your learning system | action | yes (item 3); grey until exportChosen: "First choose the export from your learning system." | asked here, because the export comes from your learning system |
 | To your learning system | `sentTick`: Done: the grades and the graded exams are with the students | field | yes (item 3) | asked here, because only you know when the students have them |
