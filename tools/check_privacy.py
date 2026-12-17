@@ -30,6 +30,9 @@ ALLOWED_CONNECT = {
                               "https://bedrock-runtime.us-east-2.amazonaws.com"},  # own AWS account
 }
 LOCAL = {"'self'", "blob:", "data:", "'none'"}
+# pages whose policy may allow 'unsafe-eval' (running text as code), each with the reason; none since 1.2 (addendum 12, J4):
+# every page runs without it, Pyodide included, and pdf.js is told not to build code from fonts (gl_workspace.js, openPdf)
+KEEPS_EVAL = {}
 # what GradeLoop keeps in the browser, by design: settings and the exam folder's handle, never its files
 EXPECTED_STORE = {
     "gl-grader": "the grader's own name, as typed on Grade",
@@ -84,12 +87,13 @@ def main():
         dflt = p.get("default-src", [])
         conn = p.get("connect-src", dflt); img = p.get("img-src", dflt)
         missing = [d for d in ("form-action", "frame-src", "object-src") if p.get(d) != ["'none'"]]
+        evals = "'unsafe-eval'" in p.get("script-src", dflt) and f not in KEEPS_EVAL
         frame = p.get("frame-src", dflt)
         outside = sorted(set(conn) - LOCAL)
         extra = sorted(set(outside) - ALLOWED_CONNECT.get(f, set()))
         bad_img = sorted(set(img) - LOCAL)
         bad_frame = sorted(set(frame) - LOCAL)
-        flag = "ok  " if not extra and not bad_img and not bad_frame and not missing else "FAIL"
+        flag = "ok  " if not extra and not bad_img and not bad_frame and not missing and not evals else "FAIL"
         if flag == "FAIL": ok = False
         where = ", ".join(outside) if outside else "GradeLoop on this computer only"
         print(f"   {flag} {f}: connects to {where}")
@@ -97,7 +101,9 @@ def main():
         if bad_img: print(f"        images from outside: {', '.join(bad_img)}")
         if bad_frame: print(f"        frames from outside: {', '.join(bad_frame)}")
         if missing: print(f"        not set to 'none': {', '.join(missing)}")
+        if evals: print("        allows 'unsafe-eval' (running text as code), and is not on the list of pages that may")
     print("   'GradeLoop on this computer' is the local server below, which answers GET only and writes nothing.")
+    print("   No page may run text as code ('unsafe-eval')" + ("" if not KEEPS_EVAL else ", except: " + "; ".join(f"{k} ({v})" for k, v in KEEPS_EVAL.items())) + ".")
     print()
 
     print("2. What the code asks the browser to keep")
