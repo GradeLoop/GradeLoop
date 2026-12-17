@@ -121,7 +121,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   step("2 Sort and match");
   await p.goto(B + "GradeLoop_scan_in.html" + V()); await p.waitForTimeout(800);
   await p.click("#wsBar [data-open], #wsBar [data-choose]"); await p.waitForTimeout(4000);
-  await p.waitForFunction(() => !document.querySelector("#lmsInBox .glt-go").disabled, null, { timeout: 180000 });
+  await p.waitForFunction(() => document.querySelector("#lmsInBox .glt-go").getAttribute("aria-disabled") !== "true", null, { timeout: 180000 });
   await p.click("#lmsInBox .glt-go"); await p.waitForFunction(() => /Written|Nothing written/.test(document.querySelector("#lmsInBox .glt-out").textContent), null, { timeout: 120000 });
   await p.waitForTimeout(2000); await p.click("#start");
   await p.waitForSelector("#v3:not(.hide), #v4:not(.hide)", { timeout: 900000 }); await p.waitForTimeout(800);
@@ -140,7 +140,8 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   await p.goto(B + "GradeLoop_names.html" + V()); await p.waitForTimeout(500);
   if (await p.$("#wsBar [data-open]")) { await p.click("#wsBar [data-open]"); await p.waitForTimeout(1200); }
   await p.click("#goLocal"); await p.waitForTimeout(1500);
-  await p.waitForFunction(() => !document.getElementById("goLocal").disabled, null, { timeout: 300000 }); await p.waitForTimeout(800);
+  // the run's own end line (addendum 7, E0): since 2b no step page disables a button (grey is aria-disabled)
+  await p.waitForFunction(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, { timeout: 300000 }); await p.waitForTimeout(800);
   const held = await p.$$eval("[data-clear]", x => x.length);
   const c0 = await p.$("[data-clear]"); if (c0) { await c0.click(); await p.waitForTimeout(800); }
 

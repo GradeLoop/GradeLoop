@@ -62,7 +62,7 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
       await p.goto(B + "GradeLoop_scan_in.html" + V()); await p.waitForTimeout(800); await pick(p, folder);
       await p.click((await p.$("#wsBar [data-choose]")) ? "#wsBar [data-choose]" : "#wsBar [data-open]"); await p.waitForTimeout(3000);     // this folder, not the one remembered
       if (await p.$("#lmsInBox .glt-go")) {     // the class list, read in once: a second tab on the same exam finds it done
-        await p.waitForFunction(() => !document.querySelector("#lmsInBox .glt-go").disabled, null, { timeout: 180000 });
+        await p.waitForFunction(() => document.querySelector("#lmsInBox .glt-go").getAttribute("aria-disabled") !== "true", null, { timeout: 180000 });
         await p.click("#lmsInBox .glt-go"); await p.waitForFunction(() => /Written|Nothing written/.test(document.querySelector("#lmsInBox .glt-out").textContent), null, { timeout: 120000 });
       }
       await p.waitForTimeout(1500);
