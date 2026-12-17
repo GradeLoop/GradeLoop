@@ -355,7 +355,7 @@ const GL = (() => {
       const lh = size * 0.52, n = t => wrap(t, font, size, X(185)).length;
       let y = 58;
       if ((cfg.instructions || "").trim()) y += 7 + n(cfg.instructions) * lh + 6;
-      y += 7 + n(cfg.statement || STATEMENT) * lh + 32 + 4;
+      if (!cfg.noStatement) y += 7 + n(cfg.statement || STATEMENT) * lh + 32 + 4;     // no signed statement: the check-in said none (ruling B1)
       const room = PAGE_H - 14 - y;
       for (const cols of [1, 2, 3]) {
         const per = Math.ceil(rows / cols), rh = Math.min(7, room / (per + 2));
@@ -374,9 +374,10 @@ const GL = (() => {
     const para = (text, y) => { for (const l of wrap(text, font, L.size, X(185))) { txt(l.t, 15 + (l.indent ? font.widthOfTextAtSize(l.indent, L.size) * PT : 0), y, L.size); y += L.lh; } return y; };
     let y = 58;                                  // below the page code
     if ((cfg.instructions || "").trim()) { txt("Instructions", 15, y, 12, bold); y = para(cfg.instructions, y + 7) + 6; }
-    txt("Honor code", 15, y, 12, bold); y = para(cfg.statement || STATEMENT, y + 7);
-    y += 16; line(15, y, 200.9, y); txt("Signature", 15, y + 4.5, 8.5, font, grey);
-    y += 16;
+    if (!cfg.noStatement) {     // the statement the student signs, and the signature line; none when the check-in said no (ruling B1, 17 December 2026)
+      txt("Honor code", 15, y, 12, bold); y = para(cfg.statement || STATEMENT, y + 7);
+      y += 16; line(15, y, 200.9, y); txt("Signature", 15, y + 4.5, 8.5, font, grey);
+      y += 16; }
     txt("Points", 15, y, 12, bold); txt("Filled in after grading. Do not write in this table.", 35, y, 9, font, grey); y += 4;
     const rows = cfg.table || [], total = rows.reduce((a, b) => a + (+b.points || 0), 0);
     // one table, or two or three side by side when there are many answers, so every row stays readable (at least 5 mm)
@@ -461,7 +462,7 @@ const GL = (() => {
                     print: { sheet_w: 215.9, sheet_h: 355.6, page_top: STRIP } };
     return { printBytes, blankBytes, paper, tokens, N, C, roles: R, page2: page2Layout(cfg, font) };
   }
-  return { analyze, build, payload, PAGE_W, PAGE_H, STRIP, FRONT, MARK, QR, STATEMENT, CODED };
+  return { analyze, build, payload, pointsPage, PAGE_W, PAGE_H, STRIP, FRONT, MARK, QR, STATEMENT, CODED };     // pointsPage: also for tests/check_step_pages.js (B1)
 })();
 if (false && typeof module !== "undefined") module.exports = GL;
 </script>
@@ -821,6 +822,8 @@ const PF = { checkOn: true };
 // The check-in's answers for this exam (GLW.checkin, the one reader; null for an exam made with 1.1, which works as in 1.1)
 // and the fields they fill (GLS.prefill, page "print"): filled, marked "From your check-in.", never pressed for the person.
 let CK = null, CKV = {};
+// No signed statement: only when the check-in said so and nothing is typed in its field (ruling B1); an exam with no check-in keeps 1.1's
+const noStatement = () => !!(CK && CKV.f_statement === false && !$("f_statement").value.trim());
 function paintReq(more = {}) {
   Object.assign(PF, more); const v = id => $(id).value.trim(), by = id => v(id).length > 1;
   GLS.paint("print", { ...PF, pasted: !!v("aPasteText"), f_aPasteText: !!v("aPasteText"), contentBy: by("a_by"), f_a_by: by("a_by"),
@@ -970,9 +973,11 @@ $("toConfirm").onclick = async () => {
   // the code need not spell the course: the course number and the exam type (e.g. 7AFN, 170FN); the subject letters only if there is room
   const courseNum = (courseCode.match(/\d+[A-Z]{0,2}$/) || [""])[0];
   $("f_code").value ||= ((courseCode + kind).length <= 10 ? courseCode + kind : courseNum ? courseNum + kind : base.toUpperCase().replace(/[^A-Z0-9]/g, "")).slice(0, 10);
-  $("f_statement").value ||= authorHonor || GL.STATEMENT;
+  // the check-in said no signed statement (ruling B1): the field stays empty and none is printed; a statement typed here is printed
+  if (CK && CKV.f_statement === false) { if (!$("f_statement").dataset.ck) { $("f_statement").value = ""; $("f_statement").dataset.ck = "1"; } }
+  else $("f_statement").value ||= authorHonor || GL.STATEMENT;
   if (CK && CKV.f_statement === true && $("f_statement").value === GL.STATEMENT) GLW.fromCheckin($("f_statement"), "The standard statement: from your check-in.");
-  if (CK && CKV.f_statement === false) GLW.fromCheckin($("f_statement"), "Your check-in said no signed statement; Print always prints one: shorten it here if you wish.");
+  if (CK && CKV.f_statement === false) GLW.fromCheckin($("f_statement"), "From your check-in: no signed statement. None is printed; type one here to print it.");
   if (authorInstr) $("f_instr").value ||= authorInstr;
   const hint = () => { const c = codeOf(), n = nOf(); $("tokHint").innerHTML = $("f_n").value.trim() ? `Booklets will be numbered <b>001</b> to <b>${String(n).padStart(3, "0")}</b>; every page code also carries the exam code <b>${c}</b>.` : `Booklets will be numbered from <b>001</b>; enter how many to print.`; };
   $("f_code").oninput = hint; $("f_n").oninput = hint; hint();
@@ -1014,7 +1019,7 @@ async function config() {
   const code = codeOf();
   return { code, title: $("f_title").value.trim(),
            course: $("f_course").value.trim(), term: termCode, termPrinted, n: nOf(), prefix: "", layout,          // booklet numbers are plain: the page code carries the exam code
-           statement: $("f_statement").value.trim() || GL.STATEMENT, instructions: $("f_instr").value.trim(), formulas: formulas.map(f => f.slice()), scratch: $("f_scratch").checked,
+           statement: $("f_statement").value.trim() || (noStatement() ? "" : GL.STATEMENT), noStatement: noStatement(), instructions: $("f_instr").value.trim(), formulas: formulas.map(f => f.slice()), scratch: $("f_scratch").checked,
            table: boxes.map(b => ({ name: b.name, points: +b.points || 0 })) };
 }
 $("toProof").onclick = async () => {
@@ -1110,7 +1115,7 @@ $("approve").onclick = async () => {
   await write(examDir, "front_blank.pdf", built.blankBytes);
   const exam = { code: cfg.code, title: cfg.title, layout: cfg.layout, pages: built.C, identity: [1, 2], page_roles: built.roles.filter(r => GL.CODED.has(r)),
                  uncoded_pages: built.roles.filter(r => !GL.CODED.has(r)), printed_pages: built.N, course: cfg.course, term: cfg.term,
-                 formula_sheets: formulaNames, instructions: cfg.instructions, statement: cfg.statement, statement_is_standard: cfg.statement === GL.STATEMENT,
+                 formula_sheets: formulaNames, instructions: cfg.instructions, statement: cfg.statement, statement_is_standard: cfg.statement === GL.STATEMENT, ...(cfg.noStatement ? { no_statement: "the check-in said no signed statement" } : {}),
                  digits: 9, paper: built.paper, booklets: built.tokens, printed_by: "GradeLoop print",
                  boxes: boxes.map(b => ({ page: b.page + 2, rect_mm: [b.x0, b.y0, b.x1, b.y1].map(v => +v.toFixed(2)), name: b.name, wording: b.wording || b.name, points: +b.points, people_only: !!b.people, drawn: !!b.drawn })) };
   await write(examDir, "exam.json", JSON.stringify(exam, null, 2));

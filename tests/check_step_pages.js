@@ -343,6 +343,23 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     !titles.length && !numbered.length && !/<span class="glw-step">/.test(ws), [...titles, ...numbered].join(", "));
 }
 
+// B1 (ruling of André Knoesen, 17 December 2026, 05:39): no signed statement when the check-in says no; 1.1's otherwise
+{
+  const p = read("GradeLoop_print.html"), i = p.indexOf("const GL = (() => {"), j = p.indexOf("})();", i) + 5;
+  const GLp = new Function(p.slice(i, j) + "\nreturn GL;")(), PDFLib = require(path.join(ROOT, "lib", "pdf-lib", "pdf-lib.min.js"));
+  const drawn = async cfg => { const doc = await PDFLib.PDFDocument.create(), font = await doc.embedFont(PDFLib.StandardFonts.Helvetica), bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    const texts = [], page = new Proxy({}, { get: (t, k) => k === "drawText" ? s => texts.push(s) : () => {} }); GLp.pointsPage(page, PDFLib, font, bold, cfg); return texts.join(" | "); };
+  const table = [{ name: "Q1", points: 10 }];
+  pending.push(Promise.all([drawn({ table, statement: "", noStatement: true }), drawn({ table, statement: GLp.STATEMENT, noStatement: false })]).then(([none, std]) => {
+    const fo = GLS.prefill("print", { ...require(path.join(ROOT, "gl_checkin.js")).blank(), exam: { ...require(path.join(ROOT, "gl_checkin.js")).blank().exam, page2: { signed_statement: false, scratch_page: true } } });
+    check("B1 the check-in says no signed statement: page 2 has no statement and no signature line, and the field says \"From your check-in.\"; an exam with no check-in keeps 1.1's statement",
+      !/Honor code|Signature/.test(none) && /Honor code/.test(std) && /Signature/.test(std) && /Points/.test(none) && fo.f_statement === false
+      && /const noStatement = \(\) => !!\(CK && CKV\.f_statement === false && !\$\("f_statement"\)\.value\.trim\(\)\);/.test(p)
+      && /statement: \$\("f_statement"\)\.value\.trim\(\) \|\| \(noStatement\(\) \? "" : GL\.STATEMENT\), noStatement: noStatement\(\),/.test(p)
+      && /GLW\.fromCheckin\(\$\("f_statement"\), "From your check-in: no signed statement\./.test(p), none.slice(0, 120));
+  }));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
