@@ -56,7 +56,7 @@
   function hereStep(S, path) {
     let at = null;
     for (const it of (S && S.items) || []) {
-      if (it.optional || it.info || it.done) continue;
+      if (it.optional || it.info || it.done || it.task) continue;     // a task (an exam to name) is not where you are (addendum 7, E5)
       const st = itemStep(it, path);
       if (path && !path.includes(st)) continue;
       at = st; break;
@@ -91,6 +91,8 @@
     grade: [420, 320, 28, 420, 270, "middle", "a person decides every score"],
     return: [200, 320, 28, 200, 270, "middle", "graded PDFs, grades file"],
   };
+  // the step pages' loop has no small lines and no centre text (addendum 7, E6): these labels move clear of their points
+  const LOOP_STEP_LABEL = { checkin: [88, 20, "middle"], names: [728, 196, "end"] };
   const LOOP_HOVER = { checkin: "Your answers for this exam, and the agreement you sign, before anything else. No student work yet.",
     author: "Your exam becomes numbered booklets, one per student. Your chat assistant writes out the questions; you check them and approve a proof.",
     examday: "The students write the exam; afterwards the booklets are scanned.",
@@ -104,7 +106,7 @@
     const at = o.here || (S ? hereStep(S, path) : null), idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
     const order = STEPS.map(x => x.id);
     const pts = STEPS.map(st => {
-      const [x, y, r, lx, ly, anchor, small] = LOOP_AT[st.id], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
+      const [x, y, r, lx0, ly0, anchor0, small] = LOOP_AT[st.id], [lx, ly, anchor] = (mode === "step" && LOOP_STEP_LABEL[st.id]) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
       // an exam with no check-in has no path: every step on it, in the table's order (as 1.1)
       const j = path ? i : order.indexOf(st.id), k = path ? idx : at === "done" ? order.length : order.indexOf(at);
       // an exam made before the check-in has no check-in to be done: its Check-in point plain (lit), neither done nor to do
@@ -120,21 +122,21 @@
     }).join("\n  ");
     const mid = mode === "door" ? `<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
       : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
-      : `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : (mode === "step" ? "Next for this exam: " : "You are here: ") + esc(STEP[at].name)}</span>`;
+      : `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(STEP[at].name)}</span>`;
     const title = STEPS.map(x => x.name).join(", then ") + ", and back to the students";
-    return `<svg viewBox="-150 -44 1070 424" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
+    return `<svg viewBox="-150 -44 1110 424" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
   <path class="seg none" d="M200,60 L420,60"/>
   <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
   <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
   <path class="seg names" d="M200,320 A130,130 0 0 1 70,190"/>
   <path class="seg next" d="M70,190 A130,130 0 0 1 200,60"/>
-  <defs><marker id="loopArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
+  ${mode === "step" ? "" : `<defs><marker id="loopArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
   <path class="fork" d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150 L42,170" marker-end="url(#loopArrow)"/>
   <text class="mark" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>
   <text class="mark" x="44" y="185" text-anchor="end">graded exams</text>
-  <text class="mark" x="44" y="205" text-anchor="end">back to students</text>
+  <text class="mark" x="44" y="205" text-anchor="end">back to students</text>`}
   ${pts}
-  <foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>
+  ${mode === "step" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
 </svg>` + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI service and graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
   }
   // Draws the loop into el (a figure), and says what a step does when it is pointed at
@@ -252,8 +254,8 @@
   function wrongFolder(k, dir, want) {
     const nm = esc(dir.name);
     if (k.inside) return `You chose <code>${nm}</code>, a folder <i>inside</i> an exam folder. Choose the exam folder itself, one level up (the one that holds <code>exam</code>, <code>classlist</code> and <code>scans</code>).`;
-    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes a new exam only in step 1, Author and Print. Here, choose the exam folder Print made." : "Choose the exam folder, or the folder a grader package was unzipped to."}`;
-    if (k.kind === "package") return `<code>${nm}</code> is a grader package. Open it on the grading page (step 5); here, choose the exam folder.`;
+    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes a new exam only in Author and Print. Here, choose the exam folder Print made." : "Choose the exam folder, or the folder a grader package was unzipped to."}`;
+    if (k.kind === "package") return `<code>${nm}</code> is a grader package. Open it on the Grade page; here, choose the exam folder.`;
     if (k.kind === "grading") return `<code>${nm}</code> is a grading folder made by an earlier version of GradeLoop, outside the exam folder. Choose the exam folder.`;
     return `<code>${nm}</code> is not an exam folder: it holds none of <code>exam</code>, <code>classlist</code>, <code>scans</code>, <code>print</code>. Choose the folder Print made for this exam.`;
   }
@@ -288,8 +290,10 @@
       if (k.kind === "exam" || key === "exam-folder") { await DB.set("exam-folder", h); await DB.set("grade-package", null); }
       else await DB.set(key, h);
       projH = h; projKind = k.kind; projDraw();
-      el.innerHTML = `<div class="glws glws-on"><span>${esc(opts.openLabel || "Exam folder")}: <b>${esc(h.name)}</b></span> <button class="quiet small" data-change>Change</button>${opts.infoFor ? ` <button class="quiet small" data-info aria-expanded="false">What is in it?</button>` : ""}</div>`;
-      el.querySelector("[data-change]").onclick = () => { if (!opts.canChange || opts.canChange()) render(); };
+      // an exam with a check-in: its folder's name, no Change; another exam is opened from Your exams (addendum 7, E4)
+      const fixed = k.kind === "exam" && !!(await checkin(h));
+      el.innerHTML = `<div class="glws glws-on"><span>${esc(opts.openLabel || "Exam folder")}: <b>${esc(h.name)}</b></span>${fixed ? "" : ` <button class="quiet small" data-change>Change</button>`}${opts.infoFor ? ` <button class="quiet small" data-info aria-expanded="false">What is in it?</button>` : ""}</div>`;
+      const ch = el.querySelector("[data-change]"); if (ch) ch.onclick = () => { if (!opts.canChange || opts.canChange()) render(); };
       const ib = el.querySelector("[data-info]"), info = opts.infoFor && document.getElementById(opts.infoFor);   // the start page: what is in the exam folder, opened beside it
       if (ib && info) { ib.onclick = () => { info.open = !info.open; ib.setAttribute("aria-expanded", info.open); ib.textContent = info.open ? "Hide what is in it" : "What is in it?"; }; }
       try { await opts.onOpen(h, k.kind); if (typeof whereRefresh === "function") whereRefresh(); } catch (e) { render(`Could not open <code>${esc(h.name)}</code>: ${esc(e.message || e)}`, "glws-err"); }
@@ -479,9 +483,10 @@
     add({ id: "scan", step: "2", title: "Sort and match", href: PAGES.scan, done: !!rec && (gl || gs),
       detail: !rec ? "every page back in its booklet, each booklet matched to its student" : !(gl || gs) ? "at the end of Sort and match, choose: in GradeLoop, or the files for Gradescope" : `${nMatched + nReview} exams; grading ${gl ? "in GradeLoop" : "in Gradescope"}` });
     if (nReview || (rec && rec.decisions && Object.values(rec.decisions).includes("keep")))
-      add({ id: "match", step: "2b", title: "Name kept exams", href: PAGES.match, done: !nReview, detail: nReview ? `${nReview} exam${nReview === 1 ? "" : "s"} still to name` : "every kept exam is named" });
+      // a task, not a step (addendum 7, E5): Continue goes on to the next step; the exam to name stays a red line of its own
+      add({ id: "match", step: "2b", task: true, title: "Name kept exams", href: PAGES.match, done: !nReview, detail: nReview ? `${nReview} exam${nReview === 1 ? "" : "s"} still to name` : "every kept exam is named" });
     if (gs && !gl) {
-      add({ id: "gs", step: "", you: true, title: "You: grade in Gradescope", href: PAGES.scan, done: false, info: true, detail: "upload the files in <code>gradescope</code>; GradeLoop's steps 3 to 6 are for grading in GradeLoop" });
+      add({ id: "gs", step: "", you: true, title: "You: grade in Gradescope", href: PAGES.scan, done: false, info: true, detail: "upload the files in <code>gradescope</code>; GradeLoop's Check for names, AI reader, Grade and Return are for grading in GradeLoop" });
       return finish(S);
     }
     // 3 and 4: per question
@@ -549,12 +554,12 @@
     return require("crypto").createHash("sha256").update(Buffer.from(b)).digest("hex");
   }
   function finish(S) {
-    const nx = S.items.find(it => !it.done && !it.optional && !it.info);
-    for (const it of S.items) it.state = it.done ? "done" : it === nx ? "next" : it.info ? "info" : it.optional ? "opt" : "later";
+    const nx = S.items.find(it => !it.done && !it.optional && !it.info && !it.task);
+    for (const it of S.items) it.state = it.done ? "done" : it === nx ? "next" : it.task ? "task" : it.info ? "info" : it.optional ? "opt" : "later";
     S.next = nx || null; return S;
   }
   function renderStatus(S, here, full) {
-    const icon = { done: "✓", next: "●", later: "○", opt: "○", info: "●" };
+    const icon = { done: "✓", next: "●", later: "○", opt: "○", info: "●", task: "●" };
     // every line, grouped under its step's name (coordinator's ruling 2, 16 December, 12:55)
     let last = null;
     return `<ol class="glw-list">${S.items.map(it => {
@@ -563,7 +568,7 @@
       const open = it.sub && (full ? it.state === "next" || (here && it.href === here) : it.href === here);
       const sub = open ? `<ul class="glw-sub">${it.sub.map(s => `<li class="${s.done ? "done" : "later"}"><span class="glw-i">${s.done ? "✓" : "○"}</span><b>${esc(s.name)}</b> ${s.detail}</li>`).join("")}</ul>` : "";
       return `${head}<li class="glw-${it.state}${it.href === here ? " glw-here" : ""}"><span class="glw-i">${icon[it.state]}</span><div>
-        <a href="${it.href}">${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
+        <a href="${it.href}">${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : it.state === "task" ? ' <span class="glw-tag glw-tag-next">to do</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
         <div class="glw-d">${it.detail}</div>${sub}</div></li>`; }).join("")}</ol>`;
   }
   // the button and the panel beside the page
@@ -596,6 +601,9 @@
     }
   }
   // "You are here", the same answer as the board's (hereStep), with the line still to do in that step
+  // The tasks still open (an exam to name, addendum 7, E5): each its own red line, with the page that does it
+  const tasksOf = S => ((S && S.items) || []).filter(it => it.task && !it.done);
+  const taskLine = it => `${esc(it.title)}: ${it.detail}. <a href="${it.href}">Open the ${it.id === "match" ? "Match" : esc(it.title)} page</a>`;
   function hereLine(S) {
     const at = hereStep(S, S.path || null);
     if (at === "done") return `<p class="glw-nextline glw-alldone">${FINISHED}</p>`;
@@ -691,7 +699,7 @@
     .glw-step { display:inline-block; min-width:20px; padding:0 5px; border-radius:9px; background:#022851; color:#fff; font-size:12px; text-align:center; }
     .glw-d { font-size:13.5px; color:#4C4C4C; } .glw-d code { font-size:12.5px; }
     .glw-done .glw-i, .glw-done a { color:#266041; } .glw-done .glw-step { background:#266041; }
-    .glw-next { background:rgba(193,2,48,.07); border-left-color:#C10230 !important; } .glw-next .glw-i, .glw-next a { color:#C10230; } .glw-next .glw-step { background:#C10230; }
+    .glw-next, .glw-task { background:rgba(193,2,48,.07); border-left-color:#C10230 !important; } .glw-next .glw-i, .glw-next a, .glw-task .glw-i, .glw-task a { color:#C10230; } .glw-next .glw-step { background:#C10230; }
     .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#6b6b6b; } .glw-later .glw-step, .glw-opt .glw-step { background:#8a8a8a; }
     .glw-info .glw-i { color:#022851; }
     .glw-here { box-shadow:inset 0 0 0 2px #FFBF00; }
@@ -895,7 +903,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

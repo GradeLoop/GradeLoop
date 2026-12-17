@@ -261,6 +261,7 @@
   <figure class="loop" id="boardPath" aria-label="The steps of this exam"></figure>
   <p class="muted hide" id="legacyLine">This exam was made before the check-in: every step is open, as before.</p>
   <p class="herel" id="boardHere"></p>
+  <div id="boardTasks"></div>
   <p class="needs" id="bdNeeds"></p>
   <div class="actions"><button class="big" id="bContinue"></button></div>
   <p class="muted" id="contLine">Opens on this exam. Nothing to choose.</p>
@@ -416,7 +417,7 @@ const PROT_TEXT = {
 // Check for names' own, quoted exactly from GradeLoop_names.html (localReady).
 const LOCAL_JOB = `<div class="youdo" data-auto role="group" aria-labelledby="youjobH" style="margin-top:8px"><b id="youjobH">Your job, before Check for names</b><ol style="margin:4px 0 0">
   <li><b>Install it once:</b> Ollama, free from ollama.com; then, in a terminal, <code>ollama pull qwen2.5vl:7b</code> (about 6 GB, downloaded once). INSTALL.md, part 4, has the steps.</li>
-  <li><b>How it is used:</b> Ollama runs on this computer; Check for names (step 3) sends each answer to it and nothing leaves the computer. With an NVIDIA graphics card of 16 GB or more, about a second an answer; on a laptop without one, about 40 seconds, so a whole final can take a day.</li>
+  <li><b>How it is used:</b> Ollama runs on this computer; Check for names sends each answer to it and nothing leaves the computer. With an NVIDIA graphics card of 16 GB or more, about a second an answer; on a laptop without one, about 40 seconds, so a whole final can take a day.</li>
   <li><b>What you will see if it is missing:</b> Check for names stops and shows one of its two messages: "Ollama is not running on this computer (or is not installed). Start it, or see Help." or "Ollama is running, but the model qwen2.5vl:7b is not installed. In a terminal: ollama pull qwen2.5vl:7b". No answer is sent while it is stopped.</li></ol></div>`;
 
 function chatOptions(sel, extra, current) {
@@ -724,6 +725,7 @@ function drawBoard() {
   // the one loop (addendum 5, C3): this exam's path and progress, "You are here" the board's answer
   GLW.drawLoop($("boardPath"), { mode: "board", here: B.here, S: { path: B.path, items: status ? status.items : [], title: $("boardTitle").textContent, name: dir ? dir.name : "" } });
   $("boardHere").textContent = B.here === "done" ? "Every step is done." : `You are here: ${B.hereName}`;
+  drawTasks();
   $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");
   $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : "";
   $("bdWill").innerHTML = L.will.map(x => `<li>${esc(x.text)}</li>`).join(""); $("bdYou").innerHTML = L.you.map(x => `<li>${esc(x.text)}</li>`).join("");
@@ -734,6 +736,8 @@ function drawBoard() {
   $("bToChange").classList.toggle("hide", !dir);
   GLW.where({ folder: dir });
 }
+// the tasks still open beside the path (an exam to name, addendum 7, E5): each its own red line
+function drawTasks() { $("boardTasks").innerHTML = GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join(""); }
 // the board of an exam made before the check-in: the loop with every step lit, "You are here" from the folder (as 1.1)
 function drawLegacyBoard() {
   const S = status || { items: [], name: dir.name }, at = GLW.hereStep(S, null), go = at === "done" ? null : GLW.continueStep(at === "checkin" ? "author" : at);
@@ -741,6 +745,7 @@ function drawLegacyBoard() {
   $("boardTitle").textContent = dir.name;
   GLW.drawLoop($("boardPath"), { mode: "board", S: { items: S.items || [], name: dir.name } });
   $("boardHere").textContent = at === "done" ? "Every step is done." : `You are here: ${GLW.STEP[at].name}`;
+  drawTasks();
   $("bContinue").classList.toggle("hide", !go); $("contLine").classList.toggle("hide", !go);
   $("bContinue").textContent = go ? `Continue: ${GLW.STEP[go].name}` : "";
   $("bdNeeds").textContent = at === "done" ? "Nothing: this exam is done." : GLW.STEP[at].needs;

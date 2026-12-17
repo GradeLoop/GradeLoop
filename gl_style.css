@@ -100,6 +100,8 @@ button[aria-disabled="true"] { background:#9aa1a9; border-color:#9aa1a9; color:#
 label.need, label.isdone { border-radius:6px; padding:2px 6px; display:inline-block; }
 .whyline { display:block; color:var(--bad); font-weight:600; font-size:14px; margin:4px 0 0; }
 .fromci { color:var(--muted); font-size:13px; margin-left:6px; }
+/* the note goes with its field: a hidden field's note is hidden too (addendum 7, E7) */
+.hide + .fromci, [hidden] + .fromci { display:none; }
 .needline { color:#C10230; font-weight:600; font-size:14px; }
 .doneline { color:#266041; font-weight:600; font-size:14px; }
 @media (prefers-color-scheme: dark) { .needline { color:#ff8a80; } .doneline { color:#6fd38e; } button.need, button.isdone, button[aria-disabled="true"] { color:#fff; } }
@@ -134,7 +136,8 @@ body.offpath > [data-offinert] { display:none !important; }
 .loop .midbox { height:104px; display:flex; flex-direction:column; justify-content:center; text-align:center; font:15px/1.4 "Proxima Nova", Arial, sans-serif; color:var(--muted); }
 .loop .midbox b { font-size:18px; color:var(--fg); margin-bottom:3px; }
 .loop .midbox b, .loop .midbox span { overflow-wrap:normal; word-break:normal; hyphens:none; }
-.loop-step { max-width:480px; margin:4px 0 8px; }
+/* the step pages' loop: centred, no centre text, no small lines (addendum 7, E6) */
+.loop-step { max-width:760px; margin:4px auto 10px; }
 .loop-step .st .t { font-size:24px; } .loop-step .mark { font-size:20px; } .loop-step .midbox { font-size:22px; } .loop-step .midbox b { font-size:24px; }
 .loop .key { display:flex; flex-wrap:wrap; gap:6px 22px; margin:4px 0 0; padding:0; list-style:none; font-size:15px; color:var(--muted); }
 .loop .key li { display:flex; align-items:center; gap:8px; } .loop .key i { display:inline-block; width:26px; height:8px; border-radius:4px; }

@@ -25,7 +25,7 @@
 <header class="top"><h1 class="word">GradeLoop Sort and match</h1><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span><a href="help.html#2-sort-and-match" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <div class="steps"><span id="s1" class="now">1 Start</span><span id="s2">2 Reading</span><span id="s3">3 Your calls</span><span id="s4">4 Done</span></div>
-<p style="margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--accent, #022851);background:rgba(2,40,81,.05);border-radius:4px">At the end you choose where this exam is graded: <b>in GradeLoop</b> (Check for names to Return), or <b>in Gradescope</b> (GradeLoop makes the upload files, one PDF per student with a printed cover).</p>
+<p id="routeIntro" style="margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--accent, #022851);background:rgba(2,40,81,.05);border-radius:4px">At the end you choose where this exam is graded: <b>in GradeLoop</b> (Check for names to Return), or <b>in Gradescope</b> (GradeLoop makes the upload files, one PDF per student with a printed cover).</p>
 
 <section id="v1">
   <h2 id="v1Head">Choose the exam folder</h2>
@@ -57,7 +57,7 @@
 
 <section id="v4" class="hide">
   <h2 id="doneTitle">Sort and match is done</h2>
-  <p class="lead"><b>Choose where this exam is graded, then make its files.</b></p>
+  <p class="lead"><b id="doneLead">Choose where this exam is graded, then make its files.</b></p>
   <p id="doneText"></p>
   <div class="nums" id="nums"></div>
 </section>
@@ -193,7 +193,8 @@ GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("v1") && !$("v1").cla
 async function openExam(h) {
   $("err1").textContent = ""; root = h; $("v1Head").classList.add("hide");     // the folder is open: no "Choose the exam folder" (A10a)
   { const c = await GLW.checkin(h); GLW.notOnRoute($("routeLine"), c, "scan", "Scan in");     // design phase 2, rule 6
-    SCK = { ...GLS.prefill("scan", c), path: c && window.GLC ? GLC.pathOf(c) : null }; }
+    SCK = { ...GLS.prefill("scan", c), path: c && window.GLC ? GLC.pathOf(c) : null };
+    $("routeIntro").classList.toggle("hide", !!SCK.grade_in); }     // the check-in answered where it is graded: not asked (addendum 7, E9)
   handsStart();
   const items = [];
   const item = (ok, label, text) => items.push(`<li><span class="${ok ? "okmark" : "badmark"}">${ok ? "✓" : "✗"}</span><b>${label}</b><span>${text}</span></li>`);
@@ -937,7 +938,7 @@ async function write() {
       ${kept ? `<div class="row"><a href="GradeLoop_match.html"><button class="quiet">Name the exam${kept === 1 ? "" : "s"} whose student is not known (Match page)</button></a></div>` : ""}</div>` : "") +
     `<div class="card" style="margin-top:16px" id="routeBox"><b>Next: where will this exam be graded?</b> Choose one; only that step is shown.
       <div class="row"><button id="routeGL">In GradeLoop</button><button id="routeGS">In Gradescope</button></div></div>` +
-    `<div class="card hide" style="margin-top:16px" id="nextBox"><b>Graded in GradeLoop: make the grading folder.</b> GradeLoop makes it inside this exam folder, as <code>grading</code>: the answer pages by exam number, with no names. Other graders never get the exam folder: they get a grader package made from <code>grading</code> on the grading page (step 5).
+    `<div class="card hide" style="margin-top:16px" id="nextBox"><b>Graded in GradeLoop: make the grading folder.</b> GradeLoop makes it inside this exam folder, as <code>grading</code>: the answer pages by exam number, with no names. Other graders never get the exam folder: they get a grader package made from <code>grading</code> on the Grade page.
       <div class="row"><button id="mkGrading">Make the grading folder</button>` +
     (kept ? `<a href="GradeLoop_match.html"><button class="quiet">Name the kept exam${kept === 1 ? "" : "s"}</button></a>` : "") +
     `</div><p id="gradingMsg"></p></div>` +
@@ -960,6 +961,7 @@ async function write() {
     if ($(mine)) { GLW.fromCheckin($(mine), "From your check-in."); GLW.need($(other), ""); $(other).classList.add("quiet"); } };
   mark(); $("routeBox").addEventListener("click", () => setTimeout(mark));
   // the check-in answered where this exam is graded: not asked again (A10d); Change is still there
+  if (CKS.grade_in) $("doneLead").textContent = "Make this exam's files.";     // not asked again (addendum 7, E9)
   if (CKS.grade_in && $("routeGL")) { route(CKS.grade_in === "gradescope"); $("routeBox").insertAdjacentHTML("beforeend", ' <span class="fromci">From your check-in.</span>'); }
   if (CKS.booklets) $("doneText").insertAdjacentHTML("beforeend", `<p class="muted">Booklets printed: ${CKS.booklets} (from your check-in); booklets found in the scans: ${Object.keys(copies).length}.</p>`);
   $("nums").innerHTML = [["Start to written", fmt((M.t.end - M.t.start) / 1000)], ["Stops", M.stops], ["Your clicks", M.clicks], ["Your hands-on time", fmt(M.handsOn)]]

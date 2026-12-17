@@ -72,7 +72,7 @@ const LATER = new Set();
   // the walk: each red element of each page, before, possible, done
   const bad = [];
   for (const r of GLS.INVENTORY.filter(x => x.red)) {
-    const none = GLS.state(r.page, r.id, {}), ready = Object.fromEntries(r.ready.map(f => [f, true])), possible = GLS.state(r.page, r.id, ready), done = GLS.state(r.page, r.id, { ...ready, [r.done]: true });
+    const none = GLS.state(r.page, r.id, {}), ready = Object.fromEntries([...r.ready, ...(r.plainUnless ? [r.plainUnless] : [])].map(f => [f, true])), possible = GLS.state(r.page, r.id, ready), done = GLS.state(r.page, r.id, { ...ready, [r.done]: true });
     const okBefore = r.kind === "action" && r.ready.length ? none.state === "grey" && none.why === ((r.whys && r.whys[r.ready[0]]) || r.why) : none.state === "need";
     if (!okBefore || possible.state !== "need" || done.state !== "isdone") bad.push(`${r.page} ${r.id}`);
     for (const f of r.ready) { const part = GLS.state(r.page, r.id, { ...ready, [f]: false }); if (part.state !== "grey") bad.push(`${r.page} ${r.id} without ${f}`); }
@@ -317,8 +317,8 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 {
   const r = read("GradeLoop_return.html"), none = GLS.state("ret", "make", { returnsReady: true, somethingGraded: false });
   check("A18 Return with nothing graded: Make the returns is grey and says \"Nothing is graded yet: grade the answers in Grade first.\"; nothing is written to return (ruling R1)",
-    none.state === "grey" && none.why === "Nothing is graded yet: grade the answers in Grade first." && GLS.state("ret", "make", { returnsReady: true, somethingGraded: true }).state === "need"
-    && /paintRet\(\{ returnsReady: ready, somethingGraded: gradedAnswers > 0 \}\)/.test(r) && /async function makeReturns\(\) \{\n  if \(!\(gradedAnswers > 0\)\) throw new Error/.test(r));
+    none.state === "grey" && none.why === "Nothing is graded yet: grade the answers in Grade first." && GLS.state("ret", "make", { returnsReady: true, somethingGraded: true, allGraded: true }).state === "need"
+    && /paintRet\(\{ returnsReady: ready, somethingGraded: gradedAnswers > 0, allGraded: gradedAnswers > 0 && ungraded === 0 \}\)/.test(r) && /async function makeReturns\(\) \{\n  if \(!\(gradedAnswers > 0\)\) throw new Error/.test(r));
 }
 
 {
@@ -370,14 +370,14 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const fo = C.blank(); fo.services.format_only = true; const p = C.pathOf(fo), S = { path: p, items: [{ id: "checkin", done: true }, { id: "author", done: false }], name: "DEMO101_Final", title: "Final, Winter 2027" };
   const door = W.loopSVG({ mode: "door" }), board = W.loopSVG({ mode: "board", S }), step = W.loopSVG({ mode: "step", S, page: "grade" }), old = W.loopSVG({ mode: "board", S: { items: [], name: "DEMO101_Quiz" } });
   const names = [door, board, step, old].map(svg => JSON.stringify(pts(svg).map(x => [x.id, x.name])));
-  const files = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).filter(f => read(f).includes('viewBox="-150 -44 1070 424"'));
+  const files = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).filter(f => read(f).includes('viewBox="-150 -44 1110 424"'));
   check("C3a one loop: its drawing is in gl_workspace.js only (GLW.loopSVG), and the door, the board, a step page and an exam made before the check-in show the same points, by the same names, in the step table's order",
     JSON.stringify(files) === '["gl_workspace.js"]' && names.every(n => n === names[0]) && names[0] === JSON.stringify(W.STEPS.map(x => [x.id, x.name])), files.join(", ") + " " + names.join(" | "));
   check("C3b what differs, and only that: the door has Start here (gold), no link and no key; the board has this exam's progress, You are here and the key; a step page is smaller and marks the page open; an exam with no check-in has every step lit",
     /<g class="st lit start" id="lp-checkin"/.test(door) && !/<a /.test(door) && !/class="key"/.test(door) && door.includes("<b>Every exam starts at Check-in</b>")
     && /class="key"/.test(board) && board.includes("You are here: Author and Print") && pts(board)[0].cls[0] === "done" && pts(board)[1].cls[0] === "next" && /<a href="GradeLoop_print\.html">/.test(board)
-    && /class="loopsvg loop-step"/.test(step) && !/class="d"/.test(step) && /<g class="st off mine" id="lp-grade"/.test(step) && step.includes("Next for this exam: Author and Print")
-    && !pts(old).some(x => x.cls.includes("off")) && /\.loop-step \{ max-width:480px;/.test(read("gl_style.css")));
+    && /class="loopsvg loop-step"/.test(step) && !/class="d"/.test(step) && /<g class="st off mine" id="lp-grade"/.test(step) && !/foreignObject|class="mark"/.test(step)
+    && !pts(old).some(x => x.cls.includes("off")) && /\.loop-step \{ max-width:760px; margin:4px auto 10px; \}/.test(read("gl_style.css")));
   const LB = (ck.match(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/) || [""])[0];
   check("C2a an exam made before the check-in (no checkin.json) opens on its board, from Your exams and from a step page's Your board: the loop with every step lit, You are here and Continue from its folder; no service contract",
     /await openLegacy\(before\[\+i\]\);/.test(ck) && /if \(\(await GLW\.kind\(ex\)\)\.kind === "exam"\) \{ await openLegacy\(\{ name: ex\.name, h: ex \}\); return; \}/.test(ck)
@@ -450,6 +450,40 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("D4c one writer per exam: each writing page takes the exam's Web Lock for its writes (Sort and match, Print, Return, Name kept exams, Check for names, the AI reader, the check-in); a tab refused says so and does not start; Grade keeps its own guard",
     !missing.length && /navigator\.locks\.request\(lockName\(dir\), \{ ifAvailable: true \}/.test(ws) && W.LOCKED === "This exam is being worked on in another tab. Finish there, or close that tab."
     && W.lockName({ name: "DEMO101_exam" }) === "gradeloop-exam:DEMO101_exam" && /beforeunload/.test(read("GradeLoop_grade.html")), missing.join(", "));
+}
+
+// addendum 7 (the coordinator's walk of 18e9942): E3, E4, E7 to E10
+{
+  const W = require(path.join(ROOT, "gl_workspace.js")), ws = read("gl_workspace.js"), r = read("GradeLoop_return.html");
+  const none = GLS.state("ret", "make", { returnsReady: true, somethingGraded: false }), some = GLS.state("ret", "make", { returnsReady: true, somethingGraded: true, allGraded: false }),
+    all = GLS.state("ret", "make", { returnsReady: true, somethingGraded: true, allGraded: true });
+  check("E3 Return, three cases: nothing graded, grey (A18); some graded, plain (not red) with the line saying how many answers are not graded; every answer graded, red",
+    none.state === "grey" && some.state === "" && all.state === "need" && GLS.ungradedLine(3) === '3 answers are not graded yet: they show as "not graded" on each return.'
+    && GLS.ungradedLine(1) === '1 answer is not graded yet: it shows as "not graded" on each return.'
+    && /<p id="makeWarn" class="hide"><\/p>\n<button id="make" class="hide">Make the returns<\/button>/.test(r)
+    && /\$\("makeWarn"\)\.textContent = someMissing \? GLS\.ungradedLine\(ungraded\) : "";/.test(r), JSON.stringify([none, some, all]));
+  const g = read("GradeLoop_grade.html");
+  check("E4 an exam with a check-in: every step page shows its folder's name with no Change (GLW.bar and Grade's own line); an exam with no check-in, or a grader package, keeps Change",
+    /const fixed = k\.kind === "exam" && !!\(await checkin\(h\)\);/.test(ws) && /\$\{fixed \? "" : ` <button class="quiet small" data-change>Change<\/button>`\}/.test(ws)
+    && /const fixedExam = mode !== "package" && !!examRoot && !!\(await GLW\.checkin\(examRoot\)\);/.test(g) && /\$\{fixedExam \? "" : ` <button class="quiet small" id="openChange">Change<\/button>`\}/.test(g)
+    && Object.values(GLS.PAGES).every(f => !/data-change>Change/.test(read(f))));
+  const rd = read("GradeLoop_reader.html");
+  check("E7a the AI reader, with a signed service: the line asks only for the key, naming the service (and region)",
+    GLS.keyLine({ prov: "bedrock", region: "us-west-2" }) === "Paste your API key for Amazon Bedrock, us-west-2." && /\$\("youdoKey"\)\.textContent = GLS\.keyLine\(v\);/.test(rd));
+  check("E7b a \"From your check-in.\" note goes with its field: a hidden field's note is hidden (gl_style.css; the browser test is check_loop_layout.js)",
+    /\.hide \+ \.fromci, \[hidden\] \+ \.fromci \{ display:none; \}/.test(read("gl_style.css")));
+  const names = W.STEPS.map(s => s.name).concat(["Name kept exams", "Match page", "check for names", "grading page"]).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const stepNum = new RegExp(`(${names})\\s*\\((?:step )?[1-6]b?\\)|\\bin [1-6]b?<\\/a>|\\(step [1-6]b?\\b|\\bsteps? [1-6]b?\\b`, "i");
+  const textOf = h => h.split("\n").filter(l => !/^\s*\/\//.test(l)).join("\n").replace(/<!--[\s\S]*?-->/g, "").replace(/\/\/ [^\n]*/g, "");
+  const numbered = [...fs.readdirSync(ROOT).filter(f => /^GradeLoop_.*\.html$|^index\.html$/.test(f)), "gl_workspace.js", "gl_question_check.js", "gl_steps.js", "gl_checkin.js"]
+    .filter(f => stepNum.test(textOf(read(f)))).map(f => f + ": " + textOf(read(f)).match(stepNum)[0]);
+  check("E8 no page refers to a step by its number: no \"(3)\" or \"in 3\" beside a step's name or link, no \"step 5\"", !numbered.length, numbered.join(" | "));
+  const sc = read("GradeLoop_scan_in.html");
+  check("E9 Sort and match, with the check-in's answer of where the exam is graded: nothing on the page asks to choose it; the done screen says \"Make this exam's files.\"",
+    /\$\("routeIntro"\)\.classList\.toggle\("hide", !!SCK\.grade_in\);/.test(sc) && /if \(CKS\.grade_in\) \$\("doneLead"\)\.textContent = "Make this exam's files\.";/.test(sc)
+    && /<p id="routeIntro"[^>]*>At the end you choose where this exam is graded/.test(sc));
+  check("E10 Author's button says what it reads: Read the author folder again, after you change a file in it yourself",
+    /<button id="aReload" class="quiet">Read the author folder again<\/button> <span class="muted"[^>]*>after you change a file in it yourself<\/span>/.test(read("GradeLoop_print.html")) && !/>Read again</.test(read("GradeLoop_print.html")));
 }
 
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });

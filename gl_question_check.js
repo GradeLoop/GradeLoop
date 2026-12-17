@@ -238,7 +238,7 @@
   function gate(rec, current, source, boxes = []) {
     const p = [];
     if (!rec || rec.format !== FORMAT || !Array.isArray(rec.questions))
-      return { ok: false, problems: ["The questions have not been checked. Run the question check (step 4, Questions) and sign off first."] };
+      return { ok: false, problems: ["The questions have not been checked. Run the question check (Questions) and sign off first."] };
     if (rec.source !== source) p.push(`The questions were checked from ${rec.source === "author" ? "the author input" : "the PDF's text"}, but the exam now comes from ${source === "author" ? "the author input" : "the PDF"}. Run the question check again.`);
     if (!String(rec.assistant_reply || "").trim()) p.push("The chat assistant's reply is missing from the record. Run the question check again and paste the reply.");
     if (rec.questions.length !== current.length) p.push(`The exam now has ${current.length} questions; the check covered ${rec.questions.length}. Run the question check again.`);

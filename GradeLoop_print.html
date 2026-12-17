@@ -44,7 +44,7 @@
     <textarea id="aPasteText" rows="10" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin-bottom:8px;font-family:ui-monospace,Consolas,monospace;font-size:13px" placeholder="Paste here. The reply starts with a line such as: # EEC 1 Final: author input"></textarea>
     <button id="aPasteSave">Save it in the author folder and read it</button> <span id="aPasteMsg"></span>
   </div>
-  <p><button id="aReload" class="quiet">Read again</button> <button id="aPasteOpen" class="quiet hide">Paste a corrected file from your chat assistant</button></p>
+  <p><button id="aReload" class="quiet">Read the author folder again</button> <span class="muted" style="font-size:14px">after you change a file in it yourself</span> <button id="aPasteOpen" class="quiet hide">Paste a corrected file from your chat assistant</button></p>
 </section>
 <div id="glHost" style="position:absolute;left:-30000px;top:0" aria-hidden="true"></div>
 
@@ -1322,9 +1322,9 @@ async function step0(adir) {
       <span id="s0Files">${ckFile ? (files.length > 1 ? `Also in the author folder: ${files.filter(n => n !== ckFile).map(esc).join(", ")}.` : "") : files.length ? `In the author folder: ${files.map(esc).join(", ")}.` + (hasPdf ? ' <span class="ok">Ready.</span>' : ' <span class="err">No PDF yet: add one if the exam has figures.</span>') : '<span class="err">No exam file yet.</span>'}</span></li>
     <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px">${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk || (CK && CKV.exam_figures === true) ? "" : '<button id="s0None" class="quiet" style="padding:3px 10px">My exam has no figures</button>'}${CK && typeof CKV.exam_figures === "boolean" ? ' <span class="fromci">' + (CKV.exam_figures ? "Your exam has figures" : "No figures") + ': from your check-in.</span>' : ""}
       Your exam is shown; you draw a rectangle around each figure and say which question it belongs to. GradeLoop cuts them out as printed, and tells your chat assistant their names.<br>
-      <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (step 1)." : !chk ? '<span class="err">Not yet.</span>' : chk.figures.length ? `${chk.figures.length} figure(s): ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
+      <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (above)." : !chk ? '<span class="err">Not yet.</span>' : chk.figures.length ? `${chk.figures.length} figure(s): ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
     <li><b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data). Use a new chat for each exam. <b>Attach your exam file(s), then paste the prompt:</b>
-      <button id="s0Copy" style="padding:3px 10px">Copy the prompt</button> <span id="s0Copied">${chk ? "" : "(after step 2: the prompt carries your figures' names)"}</span></li>
+      <button id="s0Copy" style="padding:3px 10px">Copy the prompt</button> <span id="s0Copied">${chk ? "" : "(after Box the figures: the prompt carries your figures' names)"}</span></li>
     <li><b>The chat assistant's reply</b> is one block of text. Copy all of it (most chats have a copy button under the reply), paste it in the box below, and press <b>Save</b>. Author reads it at once.</li>
   </ol>`;
   Object.assign(PF, { examFile: files.length > 0, examPdf: hasPdf, figuresDone: !!chk, promptCopied: false, saved: false, contentApproved: false });

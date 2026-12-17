@@ -123,7 +123,7 @@
 
     // ---------------------------------------------------------------- 6 Return
     A("ret", "Return", "make", "Make the returns", ["somethingGraded", "returnsReady"], "First finish what the list above still needs.", "made",
-      { whys: { somethingGraded: "Nothing is graded yet: grade the answers in Grade first." }, ...asked("made once answers are graded; with nothing graded, nothing is returned (ruling R1, 22:14)") }),
+      { whys: { somethingGraded: "Nothing is graded yet: grade the answers in Grade first." }, plainUnless: "allGraded", ...asked("made once answers are graded; with nothing graded, nothing is returned (ruling R1, 22:14)") }),
     F("ret", "To your learning system", "transformer", "Your learning system", false, from("persona.learning_system")),
     A("ret", "To your learning system", "lmsGo", "Make the file for your learning system", ["exportChosen"], "First choose the export from your learning system.", "lmsMade", asked("the export comes from your learning system")),
     F("ret", "To your learning system", "sentTick", "Done: the grades and the graded exams are with the students", true, asked("only you know when the students have them")),
@@ -136,6 +136,8 @@
     const r = rowOf(page, id); if (!r) throw new Error(`GLS: no ${page} ${id} in the inventory`);
     if (r.done && facts[r.done]) return { state: "isdone", why: "" };
     if (r.kind === "action") { const f = r.ready.find(x => !facts[x]); if (f) return { state: "grey", why: (r.whys && r.whys[f]) || r.why }; }
+    // possible, but not the next thing to do (Return with some answers not graded, addendum 7, E3): plain, not red
+    if (r.plainUnless && !facts[r.plainUnless]) return { state: "", why: "" };
     return { state: "need", why: "" };
   }
   // paint(page, facts, scope): every action and red field of the page that is on screen, coloured from the facts.
@@ -152,6 +154,10 @@
     }
     return out;
   }
+  // The AI reader, the service signed in the contract (addendum 7, E7): the key only is asked
+  const keyLine = v => `Paste your API key for ${SERVICE_NAME[v.prov] || v.prov}${v.prov === "bedrock" && v.region ? ", " + v.region : ""}.`;
+  // Return, some answers not graded (addendum 7, E3): the plain line above Make the returns
+  const ungradedLine = n => `${n} answer${n === 1 ? " is" : "s are"} not graded yet: ${n === 1 ? "it shows" : "they show"} as "not graded" on each return.`;
   function paintRow(page, id, el, facts) { const s = state(page, id, facts); if (el && root.GLW && root.GLW.need) root.GLW.need(el, s.state, s.why); return s.state; }
 
   // ---------------------------------------------------------------- prefill: the check-in's answers, field by field
@@ -249,7 +255,7 @@
     return L.join("\n");
   }
 
-  const GLS = { nextSteps, AFTER_SCAN, SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
+  const GLS = { keyLine, ungradedLine, nextSteps, AFTER_SCAN, SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
     NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown };
   if (typeof module !== "undefined" && module.exports) module.exports = GLS; else root.GLS = GLS;
 })(typeof window !== "undefined" ? window : globalThis);

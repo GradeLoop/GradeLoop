@@ -416,8 +416,9 @@ async function openFolder(h, kind) {
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions; you are ${me}` + (pkg ? `; grader package for ${pkg.questions.length} question(s)` : ""));
   $("toPlan").classList.toggle("hide", mode !== "instructor");
   GLW.where({ off: mode === "package" });     // graders working from a package do not get the instructor's punch list
-  $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Grader package for <b>${esc(me)}</b>` : `Exam folder: <b>${esc((examRoot || root).name)}</b>, grading as <b>${esc(me)}</b>`} <span class="muted">(${esc(h.name)})</span></span> <button class="quiet small" id="openChange">Change</button></div><p id="openMsg" class="err"></p>`;
-  $("openChange").onclick = () => { if (held !== null) { $("openMsg").textContent = "Hand back the question you have checked out first."; return; } show(1); wsBar.then(b => b.reset()); };
+  const fixedExam = mode !== "package" && !!examRoot && !!(await GLW.checkin(examRoot));     // an exam with a check-in: no Change (addendum 7, E4)
+  $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Grader package for <b>${esc(me)}</b>` : `Exam folder: <b>${esc((examRoot || root).name)}</b>, grading as <b>${esc(me)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
+  if ($("openChange")) $("openChange").onclick = () => { if (held !== null) { $("openMsg").textContent = "Hand back the question you have checked out first."; return; } show(1); wsBar.then(b => b.reset()); };
   home();
 }
 const home = msg => mode === "instructor" ? plan(msg) : board(msg);
@@ -869,7 +870,7 @@ async function makePackage(who, qs, btn) {
     await plan();
     const wl = withheld.map(w => `${qName(w.q)} ${esc(w.ex)}`).join(", ");
     msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the exam folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${qs.length} question(s), no names).` +
-      (withheld.length ? `<div class="youdo"><b>You grade ${withheld.length} answer(s) yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Send <code>handoff\\${esc(id)}.zip</code> to ${esc(who)} (Box or email). ${esc(who)} unzips it (right-click, Extract All), opens GradeLoop's grading page (step 5) and chooses the unzipped folder; the package carries ${esc(who)}'s name.</div>`);
+      (withheld.length ? `<div class="youdo"><b>You grade ${withheld.length} answer(s) yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Send <code>handoff\\${esc(id)}.zip</code> to ${esc(who)} (Box or email). ${esc(who)} unzips it (right-click, Extract All), opens GradeLoop's Grade page and chooses the unzipped folder; the package carries ${esc(who)}'s name.</div>`);
   } catch (e) { msg(`<span class="err">The package was not made: ${esc(e.message || e)}</span>`); log("package failed: " + (e.stack || e)); }
   finally { if (btn) GLW.need(btn, ""); }
 }
@@ -956,7 +957,7 @@ async function board(msg) {
       rows.push(`<tr><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n0 === exams.length ? "ok" : ""}">${n0}/${exams.length} graded</td><td></td><td><span class="busy">given to ${esc(asg[qid(b.i)])} (grader package)</span></td><td></td></tr>`); continue; }
     const g = await readResults(b.i), r = await readRubric(root, b.i), n = exams.filter(ex => g[ex] && rubScore(r, g[ex].items) != null).length, h = holder(list, b.i);
     const stale = list.find(c => c.q === qid(b.i) && !c.alive);
-    // how far the AI reader (step 4) has got with this question
+    // how far the AI reader has got with this question
     let aiTxt = "";
     try { const A = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(qid(b.i) + ".json")).getFile()).text()).answers || {};
       const nr = exams.filter(ex => A[ex] && typeof A[ex].reading === "string").length, ns = exams.filter(ex => A[ex] && Array.isArray(A[ex].met)).length;

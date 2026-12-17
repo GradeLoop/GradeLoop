@@ -75,7 +75,7 @@
 
   <h2>Names written inside answers</h2>
   <div class="box" id="held"></div>
-  <p class="muted" style="font-size:14px">Answers held back by the check for names (3) are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the reader's own [NAME], [ID] or [EMAIL] mark, and, if you add it, any name in the class list. A flagged answer is held back: nothing about it is sent, to read or to suggest, until you clear it. <button class="small quiet" id="addList">Check against the class list too…</button> <span id="listMsg" class="muted"></span></p>
+  <p class="muted" style="font-size:14px">Answers held back by Check for names are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the reader's own [NAME], [ID] or [EMAIL] mark, and, if you add it, any name in the class list. A flagged answer is held back: nothing about it is sent, to read or to suggest, until you clear it. <button class="small quiet" id="addList">Check against the class list too…</button> <span id="listMsg" class="muted"></span></p>
 </section>
 
 <!-- 3 before sending: the prompt in full, what is sent, a look at the answers -->
@@ -171,7 +171,9 @@ async function openFolder(h, kind) {
       // the signed service, read only (addendum 2, A7): the page never offers another; a change goes through the service contract
       for (const el of document.querySelectorAll(".svcPick")) el.classList.add("hide");
       $("signedSvc").innerHTML = `<b>Service:</b> ${esc(GLS.SERVICE_NAME[v.prov])}${v.prov === "bedrock" ? `, ${esc(v.region)}` : ""} · <b>Model:</b> <code>${esc(v.model)}</code> <span class="fromci">From your signed service contract.</span> <a href="GradeLoop_checkin.html#change">Update the service contract</a>`;
-      $("signedSvc").classList.remove("hide"); } }
+      $("signedSvc").classList.remove("hide");
+      // the service is fixed by the contract: the line asks only for the key (addendum 7, E7)
+      $("youdoKey").textContent = GLS.keyLine(v); } }
   for (const b of Q) {
     AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} };
     AI[b.i].answers = AI[b.i].answers || {};
@@ -385,7 +387,7 @@ let plan = null;
 async function prepare(step) {
   $("err2").textContent = "";
   const qs = ticked();
-  for (const b of Q) { try { RUB[b.i] = await readJSON(await root.getDirectoryHandle("rubric"), qid(b.i) + ".json"); } catch (e) {} }   // a rubric approved in step 5 since this page opened
+  for (const b of Q) { try { RUB[b.i] = await readJSON(await root.getDirectoryHandle("rubric"), qid(b.i) + ".json"); } catch (e) {} }   // a rubric approved in Grade since this page opened
   table(); document.querySelectorAll("[data-q]").forEach(c => c.checked = qs.includes(+c.dataset.q));
   if (!qs.length) { $("err2").textContent = "Tick at least one question."; return; }
   let svc; try { svc = service(); } catch (e) { $("err2").textContent = e.message; return; }
@@ -604,7 +606,7 @@ $("addList").onclick = async () => {
   log(`class list check: ${n} more held`); heldBox(); table();
 };
 
-// ---------------------------------------------------------------- the check for names (3): its switch and where it stands
+// ---------------------------------------------------------------- Check for names: its switch and where it stands
 // grading\ai\name_check.json holds the switch, written on the 3 page; on unless the instructor turned it off.
 let GATE = true, GATESET = null;
 async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.json"); GATE = !(j && j.required === false); GATESET = j && j.changed_at || null; nameBox(); }
@@ -613,7 +615,7 @@ function nameBox() {
   for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
   $("nameBox").innerHTML = `<b>Check for names</b> (<a href="GradeLoop_names.html">3</a>): ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. ` +
     `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${tot} answers checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
-    (GATE && chk < tot ? ` Read and Suggest send only checked answers: <a href="GradeLoop_names.html">check the rest in 3</a>.` : "");
+    (GATE && chk < tot ? ` Read and Suggest send only checked answers: <a href="GradeLoop_names.html">check the rest in Check for names</a>.` : "");
 }
 window.addEventListener("beforeunload", e => { if ((!$("v4").classList.contains("hide") && $("rDone").classList.contains("hide"))) { e.preventDefault(); e.returnValue = ""; return; } $("key").value = ""; });   // calls in flight: ask before leaving
 </script>

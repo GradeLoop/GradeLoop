@@ -87,7 +87,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const L1 = boardOf(S1, B1), L0 = boardOf(S0, B0);
   check("A1 the loop is one drawing, GLW.loopSVG in gl_workspace.js, from the step table; the board draws it with its key; no page holds a loop of its own",
     /function loopSVG\(o = \{\}\)/.test(ws) && /const pts = STEPS\.map\(/.test(ws) && /<ul class="key">/.test(L1) && /<figure class="loop" id="boardPath"/.test(checkin)
-    && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board"/.test(checkin) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/<svg viewBox="-150 -44 1070 424"/.test(read(f))));
+    && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board"/.test(checkin) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/<svg viewBox="-150 -44 1110 424"/.test(read(f))));
   check("A2 the loop's steps carry the table's names, Check-in first, the same on every page", JSON.stringify(pts(L1).map(x => x.name)) === JSON.stringify(TABLE), pts(L1).map(x => x.name).join(", "));
   check("A3 the Check-in point: on the loop before Author and Print, opening the check-in on the board; the next step before signing, done after",
     pts(L1)[0].id === "checkin" && pts(L1)[1].id === "author" && /<g class="st next" id="lp-checkin"[^>]*><a href="GradeLoop_checkin\.html">/.test(L0)
@@ -316,6 +316,23 @@ function examFolder(name, c, { signed = false } = {}) {
     && (() => { const g = (dsvg.match(/<g class="st lit start" id="lp-checkin"[\s\S]*?<\/g>/) || [""])[0], r0 = (g.match(/<circle [^>]*r="(\d+)"/) || [])[1],
          r1 = (dsvg.match(/<g class="st lit" id="lp-author"[^>]*>\s*<circle [^>]*r="(\d+)"/) || [])[1];
          return !!g && !/class="n"|✓/.test(g) && !!r0 && r0 === r1; })());
+
+  // ------------------------------------------------------------------ addendum 7, E5: an exam to name is a task, not the next step
+  {
+    const ex = examFolder("DEMO101_Final_E5", filled(), { signed: true });
+    ex.dir("print").put("print_DEMO101FN_LEGAL.pdf", "%PDF"); ex.dir("exam").put("exam.json", JSON.stringify({ code: "DEMO101FN", boxes: [] }));
+    ex.dir("scans").put("scan_batch1.pdf", "%PDF"); ex.dir("classlist").put("classlist.csv", "Student,ID\n");
+    ex.dir("output").put("record.json", JSON.stringify({ decisions: { "009": "keep" } }));
+    ex.dir("identity").put("matches.csv", "exam_number,student_number,name,outcome\n001,990000001,A,matched\n009,,,NEEDS INSTRUCTOR REVIEW\n");
+    ex.dir("grading").dir("exam").put("exam.json", JSON.stringify({ code: "DEMO101FN", boxes: [] }));
+    const S = await W.examStatus(ex), at = W.hereStep(S, S.path), task = S.items.find(it => it.id === "match"), n = await W.nextStep(ex);
+    const ret = read("GradeLoop_return.html");
+    check("E5 one exam not yet named: Sort and match's Continue names the next step on the path (not Sort and match), the exam to name stays a red line of its own (Where am I?, the board), and Return still holds it back",
+      !!task && task.task && !task.done && task.state === "task" && at !== "scan" && n.id === at && n.name !== "Sort and match" && W.STEP[at].name === n.name
+      && W.tasksOf(S).length === 1 && /Open the Match page/.test(W.taskLine(task)) && /class="glw-task/.test(W.renderStatus(S, null, true))
+      && /<div id="boardTasks"><\/div>/.test(checkin) && /function drawTasks\(\) \{ \$\("boardTasks"\)\.innerHTML = GLW\.tasksOf\(status\)/.test(checkin)
+      && /toReturn = matches\.filter\(x => x\.outcome === "matched"\);/.test(ret), `here ${at}, next ${n.name}, task ${JSON.stringify(task)}`);
+  }
 
   // ------------------------------------------------------------------ the end
   let failed = 0;

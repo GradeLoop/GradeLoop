@@ -25,6 +25,7 @@
 <p class="muted hide" id="routeLine"></p>
 <p id="err" class="err"></p>
 <ul class="check hide" id="checklist"></ul>
+<p id="makeWarn" class="hide"></p>
 <button id="make" class="hide">Make the returns</button>
 
 <div id="prog" class="hide"><div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div><div class="muted" id="ptext"></div></div>
@@ -100,11 +101,11 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   GLW.notOnRoute($("routeLine"), await GLW.checkin(h), "return", "Return to students");     // design phase 2, rule 6
   await checkFolder();
 } });
-let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], CKR = {}, gradedAnswers = 0;     // gradedAnswers: answers with a score, of the exams to return
+let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], CKR = {}, gradedAnswers = 0, ungraded = 0;     // gradedAnswers: answers with a score, of the exams to return
 GLR.mount($("recordBox"), () => root, s => log(s));
 
 async function checkFolder() {
-  gradedAnswers = 0;
+  gradedAnswers = 0; ungraded = 0;
   $("err").textContent = "";
   grades = {};
   const items = []; const item = (m, label, text) => items.push(`<li><span class="${m}">${m === "okmark" ? "✓" : m === "warnmark" ? "!" : "✗"}</span><b>${label}</b><span>${text}</span></li>`);
@@ -152,7 +153,7 @@ async function checkFolder() {
       if (busy.length) item("warnmark", "Still checked out", `${[...new Set(busy)].length} question(s) a grader has not handed back yet`); } catch (e) {}
     toReturn = matches.filter(x => x.outcome === "matched");  // a kept exam is returned only after the instructor sets its row to the student and "matched"
     if (!haveIds) { const n = new Set(Object.keys(grades).map(k => k.split("|")[0])).size; item("okmark", "Grades", `grades found for ${n} exams; which student wrote each is not known yet`); throw "shown"; }
-    const missing = toReturn.reduce((s, x) => s + exam.boxes.filter((b, i) => !grades[x.ex + "|" + i] || grades[x.ex + "|" + i].score == null).length, 0);
+    const missing = ungraded = toReturn.reduce((s, x) => s + exam.boxes.filter((b, i) => !grades[x.ex + "|" + i] || grades[x.ex + "|" + i].score == null).length, 0);
     gradedAnswers = toReturn.reduce((s, x) => s + exam.boxes.filter((b, i) => grades[x.ex + "|" + i] && grades[x.ex + "|" + i].score != null).length, 0);
     const full = toReturn.filter(x => exam.boxes.every((b, i) => grades[x.ex + "|" + i] && grades[x.ex + "|" + i].score != null)).length;
     item(missing ? "warnmark" : "okmark", "Grades", `${full} of ${toReturn.length} exams fully graded` + (missing ? `; ${missing} answers not graded yet (shown as "not graded" on the return)` : ""));
@@ -161,7 +162,10 @@ async function checkFolder() {
     if (wait.length) item("warnmark", "Grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
   try { bodies = await (await root.getDirectoryHandle("output")).getDirectoryHandle("bodies"); } catch (e) { ready = false; item("badmark", "Answer pages", "no output\\bodies: run Sort and match first"); }
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
-  $("make").classList.remove("hide"); paintRet({ returnsReady: ready, somethingGraded: gradedAnswers > 0 });     // nothing graded: nothing returned (R1, A18)     // grey until the list above is complete
+  // some answers not graded: allowed, with a warning, and Make the returns is not red (addendum 7, E3); every answer graded: red
+  const someMissing = gradedAnswers > 0 && ungraded > 0;
+  $("makeWarn").textContent = someMissing ? GLS.ungradedLine(ungraded) : ""; $("makeWarn").classList.toggle("hide", !someMissing);
+  $("make").classList.remove("hide"); paintRet({ returnsReady: ready, somethingGraded: gradedAnswers > 0, allGraded: gradedAnswers > 0 && ungraded === 0 });     // nothing graded: nothing returned (R1, A18)     // grey until the list above is complete
   // returns made before: the learning-system box is offered for that grades.csv straight away
   $("done").classList.add("hide");
   try { const ret = await root.getDirectoryHandle("return"), f = await (await ret.getFileHandle("grades.csv")).getFile();
