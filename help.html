@@ -21,7 +21,7 @@ li{margin:4px 0}
 // The help is HELP.md, in the GradeLoop folder: one text for this page and for GitHub. A small reader turns its
 // headings, paragraphs, lists, tables, links, bold, italics and code into this page.
 // help.html?doc=GRADESCOPE.md shows another of the documents below instead; only these, read from the GradeLoop folder.
-const DOCS = { "HELP.md": "GradeLoop help", "GRADESCOPE.md": "Grading in Gradescope: good practice" };
+const DOCS = { "HELP.md": "GradeLoop help", "GRADESCOPE.md": "Grading in Gradescope: good practice", "VERIFYING.md": "Verifying GradeLoop" };
 const isDoc = f => Object.prototype.hasOwnProperty.call(DOCS, f);
 const DOC = isDoc(new URLSearchParams(location.search).get("doc")) ? new URLSearchParams(location.search).get("doc") : "HELP.md";
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

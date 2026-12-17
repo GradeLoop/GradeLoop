@@ -45,6 +45,10 @@ GradeLoop takes a paper exam from the exam you write to the graded exams your st
 
 **The exam folder holds student records** from the moment the class list and the scans go in. Keep it where your campus allows student records, and not in a folder synced to the cloud unless your campus allows student records there.
 
+## Security reports and campus approval
+
+GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in [VERIFYING.md](VERIFYING.md), which anyone, including your campus security office, can check. **Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.** Check with your campus before you send any. The check-in shows this, under **Before you sign.**, above the signature.
+
 ## Where am I?
 
 Each exam's board shows where it stands (for an exam made before the check-in, About does), and Where am I? lists every step for this exam, grouped under the step names: done in green, the one thing to do next in red, what comes later in grey, with a button that goes straight to the next thing. On every step's page, the **Where am I?** button (top right, at the end of the step bar, which stays in view as you scroll) opens the same list beside the page; a red dot on the button means something is waiting. The step you are on opens up to one line per question. Every line links to the page where that thing is done.

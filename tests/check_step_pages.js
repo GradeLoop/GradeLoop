@@ -501,6 +501,32 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     /<ul style="margin:8px 0 0 18px">\$\{GLS\.nextSteps\(SCK\.path\)\.map/.test(sc) && !/<ol[^>]*>\$\{GLS\.nextSteps/.test(sc));
 }
 
+// addendum 9: "Before you sign" (ruling of André Knoesen, 17 December 2026, 08:06 to 08:09)
+{
+  const ck = read("GradeLoop_checkin.html"), SENT = "Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.";
+  const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " Check with your campus before you send any.";
+  const sec = (ck.match(/<section id="v-agreement"[\s\S]*?<\/section>/) || [""])[0], box = (sec.match(/<div class="box beforesign" id="beforeSign">([\s\S]*?)<\/div>/) || [, ""])[1];
+  const text = (box.match(/<p>([\s\S]*?)<\/p>/) || [, ""])[1].replace(/<[^>]+>/g, "");
+  check("G1 the agreement page: a box \"Before you sign.\" with the ruled words exactly, directly above the signature; VERIFYING.md a link in a new tab; Help's section linked",
+    /<h2>Before you sign\.<\/h2>/.test(box) && text === WORDS && /<a href="help\.html\?doc=VERIFYING\.md" target="_blank" rel="noopener">VERIFYING\.md<\/a>/.test(box)
+    && /<a href="help\.html#security-reports-and-campus-approval" target="_blank" rel="noopener">/.test(box)
+    && sec.indexOf('id="beforeSign"') > sec.indexOf('id="agYou"') && sec.indexOf('id="beforeSign"') < sec.indexOf('<span>Signed by</span>')
+    && (sec.slice(sec.indexOf('id="beforeSign"'), sec.indexOf('<span>Signed by</span>')).match(/<div/g) || []).length === 1 && /"VERIFYING\.md": "Verifying GradeLoop"/.test(read("help.html")), text);
+  const help = read("HELP.md");
+  check("G2 README (under Student privacy) and HELP.md (its section \"Security reports and campus approval\") end on the institution's decision",
+    read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(SENT) && /^## Security reports and campus approval$/m.test(help)
+    && help.split("## Security reports and campus approval")[1].split("\n## ")[0].includes(SENT));
+  // G3: no page or document says GradeLoop is approved, certified or reviewed by any institution or office
+  const files = [];
+  const walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = d ? d + "/" + e.name : e.name;
+    if (e.isDirectory()) { if (!/^(\.|lib$|demo$|tests$|node_modules$|examples$|videos$)/.test(e.name)) walk(r); } else if (/\.(html|md|js|txt|json)$/.test(e.name)) files.push(r); } };
+  walk("");
+  // said of GradeLoop: GradeLoop, then within the same clause "is approved", "has been certified", "reviewed by" and so on
+  const claim = /GradeLoop\b[^.;:\n]{0,60}?\b(?:(?:is|are|was|were|has been|have been|been)\s+(?:formally\s+|officially\s+)?(?:approved|certified|reviewed)\b|(?:approved|certified|reviewed)\s+by\b)/i;
+  const said = files.flatMap(f => read(f).replace(/<[^>]+>/g, " ").split(/(?<=[.!?])\s+|\n/).filter(s => claim.test(s)).map(s => `${f}: ${s.trim().slice(0, 90)}`));
+  check("G3 no page or document of GradeLoop says it is approved, certified or reviewed by any institution or office", files.length > 30 && !said.length, said.join(" | "));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
