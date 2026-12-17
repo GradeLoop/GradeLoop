@@ -838,7 +838,7 @@ let root, srcName, srcBytes, A, boxes = [], formulas = [], formulaNames = [], au
 $("choose").onclick = async () => {
   $("err1").textContent = "";
   try { root = await window.showDirectoryPicker({ mode: "readwrite", id: "gradeloop-print" }); } catch (e) { return; }
-  authorPassed = false; GLDB.set("print-root", root); GLDB.set("exam-folder", root); GLDB.set("grade-package", null); await check();
+  authorPassed = false; GLW.DB.set("print-root", root); GLW.DB.set("exam-folder", root); GLW.DB.set("grade-package", null); await check();
 };
 $("recheck").onclick = () => check();
 
@@ -1272,12 +1272,8 @@ function insertFigure(text, qn, pi, line) {
   const ins = [line, ""]; if (L[at - 1] && L[at - 1].trim()) ins.unshift("");
   L.splice(at, 0, ...ins); return L.join("\n");
 }
-// the exam folder chosen last is remembered in this browser (IndexedDB holds only the folder's handle, never its files):
-// after a reload, Continue with <folder> asks Chrome for permission again and goes on from where the folder stands
-const GLDB = {
-  open: () => new Promise((res, rej) => { const r = indexedDB.open("gradeloop", 1); r.onupgradeneeded = () => r.result.createObjectStore("handles"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
-  async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("handles").objectStore("handles").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
-  async set(k, v) { try { const d = await this.open(); await new Promise(res => { const tx = d.transaction("handles", "readwrite"); tx.objectStore("handles").put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch (e) { /* not remembered: the folder is chosen again next time */ } } };   // read from examples\ when the page loads: the prompt for the chat assistant, and the checking prompt
+// the exam folder chosen last is remembered (GLW.DB: per tab, addendum 6, D3; the handle only, never its files): after a
+// reload, Continue with <folder> asks Chrome for permission again and goes on from where the folder stands
 const sha8 = async b => (await sha(b)).slice(0, 16);
 const putFile = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
 const hasFile = async (dir, name) => { try { await dir.getFileHandle(name); return true; } catch (e) { return false; } };
@@ -1706,7 +1702,7 @@ async function authorApprove() {
 }
 
 (async () => {   // Continue with the folder chosen last
-  const h = (await GLDB.get("exam-folder")) || (await GLDB.get("print-root")); if (!h || !h.requestPermission) return;
+  const h = (await GLW.DB.get("exam-folder")) || (await GLW.DB.get("print-root")); if (!h || !h.requestPermission) return;
   $("resume").textContent = `Continue with ${h.name}`; $("resume").classList.remove("hide");
   LOADED.then(async () => { GLW.need($("resume"), "need");
     try { if (!/[?&]noauto\b/.test(location.search) && (await h.queryPermission({ mode: "readwrite" })) === "granted") $("resume").click(); } catch (e) {}   // already allowed in this session: continue by itself
@@ -1715,7 +1711,7 @@ async function authorApprove() {
     $("err1").textContent = "";
     let ok = "denied"; try { ok = await h.requestPermission({ mode: "readwrite" }); } catch (e) { /* moved or deleted */ }
     if (ok !== "granted") { $("err1").innerHTML = `<span class="err">Chrome could not open ${esc(h.name)} (moved, renamed or permission refused). Press <b>Choose the exam folder</b>.</span>`; return; }
-    root = h; authorPassed = false; GLDB.set("exam-folder", root); GLDB.set("grade-package", null); await check();
+    root = h; authorPassed = false; GLW.DB.set("exam-folder", root); GLW.DB.set("grade-package", null); await check();
   };
 })();
 $("toAuthor").onclick = () => { authorPassed = false; if (AU && AU.adir) openAuthor(AU.adir); };

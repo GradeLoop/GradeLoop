@@ -40,7 +40,8 @@ EXPECTED_STORE = {
     "gl-reader": "AI reader: the service and model ID chosen (never the key)",
     "glt:*": "grades file: the learning system's transformer, assignment name and course address, as typed",
     "youdo ticks": "a tick on a 'You do this' box, by page and box",
-    "IndexedDB gradeloop/handles": "the handle of the exam folder (or grader package) chosen last: its name and the permission, never its files",
+    "IndexedDB gradeloop/handles": "the handle of the exam folder (or grader package) chosen last, for each tab and for the browser: its name and the permission, never its files",
+    "sessionStorage gl-tab": "a random id for this tab, so each tab keeps its own exam (addendum 6, D3); gone when the tab closes",
 }
 
 def pages():
@@ -104,6 +105,10 @@ def main():
                     if key.startswith('"glt:" + ') or key.startswith("glt:"): key = "glt:*"
                     elif key in ("k",): key = "youdo ticks"
                     found.setdefault(("localStorage", key), set()).add(f"{f}:{n}")
+                elif api == "sessionStorage":
+                    k = re.search(r'sessionStorage\.(?:setItem|getItem|removeItem)\(\s*([^,)]+)', line[m.start():])
+                    key = "sessionStorage " + (k.group(1).strip().strip("'\"`") if k else "?")
+                    found.setdefault(("sessionStorage", key), set()).add(f"{f}:{n}")
                 elif api == "indexedDB.open":
                     found.setdefault(("IndexedDB", "IndexedDB gradeloop/handles"), set()).add(f"{f}:{n}")
                 else:
@@ -115,7 +120,7 @@ def main():
         label = key if key.startswith(api) else f"{api} {key}"
         print(f"   {flag} {label}: {meaning or 'NOT ON THE EXPECTED LIST'}")
         print(f"        at {', '.join(sorted(where)[:6])}{' ...' if len(where) > 6 else ''}")
-    print("   No cookies, no session storage, no cache storage and no service worker are used unless listed above.")
+    print("   No cookies, no cache storage and no service worker are used, and session storage only as listed above.")
     print("   The exam folder itself is a folder you choose on this computer; the browser keeps only its handle.")
     print()
 

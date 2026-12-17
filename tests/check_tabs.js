@@ -90,6 +90,33 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
     await p1.goto(B + "index.html" + V()); await p1.waitForTimeout(500);
     check("D2d once nothing is being written, leaving asks nothing", after === null && /index\.html/.test(p1.url()), `dialog: ${after}`);
 
+    // ---------------------------------------------------------------- D3: each tab carries its own exam
+    console.log("  D3: tab 1 on Grade for exam A; tab 2 opens exam B from Your exams");
+    const fromYourExams = async (p, folder) => {      // the door's Yes is a folder window: the exams folder is handed over as the door does
+      await p.goto(B + "index.html" + V()); await p.evaluate(async () => { await GLW.DB.set("exams-parent", await navigator.storage.getDirectory()); });
+      await p.goto(B + "GradeLoop_checkin.html#exams"); await p.waitForTimeout(1500);
+      await p.click("#beforeBox summary"); await p.click(`#beforeList button:text-is("${folder}")`); await p.waitForTimeout(1500);
+    };
+    const shows = (p, a, b2) => p.evaluate(([a, b2]) => { const t = document.body.innerText; return t.includes(a) && !t.replace(/Another tab opened [^.]*\./, "").includes(b2); }, [a, b2]);
+    await fromYourExams(p1, "TABS_A");
+    const boardA = await p1.evaluate(() => document.getElementById("boardTitle").textContent);
+    await p1.goto(B + "GradeLoop_grade.html" + V()); await p1.waitForTimeout(2500);
+    const p2 = await open(); await fromYourExams(p2, "TABS_B");
+    const boardB = await p2.evaluate(() => document.getElementById("boardTitle").textContent);
+    await p1.waitForTimeout(1500);
+    const line = await p1.evaluate(() => (document.getElementById("otherTab") || {}).textContent || "");
+    check("D3a tab 2 opens exam B on its board; tab 1, on Grade for exam A, stays on A and says so in one line",
+      boardA === "TABS_A" && boardB === "TABS_B" && line === "Another tab opened TABS_B. This tab stays on TABS_A." && await shows(p1, "TABS_A", "TABS_B"), `boards ${boardA}/${boardB}; line "${line}"`);
+    await p1.reload(); await p1.waitForTimeout(2500);
+    check("D3b tab 1 reloaded: still exam A", await shows(p1, "TABS_A", "TABS_B"));
+    const fresh = await open(); await fresh.goto(B + "GradeLoop_grade.html" + V()); await fresh.waitForTimeout(2500);
+    check("D3d a tab opened fresh, with nothing handed to it, takes the browser's remembered exam folder (the last one opened: B)", await shows(fresh, "TABS_B", "TABS_A"));
+    await fresh.close();
+    await p1.click("nav.glsteps a[href^='GradeLoop_checkin.html#board']"); await p1.waitForTimeout(2500);
+    const back = await p1.evaluate(() => document.getElementById("boardTitle").textContent);
+    await p1.click("#bContinue"); await p1.waitForTimeout(2500);
+    check("D3c tab 1's Your board and Continue: exam A's board, and its next page on exam A", back === "TABS_A" && await shows(p1, "TABS_A", "TABS_B"), `board ${back}, page ${p1.url()}`);
+
     check("no page error", !ERRS.length, ERRS.slice(0, 5).join(" | "));
   } catch (e) { check("the run itself", false, e.message.split("\n")[0]); }
   finally {

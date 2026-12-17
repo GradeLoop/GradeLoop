@@ -177,11 +177,59 @@
     return msg ? { h, msg } : { h };
   }
 
-  const DB = {
+  // The browser's handle store (IndexedDB "gradeloop", store "handles"): folder handles only, never files.
+  // Each tab carries its own exam (addendum 6, D3): the exam folder, Print's folder and Grade's grader package are kept
+  // per tab (key@tab, the tab's id in its session storage), and also as the browser's remembered folder (key), which a tab
+  // reads only when it is opened fresh with nothing of its own. A tab that opens an exam tells the other tabs; a tab on
+  // another exam stays on it and says so in one line.
+  const TAB_KEYS = new Set(["exam-folder", "print-root", "grade-package"]);
+  const TAB_DAYS = 30;     // a tab's own keys are dropped after this many days
+  const tabId = (() => { if (!BROWSER) return ""; try { let t = sessionStorage.getItem("gl-tab");
+    if (!t) { t = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); sessionStorage.setItem("gl-tab", t); } return t; } catch (e) { return ""; } })();
+  const raw = {
     open: () => new Promise((res, rej) => { const r = indexedDB.open("gradeloop", 1); r.onupgradeneeded = () => r.result.createObjectStore("handles"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
-    async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("handles").objectStore("handles").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+    async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction("handles").objectStore("handles").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); }); } catch (e) { return undefined; } },
     async set(k, v) { try { const d = await this.open(); await new Promise(res => { const tx = d.transaction("handles", "readwrite"); tx.objectStore("handles").put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch (e) { /* not remembered: chosen again next time */ } },
+    async prune() { try { const d = await this.open(), now = Date.now();
+      await new Promise(res => { const tx = d.transaction("handles", "readwrite"), st = tx.objectStore("handles"), q = st.getAllKeys();
+        q.onsuccess = () => { for (const k of q.result) { const m = /@([0-9a-z]+)-/.exec(String(k)); if (m && now - parseInt(m[1], 36) > TAB_DAYS * 864e5) st.delete(k); } };
+        tx.oncomplete = res; tx.onerror = res; }); } catch (e) { /* kept: dropped another time */ } },
   };
+  const own = k => k + "@" + tabId;
+  const DB = {
+    open: raw.open,
+    tab: tabId,
+    async get(k) {
+      if (TAB_KEYS.has(k) && tabId) {
+        const mine = await raw.get(own(k)); if (mine !== undefined) return mine;
+        const shared = await raw.get(k); await raw.set(own(k), shared === undefined ? null : shared); return shared ?? null;   // a fresh tab: the remembered folder, now this tab's
+      }
+      return (await raw.get(k)) ?? null;
+    },
+    async set(k, v) {
+      if (TAB_KEYS.has(k) && tabId) await raw.set(own(k), v);
+      await raw.set(k, v);
+      if (k === "exam-folder" && v && v.name) announce(v);
+    },
+  };
+  // Another tab opened an exam: this tab stays on its own, and says so (addendum 6, D3)
+  const channel = BROWSER && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("gradeloop") : null;
+  async function examTitle(h) {
+    if (!h) return ""; const c = await checkin(h).catch(() => null);
+    const t = c && c.exam ? [String(c.exam.title || "").trim(), String(c.exam.term || "").trim()].filter(Boolean).join(", ") : ""; return t || h.name;
+  }
+  async function announce(h) { if (!channel) return; try { channel.postMessage({ kind: "exam", tab: tabId, h, title: await examTitle(h) }); } catch (e) { /* the other tabs are not told */ } }
+  const otherTabLine = (theirs, mine) => `Another tab opened ${theirs}. This tab stays on ${mine}.`;
+  if (channel) channel.onmessage = async e => {
+    const m = e.data || {}; if (m.kind !== "exam" || m.tab === tabId || !m.h) return;
+    const mine = await raw.get(own("exam-folder")); if (!mine) return;
+    let same = false; try { same = await mine.isSameEntry(m.h); } catch (x) { same = mine.name === m.h.name; }
+    if (same) return;
+    let p = document.getElementById("otherTab");
+    if (!p) { p = document.createElement("p"); p.id = "otherTab"; p.className = "othertab"; p.setAttribute("role", "status"); const h = document.querySelector("header.top"); if (h) h.after(p); else document.body.prepend(p); }
+    p.textContent = otherTabLine(m.title, await examTitle(mine));
+  };
+  if (BROWSER) raw.prune();
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   async function names(dir) { const n = []; try { for await (const [k, h] of dir.entries()) if (!k.startsWith(".")) n.push([k, h.kind]); } catch (e) {} return n; }
   const has = (n, name, kind) => n.some(([k, t]) => k.toLowerCase() === name && (!kind || t === kind));
@@ -825,7 +873,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

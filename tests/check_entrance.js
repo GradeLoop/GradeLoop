@@ -219,7 +219,7 @@ function examFolder(name, c, { signed = false } = {}) {
   // for the grader's name first)
   const ws7 = read("gl_workspace.js"), print = read("GradeLoop_print.html");
   check("P1 Print opens on the exam handed over (exam-folder) when the browser reports it allowed, with no press",
-    /const h = \(await GLDB\.get\("exam-folder"\)\) \|\| \(await GLDB\.get\("print-root"\)\);/.test(print)
+    /const h = \(await GLW\.DB\.get\("exam-folder"\)\) \|\| \(await GLW\.DB\.get\("print-root"\)\);/.test(print)     // GLW.DB: the tab's own exam (addendum 6, D3)
     && /\(await h\.queryPermission\(\{ mode: "readwrite" \}\)\) === "granted"\) \$\("resume"\)\.click\(\);/.test(print));
   const barPages = ["GradeLoop_scan_in.html", "GradeLoop_names.html", "GradeLoop_reader.html", "GradeLoop_return.html", "GradeLoop_match.html"];
   check("P2 Scan in, Check for names, AI reader, Return and Name kept exams open the exam handed over with no press: gl_workspace.js's bar opens exam-folder by itself when allowed",

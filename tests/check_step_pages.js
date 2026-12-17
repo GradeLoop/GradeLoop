@@ -423,6 +423,19 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   pending.push(run.then(() => check("D2c GLW.whileWriting marks the page as writing for the run only, pass or fail", mid === true && !W.isWriting())));
 }
 
+// addendum 6, D3: each tab carries its own exam (the browser test is tests/check_tabs.js, D3a to D3d)
+{
+  const W = require(path.join(ROOT, "gl_workspace.js")), ws = read("gl_workspace.js");
+  const ownStore = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f) && f !== "gl_workspace.js").filter(f => /indexedDB\.open\(/.test(read(f)));
+  check("D3e one handle store, GLW.DB: the exam folder, Print's folder and the grader package kept per tab (key@tab) and as the remembered folder, read by a tab only when it has none of its own; no page opens the store itself (Print's own copy is gone)",
+    !ownStore.length && /const TAB_KEYS = new Set\(\["exam-folder", "print-root", "grade-package"\]\);/.test(ws)
+    && /const mine = await raw\.get\(own\(k\)\); if \(mine !== undefined\) return mine;/.test(ws) && /if \(TAB_KEYS\.has\(k\) && tabId\) await raw\.set\(own\(k\), v\);\n\s*await raw\.set\(k, v\);/.test(ws)
+    && !/GLDB/.test(read("GradeLoop_print.html")), ownStore.join(", "));
+  check("D3f the line in a tab that stays on its exam, as written",
+    W.otherTabLine("Midterm, Winter 2027", "Final, Winter 2027") === "Another tab opened Midterm, Winter 2027. This tab stays on Final, Winter 2027."
+    && /new BroadcastChannel\("gradeloop"\)/.test(ws) && /if \(same\) return;/.test(ws));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
