@@ -40,9 +40,18 @@ EXPECTED_STORE = {
     "gl-reader": "AI reader: the service and model ID chosen (never the key)",
     "glt:*": "grades file: the learning system's transformer, assignment name and course address, as typed",
     "youdo ticks": "a tick on a 'You do this' box, by page and box",
-    "IndexedDB gradeloop/handles": "the handle of the exam folder (or grader package) chosen last, for each tab and for the browser: its name and the permission, never its files",
+    "IndexedDB gradeloop/handles": "folder handles only (their names and the permission, never their files), under the keys listed next",
     "sessionStorage gl-tab": "a random id for this tab, so each tab keeps its own exam (addendum 6, D3); gone when the tab closes",
 }
+
+# the keys of IndexedDB gradeloop/handles (VERIFYING.md, claim 4): each holds one folder handle, never a file
+IDB_KEYS = {
+    "exams-parent": "the folder that holds your exams",
+    "exam-folder": "the exam folder chosen last",
+    "print-root": "the exam folder chosen last on Author and Print",
+    "grade-package": "the grader package chosen last on Grade",
+}
+TAB_KEYS = {"exam-folder", "print-root", "grade-package"}   # each also kept per tab, as <key>@<tab id> (addendum 6, D3)
 
 def pages():
     return sorted(f for f in os.listdir(".") if f.endswith(".html") and not f.startswith("_"))
@@ -120,6 +129,24 @@ def main():
         label = key if key.startswith(api) else f"{api} {key}"
         print(f"   {flag} {label}: {meaning or 'NOT ON THE EXPECTED LIST'}")
         print(f"        at {', '.join(sorted(where)[:6])}{' ...' if len(where) > 6 else ''}")
+    # the IndexedDB keys: every key the code reads or writes, and the keys kept per tab
+    keys = {}
+    kp = re.compile(r'\bDB\.(?:get|set)\(\s*"([^"]+)"|\b(?:key|fallbackKey):\s*"([^"]+)"')
+    for f in code_files():
+        for n, line in enumerate(open(f, encoding="utf-8"), 1):
+            for m in kp.finditer(line):
+                if m.group(2) and "bar(" not in line: continue     # key: and fallbackKey: name a store key only in a folder bar (GLW.bar)
+                keys.setdefault(m.group(1) or m.group(2), set()).add(f"{f}:{n}")
+    ws = open("gl_workspace.js", encoding="utf-8").read()
+    tm = re.search(r'const TAB_KEYS = new Set\(\[([^\]]*)\]\)', ws)
+    tab = set(re.findall(r'"([^"]+)"', tm.group(1))) if tm else set()
+    for k, where in sorted(keys.items()):
+        meaning = IDB_KEYS.get(k)
+        if not meaning: ok = False
+        print(f"   {'ok  ' if meaning else 'FAIL'} IndexedDB key {k}: {meaning or 'NOT ON THE EXPECTED LIST'}{' (also kept per tab)' if k in tab else ''}")
+        print(f"        at {', '.join(sorted(where)[:4])}{' ...' if len(where) > 4 else ''}")
+    if tab != TAB_KEYS:
+        ok = False; print(f"   FAIL the keys kept per tab are {sorted(tab)}; expected {sorted(TAB_KEYS)}")
     print("   No cookies, no cache storage and no service worker are used, and session storage only as listed above.")
     print("   The exam folder itself is a folder you choose on this computer; the browser keeps only its handle.")
     print()

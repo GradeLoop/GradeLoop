@@ -38,6 +38,9 @@ const SHOW = process.argv.includes("--show"), KEEP = process.argv.includes("--ke
 const DEMO = path.join(ROOT, "demo", "DEMO101_exam"), RUBRICS = path.join(ROOT, "demo", "DEMO101_rubrics", "rubric");
 const FAKE_KEY = "sk-ant-api03-MADEUPKEY-for-the-retention-test-0000";
 // what GradeLoop keeps in the browser, by design (VERIFYING.md, claim 4)
+// the keys of IndexedDB gradeloop/handles (VERIFYING.md, claim 4; tools/check_privacy.py, IDB_KEYS): the folder that holds
+// the exams, and the exam folder, Print's folder and the grader package chosen last, these three also per tab (<key>@<tab id>)
+const EXPECTED_IDB = /^(exams-parent|(exam-folder|print-root|grade-package)(@[0-9a-z]+-[0-9a-z]+)?)$/;
 const EXPECTED_LOCAL = [/^gl-grader$/, /^gl-cols$/, /^gl-ai$/, /^gl-read$/, /^gl-readfirst$/, /^gl-reader$/, /^glt:/, /^gl-youdo:/];
 
 function serve() {   // GradeLoop's own files, to this computer only, GET and HEAD only, nothing written
@@ -230,11 +233,12 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const local = Object.keys(kept.localStorage), unexpected = local.filter(k => !EXPECTED_LOCAL.some(rx => rx.test(k)));
   const readerKept = kept.localStorage["gl-reader"] || "";
   const idbBad = kept.indexedDB.filter(s => s.db !== "gradeloop" || s.store !== "handles" || s.records.some(r => r.value !== null && !(r.value && r.value.handle)));
+  const idbKeys = kept.indexedDB.flatMap(s => s.records.map(r => r.key)), idbUnexpected = idbKeys.filter(k => !EXPECTED_IDB.test(k));
   const checks = [
     ["The whole demo ran, to the grades file", finished],
     ["No request to any address other than this computer was attempted", BLOCKED.length === 0 && outside.length === 0],
     ["The check for names held back the staged answer, and it was cleared by a person", held >= 1],
-    ["The browser kept only the expected settings (VERIFYING.md, claim 4)", unexpected.length === 0],
+    ["The browser kept only the expected settings and IndexedDB keys (VERIFYING.md, claim 4)", unexpected.length === 0 && idbUnexpected.length === 0],
     ["IndexedDB holds only the exam folder's handle, never its files", idbBad.length === 0],
     // session storage: only the tab's random id, gl-tab (addendum 6, D3; VERIFYING.md, claim 4)
     ["Session storage holds only the tab's id (gl-tab); no cookies, cache storage or service workers", Object.keys(kept.sessionStorage).every(k => k === "gl-tab" && /^[0-9a-z]+-[0-9a-z]+$/.test(kept.sessionStorage[k])) && !kept.cookies.length && !kept.cacheStorage.length && !kept.serviceWorkers && !kept.cookie],
@@ -248,6 +252,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const out = PROF + "_record.json"; fs.writeFileSync(out, JSON.stringify(record, null, 1));
   console.log("\nRequests made by GradeLoop: " + app.length + ", by address: " + JSON.stringify(record.requests.by_address));
   console.log("What the browser kept: local storage " + JSON.stringify(local) + "; IndexedDB " + JSON.stringify(kept.indexedDB.map(s => s.records.map(r => r.key + "=" + (r.value && r.value.handle ? r.value.handle + " " + r.value.name : JSON.stringify(r.value))))));
+  console.log("Session storage " + JSON.stringify(Object.keys(kept.sessionStorage)) + (unexpected.length || idbUnexpected.length ? "; NOT EXPECTED: " + JSON.stringify([...unexpected, ...idbUnexpected]) : ""));
   console.log("");
   for (const [c, ok] of checks) console.log((ok ? "  ok    " : "  FAIL  ") + c);
   const pass = checks.every(([, ok]) => ok);
