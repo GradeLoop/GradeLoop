@@ -200,7 +200,7 @@ const RTF = {};
 function paintRet(more = {}) { Object.assign(RTF, more); GLS.paint("ret", RTF); }
 $("make").onclick = async () => {
   GLW.need($("make"), "grey", "Making the returns: wait a moment."); $("err").textContent = "";
-  try { await makeReturns(); RTF.made = true; }
+  try { await GLW.whileWriting(makeReturns, root); RTF.made = true; }
   catch (e) { $("prog").classList.add("hide"); $("err").textContent = "The returns were not finished: " + (e.message || e); log("returns stopped: " + (e.message || e)); }
   finally { paintRet(); }
 };

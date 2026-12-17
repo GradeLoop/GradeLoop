@@ -544,7 +544,7 @@
     if (pan.classList.contains("open")) {
       pan.querySelector(".glw-head b").textContent = S.name;
       pan.querySelector(".glw-body").innerHTML = hereLine(S) + renderStatus(S, here(), false) +
-        `<p class="glw-foot"><a href="GradeLoop_checkin.html#board">This exam's board</a> · <a href="help.html">Help</a></p>`;
+        `<p class="glw-foot"><a href="GradeLoop_checkin.html#board">This exam's board</a> · <a href="help.html" target="_blank" rel="noopener">Help</a></p>`;
     }
   }
   // "You are here", the same answer as the board's (hereStep), with the line still to do in that step
@@ -694,6 +694,30 @@
 
 
   }
+  // ------------------------------------------------------------------ a page that is writing asks before leaving (addendum 6, D2)
+  // A writing page marks its runs (GLW.whileWriting: Sort and match's sort and its two makes, Print's print file, Return's
+  // returns), and every file being written counts too (createWritable, until closed or aborted). While anything is being
+  // written, leaving the page (a link, the header, reload, closing the tab) gets the browser's leave-page question.
+  let writing = 0;
+  function busy(on) { writing = Math.max(0, writing + (on ? 1 : -1)); }
+  const isWriting = () => writing > 0;
+  async function whileWriting(fn, dir) { busy(true); try { return await fn(); } finally { busy(false); } }
+  if (BROWSER && typeof window !== "undefined") {
+    const FH = window.FileSystemFileHandle && window.FileSystemFileHandle.prototype;
+    if (FH && FH.createWritable && !FH.createWritable.glCounted) {
+      const orig = FH.createWritable;
+      FH.createWritable = async function (...a) {
+        busy(true); let w; try { w = await orig.apply(this, a); } catch (e) { busy(false); throw e; }
+        let open = true; const end = () => { if (open) { open = false; busy(false); } };
+        const close = w.close.bind(w), abort = w.abort.bind(w);
+        w.close = async (...x) => { try { return await close(...x); } finally { end(); } };
+        w.abort = async (...x) => { try { return await abort(...x); } finally { end(); } };
+        return w;
+      };
+      FH.createWritable.glCounted = true;
+    }
+    window.addEventListener("beforeunload", e => { if (writing > 0) { e.preventDefault(); e.returnValue = ""; } });
+  }
   // ------------------------------------------------------------------ red until done, then green; grey says what comes first
   // (work order of 16 December 2026, 22:00, the rule of André Knoesen, 21:37). One helper for the check-in and every step
   // page; the colours are .need, .isdone and [aria-disabled] in gl_style.css. state: "need" (red: required and possible now),
@@ -801,7 +825,7 @@
     const s = document.createElement("span"); s.className = "fromci"; s.textContent = text; at.insertAdjacentElement("afterend", s);
   }
 
-  const API = { loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

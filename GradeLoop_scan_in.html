@@ -253,7 +253,7 @@ async function blankGray() {
 const srcs = [], copies = {}, fronts = {};
 const noqr = [];        // pages with no QR code: {s, i, rot, claim: null | {ex, k}}; shown at the calls, never dropped silently
 const p1New = [];       // exams whose page 1 arrived after the reading (rescan or a claimed page): identified at the calls
-$("start").onclick = () => { SF.started = true; paintScan(); handsStop(); run().catch(stopped); };
+$("start").onclick = () => { SF.started = true; paintScan(); handsStop(); GLW.whileWriting(run, root).catch(stopped); };   // leaving mid-run asks first (addendum 6, D2)
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "scan")
 const SF = {};
 let SCK = {};     // the check-in's answers for this exam (GLS.prefill, page "scan") and its path
@@ -943,9 +943,9 @@ async function write() {
     `</div><p id="gradingMsg"></p></div>` +
     `<div class="card hide" style="margin-top:16px" id="gsBox"><b>Graded in Gradescope: make the upload files.</b> One file per matched exam, a printed cover (name, student ID, exam number) and then the booklet, so Gradescope matches each exam to its student itself. GradeLoop writes them inside this exam folder, in <code>gradescope</code>.
       <div class="row"><button id="mkGS">Make the Gradescope files</button></div><p id="gsMsg"></p></div>`;
-  $("mkGrading").onclick = makeGrading;
+  $("mkGrading").onclick = () => GLW.whileWriting(makeGrading, root);
   document.querySelectorAll("[data-inst]").forEach(b => b.onclick = () => instructorFile(b.dataset.inst));
-  $("mkGS").onclick = makeGradescope;
+  $("mkGS").onclick = () => GLW.whileWriting(makeGradescope, root);
   const route = gs => { $("gsBox").classList.toggle("hide", !gs); $("nextBox").classList.toggle("hide", gs);
     $("routeBox").innerHTML = `<b>Graded in ${gs ? "Gradescope" : "GradeLoop"}.</b> <button class="quiet" id="routeChange">Change</button>`;
     $("routeChange").onclick = () => { $("gsBox").classList.add("hide"); $("nextBox").classList.add("hide");

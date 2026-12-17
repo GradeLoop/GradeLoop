@@ -405,6 +405,24 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     /const links = document\.querySelector\("header\.top \.links"\);[^\n]*\n\s*if \(links\) \{ links\.appendChild\(btn\);/.test(ws) && /\nbody \{[^}]*max-width:1100px;/.test(css) && pages.every(f => !/--page-width|steppage/.test(read(f))));
 }
 
+// addendum 6, D2: the header never interrupts: Help opens in a new tab; a writing page asks before leaving while it writes
+{
+  const ws = read("gl_workspace.js"), pages = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f));
+  const helpSameTab = pages.filter(f => [...read(f).matchAll(/<a href="help\.html[^"]*"([^>]*)>/g)].some(m => f !== "help.html" && !/target="_blank"/.test(m[1])));
+  check("D2a every Help link outside Help opens in a new tab (the header's, Where am I?'s and those inside the pages)",
+    !helpSameTab.length && /<a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/p>`/.test(ws), helpSameTab.join(", "));
+  const marked = { "GradeLoop_scan_in.html": [/GLW\.whileWriting\(run, root\)/, /\$\("mkGrading"\)\.onclick = \(\) => GLW\.whileWriting\(makeGrading, root\)/, /\$\("mkGS"\)\.onclick = \(\) => GLW\.whileWriting\(makeGradescope, root\)/],
+    "GradeLoop_print.html": [/\n  show\(5\);\n  GLW\.busy\(true\); try \{/, /\} finally \{ GLW\.busy\(false\);/], "GradeLoop_return.html": [/await GLW\.whileWriting\(makeReturns, root\)/] };
+  const unmarked = Object.entries(marked).filter(([f, rs]) => !rs.every(r => r.test(read(f)))).map(([f]) => f);
+  check("D2b every writing page asks before leaving while it writes: Sort and match's sort and its two makes, Print's print file and Return's returns are marked, and every file being written counts, in gl_workspace.js (one beforeunload)",
+    !unmarked.length && /window\.addEventListener\("beforeunload", e => \{ if \(writing > 0\) \{ e\.preventDefault\(\); e\.returnValue = ""; \} \}\);/.test(ws)
+    && /FH\.createWritable = async function \(\.\.\.a\) \{\n\s*busy\(true\);/.test(ws) && /w\.close = async \(\.\.\.x\) => \{ try \{ return await close\(\.\.\.x\); \} finally \{ end\(\); \} \};/.test(ws)
+    && /beforeunload/.test(read("GradeLoop_grade.html")) && /beforeunload/.test(read("GradeLoop_names.html")) && /beforeunload/.test(read("GradeLoop_reader.html")), unmarked.join(", "));
+  const W = require(path.join(ROOT, "gl_workspace.js"));
+  let mid = null; const run = W.whileWriting(async () => { mid = W.isWriting(); });
+  pending.push(run.then(() => check("D2c GLW.whileWriting marks the page as writing for the run only, pass or fail", mid === true && !W.isWriting())));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;
