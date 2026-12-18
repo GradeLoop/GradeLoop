@@ -14,7 +14,7 @@
 <body>
 <header class="top"><h1 class="word">GradeLoop Author and Print</h1><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span><a href="help.html#author-and-print" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
-<div class="steps"><span id="s1" class="now">1 Your exam</span><span id="s2">2 Check</span><span id="s3">3 Confirm</span><span id="sQ">4 Questions</span><span id="s4">5 Proof</span><span id="s5">6 Print file</span></div>
+<div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 
 <section id="v1">
   <h2>Choose the exam folder</h2>
@@ -110,7 +110,7 @@
     <p><button id="qSign">Sign off and save</button></p>
   </div>
   <p id="qStatus"></p>
-  <button id="qProof">Continue to the proof</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to the boxes</button>
+  <button id="qProof">Continue</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to the page check</button>
 </section>
 
 <section id="v4" class="hide">
@@ -824,8 +824,12 @@ LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's w
   log(m); document.querySelectorAll("button").forEach(b => { b.disabled = true; });
   document.body.insertAdjacentHTML("afterbegin", '<p style="margin:0;padding:12px 16px;background:#fde8e8;color:#79242F;font-weight:600">' + m + '</p>');
 });
-const VIEWS = [1, 2, 3, "Q", 4, 5];   // in the order the instructor meets them; "Q" is the question check
-function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAuthor").classList.toggle("hide", !(AU && AU.adir && !AU.step0)); const at = VIEWS.indexOf(n); VIEWS.forEach((v, i) => { $("v" + v).classList.toggle("hide", v !== n); $("s" + v).className = i < at ? "done" : i === at ? "now" : ""; }); }
+const VIEWS = [1, 2, "Q", 3, 4, 5];   // in the order the instructor meets them; "Q" is the question check, before Proof (E11)
+// The task now, its line and the strip (addendum 17, O1): the names come from gl_steps.js (GLS.tasks); this page passes its screen.
+// An exam from the instructor's own pages (no author folder) has no Author tasks; the question check may be off at the check-in.
+const taskOpts = (o = {}) => ({ skip: [...(!root || (AU && AU.adir) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"])], ...o });
+function screen(id, o) { GLS.tasks("print", id, taskOpts(o)); }
+function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAuthor").classList.toggle("hide", !(AU && AU.adir && !AU.step0)); VIEWS.forEach(v => $("v" + v).classList.toggle("hide", v !== n)); screen("v" + n); }
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "print").
 // PF: what is done and what is possible now, set where it happens; the fields' own state is read when painting.
 const PF = { checkOn: true };
@@ -915,6 +919,8 @@ async function check() {
   await drawPages($("pages"), srcBytes.slice(), A.pages, 1.6, null);
   $("toConfirm").classList.toggle("hide", !A.ok); $("recheck").classList.toggle("hide", A.ok); PF.confirmOpen = false; paintReq();
   log(`checked ${srcName}: ${A.pages.length} pages, ${nBoxes} boxes, ${probs.length} notes`);
+  // pages GradeLoop Author made, passing the check: on to the questions at once (E11); a problem stops here, as for any exam
+  if (A.ok && authorPassed && authorBoxes) await $("toConfirm").onclick();
 }
 
 async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFilter = null) {
@@ -1017,7 +1023,9 @@ $("toConfirm").onclick = async () => {
   document.querySelectorAll("#rows input").forEach(inp => inp.oninput = () => {
     const b = boxes[+inp.dataset.j], f = inp.dataset.f; b[f] = f === "people" ? inp.checked : f === "points" ? +inp.value : inp.value; tot(); });
   boxes.forEach(b => { b.points ??= 10; b.people = !!b.drawn || !!b.people; }); tot();
-  PF.confirmOpen = true; PF.proofMade = false; show(3); paintReq();
+  PF.confirmOpen = true; PF.proofMade = false; paintReq();
+  // the personal-information check comes before Proof (rulings register E11); with it off at the check-in, straight to Confirm
+  if (PF.checkOn) { show("Q"); await questionCheck(); } else show(3);
 };
 
 let cfg, built;
@@ -1045,7 +1053,7 @@ $("toProof").onclick = async () => {
   const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });
   proofParts = { one, labels }; PF.proofMade = true;
   if (!PF.checkOn) { await drawProof(); $("byStatus").insertAdjacentHTML("beforebegin", '<p class="muted" id="qOffLine">Your check-in turned the question check off, so Print does not ask a chat assistant to check the questions. The approval records it.</p>'); return; }
-  show("Q"); await questionCheck();
+  await drawProof();   // the questions were checked before Confirm (E11); the approval checks them again (questionGate)
 };
 let proofParts = null;
 async function drawProof() {
@@ -1194,7 +1202,7 @@ async function questionCheck() {
   $("qPrompt").textContent = prompt; $("qCopied").textContent = "";
   $("qCopy").onclick = () => { copyText(prompt, $("qCopied")); PF.qCopied = true; paintReq(); };
   $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide");
-  Object.assign(PF, { qCopied: false, qReplyRead: false, qDecided: false, qSigned: false, qGateOk: false, proofShown: false }); paintReq();
+  Object.assign(PF, { qCopied: false, qReplyRead: false, qDecided: false, qSigned: false, qGateOk: false, qContinued: false, proofShown: false }); paintReq();
   let parsed = null;
   const decisions = {}, owned = qs.map(q => QC.boxesFor(q, boxState()));   // the answer boxes each question owns
   const paintSign = () => {
@@ -1232,7 +1240,7 @@ async function questionCheck() {
   const paintGate = async () => {
     const g = QC.gate(await readCheck(), prints, cur.source, boxState());
     $("qStatus").className = g.ok ? "ok" : "err";
-    $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue to the proof." : "<b>Before the proof:</b> " + g.problems.map(esc).join(" ");
+    $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue." : "<b>Before you continue:</b> " + g.problems.map(esc).join(" ");
     PF.qGateOk = g.ok; paintReq();
   };
   await paintGate();
@@ -1240,13 +1248,14 @@ async function questionCheck() {
   if (!$("qReply").value.trim()) { const kept = await GLW.pastedOf(root, "question_check_reply"); if (kept) $("qReply").value = kept; }
   if ($("qReply").value.trim()) $("qRead").onclick();
 }
-$("qProof").onclick = () => drawProof();
+$("qProof").onclick = () => { PF.qContinued = true; show(3); paintReq(); };   // on to Confirm, then the proof (E11)
 $("qAgain").onclick = () => questionCheck();
-$("qBack").onclick = () => show(3);
+$("qBack").onclick = () => show(2);
 // ---------------------------------------------------------------- Author: the screen (step 0 of Print)
 // Used when the exam folder holds an author folder with author_input.md (the chat assistant's file), the exam file it was made from,
 // and, optionally, figures\ with the figures as pictures. Without an author folder, Print works as before from source\.
 let authorPassed = false, AU = null;
+screen("v1");   // the page opens on choosing the folder: the strip, and "Next: ..." (O1)
 const PROMPTS = {};
 let addedNote = null;
 // The instructor's chat assistants, as the check-in lists them (rulings register E7): the first writes the author input; the
@@ -1356,7 +1365,7 @@ const noFigures = () => JSON.stringify({ checked_at: new Date().toISOString(), f
   note: ckFigures() ? "no figures, said the instructor in GradeLoop Author; the check-in had said the exam has figures" : "no figures, said the instructor in GradeLoop Author" }, null, 1);
 async function step0(adir) {
   showA(); AU = { adir, step0: true };
-  $("aTitle").textContent = "Author, step 0: your chat assistant writes the author input"; $("aTitle").className = "";
+  $("aTitle").textContent = "Author, step 0: your chat assistant writes the author input"; $("aTitle").className = ""; screen("author-format", { chat: chatsCK()[0] });
   for (const id of ["aProblems", "aFigs", "aRows", "aPages"]) $(id).innerHTML = "";
   $("aFixed").textContent = ""; $("aTotal").textContent = ""; $("aApprove").classList.add("hide"); $("aTable").classList.add("hide");
   const files = []; for await (const [n, h] of adir.entries()) if (h.kind === "file" && /\.(pdf|docx?)$/i.test(n)) files.push(n);
@@ -1405,11 +1414,11 @@ $("aPasteOpen").onclick = () => { showPaste("Paste the corrected reply from your
 const fileBytes = async h => new Uint8Array(await (await h.getFile()).arrayBuffer());
 const toDataURL = (bytes, type) => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(new Blob([bytes], { type })); });
 const pdfsIn = async dir => { const a = []; for await (const [n, h] of dir.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) a.push(h); return a.sort((x, y) => x.name.localeCompare(y.name)); };
-function showA() { window.scrollTo(0, 0); for (const v of VIEWS) $("v" + v).classList.add("hide"); $("vA").classList.remove("hide"); $("s1").className = "now"; for (const v of VIEWS.slice(1)) $("s" + v).className = ""; }
+function showA() { window.scrollTo(0, 0); for (const v of VIEWS) $("v" + v).classList.add("hide"); $("vA").classList.remove("hide"); }   // each Author screen names its task (screen("author-..."))
 
 async function author(adir) {
   showA();
-  $("aTitle").textContent = "Author: reading author\\author_input.md"; $("aText").textContent = ""; $("aProblems").innerHTML = ""; $("aFixed").textContent = "";
+  $("aTitle").textContent = "Author: reading author\\author_input.md"; screen("author-format", { chat: chatsCK()[0] }); $("aText").textContent = ""; $("aProblems").innerHTML = ""; $("aFixed").textContent = "";
   $("aFigs").innerHTML = ""; $("aRows").innerHTML = ""; $("aPages").innerHTML = ""; $("aApprove").classList.add("hide"); $("aTotal").textContent = "";
   $("aTitle").className = ""; $("aTable").classList.remove("hide"); showPaste("", false); $("aPasteOpen").classList.add("hide");
   const raw = await (await (await adir.getFileHandle("author_input.md")).getFile()).text();
@@ -1472,20 +1481,21 @@ async function author(adir) {
   if (problems.length) {
     const txt = "Please correct the GradeLoop author input you gave me:\n" + problems.map(p => "- " + p).join("\n") + "\nGive the whole corrected file again in one code block.\n";
     $("aTitle").textContent = `Author: ${problems.length} thing(s) to send back to your chat assistant`; $("aTitle").className = "err";
+    screen("author-format", { chat: chatsCK()[0], correction: problems.length });   // the task's line names the corrections and the chat assistant (O1)
     $("aText").innerHTML = LOOP("Author found things only your chat assistant can fix. One round of corrections:");
-    $("aProblems").innerHTML = `<pre id="aProbText">${esc(txt)}</pre><button id="aCopy">Copy the list</button>`;
+    $("aProblems").innerHTML = `<p style="margin:8px 0 4px"><b>For ${esc(chatsCK()[0] || "your chat assistant")}</b>, in the same chat (a message to the chat assistant, not to you):</p><pre id="aProbText">${esc(txt)}</pre><button id="aCopy">Copy the list</button>`;
     $("aCopy").onclick = async () => { try { await navigator.clipboard.writeText(txt); $("aCopy").textContent = "Copied"; } catch (e) { $("aCopy").textContent = "Select the text and copy it"; } };
     showPaste("Paste the chat assistant's corrected reply here", true);
     $("aTable").classList.add("hide"); $("aTotal").textContent = "";
     if (needPdf) addPdfNote();
     log(`author: ${problems.length} problem(s)`); return;
   }
-  if (needPdf) { $("aTitle").textContent = "Author: add your exam as a PDF"; $("aTitle").className = "err"; $("aText").textContent = ""; $("aTable").classList.add("hide"); $("aTotal").textContent = ""; addPdfNote(); return; }
+  if (needPdf) { screen("author-figures"); $("aTitle").textContent = "Author: add your exam as a PDF"; $("aTitle").className = "err"; $("aText").textContent = ""; $("aTable").classList.add("hide"); $("aTotal").textContent = ""; addPdfNote(); return; }
   if (missing.length || (pdfs.length && !figsDecided(await boxedFigures(adir)))) return figureScreen(false, chk0 && figsDecided(chk0) ? missing : []);   // the instructor boxes every figure once
   $("aTitle").textContent = "Author: drawing the exam pages"; $("aTitle").className = "";
   const built = await buildExamPages(laid);
   AU.built = built;
-  $("aTitle").textContent = `Author: ${built.pages} exam pages, ${built.boxes.length} answer boxes. Check the content`; $("aTitle").className = "ok";
+  $("aTitle").textContent = `Author: ${built.pages} exam pages, ${built.boxes.length} answer boxes. Check the content`; $("aTitle").className = "ok"; screen("author-content");
   $("aText").innerHTML = "Read every question below against your exam: the wording, the mathematics, each figure in its place, the points and the size of each box. "
     + "If anything is wrong: a figure, press <b>Check, redraw or add figures</b> below; the wording, mathematics, points or a box size, tell your chat assistant in the same chat what to change (ending with \"Give the whole corrected file again. Change nothing else.\"), then press <b>Paste a corrected file from your chat assistant</b> at the bottom and paste its reply. Author reads it again and you check again. "
     + "The front page, page 2 and the page codes come next, in Print." + (refNote ? " " + esc(refNote) : "") + secondOpinion();   // N3, N4
@@ -1578,7 +1588,7 @@ async function figureScreen(pre, unboxed = []) {
   let cur = all.find(n => !rects[n] && !pic(n)) || null;
   const odd = unboxed.map(n => n.split("/").pop());
   $("aTitle").textContent = odd.length ? `Author: ${odd.length === 1 ? "one figure" : odd.length + " figures"} to correct before the content check: ${odd.join(", ")}` : "Author: box every figure in your exam";
-  $("aTitle").className = odd.length ? "err" : "";
+  $("aTitle").className = odd.length ? "err" : ""; screen("author-figures");
   $("aRows").innerHTML = ""; $("aTotal").textContent = ""; $("aPages").innerHTML = ""; $("aApprove").classList.add("hide"); $("aProblems").innerHTML = "";
   $("aText").innerHTML = pre ? "Go through every page of your exam below. For each figure (circuit, plot, drawing, picture): drag a rectangle around it (it stays blue), then type its question number, and its part if it belongs to one part, and press <b>Add a figure</b> (or Enter). The rectangle turns green. "
     + "A slip? <b>Undo</b> (or Ctrl+Z); while dragging, Esc cancels; click a rectangle to draw it again. When every figure has a rectangle (or your exam has none), tick the box at the top and press <b>Use these figures</b>."

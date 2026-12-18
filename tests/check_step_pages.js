@@ -582,6 +582,39 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("L3b every link into HELP.md (from a document, a page or gl_*.js) lands on a heading HELP.md has", files.length > 20 && !broken.length, broken.join(", "));
 }
 
+// ---------------------------------------------------------------- the tasks (addendum 17, O1; rulings register E4, E5, E10, E11)
+{
+  const ORDER = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Proof", "Print file",
+    "Solutions and rubrics", "Exam day", "Sort and match", "Check for names", "AI reader", "Grading", "Return"];   // E4 as amended by E10
+  check("O1a gl_steps.js holds the tasks once, in the order of the rulings register (E4 as amended by E10)", JSON.stringify(GLS.TASKS.map(t => t.name)) === JSON.stringify(ORDER), GLS.TASKS.map(t => t.name).join(", "));
+  const OWN = ORDER.slice(0, 4).concat("Solutions and rubrics");   // the names no page may type (the others are ordinary words a page uses)
+  const pages = fs.readdirSync(ROOT).filter(f => /^GradeLoop_.*\.html$/.test(f) || f === "gl_workspace.js");
+  const typed = pages.flatMap(f => OWN.filter(n => read(f).includes(n)).map(n => `${f}: "${n}"`));
+  check("O1b no page states a task's name of its own: the names come from gl_steps.js only", !typed.length, typed.join("; "));
+  const pp = read("GradeLoop_print.html"), gp = read("GradeLoop_grade.html");
+  const holds = h => /<div class="tasks" id="taskStrip" aria-label="Your tasks"><\/div><p class="tasknow" id="taskNow"><\/p>/.test(h) && !/<div class="steps">/.test(h) && /GLS\.tasks\("/.test(h);
+  check("O1c Author and Print, and Grade: the strip and the line are empty places that GLS.tasks fills; no page draws its own", holds(pp) && holds(gp));
+  // every screen has a task line: each section of Print is a task's screen or opens the page (NO_TASK); Author's three screens name theirs
+  const known = page => new Set([...GLS.TASKS.filter(t => t.page === page).flatMap(t => t.screens), ...(GLS.NO_TASK[page] || [])]);
+  const pSecs = [...pp.matchAll(/<section id="(v\w+)"/g)].map(m => m[1]), kp = known("print");
+  const pMissing = pSecs.filter(id => id === "vA" ? !["author-format", "author-figures", "author-content"].every(sc => pp.includes(`screen("${sc}"`) && kp.has(sc)) : !kp.has(id));
+  check("O1d Author and Print: every screen has its task line (Author's step 0 and corrections, the figure screen and the content check; Print's sections)",
+    !pMissing.length && /function show\(n\) \{[^\n]*screen\("v" \+ n\); \}/.test(pp), pMissing.join(", "));
+  const so = (gp.match(/const SCREEN_OF = (\{[^}]*\})/) || [])[1], SO = so ? Function("return " + so)() : {}, kg = known("grade");
+  const gSecs = [...gp.matchAll(/<section id="v(\d)"/g)].map(m => +m[1]);
+  const gMissing = gSecs.filter(n => n === 6 ? !/shown === 6 \? \(rubOk \? "grading" : "solutions"\)/.test(gp) : !kg.has(SO[n]));
+  check("O1e Grade: every screen has its task line (the rubric screens: the solutions task while a rubric is unapproved; grading)", !gMissing.length && gSecs.length === 6, gMissing.join(", "));
+  const strip = h => h.replace(/<[^>]+>/g, "");
+  const f = GLS.taskView("print", "author-format", { chat: "Claude" }), c = GLS.taskView("print", "author-format", { chat: "Claude", correction: 1 }), v5 = GLS.taskView("print", "v5");
+  const own = GLS.taskView("print", "v2", { skip: ["format", "figures", "content"] }), off = GLS.taskView("print", "v3", { skip: ["personal"] });
+  check("O1f the line names the task now and its chat assistant; a correction round says which task it belongs to (\"Formatting your exam: one correction for Claude\")",
+    strip(f.line) === "Now: Formatting your exam, with Claude" && strip(c.line) === "Formatting your exam: one correction for Claude" && strip(GLS.taskView("print", "v1").line) === "Next: Formatting your exam",
+    `${strip(f.line)} | ${strip(c.line)}`);
+  check("O1g the strip says done, now and next: Print file's strip marks Proof done and names Solutions and rubrics next; an exam from its own pages has no Author tasks; the question check off leaves it out",
+    /class="done" data-task="proof"/.test(v5.strip) && /class="now" data-task="printfile"/.test(v5.strip) && /class="next after" data-task="solutions">Solutions and rubrics <em>next<\/em>/.test(v5.strip)
+    && !/data-task="format"/.test(own.strip) && /class="now" data-task="proof"/.test(own.strip) && !/data-task="personal"/.test(off.strip));
+}
+
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });
 function report() {
 let failed = 0;

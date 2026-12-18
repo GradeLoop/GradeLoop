@@ -97,6 +97,7 @@
 <header class="top"><h1 class="word">GradeLoop Grade</h1><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span><a href="help.html#grade" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
+<div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 <div id="openLine" class="hide"></div>
 <p class="muted hide" id="routeLine"></p>
 
@@ -275,7 +276,13 @@ try { $("grader").value = localStorage.getItem("gl-grader") || ""; } catch (e) {
 { const g = $("grader"), gh = $("graderHint");
   const f = () => { const ok = !!g.value.trim(); g.classList.toggle("named", ok); GLW.need(g, ok ? "isdone" : "need"); gh.classList.toggle("named", ok); gh.textContent = ok ? "\u2713" : "Type your name first: every grade carries it."; };
   g.addEventListener("input", f); f(); }
-const show = n => { for (let i = 1; i <= 6; i++) $("v" + i).classList.toggle("hide", i !== n); $("openLine").classList.toggle("hide", n === 1 || !root); };
+// The task now, its line and the strip (addendum 17, O1; rulings register E11): the solutions task, shown while a
+// question has no approved rubric (made later than the norm, E3), and the grading task. The names come from gl_steps.js.
+let shown = 1, rubOk = null;
+const SCREEN_OF = { 1: "v1", 2: "grading", 3: "grading", 4: "grading", 5: "solutions" };
+function taskLine() { const sc = shown === 6 ? (rubOk ? "grading" : "solutions") : SCREEN_OF[shown];
+  GLS.tasks("grade", sc, { skip: mode === "package" || (rubOk && sc !== "solutions") ? ["solutions"] : [], open: rubOk ? [] : ["solutions"] }); }
+const show = n => { for (let i = 1; i <= 6; i++) $("v" + i).classList.toggle("hide", i !== n); $("openLine").classList.toggle("hide", n === 1 || !root); shown = n; taskLine(); };
 
 // Timing of the checkout. A grading folder shared through a cloud drive takes a few seconds to carry a
 // file from one grader's computer to another's; SETTLE is how long a new checkout then waits for other graders' claims to
@@ -342,6 +349,7 @@ async function readResultsIn(dir, i) {
 
 // what was opened: the instructor's exam folder (grading\ inside it), a grader package, or a grading folder of an earlier version
 let mode = "instructor", examRoot = null, pkg = null, pkgDrawn = false, pkgSig = "";
+taskLine();   // the page opens on the exam folder: the strip (O1)
 // What other graders see of the AI's work, set by the instructor for this exam: grading\exam\grader_view.json
 // { reading, suggestions, set_by, set_at, history }. Missing: both shown. It goes into every grader package (exam\ folder),
 // a package carries only what it allows, and the grading page of a grader (not the instructor) obeys it.
@@ -461,6 +469,7 @@ async function plan(msg) {
     const who = asg[q] || "", p = who ? made.filter(m => m.grader === who && m.questions.includes(q) && !m.replaced_by).pop() : null;
     info.push({ b, q, r, ok: rubReady(r), clash: chatClash(r), noAns: !!(r && r.status === "approved" && !String(r.answer || "").trim()), n, who, p, h: holder(list, b.i), open: !!pendingOther[q] });
   }
+  rubOk = info.every(x => x.ok); taskLine();
   const graders = [...new Set(info.filter(x => x.who).map(x => x.who))];
   const qsOf = g => info.filter(x => x.who === g).map(x => x.q);
   const pkgCurrent = g => { const m = made.filter(m => m.grader === g && !m.replaced_by).pop(); return m && m.questions.join() === qsOf(g).join() ? m : null; };

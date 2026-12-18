@@ -34,36 +34,36 @@
 
   const INVENTORY = [
     // ---------------------------------------------------------------- 1 Author and Print
-    A("print", "Author, step 0", "s0Add", "Add your exam file(s)", [], "", "examFile", from("exam.file")),
-    A("print", "Author, step 0", "s0Box", "Box the figures", ["examPdf"], "First add your exam as a PDF: GradeLoop cuts the figures out of it.", "figuresDone", from("exam.figures")),
-    A("print", "Author, step 0", "s0None", "My exam has no figures", [], "", "figuresDone", from("exam.figures")),
-    A("print", "Author, step 0", "s0Copy", "Copy the prompt", ["figuresDone"], "First box the figures, or press My exam has no figures.", "promptCopied", asked("the prompt carries this exam's figures, known only after the figures step")),
-    F("print", "Author, step 0", "aPasteText", "Your chat assistant's whole reply", true, asked("the chat assistant's reply exists only after the chat (design phase 2: what is still asked)")),
-    A("print", "Author, step 0", "aPasteSave", "Save it in the author folder and read it", ["pasted"], "First paste your chat assistant's whole reply in the box above.", "saved", asked("the reply is pasted here")),
-    F("print", "Figures", "fsAll", "I went through every page of my exam, and every figure in it has a rectangle", true, asked("only you can see every figure in your exam")),
-    A("print", "Figures", "fsUse", "Use these figures", ["figsNoBlue", "figsAny", "figsMarked", "figsTicked"], "First mark every figure listed in red, and tick the box above.", "figsUsed",
+    A("print", "Formatting your exam", "s0Add", "Add your exam file(s)", [], "", "examFile", from("exam.file")),
+    A("print", "Formatting your exam", "s0Box", "Box the figures", ["examPdf"], "First add your exam as a PDF: GradeLoop cuts the figures out of it.", "figuresDone", from("exam.figures")),
+    A("print", "Formatting your exam", "s0None", "My exam has no figures", [], "", "figuresDone", from("exam.figures")),
+    A("print", "Formatting your exam", "s0Copy", "Copy the prompt", ["figuresDone"], "First box the figures, or press My exam has no figures.", "promptCopied", asked("the prompt carries this exam's figures, known only after the figures step")),
+    F("print", "Formatting your exam", "aPasteText", "Your chat assistant's whole reply", true, asked("the chat assistant's reply exists only after the chat (design phase 2: what is still asked)")),
+    A("print", "Formatting your exam", "aPasteSave", "Save it in the author folder and read it", ["pasted"], "First paste your chat assistant's whole reply in the box above.", "saved", asked("the reply is pasted here")),
+    F("print", "Marking the figures", "fsAll", "I went through every page of my exam, and every figure in it has a rectangle", true, asked("only you can see every figure in your exam")),
+    A("print", "Marking the figures", "fsUse", "Use these figures", ["figsNoBlue", "figsAny", "figsMarked", "figsTicked"], "First mark every figure listed in red, and tick the box above.", "figsUsed",
       { whys: { figsNoBlue: "The blue rectangle has no question yet: type its question and press Add a figure, or remove it.", figsAny: "Your check-in says this exam has figures; none is boxed yet." }, ...asked("you box the figures here") }),
-    F("print", "Author", "a_by", "Content checked by (your name)", true, from("persona.name")),
-    A("print", "Author", "aGo", "Approve the content and continue", ["contentBy"], "First type your name above.", "contentApproved", asked("a sign-off: pressed by the person (design phase 2, rule 3)")),
-    A("print", "2 Check", "toConfirm", "Continue", [], "", "confirmOpen", asked("moves on once the exam pages pass the check")),
-    F("print", "3 Confirm", "f_title", "Exam title, as printed", true, from("exam.title")),
-    F("print", "3 Confirm", "f_course", "Course", true, from("exam.course")),
-    F("print", "3 Confirm", "f_term", "Term", true, from("exam.term")),
-    F("print", "3 Confirm", "f_code", "Exam code", true, from("exam.course and exam.title (derived, as Print 1.1 derives it)")),
-    F("print", "3 Confirm", "f_n", "Booklets to print", true, from("exam.printing.booklets")),
-    F("print", "3 Confirm", "f_instr", "Instructions on page 2", false, asked("the check-in does not ask for the instructions to students; Print asks, as in 1.1 (ruling of 16 December, 05:48)")),
-    F("print", "3 Confirm", "f_statement", "Statement on page 2, signed by the student", false, from("exam.page2.signed_statement")),
-    F("print", "3 Confirm", "f_scratch", "Add a scratch page at the end", false, from("exam.page2.scratch_page")),
-    A("print", "3 Confirm", "toProof", "Make the proof", ["fieldsReady"], "First turn every field above green.", "proofMade", asked("moves on once every field is green")),
-    A("print", "4 Questions", "qCopy", "Copy the prompt", ["checkOn"], "Your check-in turned the question check off.", "qCopied", from("privacy.check_questions")),
-    F("print", "4 Questions", "qReply", "The chat assistant's whole reply", true, asked("the chat assistant's reply exists only after the chat")),
-    A("print", "4 Questions", "qRead", "Read the reply", ["qPasted"], "First paste the chat assistant's whole reply above.", "qReplyRead", asked("the reply is pasted here")),
-    F("print", "4 Questions", "q_by", "Questions checked by (your name)", true, from("persona.name")),
-    A("print", "4 Questions", "qSign", "Sign off and save", ["qDecided", "qBy"], "First choose a decision for every flagged question, and type your name.", "qSigned", asked("a sign-off: pressed by the person")),
-    A("print", "4 Questions", "qProof", "Continue to the proof", ["qGateOk"], "First sign off the questions above.", "proofShown", asked("moves on once the questions are signed off")),
-    F("print", "5 Proof", "f_by", "Print file approved by (your name)", true, from("persona.name")),
-    A("print", "5 Proof", "approve", "Approve and make the print file", ["fBy"], "First type your name above.", "printMade", asked("a sign-off: pressed by the person")),
-    A("print", "6 Print file", "stepNext", "Continue: Exam day", [], "", "left", asked("the next step on the exam's path")),
+    F("print", "Checking every question", "a_by", "Content checked by (your name)", true, from("persona.name")),
+    A("print", "Checking every question", "aGo", "Approve the content and continue", ["contentBy"], "First type your name above.", "contentApproved", asked("a sign-off: pressed by the person (design phase 2, rule 3)")),
+    A("print", "Proof: the page check", "toConfirm", "Continue", [], "", "confirmOpen", asked("moves on once the exam pages pass the check")),
+    F("print", "Proof: Confirm", "f_title", "Exam title, as printed", true, from("exam.title")),
+    F("print", "Proof: Confirm", "f_course", "Course", true, from("exam.course")),
+    F("print", "Proof: Confirm", "f_term", "Term", true, from("exam.term")),
+    F("print", "Proof: Confirm", "f_code", "Exam code", true, from("exam.course and exam.title (derived, as Print 1.1 derives it)")),
+    F("print", "Proof: Confirm", "f_n", "Booklets to print", true, from("exam.printing.booklets")),
+    F("print", "Proof: Confirm", "f_instr", "Instructions on page 2", false, asked("the check-in does not ask for the instructions to students; Print asks, as in 1.1 (ruling of 16 December, 05:48)")),
+    F("print", "Proof: Confirm", "f_statement", "Statement on page 2, signed by the student", false, from("exam.page2.signed_statement")),
+    F("print", "Proof: Confirm", "f_scratch", "Add a scratch page at the end", false, from("exam.page2.scratch_page")),
+    A("print", "Proof: Confirm", "toProof", "Make the proof", ["fieldsReady"], "First turn every field above green.", "proofMade", asked("moves on once every field is green")),
+    A("print", "Checking questions for personal information", "qCopy", "Copy the prompt", ["checkOn"], "Your check-in turned the question check off.", "qCopied", from("privacy.check_questions")),
+    F("print", "Checking questions for personal information", "qReply", "The chat assistant's whole reply", true, asked("the chat assistant's reply exists only after the chat")),
+    A("print", "Checking questions for personal information", "qRead", "Read the reply", ["qPasted"], "First paste the chat assistant's whole reply above.", "qReplyRead", asked("the reply is pasted here")),
+    F("print", "Checking questions for personal information", "q_by", "Questions checked by (your name)", true, from("persona.name")),
+    A("print", "Checking questions for personal information", "qSign", "Sign off and save", ["qDecided", "qBy"], "First choose a decision for every flagged question, and type your name.", "qSigned", asked("a sign-off: pressed by the person")),
+    A("print", "Checking questions for personal information", "qProof", "Continue", ["qGateOk"], "First sign off the questions above.", "qContinued", asked("moves on, to Proof, once the questions are signed off (E11)")),
+    F("print", "Proof", "f_by", "Print file approved by (your name)", true, from("persona.name")),
+    A("print", "Proof", "approve", "Approve and make the print file", ["fBy"], "First type your name above.", "printMade", asked("a sign-off: pressed by the person")),
+    A("print", "Print file", "stepNext", "Continue: Exam day", [], "", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 2 Sort and match
     A("scan", "1 Start", "start", "Start", ["inputsReady"], "First put the class list in the classlist folder and the scanner's PDFs in the scans folder.", "started", asked("the class list and the scans exist only after the exam")),
@@ -250,6 +250,55 @@
   const notOnRouteLine = what => `This exam's check-in did not choose ${what}. You can still use this page.`;
   const FROM = "From your check-in.";
 
+  // ---------------------------------------------------------------- the instructor's tasks (addendum 17, O1)
+  // Every screen of Author and Print and of Grade says, in one line, which task the instructor is doing now, and its strip
+  // names the tasks, done, now and next (rulings register E5). The names and their order are here and nowhere else:
+  // E4 as amended by E10; which screens belong to which task, E11. A page passes its screen; GLS.tasks draws the rest.
+  const TASKS = [
+    { id: "format", name: "Formatting your exam", page: "print", screens: ["author-format"] },
+    { id: "figures", name: "Marking the figures", page: "print", screens: ["author-figures"] },
+    { id: "content", name: "Checking every question", page: "print", screens: ["author-content"] },
+    { id: "personal", name: "Checking questions for personal information", page: "print", screens: ["vQ"] },
+    { id: "proof", name: "Proof", page: "print", screens: ["v2", "v3", "v4"] },
+    { id: "printfile", name: "Print file", page: "print", screens: ["v5"] },
+    { id: "solutions", name: "Solutions and rubrics", page: "grade", screens: ["solutions"] },
+    { id: "examday", name: "Exam day", page: null, screens: [] },
+    { id: "scan", name: "Sort and match", page: "scan", screens: [] },
+    { id: "names", name: "Check for names", page: "names", screens: [] },
+    { id: "reader", name: "AI reader", page: "reader", screens: [] },
+    { id: "grading", name: "Grading", page: "grade", screens: ["grading"] },
+    { id: "return", name: "Return", page: "ret", screens: [] },
+  ];
+  // Screens that open a page and belong to no task (E11: choosing the folder)
+  const NO_TASK = { print: ["v1"], grade: ["v1"] };
+  const TASK = Object.fromEntries(TASKS.map(t => [t.id, t]));
+  const taskOf = (page, screen) => TASKS.find(t => t.page === page && t.screens.includes(screen)) || null;
+  const taskName = id => TASK[id].name;
+  // The strip and the line, for a page's screen. o.skip: tasks not on this exam's way (an exam from the instructor's own
+  // pages has no Author tasks; the question check turned off at the check-in). o.chat: the chat assistant a task works with.
+  // o.open: tasks before the one now that are not done. o.correction: a correction round, "Formatting your exam: one correction for Claude". Returns { strip, line } (HTML).
+  function taskView(page, screen, o = {}) {
+    const esc = x => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const skip = new Set(o.skip || []), mine = TASKS.filter(t => t.page === page && !skip.has(t.id)), now = taskOf(page, screen);
+    const at = now ? mine.indexOf(now) : -1, after = TASKS.slice(TASKS.indexOf(mine[mine.length - 1]) + 1).find(t => !skip.has(t.id));
+    const open = new Set(o.open || []);   // tasks before this one that are not done yet (the solutions, deferred: E3)
+    const cls = i => at < 0 ? (i === 0 ? "next" : "later") : i < at ? (open.has(mine[i].id) ? "todo" : "done") : i === at ? "now" : i === at + 1 ? "next" : "later";
+    const strip = mine.map((t, i) => `<span class="${cls(i)}" data-task="${t.id}">${esc(t.name)}${cls(i) === "next" ? ' <em>next</em>' : ""}</span>`).join("")
+      + (after && at === mine.length - 1 ? `<span class="next after" data-task="${after.id}">${esc(after.name)} <em>next</em></span>` : "");
+    const who = o.chat ? `, with ${esc(o.chat)}` : "";
+    const line = !now ? (mine.length ? `Next: ${esc(mine[0].name)}` : "")
+      : o.correction ? `<b>${esc(now.name)}:</b> ${o.correction === 1 ? "one correction" : o.correction + " corrections"} for ${o.chat ? esc(o.chat) : "your chat assistant"}`
+      : `<b>Now: ${esc(now.name)}</b>${who}`;
+    return { strip, line, task: now ? now.id : null };
+  }
+  // Draws them into the page's two places, #taskStrip and #taskNow
+  function tasks(page, screen, o = {}) {
+    const v = taskView(page, screen, o), d = root.document; if (!d) return v;
+    const s = d.getElementById("taskStrip"), l = d.getElementById("taskNow");
+    if (s) { s.innerHTML = v.strip; s.dataset.screen = screen; } if (l) l.innerHTML = v.line;
+    return v;
+  }
+
   // ---------------------------------------------------------------- the inventory as a document
   function inventoryMarkdown() {
     const L = ["> **Internal: not for publication.** GradeLoop project working document.", "",
@@ -269,6 +318,6 @@
   }
 
   const GLS = { keyLine, ungradedLine, nextSteps, AFTER_SCAN, SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, watch, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
-    NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown };
+    NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown, TASKS, NO_TASK, TASK, taskOf, taskName, taskView, tasks };
   if (typeof module !== "undefined" && module.exports) module.exports = GLS; else root.GLS = GLS;
 })(typeof window !== "undefined" ? window : globalThis);
