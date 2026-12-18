@@ -77,6 +77,7 @@
   const ITEM_STEP = { checkin: "checkin", author: "author", print: "author", inputs: "examday", scan: "scan", match: "scan", gs: "grade", names: "names",
     reader: "reader", rubric: "grade", grade: "grade", return: "return", sent: "return" };
   function itemStep(it, path) {
+    if (it.id === "solutions") return it.title === SOLUTIONS_FIRST ? "grade" : "author";
     const id = ITEM_STEP[it.id] || null;
     return id === "examday" && path && !path.includes("examday") ? "scan" : id;
   }
@@ -84,15 +85,23 @@
   // skipped), or "done". The AI reader is optional in examStatus, so never its next line; on a path that has it, it comes
   // before Grade until every answer is read and suggested. path null (an exam made before the check-in): every line
   // counts, and the AI reader stays optional, as in 1.1.
+  // The first line still to do that "You are here" stops on (hereStep's walk). When it is the solutions and rubrics, Continue
+  // opens Grade, where they are made, not the step's own page (addendum 18, S2 and S4).
+  function firstOpen(S, path) {
+    for (const it of (S && S.items) || []) { if (it.optional || it.info || it.done || it.task) continue; const st = itemStep(it, path); if (path && !path.includes(st)) continue; return it; }
+    return null;
+  }
+  function solutionsNext(S, path) { const it = firstOpen(S, path); return it && it.id === "solutions" ? { id: "solutions", name: it.title, href: it.href } : null; }
   function hereStep(S, path) {
-    let at = null;
+    let at = null, atItem = null;
     for (const it of (S && S.items) || []) {
       if (it.optional || it.info || it.done || it.task) continue;     // a task (an exam to name) is not where you are (addendum 7, E5)
       const st = itemStep(it, path);
       if (path && !path.includes(st)) continue;
-      at = st; break;
+      at = st; atItem = it; break;
     }
     if (!at) return "done";
+    if (atItem && atItem.id === "solutions") return at;               // put off and scanned in: the grading page comes first (addendum 18)
     const rd = ((S && S.items) || []).find(it => it.id === "reader");
     if (at === "grade" && path && path.includes("reader") && rd && !rd.done) return "reader";
     return at;
@@ -486,6 +495,33 @@
     return { canvas: t, cut: last < 0 ? "blank" : true };
   }
   const rubricReady = r => !!(r && r.status === "approved" && String(r.answer || "").trim() && !chatClash(r));
+  // ------------------------------------------------------------------ the solutions stage (addendum 18; rulings register
+  // E2, E3, E10). One stage for the whole exam, right after Print file and before Exam day: its questions are exam\exam.json
+  // (Print file freezes them), its files grading\rubric\qNN.json (Sort and match keeps them), approved once for the whole
+  // exam. An instructor may put it off (solutions_deferred.json in the exam folder: who and when); then, once Sort and match is
+  // done, it comes first, and Check for names, the AI reader, Grading and grader packages stay closed until it is approved.
+  // solutionsState is the one reading of it, and solutionsGate the one check every later step makes (S4).
+  async function solutionsState(ex) {
+    const exam = await jsonOf(ex, "exam", "exam.json"), boxes = exam && Array.isArray(exam.boxes) ? exam.boxes : [];
+    const g = await dirOf(ex, "grading"), questions = [];
+    for (let i = 0; i < boxes.length; i++) { const rub = g ? await jsonOf(g, "rubric", qidOf(i) + ".json") : null; questions.push({ q: qidOf(i), name: boxes[i].name || qidOf(i), ok: rubricReady(rub) }); }
+    const missing = questions.filter(x => !x.ok).map(x => x.name), deferred = await jsonOf(ex, "solutions_deferred.json");
+    return { printed: !!exam, questions, missing, approved: questions.length > 0 && !missing.length, deferred: deferred && deferred.by && deferred.deferred !== false ? deferred : null };
+  }
+  const SOLUTIONS_FIRST = "Do this first: the solutions and rubrics";
+  // graded in GradeLoop, by the check-in: the only exams the stage and its gate are for (others work as before)
+  const gradedHere = ck => !!(ck && ck.services && ck.services.grade && ((ck.grading && ck.grading.grade_in) || "gradeloop") === "gradeloop");
+  const GLSx = () => (typeof window !== "undefined" && window.GLS) || require("./gl_steps.js");   // the task names (gl_steps.js, O1)
+  // the gate: { ok, line }. ex: the exam folder; a page opened on a grading folder alone (a grader package) has no gate here:
+  // a package is made only once the stage is approved.
+  // An exam made before the check-in (1.1), or one whose check-in grades outside GradeLoop, works as before: no gate.
+  async function solutionsGate(ex) {
+    if (!ex) return { ok: true, line: "" };
+    if (!gradedHere(await jsonOf(ex, "checkin.json"))) return { ok: true, line: "" };
+    const st = await solutionsState(ex);
+    if (!st.printed || st.approved) return { ok: true, line: "", state: st };
+    return { ok: false, state: st, line: `${SOLUTIONS_FIRST}. Not yet approved: ${st.missing.join(", ")}. Open Grade on this exam folder: the solutions and rubrics are made there, for the whole exam at once.` };
+  }
   async function examStatus(ex) {
     const top = await names(ex), hasDir = n => has(top, n, "directory");
     const S = { name: ex.name, items: [] }, add = it => { S.items.push(it); return it; };
@@ -509,6 +545,16 @@
     let printFile = null; const pd = await dirOf(ex, "print"); if (pd) for (const [n] of await names(pd)) if (/^print_.*\.pdf$/i.test(n)) printFile = n;
     add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
     add({ id: "print", step: "1b", title: "Print file made", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Print: one booklet per student" });
+    // the solutions stage, before Exam day (E10); put off, it is not where you are until Sort and match is done (E3)
+    const SL = await solutionsState(ex), scanned = !!(await jsonOf(ex, "output", "record.json"));
+    if ((SL.printed || printFile) && gradedHere(ck)) {   // an exam graded in GradeLoop, made through the check-in
+      const off = !!SL.deferred && !SL.approved;
+      add({ id: "solutions", step: "1c", href: PAGES.grade, done: SL.approved, optional: off && !scanned,
+        title: off && scanned ? SOLUTIONS_FIRST : GLSx().taskName("solutions"),
+        detail: SL.approved ? `approved for all ${SL.questions.length} questions`
+          : off ? `put off by ${esc(SL.deferred.by)} on ${String(SL.deferred.at || "").slice(0, 10)}, until the exam is scanned in${scanned ? ": the exam is scanned in, so this comes first" : ""}`
+          : SL.questions.length ? `for the whole exam, before the exam is given; not yet approved: ${SL.missing.map(esc).join(", ")}` : "for the whole exam, before the exam is given" });
+    }
     // between the steps: the instructor's own part
     const cl = await dirOf(ex, "classlist"), sc = await dirOf(ex, "scans");
     const clNames = cl ? (await names(cl)).map(([n]) => n) : [], hasList = clNames.some(n => n.toLowerCase() === "classlist.csv"), hasExport = !hasList && clNames.some(n => /\.csv$/i.test(n));
@@ -883,6 +929,7 @@
   async function nextStep(dir) {
     const S = await examStatus(dir), at = hereStep(S, S.path || null);
     if (at === "done") return { id: "done", name: "", href: BOARD, path: S.path || null };
+    const sol = solutionsNext(S, S.path || null); if (sol) return { ...sol, path: S.path || null };
     return { id: at, name: STEP[at].name, href: STEP[continueStep(at)].page || BOARD, path: S.path || null };
   }
   async function continueBar(el, dir) {
@@ -950,7 +997,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_FIRST, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

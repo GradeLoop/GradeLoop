@@ -112,7 +112,7 @@
   <h2>Rubrics and who grades what</h2>
   <p class="lead">Approve a rubric for each question, choose who grades it, then grade. <b>Do what the red box below says next.</b></p>
   <p class="muted" id="planText"></p>
-  <ol class="seq">
+  <ol class="seq" id="planSteps">
     <li><b>Write and approve the rubric, with its final answer,</b> of each question. Grading starts once every question has one.</li>
     <li><b>Choose who grades each question:</b> <b>Me</b> (you, on this computer), or <b>Another grader</b> (then type their name).</li>
     <li><b>For each other grader, make their grader package</b> and send it to them.</li>
@@ -349,6 +349,9 @@ async function readResultsIn(dir, i) {
 
 // what was opened: the instructor's exam folder (grading\ inside it), a grader package, or a grading folder of an earlier version
 let mode = "instructor", examRoot = null, pkg = null, pkgDrawn = false, pkgSig = "";
+// PRE: the exam folder before scan-in (no grading\exam\exam.json yet): only the solutions and rubrics, on the questions the print
+// file froze (exam\exam.json), into grading\rubric, which Sort and match keeps (addendum 18, Option A; rulings register E10)
+let PRE = false;
 taskLine();   // the page opens on the exam folder: the strip (O1)
 // What other graders see of the AI's work, set by the instructor for this exam: grading\exam\grader_view.json
 // { reading, suggestions, set_by, set_at, history }. Missing: both shown. It goes into every grader package (exam\ folder),
@@ -398,13 +401,22 @@ async function openFolder(h, kind) {
   }
   slug = me.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "grader";
   { const c = kind === "exam" ? await GLW.checkin(h) : null; GVAL = GLS.prefill("grade", c); GLW.notOnRoute($("routeLine"), c, "grade", "grading"); }
-  if (kind === "exam") { mode = "instructor"; examRoot = h; try { root = await h.getDirectoryHandle("grading"); } catch (e) { throw new Error("this exam folder has no grading folder yet: run Sort and match and choose In GradeLoop"); } }
+  PRE = false;
+  if (kind === "exam") { mode = "instructor"; examRoot = h;
+    const scanned = await h.getDirectoryHandle("grading").then(g => g.getDirectoryHandle("exam")).then(e => e.getFileHandle("exam.json")).then(() => true, () => false);
+    if (!scanned) {   // before the exam is scanned in: the solutions and rubrics only
+      if (!(await h.getDirectoryHandle("exam").then(e => e.getFileHandle("exam.json")).then(() => true, () => false)))
+        throw new Error("this exam has no print file yet: make it in Author and Print first. The solutions and rubrics are made on the questions it holds");
+      PRE = true; }
+    root = await h.getDirectoryHandle("grading", { create: PRE }).catch(() => null);
+    if (!root) throw new Error("this exam folder has no grading folder yet: run Sort and match and choose In GradeLoop"); }
   else if (kind === "package") { mode = "package"; root = h; pkg = pk; }
   else { mode = "folder"; root = h; }
   try {
-    examDirH = await root.getDirectoryHandle("exam");
+    examDirH = PRE ? await examRoot.getDirectoryHandle("exam") : await root.getDirectoryHandle("exam");
     exam = JSON.parse(await (await (await examDirH.getFileHandle("exam.json")).getFile()).text());
     await loadView(); viewApply();
+    if (PRE) throw "pre";   // no answers yet: none to read
     if (exam.crops) {           // answers already cut out, one image per answer: crops\<exam>\<region>.png
       cropDir = await root.getDirectoryHandle(exam.crops);
       for await (const [n, h] of cropDir.entries()) if (h.kind === "directory") exams.push(n);
@@ -415,10 +427,10 @@ async function openFolder(h, kind) {
       exams = Object.keys(bodyFiles).sort();
     }
     if (!exams.length) throw new Error("no answer pages in bodies");
-  } catch (e) { log("STOP: " + (e.stack || e)); throw new Error("the answers are missing (it needs exam\\exam.json and the answer pages); run Sort and match again"); }
+  } catch (e) { if (e !== "pre") { log("STOP: " + (e.stack || e)); throw new Error("the answers are missing (it needs exam\\exam.json and the answer pages); run Sort and match again"); } }
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   ALLEX = exams.slice(); WITHHELD = new Set(pkg && pkg.withheld ? pkg.withheld.map(w => w.q + "|" + w.ex) : []);
-  await root.getDirectoryHandle("checkout", { create: true }); await root.getDirectoryHandle("results", { create: true });
+  await root.getDirectoryHandle("checkout", { create: true }); if (!PRE) await root.getDirectoryHandle("results", { create: true });
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions; you are ${me}` + (pkg ? `; grader package for ${GLW.count(pkg.questions.length, "question")}` : ""));
   $("toPlan").classList.toggle("hide", mode !== "instructor");
   GLW.where({ off: mode === "package" });     // graders working from a package do not get the instructor's punch list
@@ -497,8 +509,14 @@ async function plan(msg) {
   // the other graders, as many as the check-in's count says (design phase 2, Grade row): their names and questions are asked here
   if (GVAL.otherGraders !== undefined && mode === "instructor") { const want = GVAL.otherGraders, have = graders.length;
     next += `<p class="${have === want ? "doneline" : "needline"}" style="margin:8px 0 0">Other graders: ${want === 0 ? "none" : want} (from your check-in)${want ? `; named so far: ${have}${have < want ? `. Choose <b>Another grader</b> in the row of each of their questions, and type their name.` : have > want ? ". That is more than your check-in said: check the names in the table." : "."}` : have ? `; but ${have} named in the table.` : "."}</p>`; }
+  if (PRE) {   // before the exam: the solutions and rubrics only (E10)
+    next = noRub.length ? `<b>Make the solutions and rubrics for all ${GLW.count(Q.length, "question")}</b>, below, then approve them once. They are kept in <code>grading\\rubric</code>, and Sort and match keeps them when the exam is scanned in.`
+      : `The solutions and rubrics are approved for all ${GLW.count(Q.length, "question")}. Next: Exam day.`; done = !noRub.length; }
+  for (const id of ["planSteps", "plan", "planPkg", "toGrade", "gradeNext"]) $(id).classList.toggle("hide", PRE);
   $("planNext").innerHTML = next; GLW.done($("planNext"), done);
-  Object.assign(GF, { rubricsReady: !noRub.length, allGraded: done }); paintGrade();
+  // the gate after scan-in (addendum 18, S4): grading and grader packages stay closed until the stage is approved (GLW.solutionsGate)
+  const G = mode === "instructor" && !PRE ? await GLW.solutionsGate(examRoot) : { ok: true };
+  Object.assign(GF, { solutionsOk: G.ok, rubricsReady: !noRub.length, allGraded: done }); paintGrade();
   if (done && mode === "instructor" && examRoot) GLW.continueBar($("gradeNext"), examRoot).then(paintGrade); else $("gradeNext").innerHTML = "";
   // one row per question
   $("plan").innerHTML = `<tr><th>Question</th><th>1 Rubric</th><th>2 Who grades it</th><th>3 Status</th></tr>` + info.map(x => {
@@ -518,7 +536,8 @@ async function plan(msg) {
     return `<tr><td><b>${esc(x.b.name)}</b> <span class="muted">${x.b.points} pts</span></td><td>${rub} ${rbtn}</td><td>${choose}</td><td>${st}</td></tr>`;
   }).join("");
   $("graderNames").innerHTML = graders.map(g => `<option value="${esc(g)}">`).join("");
-  $("planText").textContent = `${exam.course || ""} ${exam.code}: ${exams.length} exams, ${Q.length} questions. Every change is saved as you make it.`;
+  $("planText").textContent = PRE ? `${exam.course || ""} ${exam.code}: ${GLW.count(Q.length, "question")}, before the exam is given (the questions of the print file). Every change is saved as you make it.`
+    : `${exam.course || ""} ${exam.code}: ${exams.length} exams, ${Q.length} questions. Every change is saved as you make it.`;
   await loadView();
   const vSince = made.filter(m => !m.replaced_by && (!m.grader_view || m.grader_view.reading !== VIEW.reading || m.grader_view.suggestions !== VIEW.suggestions));
   $("planPkg").innerHTML = `<div class="pkbox" id="viewBox"><b>What other graders see of the AI's work</b> <span class="muted">(this exam; you, the instructor, always see both)</span>
@@ -555,7 +574,7 @@ async function plan(msg) {
 $("toGrade").onclick = () => board("");
 $("rBy").addEventListener("input", () => rNeedDraw());
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "grade")
-const GF = {};
+const GF = { solutionsOk: true };
 function paintGrade(more = {}) { Object.assign(GF, more); GLS.paint("grade", { ...GF, f_grader: !!$("grader").value.trim() }); }
 GLS.watch("grade", () => paintGrade());   // every field in gl_steps.js repaints as it changes
 
@@ -570,8 +589,10 @@ async function exDraw(info) {
   if (mode !== "instructor" || info.every(x => x.ok)) { box.innerHTML = ""; return; }
   const keep = id => { const el = $(id); if (el) exState[id.replace("ex", "").toLowerCase()] = el.value; };
   ["exWho1", "exWho2", "exReply1", "exReply2"].forEach(keep);
+  if ($("exWhoK")) exState.who2 = $("exWhoK").value; if ($("exReplyK")) exState.replyK = $("exReplyK").value;
   const noAns = info.filter(x => !ansOf(x.r) || cantSolve(ansOf(x.r))), unchecked = info.filter(x => x.r && x.r.solved && !x.r.solved.checked_by && ansOf(x.r) && !cantSolve(ansOf(x.r)));
   const aDone = !noAns.length && !unchecked.length;
+  const toCheck = unchecked.filter(x => !x.r.solved.check);   // not yet sent to the checking chat assistant (B)
   const needItems = info.filter(x => ansOf(x.r) && !cantSolve(ansOf(x.r)) && !hasItemsR(x.r) && !(x.h && x.h.grader !== me));
   const redraftable = info.filter(x => !x.ok && x.r && x.r.drafted && hasItemsR(x.r) && !(x.h && x.h.grader !== me));
   const clashes = info.filter(x => x.clash && hasItemsR(x.r));
@@ -587,10 +608,16 @@ async function exDraw(info) {
   const qtext = {}; for (const x of info) qtext[x.b.i] = await dQuestion(x.b.i);
   const figs = arr => arr.filter(x => qtext[x.b.i] && /\[figure:/.test(qtext[x.b.i]));
   const figBtns = arr => figs(arr).length ? `<p class="figred" style="margin:6px 0">${figs(arr).map(x => esc(x.b.name)).join(", ")} ${figs(arr).length === 1 ? "has a figure" : "have figures"}: after pasting the prompt, paste ${figs(arr).length === 1 ? "its image" : "each image"} into the same message: ${figs(arr).map(x => `<button class="small" data-eximg="${x.b.i}">Copy ${esc(x.b.name)}'s image</button>`).join(" ")} <span class="muted" id="exImgMsg"></span></p>` : "";
-  box.innerHTML = `<div class="exam-ai"><h3 class="aih" style="margin-top:0">Rubrics for the whole exam, with LLM chat assistants <span class="muted">(optional; no student work is sent)</span></h3>
+  // S3: before the exam, the instructor may put the stage off, recorded in the exam folder with who and when (E3)
+  let DEF = null; if (PRE && examRoot) try { DEF = JSON.parse(await (await (await examRoot.getFileHandle("solutions_deferred.json")).getFile()).text()); } catch (e) { /* not put off */ }
+  const putOff = !!(DEF && DEF.by && DEF.deferred !== false);
+  const deferHTML = !PRE ? "" : putOff
+    ? `<div class="youdo" id="exDeferred"><b>Put off</b> by ${esc(DEF.by)} on ${esc(String(DEF.at || "").slice(0, 10))}: you will make them after the exam is scanned in. Then they come first, and Check for names, the AI reader, grading and grader packages stay closed until they are approved. <button class="small quiet" id="exUndefer">Make them now instead</button></div>`
+    : `<p id="exDeferLine" style="margin:0 0 10px"><button class="quiet" id="exDefer">Make the solutions and rubrics later, after the exam is scanned in</button> <span class="muted">Making them now, before the exam, is the norm: a wrong or unclear question can still be fixed, and the rubric is set before any answer is seen.</span></p>`;
+  box.innerHTML = deferHTML + `<div class="exam-ai"><h3 class="aih" style="margin-top:0">Rubrics for the whole exam, with LLM chat assistants <span class="muted">(optional; no student work is sent)</span></h3>
     <p class="muted" style="margin:0 0 8px">First every question's final answer, then every question's rubric items, each in one round: GradeLoop copies all the questions for you, you paste them into a chat assistant, and paste its whole reply back here. Or do each question in its own rubric (its button in the question table, above). Either way, you check and approve each question yourself. <b>You choose two different chat assistants, and you confirm that each reply came from the one named.</b></p>
     <div class="youdo stage" data-auto id="exA"><h3 class="sth"><span class="stn">A</span> Every question's final answer</h3>
-      ${aDone ? `<p style="margin:0">Every question has its final answer${solvers.length ? ", and every AI solution is checked" : ""}.</p>` : `<p style="margin:0 0 6px">${noAns.length ? `<b>No final answer yet:</b> ${noAns.map(x => esc(x.b.name)).join(", ")}.` : ""} ${unchecked.length ? `<b>Still to check: ${unchecked.map(x => esc(x.b.name)).join(", ")}.</b> Read each card below (the question, the final answer and the worked solution), then tick its box.` : ""}</p>`}
+      ${!noAns.length ? `<p style="margin:0">Every question has its final answer.</p>` : `<p style="margin:0 0 6px"><b>No final answer yet:</b> ${noAns.map(x => esc(x.b.name)).join(", ")}.</p>`}
       ${noAns.length ? `<div class="aidraft"><h4 class="aih">Let one chat assistant solve the ${noAns.length} question${noAns.length === 1 ? "" : "s"} with no final answer</h4>
         <ol class="seq"><li><label><b>Which chat assistant will you use?</b> <input type="text" id="exWho1" class="who" list="chatNames2" placeholder="for example Gemini" style="width:200px" value="${esc(exState.who1)}"></label><span class="whohint" data-who="exWho1"></span><datalist id="chatNames2"><option value="ChatGPT"><option value="Claude"><option value="Gemini"><option value="Copilot"></datalist><datalist id="chatNames2D"></datalist></li>
         <li><button id="exCopy1">Copy the solve prompt for ${noAns.length} question${noAns.length === 1 ? "" : "s"}</button> <span id="exCopyMsg1" class="muted"></span></li>
@@ -598,17 +625,28 @@ async function exDraw(info) {
         <li><b>Copy the chat's whole reply</b>, paste it here, and press <b>Use these solutions</b>.<br>
           <textarea id="exReply1" rows="5" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px;margin-top:4px" placeholder="the whole reply, from the first @@QUESTION to @@END">${esc(exState.reply1)}</textarea><br><button id="exUse1">Use these solutions</button></li></ol>
         <div id="exOut1">${exState.msg1}</div></div>` : ""}
+</div>
+    <div class="youdo stage${noAns.length ? " locked" : ""}" data-auto id="exK"><h3 class="sth"><span class="stn">B</span> Every solution checked, by a different chat assistant</h3>
+      ${noAns.length ? `<p class="muted" style="margin:0">Opens once every question has its final answer (A).</p>` : !unchecked.length ? `<p style="margin:0">Every solution is checked.</p>` : ""}
+      ${!noAns.length && toCheck.length ? `<ol class="seq"><li><label><b>Which chat assistant checks them?</b> <input type="text" id="exWhoK" class="who" list="chatNames2D" placeholder="${solvers.length ? "not " + esc(solvers.join(" or ")) : "for example Claude"}" style="width:200px" value="${esc(exState.who2)}"></label><span class="whohint" data-who="exWhoK"></span> <span class="muted">(a different one from the solver; it also drafts the items, C)</span></li>
+        <li><button id="exCopyK">Copy the check prompt for ${toCheck.length} question${toCheck.length === 1 ? "" : "s"}</button> <span id="exCopyMsgK" class="muted"></span></li>
+        <li><b>In a new chat, paste (Ctrl+V)</b>${figBtns(toCheck) ? ", and the images below," : ""} <b>then send.</b>${figBtns(toCheck)}</li>
+        <li><b>Copy the chat's whole reply</b>, paste it here, and press <b>Use this check</b>. GradeLoop lists only the solutions it does not agree with.<br>
+          <textarea id="exReplyK" rows="5" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px;margin-top:4px" placeholder="the whole reply, from the first @@QUESTION to @@END">${esc(exState.replyK || "")}</textarea><br><button id="exUseK">Use this check</button></li></ol>` : ""}
+      <div id="exOutK">${exState.msgK || ""}</div>
       ${(() => { const card = x => { const bad = cantSolve(ansOf(x.r)), ok = !!x.r.solved.checked_by && !bad; return `<div class="excard${ok ? " ok" : ""}">
         <div class="exq"><b>${esc(x.b.name)}</b> <span class="muted">(${x.b.points} points; solved by ${esc(x.r.solved.chat || "a chat assistant")})</span><div class="exqt">${esc(qtext[x.b.i] || "").replace(/\n/g, "<br>")}</div></div>
         <div class="exa"><span class="lab">Final answer</span> ${esc(ansOf(x.r)).replace(/\n/g, "<br>")}</div>
         ${x.r.solution ? `<details${ok ? "" : " open"}><summary>Worked solution</summary><div class="exs">${esc(x.r.solution).replace(/\n/g, "<br>")}</div></details>` : ""}
         ${x.r.solved.notes ? `<div class="muted" style="font-size:13px">AI's notes: ${esc(x.r.solved.notes)}</div>` : ""}
-        ${bad ? `<div class="err" style="font-size:14px;margin-top:4px">This is not an answer: the chat could not solve the question (a figure not attached, say). Clear it and solve it again, with the question image.</div>` : `<label class="exck"><input type="checkbox" data-excheck="${x.b.i}" ${ok ? "checked" : ""}> I have checked this solution, and the final answer is correct</label>`} <a href="#" class="muted" data-exedit="${x.b.i}" style="font-size:13px;margin-left:10px">Wrong? Correct it in its rubric</a> <button class="small quiet" data-exclear="${x.b.i}" style="margin-left:10px">Clear this answer and solve again</button></div>`; };
-        const all = info.filter(x => x.r && x.r.solved && ansOf(x.r)), okl = all.filter(x => x.r.solved.checked_by && !cantSolve(ansOf(x.r))), todo = all.filter(x => !okl.includes(x));
-        return todo.map(card).join("") + (okl.length ? `<details style="margin-top:8px"><summary>${aDone ? "The checked solutions" : "Checked already"} (${okl.length})</summary>${okl.map(card).join("")}</details>` : ""); })()}</div>
-    <div class="youdo stage${aDone ? "" : " locked"}" data-auto id="exB"><h3 class="sth"><span class="stn">B</span> Every question's rubric items</h3>
+        ${x.r.solved.check ? `<div class="${x.r.solved.check.verdict === "agree" ? "muted" : "err"}" style="font-size:14px">${esc(x.r.solved.check.chat || "The checking chat assistant")}: <b>${esc(x.r.solved.check.verdict)}</b>${x.r.solved.check.reason ? ": " + esc(x.r.solved.check.reason) : ""}</div>` : ""}
+        ${bad ? `<div class="err" style="font-size:14px;margin-top:4px">This is not an answer: the chat could not solve the question (a figure not attached, say). Clear it and solve it again, with the question image.</div>` : `<label class="exck"><input type="checkbox" data-excheck="${x.b.i}" ${ok ? "checked" : ""}> Keep this final answer: I have checked it, and it is correct</label>`} <a href="#" class="muted" data-exedit="${x.b.i}" style="font-size:13px;margin-left:10px">Wrong? Correct it in its rubric</a> <button class="small quiet" data-exclear="${x.b.i}" style="margin-left:10px">Clear this answer and solve again</button></div>`; };
+        const all = info.filter(x => x.r && x.r.solved && ansOf(x.r)), okl = all.filter(x => x.r.solved.checked_by && !cantSolve(ansOf(x.r))), todo = all.filter(x => !okl.includes(x) && (x.r.solved.check || cantSolve(ansOf(x.r))));
+        return (todo.length ? `<p style="margin:8px 0 4px"><b>To settle: ${todo.map(x => esc(x.b.name)).join(", ")}.</b> The checking chat assistant did not agree; its reason is on each card. Read it, then keep the final answer, correct it, or solve the question again.</p>` : "")
+          + todo.map(card).join("") + (okl.length ? `<details style="margin-top:8px"><summary>Checked (${okl.length}): agreed by the checking chat assistant, or settled by you</summary>${okl.map(card).join("")}</details>` : ""); })()}</div>
+    <div class="youdo stage${aDone ? "" : " locked"}" data-auto id="exB"><h3 class="sth"><span class="stn">C</span> Every question's rubric items</h3>
       ${redraftable.length && aDone ? `<p style="margin:0 0 8px"><button class="small quiet" id="exRedraft">Clear the AI-drafted items of ${redraftable.map(x => esc(x.b.name)).join(", ")} and draft again</button> <span class="muted" style="font-size:13px">(${[...new Set(redraftable.map(x => x.r.drafted.chat).filter(Boolean))].length ? "drafted in " + [...new Set(redraftable.map(x => x.r.drafted.chat).filter(Boolean))].map(esc).join(", ") : "the chat used was not recorded"}; a question approved correctly is left alone)</span></p>` : ""}
-      ${!aDone ? `<p style="margin:0" class="muted">Opens once stage A is done: every question needs its final answer first.</p>` : !needItems.length ? (clashes.length ? `<div class="dbad"><b>Draft again, in a different chat assistant: ${clashes.map(x => esc(x.b.name)).join(", ")}.</b> Their items were drafted in the chat that solved them, or in a chat that was not named, so nothing checked that chat's work. Press <b>Clear the AI-drafted items… and draft again</b>, above; their drafting then opens here.</div>` : `<p style="margin:0">Every question has its items. Now approve each question, in stage C below.</p>`) : `
+      ${!aDone ? `<p style="margin:0" class="muted">Opens once every solution is checked (B).</p>` : !needItems.length ? (clashes.length ? `<div class="dbad"><b>Draft again, in a different chat assistant: ${clashes.map(x => esc(x.b.name)).join(", ")}.</b> Their items were drafted in the chat that solved them, or in a chat that was not named, so nothing checked that chat's work. Press <b>Clear the AI-drafted items… and draft again</b>, above; their drafting then opens here.</div>` : `<p style="margin:0">Every question has its items. Now approve each question, in stage C below.</p>`) : `
       ${solvers.length ? `<div class="dbad"><b>${solvers.map(esc).join(" and ")} solved questions here: use a different chat assistant (not ${solvers.map(esc).join(" or ")}) for the items,</b> so that the two check each other.</div>` : ""}
       <p style="margin:0 0 6px"><b>How the score is counted</b> (for every question drafted now; you can change it in each rubric): <label><input type="radio" name="exMode" value="add" ${exState.mode === "add" ? "checked" : ""}> start from zero, items add</label> <label><input type="radio" name="exMode" value="subtract" ${exState.mode === "subtract" ? "checked" : ""}> start from full marks, items take off</label></p>
       <ol class="seq"><li><label><b>Which chat assistant will you use?</b> <input type="text" id="exWho2" class="who" list="chatNames2D" placeholder="${solvers.length ? "not " + esc(solvers.join(" or ")) : "for example Claude"}" style="width:200px" value="${esc(exState.who2)}"></label><span class="whohint" data-who="exWho2"></span></li>
@@ -617,16 +655,20 @@ async function exDraw(info) {
         <li><b>Copy the chat's whole reply</b>, paste it here, and press <b>Use these drafts</b>.<br>
           <textarea id="exReply2" rows="5" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px;margin-top:4px" placeholder="the whole reply, from the first @@QUESTION to @@END">${esc(exState.reply2)}</textarea><br><button id="exUse2">Use these drafts</button></li></ol>`}
       <div id="exOut2">${exState.msg2}</div></div>
-    ${toApprove.length || (aDone && !needItems.length && !clashes.length) ? `<div class="youdo stage${aDone && !needItems.length ? "" : " locked"}" data-auto id="exC"><h3 class="sth"><span class="stn">C</span> Approve each question's rubric</h3>
-      ${!(aDone && !needItems.length) ? `<p class="muted" style="margin:0">Opens once every question has its final answer and its items.</p>` : `<p style="margin:0 0 6px"><b>Still to approve: ${toApprove.map(x => esc(x.b.name)).join(", ")}.</b> Read each: the final answer, the items and their points. Approve it, or change it in its rubric.</p>
+    ${toApprove.length || (aDone && !needItems.length && !clashes.length) ? `<div class="youdo stage${aDone && !needItems.length ? "" : " locked"}" data-auto id="exC"><h3 class="sth"><span class="stn">D</span> Approve the solutions and rubrics, once</h3>
+      ${!(aDone && !needItems.length) ? `<p class="muted" style="margin:0">Opens once every question has its final answer and its items.</p>` : `<p style="margin:0 0 6px"><b>Still to approve: ${toApprove.map(x => esc(x.b.name)).join(", ")}.</b> Read each: the final answer, the items and their points; change any in its rubric. Then approve them all at once, below.</p>
       ${toApprove.map(x => { const add = x.r.mode !== "subtract", its = x.r.items.filter(it => it.id !== "none"), sum = its.reduce((t, it) => t + Math.abs(+it.pts || 0), 0);
         return `<div class="excard"><div class="exq"><b>${esc(x.b.name)}</b> <span class="muted">(${x.b.points} points; ${add ? "items add" : "items take off"})</span></div>
           <div class="exa"><span class="lab">Final answer</span> ${esc(ansOf(x.r)).replace(/\n/g, "<br>")}</div>
           <table class="rtab" style="margin:4px 0"><tbody>${its.map((it, k) => `<tr><td style="width:28px">${k + 1}</td><td>${esc(it.text)}</td><td style="width:70px;text-align:right">${add ? "+" : "−"}${Math.abs(+it.pts)}</td></tr>`).join("")}</tbody></table>
           <div class="${add && sum !== x.b.points ? "err" : "muted"}" style="font-size:13px">${add ? (sum === x.b.points ? `The items add up to ${sum}, the full ${x.b.points} points.` : `The items add up to ${sum}, not ${x.b.points}: change them in its rubric before approving.`) : `Together the items take off up to ${sum}.`}</div>
           ${x.r.solution ? `<details><summary>Worked solution</summary><div class="exs">${esc(x.r.solution).replace(/\n/g, "<br>")}</div></details>` : ""}
-          <button class="small${add && sum !== x.b.points ? "" : " need"}" data-exapprove="${x.b.i}" ${add && sum !== x.b.points ? `aria-disabled="true" data-why="The items add up to ${sum}, not ${x.b.points}: change them in its rubric first."` : ""}>Approve ${esc(x.b.name)}</button> <a href="#" class="muted" data-exedit="${x.b.i}" style="font-size:13px;margin-left:10px">Change it in its rubric</a></div>`; }).join("")}`}</div>` : ""}</div>`;
-  GLW.done($("exA"), aDone); GLW.done($("exB"), aDone && !needItems.length && !clashes.length); if ($("exC")) GLW.done($("exC"), aDone && !needItems.length && !toApprove.length);
+          <a href="#" class="muted" data-exedit="${x.b.i}" style="font-size:13px">Change it in its rubric</a></div>`; }).join("")}
+      ${(() => { const off = toApprove.filter(x => x.r.mode !== "subtract" && x.r.items.filter(it => it.id !== "none").reduce((t, it) => t + Math.abs(+it.pts || 0), 0) !== x.b.points),
+          rest = info.filter(x => !x.ok && !toApprove.includes(x));
+        const why = off.length ? `The items of ${off.map(x => x.b.name).join(", ")} do not add up to their points: change them in their rubrics first.` : rest.length ? `Not ready yet: ${rest.map(x => x.b.name).join(", ")}.` : "";
+        return `<p style="margin:10px 0 0"><button class="${why ? "" : "need"}" id="exApproveAll" ${why ? `aria-disabled="true" data-why="${esc(why)}"` : ""}>Approve the solutions and rubrics of all ${GLW.count(info.length, "question")}</button></p>`; })()}`}</div>` : ""}</div>`;
+  GLW.done($("exA"), !noAns.length); if ($("exK")) GLW.done($("exK"), aDone); GLW.done($("exB"), aDone && !needItems.length && !clashes.length); if ($("exC")) GLW.done($("exC"), aDone && !needItems.length && !toApprove.length);
   if ($("exRedraft")) $("exRedraft").onclick = async () => {
     const btn = $("exRedraft"); if (!btn.dataset.sure) { btn.dataset.sure = "1"; btn.textContent = "Press again: clear those items"; return; }
     for (const x of redraftable) { const rec = await readRubric(root, x.b.i); if (!rec || (rec.status === "approved" && !chatClash(rec))) continue;
@@ -635,14 +677,17 @@ async function exDraw(info) {
       await writeRubricRec(x.b.i, rec); }
     log(`AI-drafted items cleared for ${redraftable.map(x => x.b.name).join(", ")}, to draft again`); exState.msg2 = ""; await plan();
   };
-  box.querySelectorAll("[data-exapprove]").forEach(btn => btn.onclick = async () => {
-    const i = +btn.dataset.exapprove, rec = await readRubric(root, i); if (!rec) return;
-    if ((await claims()).some(c => c.alive && c.q === qid(i) && c.grader !== me)) { btn.textContent = "someone has it checked out"; return; }
-    if (rec.solved && !rec.solved.checked_by) return;
-    if (chatClash(rec)) { btn.textContent = "draft the items again, in a different chat"; return; }
-    const now = new Date().toISOString(); rec.status = "approved"; rec.approved_by = me; rec.approved_at = now; rec.edited_by = me; rec.edited_at = now;
-    await writeRubricRec(i, rec); log(`${Q[i].name}: rubric approved by ${me} (whole-exam box)`); await plan();
-  });
+  if ($("exApproveAll")) $("exApproveAll").onclick = async () => {
+    const btn = $("exApproveAll"), busy = (await claims()).filter(c => c.alive && c.grader !== me).map(c => c.q);
+    const recs = []; for (const x of info) { const rec = await readRubric(root, x.b.i); recs.push([x, rec]); }
+    const bad = recs.filter(([x, r]) => !r || !ansOf(r) || !hasItemsR(r) || (r.solved && !r.solved.checked_by) || chatClash(r) || busy.includes(qid(x.b.i)));
+    if (bad.length) { btn.insertAdjacentHTML("afterend", `<span class="err"> Not approved: ${bad.map(([x]) => esc(x.b.name)).join(", ")} not ready (or checked out).</span>`); return; }
+    const now = new Date().toISOString();
+    for (const [x, rec] of recs) if (rec.status !== "approved") { rec.status = "approved"; rec.approved_by = me; rec.approved_at = now; rec.approved_with = "the whole exam, at once"; rec.edited_by = me; rec.edited_at = now; await writeRubricRec(x.b.i, rec); }
+    if (examRoot) { const w = await (await examRoot.getFileHandle("solutions_approval.json", { create: true })).createWritable();   // for the record of use (E2)
+      await w.write(JSON.stringify({ approved_by: me, approved_at: now, before_exam: PRE, questions: info.map(x => x.b.name) }, null, 1)); await w.close(); }
+    log(`solutions and rubrics approved for all ${GLW.count(info.length, "question")} by ${me}, at once${PRE ? ", before the exam is given" : ""}`); await plan();
+  };
   box.querySelectorAll("[data-exedit]").forEach(a => a.onclick = ev => { ev.preventDefault(); checkout(+a.dataset.exedit, rubricQ); });
   box.querySelectorAll("[data-exclear]").forEach(btn => btn.onclick = async () => {
     const i = +btn.dataset.exclear, rec = await readRubric(root, i); if (!rec) return;
@@ -683,9 +728,27 @@ async function exDraw(info) {
     exState.sent2 = t; exState.sent2Q = needItems.map(x => x.b.i);
     copy(t, "exCopyMsg2", `Now paste it into ${solvers.length ? "a different chat assistant (not " + solvers.map(esc).join(" or ") + ")" : "a chat assistant"}.`);
   };
+  // B, the check: the questions and their solutions to a different chat assistant, which answers agree, disagree or unsure (E2)
+  if ($("exCopyK")) $("exCopyK").onclick = async () => {
+    const who = $("exWhoK").value.trim();
+    if (!who) { $("exCopyMsgK").innerHTML = '<span class="err">Type which chat assistant checks them first.</span>'; $("exWhoK").focus(); return; }
+    { const why = chatRule("draft", who, ecAll); if (why) { $("exCopyMsgK").innerHTML = `<span class="err">${esc(why)}.</span>`; $("exWhoK").focus(); return; } }
+    if (solvers.some(c => normChat(c) === normChat(who))) { $("exCopyMsgK").innerHTML = `<span class="err">${esc(who)} solved these questions: check them in a different chat assistant, so that the two check each other.</span>`; $("exWhoK").focus(); return; }
+    const t = (await (await fetch("prompts/check_all.md", { cache: "no-store" })).text()).trimEnd() + "\n\n" +
+      toCheck.map(x => qblock(x) + `The other assistant's worked solution to ${x.b.name}:\n<<<\n${String(x.r.solution || "(none given)").trim()}\n>>>\nIts final answer:\n<<<\n${ansOf(x.r)}\n>>>\n`).join("\n");
+    exState.sentK = t; exState.sentKQ = toCheck.map(x => x.b.i);
+    copy(t, "exCopyMsgK", `Now paste it into ${esc(who)}.`);
+  };
+  if ($("exUseK")) $("exUseK").onclick = () => exCheck(info);
+  const writeDefer = async on => { const now = new Date().toISOString(), hist = [...((DEF && DEF.history) || []), { deferred: on, by: me, at: now }];
+    const w = await (await examRoot.getFileHandle("solutions_deferred.json", { create: true })).createWritable();
+    await w.write(JSON.stringify({ deferred: on, by: me, at: now, history: hist }, null, 1)); await w.close();
+    log(on ? `solutions and rubrics put off by ${me}, until after the exam is scanned in` : `solutions and rubrics: made now (put off withdrawn by ${me})`); await plan(); };
+  if ($("exDefer")) $("exDefer").onclick = () => writeDefer(true);
+  if ($("exUndefer")) $("exUndefer").onclick = () => writeDefer(false);
   if ($("exUse1")) $("exUse1").onclick = () => exUse(1, info);
   if ($("exUse2")) $("exUse2").onclick = () => exUse(2, info);
-  whoGate("exWho1", ["exCopy1", "exUse1"], v => chatRule("solve", v, ecAll)); whoGate("exWho2", ["exCopy2", "exUse2"], v => chatRule("draft", v, ecAll));
+  whoGate("exWho1", ["exCopy1", "exUse1"], v => chatRule("solve", v, ecAll)); whoGate("exWho2", ["exCopy2", "exUse2"], v => chatRule("draft", v, ecAll)); whoGate("exWhoK", ["exCopyK", "exUseK"], v => chatRule("draft", v, ecAll) || (solvers.some(c => normChat(c) === normChat(v)) ? `${v} solved these questions: check them in a different chat assistant` : null));
   if (exState.ck1 && $("exWho1") && $("exWho1").value === exState.who1) GLW.fromCheckin($("exWho1")); if (exState.ck2 && $("exWho2") && $("exWho2").value === exState.who2) GLW.fromCheckin($("exWho2"));
   draftList("chatNames2D", $("exWho1") ? $("exWho1").value : ""); if ($("exWho1")) $("exWho1").addEventListener("input", () => draftList("chatNames2D", $("exWho1").value));
 }
@@ -800,6 +863,30 @@ async function exUse(round, info) {
   log(`whole exam, round ${round}: ${done.length} filled in${flagged.length ? ", " + flagged.length + " not" : ""}`);
   await plan();
 }
+// B, the check's reply: agree marks the solution checked by that chat assistant; disagree and unsure are listed for the instructor
+// to settle (keep, correct, or solve again). Only the disagreements reach the instructor (E2).
+async function exCheck(info) {
+  const out = $("exOutK"), reply = $("exReplyK").value, who = ($("exWhoK") ? $("exWhoK").value : exState.who2 || "").trim();
+  GLW.keepPasted(root, "check_all", reply);     // kept as soon as it is read (A2)
+  if (!who) { out.innerHTML = '<div class="dbad">Type which chat assistant checked them first, above.</div>'; return; }
+  const blocks = exBlocks(reply), sent = exState.sentKQ || [], now = new Date().toISOString(), sha = await shaHex(exState.sentK || "");
+  if (!Object.keys(blocks).length) { out.innerHTML = '<div class="dbad">The reply has no @@QUESTION blocks. Copy the chat\'s whole reply, from the first @@QUESTION to @@END.</div>'; return; }
+  const agreed = [], settle = [], missing = [];
+  for (const x of info) {
+    if (sent.length && !sent.includes(x.b.i)) continue;
+    const rec = await readRubric(root, x.b.i); if (!rec || !rec.solved || rec.solved.checked_by || !ansOf(rec)) continue;
+    const blk = blocks[normQ(x.b.name)]; if (blk === undefined) { missing.push(x.b.name); continue; }
+    const v = ((blk.match(/@@VERDICT\s*\n\s*(\w+)/i) || [])[1] || "").toLowerCase(), reason = ((blk.match(/@@REASON\s*\n([\s\S]*?)(?=@@|$)/i) || [])[1] || "").trim();
+    const verdict = ["agree", "disagree", "unsure"].includes(v) ? v : "unsure";
+    rec.solved.check = { chat: who, verdict, reason: reason || (v ? "" : "the reply gave no verdict"), prompt: "prompts/check_all.md", prompt_sha256: sha, at: now };
+    if (verdict === "agree") { rec.solved.checked_by = me; rec.solved.checked_at = now; rec.solved.checked_via = who + " agreed"; agreed.push(x.b.name); } else settle.push(x.b.name);
+    rec.edited_by = me; rec.edited_at = now; await writeRubricRec(x.b.i, rec);
+  }
+  exState.msgK = `<div class="${settle.length || missing.length ? "dbad" : "dgood"}">${agreed.length ? `<b>${esc(who)} agreed: ${agreed.map(esc).join(", ")}.</b>` : ""}${settle.length ? ` <b>To settle: ${settle.map(esc).join(", ")}</b> (below).` : ""}${missing.length ? ` Not in the reply: ${missing.map(esc).join(", ")}; check them again.` : ""}</div>`;
+  if (agreed.length || settle.length) { $("exReplyK").value = ""; exState.replyK = ""; }
+  log(`whole exam, check by ${who}: ${agreed.length} agreed, ${settle.length} to settle${missing.length ? ", " + missing.length + " missing" : ""}`);
+  await plan();
+}
 $("toPlan").onclick = () => plan("");
 
 const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
@@ -812,6 +899,7 @@ async function filesIn(dir, prefix, out, filter = () => true) {      // every fi
 }
 async function makePackage(who, qs, btn) {
   const msg = t => { $("pkMsg").innerHTML = t; };
+  { const G = await GLW.solutionsGate(examRoot); if (!G.ok) return msg(`<span class="err"><b>${esc(G.line)}</b></span>`); }   // S4
   { const nr = await notReady(); if (nr.length) return msg(`<span class="err">A grader package is made only once every question has an approved rubric with its final answer. Still to do: ${nr.map(esc).join(", ")}.</span>`); }
   const held = (await claims()).filter(c => c.alive && qs.includes(c.q));
   if (held.length) return msg(`<span class="err">${held.map(c => esc(c.grader) + " has " + qName(c.q)).join("; ")} checked out here. Hand it back first.</span>`);
@@ -954,6 +1042,8 @@ const readResults = i => readResultsIn(root, i);
 
 // ---- 2 the board: every question, who has it, how far it is
 async function board(msg) {
+  if (mode === "instructor") { const G = PRE ? { ok: false, line: "No answers yet: the exam is not scanned in." } : await GLW.solutionsGate(examRoot);   // S4: grading stays closed
+    if (!G.ok) return plan(`<span class="err"><b>${esc(G.line)}</b></span>`); }
   exams = ALLEX.length ? ALLEX.slice() : exams;
   clearInterval(boardTimer);
   if (msg !== undefined) $("claimMsg").innerHTML = msg;
@@ -1007,14 +1097,14 @@ function whoGate(inId, btnIds, rule) {
     const h = document.querySelector(`.whohint[data-who="${inId}"]`);
     if (h) { h.classList.toggle("named", ok); h.textContent = ok ? "\u2713" : why ? why[0].toUpperCase() + why.slice(1) + "." : "Type its name first: the prompt is copied, and its reply used, only then."; }
     // red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00): a Use button also waits for the pasted reply
-    const reply = { sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2" };
+    const reply = { sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2", exUseK: "exReplyK" };
     for (const id of btnIds) { const r = reply[id] && $(reply[id]); if (r && $(id) && r.dataset.was !== r.value) { r.dataset.was = r.value; delete $(id).dataset.used; } }   // a new reply: not used yet
     btnIds.forEach(id => { const b = $(id); if (!b) return; const r = reply[id] && $(reply[id]), pasted = !r || !!r.value.trim();
       if (!ok) return GLW.need(b, "grey", why ? why[0].toUpperCase() + why.slice(1) + "." : "First type which chat assistant you will use, above.");
       if (GLS.rowOf("grade", id)) return GLS.paintRow("grade", id, b, { sPasted: pasted, dPasted: pasted, sUsed: b.dataset.used === "1", dUsed: b.dataset.used === "1" });
       GLW.need(b, pasted ? "need" : "grey", "First paste the chat's whole reply above."); }); };
   x.addEventListener("input", f);
-  for (const id of btnIds) { const r = { sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2" }[id]; if (r && $(r)) $(r).addEventListener("input", f); }
+  for (const id of btnIds) { const r = { sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2", exUseK: "exReplyK" }[id]; if (r && $(r)) $(r).addEventListener("input", f); }
   f(); return f;
 }
 // One chat assistant solves every question of an exam, and one other chat assistant drafts every question's items.

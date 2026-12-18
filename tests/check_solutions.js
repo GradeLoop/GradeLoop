@@ -1,0 +1,195 @@
+// Solutions and rubrics, one stage before the exam is given, and the gate after scan-in (addendum 18, S1 to S5; rulings
+// register E2, E3, E10).
+//
+//   node tests/check_solutions.js         (Playwright, as check_layout.js; GL_CHROME=<path> runs it with that Chrome)
+//
+// Fixtures, in the browser's private storage, removed at the end, pass or fail: an invented check-in (graded in GradeLoop,
+// chat assistants Claude and Gemini) and the demo exam's files (exam\exam.json, author\author_input.md, the print file,
+// the demo rubrics' final answers and items as the chat assistants' replies). No instructor's exam is read.
+//   S1 The stage on the demo exam, as a person does it: A, one solve reply; B, one check reply (one disagreement, listed
+//      alone, settled by the instructor); C, one drafting reply; D, one approval for the whole exam. Three pastes and one
+//      approval; the rubrics are in grading\rubric, approved, and the approval is in the record of use's file.
+//   S2 Its place: after Print file, before Exam day: the board's Continue and Where am I? open Grade on it.
+//   S3 Put off: recorded in the exam folder with who and when, and shown on the board.
+//   S4 The gate: put off and the exam scanned in, Check for names, the AI reader, grading and grader packages each refuse
+//      and say why (the questions not approved named on the page); approving opens them. Sort and match keeps the rubrics.
+// Serves this folder on http://127.0.0.1:8806, GET only.
+"use strict";
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path"), http = require("http");
+const ROOT = path.resolve(__dirname, ".."), PORT = 8806, B = `http://127.0.0.1:${PORT}/`;
+const results = [];
+function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? "  (" + detail + ")" : ""}`); }
+const CASES = ["sr99_stage", "sr99_defer"];
+(async () => {
+  const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".pdf": "application/pdf", ".md": "text/plain", ".png": "image/png" };
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+    const f = path.join(ROOT, path.normalize(p));
+    if (req.method !== "GET" || !f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); res.end(fs.readFileSync(f));
+  });
+  await new Promise(r => srv.listen(PORT, "127.0.0.1", r));
+  const b = await chromium.launch({ ...(process.env.GL_CHROME ? { executablePath: process.env.GL_CHROME, args: ["--no-sandbox"] } : {}) });
+  let p = null;
+  try {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    p = await ctx.newPage();
+    const errs = []; p.on("pageerror", e => errs.push(e.message));
+    await p.route(u => !u.href.startsWith(B), r => r.abort());
+    const open = async page => { await p.goto(B + page + "?noauto=1"); await p.waitForTimeout(1200); };
+    const until = async (fn, arg, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(150); } return false; };
+    // the demo's answers and items, as the chat assistants would reply
+    const rub = [0, 1, 2, 3, 4].map(i => JSON.parse(fs.readFileSync(path.join(ROOT, `demo/DEMO101_rubrics/rubric/q0${i}.json`), "utf8")));
+    const names = rub.map(r => r.question);
+    const solveReply = rub.map(r => `@@QUESTION ${r.question}\n@@SOLUTION\nWorked out step by step.\n@@ANSWER\n${r.answer}\n@@NOTES\nnone`).join("\n") + "\n@@END";
+    const checkReply = rub.map((r, i) => `@@QUESTION ${r.question}\n@@VERDICT\n${i === 0 ? "disagree" : "agree"}\n@@REASON\n${i === 0 ? "The current should be 1.2 A, not 1 A (invented disagreement)." : "Correct."}`).join("\n") + "\n@@END";
+    const draftReply = rub.map(r => `@@QUESTION ${r.question}\n@@CHECK\nSame result.\n@@MATCH yes\n@@SOLUTION\nShort solution.\n` + r.items.filter(it => it.id !== "none").map(it => `@@ITEM ${Math.abs(it.pts)} | ${it.text}`).join("\n")).join("\n") + "\n@@END";
+
+    // a fresh exam folder: the check-in, the print file's exam.json, the author input and the print file
+    await open("GradeLoop_grade.html");
+    const setup = name => p.evaluate(async name => {
+      const o = await navigator.storage.getDirectory(); try { await o.removeEntry(name, { recursive: true }); } catch (e) {}
+      const d = await o.getDirectoryHandle(name, { create: true });
+      const put = async (dir, n, data) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
+      const sub = async (dir, n) => dir.getDirectoryHandle(n, { create: true });
+      const c = GLC.blank(); c.exam.course = "DEMO 101"; c.exam.title = "Final Exam"; c.exam.term = "Winter 2027"; c.exam.folder_name = name; c.persona.chat_assistants = ["Claude", "Gemini"]; c.grading.grade_in = "gradeloop";
+      const sig = { signed_by: "Dr. Test99", signed_at: "2026-12-18T09:00:00-08:00" }, html = GLC.agreementHTML(c, sig); c.agreement = { ...sig, sha256: await GLC.sha256(html) };
+      await put(d, "agreement.html", html); await put(d, "checkin.json", JSON.stringify(c));
+      await put(await sub(d, "exam"), "exam.json", await (await fetch("demo/DEMO101_exam/exam/exam.json")).text());
+      await put(await sub(d, "author"), "author_input.md", await (await fetch("demo/DEMO101_exam/author/author_input.md")).text());
+      await put(await sub(d, "source"), "exam_pages.pdf", await (await fetch("demo/DEMO101_exam/source/exam_pages.pdf")).arrayBuffer());
+      await put(await sub(d, "print"), "print_DEMO101FN_LEGAL.pdf", await (await fetch("demo/DEMO101_exam/print/print_DEMO101FN_LEGAL.pdf")).arrayBuffer());
+      window.__d = d; return true; }, name);
+    const status = name => p.evaluate(async name => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(name);
+      const S = await GLW.examStatus(d), it = S.items.find(x => x.id === "solutions") || null, n = await GLW.nextStep(d);
+      const B2 = GLC.board(await GLW.checkin(d), S);
+      return { it: it && { done: it.done, optional: !!it.optional, title: it.title, detail: it.detail }, here: GLW.hereStep(S, S.path || null), next: { id: n.id, name: n.name, href: n.href },
+        board: { name: B2.continueName, page: B2.page }, order: S.items.map(x => x.id) }; }, name);
+    const rubrics = name => p.evaluate(async name => { const g = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(name)).getDirectoryHandle("grading").catch(() => null);
+      const out = []; for (let i = 0; i < 5; i++) { try { out.push(JSON.parse(await (await (await (await g.getDirectoryHandle("rubric")).getFileHandle("q0" + i + ".json")).getFile()).text())); } catch (e) { out.push(null); } } return out; }, name);
+    const fileOf = (name, f) => p.evaluate(async ([name, f]) => { try { return await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(name)).getFileHandle(f)).getFile()).text(); } catch (e) { return null; } }, [name, f]);
+    const type = (id, v) => p.evaluate(([id, v]) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }, [id, v]);
+    const press = id => p.evaluate(id => { const el = document.getElementById(id); if (!el) return "missing"; if (el.getAttribute("aria-disabled") === "true") return "grey: " + el.dataset.why; el.click(); return "pressed"; }, id);
+    const greyWhy = id => p.evaluate(id => { const el = document.getElementById(id); return el && el.getAttribute("aria-disabled") === "true" ? (el.dataset.why || "") : null; }, id);
+
+    // ---------------------------------------------------------------- S1, S2: the stage before the exam
+    await setup("sr99_stage");
+    const s0 = await status("sr99_stage");
+    check("S2 after Print file, the solutions and rubrics come next, before Exam day", s0.it && !s0.it.done && !s0.it.optional && s0.order.indexOf("solutions") === s0.order.indexOf("print") + 1 && s0.order.indexOf("solutions") < s0.order.indexOf("inputs"), JSON.stringify(s0));
+    check("S2 Where am I?'s Continue and the board's Continue open Grade on it", s0.next.id === "solutions" && /GradeLoop_grade\.html/.test(s0.next.href) && /GradeLoop_grade\.html/.test(s0.board.page) && s0.board.name === "Solutions and rubrics", JSON.stringify([s0.next, s0.board]));
+    await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; await openFolder(window.__d, "exam"); });
+    await until(() => !!document.getElementById("exA"));
+    const pre = await p.evaluate(() => ({ PRE, plan: document.getElementById("plan").classList.contains("hide"), toGrade: document.getElementById("toGrade").classList.contains("hide"), exA: !!document.getElementById("exA"), line: document.getElementById("taskNow").textContent }));
+    check("S1 Grade opens on the exam folder before scan-in: the stage only, no grading", pre.PRE && pre.plan && pre.toGrade && pre.exA && /Now: Solutions and rubrics/.test(pre.line), JSON.stringify(pre));
+    // A: one solve reply
+    await type("exWho1", "Claude"); await press("exCopy1"); await type("exReply1", solveReply); const pA = await press("exUse1");
+    await until(() => !!document.getElementById("exK") && !document.getElementById("exK").classList.contains("locked"));
+    // B: one check reply, by the other chat assistant
+    await type("exWhoK", "Gemini"); await press("exCopyK"); await type("exReplyK", checkReply); const pB = await press("exUseK");
+    await until(() => /To settle: Q1 /.test(document.getElementById("exBox").textContent));
+    const afterB = await p.evaluate(() => document.getElementById("exBox").textContent.match(/To settle: [^.]*\./) ? document.getElementById("exBox").textContent.match(/To settle: [^.]*\./)[0] : "");
+    const rB = await rubrics("sr99_stage");
+    check("S1 B: only the disagreement is listed for the instructor (To settle: Q1); the agreed solutions are checked by the checking chat assistant",
+      /^To settle: Q1 \(below\)\.$/.test(afterB) && rB.slice(1).every(r => r && r.solved && r.solved.checked_by && r.solved.check && r.solved.check.verdict === "agree" && r.solved.check.chat === "Gemini") && rB[0] && !rB[0].solved.checked_by && rB[0].solved.check.verdict === "disagree",
+      `${pA} ${pB} ${afterB} ${JSON.stringify(rB.map(r => r && r.solved && r.solved.check && r.solved.check.verdict))}`);
+    // the instructor settles it: keeps the final answer
+    await p.evaluate(() => { const cb = document.querySelector('[data-excheck="0"]'); cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); });
+    await until(() => !!document.getElementById("exWho2"));
+    // C: one drafting reply
+    await type("exWho2", "Gemini"); await press("exCopy2"); await type("exReply2", draftReply); const pC = await press("exUse2");
+    await until(() => !!document.getElementById("exApproveAll") && document.getElementById("exApproveAll").getAttribute("aria-disabled") !== "true");
+    const rC = await rubrics("sr99_stage");
+    check("S1 C: every question's items drafted, in the other chat assistant", rC.every(r => r && r.drafted && r.drafted.chat === "Gemini" && r.items.some(it => it.id !== "none") && r.status === "draft"), pC);
+    // D: one approval for the whole exam
+    const perQ = await p.evaluate(() => document.querySelectorAll("[data-exapprove]").length);
+    const pD = await press("exApproveAll");
+    await until(() => /approved for all 5 questions/.test(document.getElementById("planNext").textContent));
+    const rD = await rubrics("sr99_stage"), ap = JSON.parse(await fileOf("sr99_stage", "solutions_approval.json") || "null");
+    check("S1 D: one approval for the whole exam (no per-question approve button), with name and time on every rubric", perQ === 0 && pD === "pressed" && rD.every(r => r.status === "approved" && r.approved_by === "Dr. Test99" && r.approved_with === "the whole exam, at once"), `${perQ} ${pD}`);
+    check("S1 D: the approval is recorded once for the record of use (solutions_approval.json, before the exam)", !!ap && ap.approved_by === "Dr. Test99" && ap.before_exam === true && JSON.stringify(ap.questions) === JSON.stringify(names), JSON.stringify(ap));
+    const s1 = await status("sr99_stage");
+    check("S1 three pastes and one approval: the stage is done, and Exam day is next", s1.it.done && s1.next.id !== "solutions", JSON.stringify(s1));
+
+    // ---------------------------------------------------------------- S3, S4: put off, then the gate after scan-in
+    await setup("sr99_defer");
+    await p.evaluate(async () => { await openFolder(window.__d, "exam"); });
+    await until(() => !!document.getElementById("exDefer"));
+    const pDef = await press("exDefer");
+    await until(() => !!document.getElementById("exDeferred"));
+    const def = JSON.parse(await fileOf("sr99_defer", "solutions_deferred.json") || "null"), s2 = await status("sr99_defer");
+    check("S3 put off: recorded in the exam folder with who and when", !!def && def.deferred === true && def.by === "Dr. Test99" && /^\d{4}-\d\d-\d\d/.test(def.at || ""), `${pDef} ${JSON.stringify(def)}`);
+    check("S3 and shown on the board (Where am I?): put off, not where you are before the scans", s2.it && s2.it.optional && /^put off by Dr\. Test99 on \d{4}-\d\d-\d\d/.test(s2.it.detail) && s2.next.id !== "solutions", JSON.stringify(s2));
+    // the exam is scanned in: Sort and match's record and the grading folder (its answers: one invented booklet, 99)
+    await p.evaluate(async () => { const d = window.__d, put = async (dir, n, data) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
+      await put(await d.getDirectoryHandle("output", { create: true }), "record.json", "{}");
+      const g = await d.getDirectoryHandle("grading", { create: true });
+      await put(await g.getDirectoryHandle("exam", { create: true }), "exam.json", await (await fetch("demo/DEMO101_exam/exam/exam.json")).text());
+      await put(await g.getDirectoryHandle("bodies", { create: true }), "099.pdf", await (await fetch("demo/DEMO101_exam/exam/front_blank.pdf")).arrayBuffer()); });
+    const s3 = await status("sr99_defer");
+    check("S4 put off and the exam scanned in: it comes first (\"Do this first: the solutions and rubrics\"), and Continue opens Grade", s3.it && s3.it.title === "Do this first: the solutions and rubrics" && !s3.it.optional && s3.here === "grade" && /GradeLoop_grade\.html/.test(s3.next.href), JSON.stringify(s3));
+    const WHY = await p.evaluate(() => GLS.INVENTORY.find(r => r.id === "goLocal").whys.solutionsOk);
+    // Check for names
+    await open("GradeLoop_names.html");
+    await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
+    const n1 = await p.evaluate(() => document.getElementById("err1").textContent), n1g = await greyWhy("goLocal");
+    check("S4 Check for names refuses, naming the questions, and its button says why", /Do this first: the solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(n1) && n1g === WHY, `${n1} | ${n1g}`);
+    // the AI reader
+    await open("GradeLoop_reader.html");
+    await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
+    const a1 = await p.evaluate(() => document.getElementById("err1").textContent), a1g = await greyWhy("goRead"), a1s = await greyWhy("goSuggest");
+    check("S4 the AI reader refuses, naming the questions; Read and Suggest say why", /Do this first: the solutions and rubrics\. Not yet approved: Q1/.test(a1) && a1g === WHY && a1s === WHY, `${a1} | ${a1g} | ${a1s}`);
+    // Grade: grading and grader packages
+    await open("GradeLoop_grade.html");
+    await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
+    await until(() => shown === 6 && document.getElementById("toGrade").getAttribute("aria-disabled") !== null);
+    const g1 = await greyWhy("toGrade");
+    await p.evaluate(() => board(""));
+    await until(() => /Do this first/.test(document.getElementById("planMsg").textContent));
+    const g2 = await p.evaluate(() => document.getElementById("planMsg").textContent);
+    await p.evaluate(() => makePackage("Grader99", ["q00"], null));
+    const g3 = await p.evaluate(() => document.getElementById("pkMsg").textContent);
+    check("S4 Grade: grading refuses and says why; a grader package is refused, naming the questions", g1 === WHY && /Do this first: the solutions and rubrics\. Not yet approved: Q1/.test(g2) && /Do this first: the solutions and rubrics/.test(g3), `${g1} | ${g2} | ${g3}`);
+    // approving opens them: the demo rubrics, approved, in grading\rubric
+    await p.evaluate(async () => { const g = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer")).getDirectoryHandle("grading"), r = await g.getDirectoryHandle("rubric", { create: true });
+      for (let i = 0; i < 5; i++) { const w = await (await r.getFileHandle("q0" + i + ".json", { create: true })).createWritable(); await w.write(await (await fetch(`demo/DEMO101_rubrics/rubric/q0${i}.json`)).text()); await w.close(); } });
+    const s4 = await status("sr99_defer");
+    await open("GradeLoop_names.html");
+    await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
+    const n2 = await p.evaluate(() => document.getElementById("err1").textContent), n2g = await greyWhy("goLocal");
+    await open("GradeLoop_reader.html");
+    await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
+    const a2g = await greyWhy("goRead");
+    await open("GradeLoop_grade.html");
+    await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
+    await until(() => shown === 6); await p.waitForTimeout(500);
+    const g4 = await greyWhy("toGrade");
+    check("S4 approving opens them: the stage done, Check for names, the AI reader and grading no longer refuse for it",
+      s4.it.done && !/Do this first/.test(n2) && n2g !== WHY && a2g !== WHY && g4 !== WHY, `${JSON.stringify(s4.it)} | ${n2} | ${n2g} | ${a2g} | ${g4}`);
+    // Sort and match keeps grading\rubric (and nothing else from before)
+    await open("GradeLoop_scan_in.html");
+    const keep = await p.evaluate(async () => {
+      const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer");
+      const g = await d.getDirectoryHandle("grading"); await (await g.getDirectoryHandle("checkout", { create: true })).getFileHandle("stale.json", { create: true });
+      const ob = await (await d.getDirectoryHandle("output")).getDirectoryHandle("bodies", { create: true });
+      const w = await (await ob.getFileHandle("099.pdf", { create: true })).createWritable(); await w.write(await (await fetch("demo/DEMO101_exam/exam/front_blank.pdf")).arrayBuffer()); await w.close();
+      if (!document.getElementById("gradingMsg")) document.body.insertAdjacentHTML("beforeend", '<div id="nextBox"></div><p id="gradingMsg"></p>');
+      root = d; examText = await (await fetch("demo/DEMO101_exam/exam/exam.json")).text(); exam = JSON.parse(examText);
+      try { await makeGrading(); } catch (e) { return { err: String(e && e.message || e) }; }
+      const names = []; for await (const [n] of g.entries()) names.push(n);
+      const rub = []; for await (const [n] of (await g.getDirectoryHandle("rubric")).entries()) rub.push(n);
+      const co = []; for await (const [n] of (await g.getDirectoryHandle("checkout")).entries()) co.push(n);
+      return { names: names.sort(), rub: rub.sort(), checkout: co, msg: document.getElementById("gradingMsg").textContent };
+    });
+    check("S4 Sort and match keeps the solutions and rubrics made before (grading\\rubric), clears the rest, and makes the grading folder",
+      keep.rub && keep.rub.length === 5 && keep.checkout && keep.checkout.length === 0 && keep.names.includes("exam") && keep.names.includes("bodies"), JSON.stringify(keep));
+    check("no page errors", errs.length === 0, errs.join(" | "));
+  } catch (e) { check("the run", false, e && e.stack); }
+  finally {
+    if (p) try { await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); for (const n of names) try { await o.removeEntry(n, { recursive: true }); } catch (e) {} }, CASES); } catch (e) {}
+    await b.close(); srv.close();
+  }
+  const bad = results.filter(r => !r.ok).length;
+  console.log(bad ? `FAIL: ${bad} of ${results.length}` : `PASS: ${results.length} checks`);
+  process.exit(bad ? 1 : 0);
+})();

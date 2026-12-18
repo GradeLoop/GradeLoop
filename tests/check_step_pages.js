@@ -306,7 +306,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /<button class="small \$\{x\.ok \? "isdone" : "need"\}" data-rub="\$\{x\.b\.i\}" data-req="writeRubric">/.test(g) && /<button class="small need" data-rub="\$\{b\.i\}" data-req="writeRubric">/.test(g), missing.join(", "));
   check("A14 the grey buttons the walk found say why when pressed: Confirm this student, Confirm (kept exams), Use these solutions until a reply is pasted, Go to grading until every rubric is approved",
     /data-req="okCall" aria-disabled="true" data-why=/.test(s) && /GLS\.paintRow\("match", "okKept"/.test(read("GradeLoop_match.html"))
-    && /const reply = \{ sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2" \};/.test(g) && /Object\.assign\(GF, \{ rubricsReady: !noRub\.length/.test(g)
+    && /const reply = \{ sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2", exUseK: "exReplyK" \};/.test(g) && /Object\.assign\(GF, \{ solutionsOk: G\.ok, rubricsReady: !noRub\.length/.test(g)
     && GLS.state("grade", "toGrade", {}).state === "grey");
 }
 
@@ -624,7 +624,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("F3 every screen's task line has the one form (\"Now: <task>[, with <chat assistant>][: <this round>]\", or \"Next: <task>\" before any task)", !bad.length, bad.slice(0, 4).join("; "));
   // F2 (18 December): no "(s)" in what GradeLoop shows or writes: a count says "1 thing" or "3 things" (GLW.count)
   const RX = /(?<=[\s>"'`(])([A-Za-z][A-Za-z-]*)\(s\)(?=[\s,:!?<"'`]|$)(?! \{)(?! =>)/g;
-  const shipped = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) || /^gl_.*\.js$/.test(f));
+  const shipped = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) || /^gl_.*\.js$/.test(f) || ["HELP.md", "GRADESCOPE.md", "VERIFYING.md", "README.md"].includes(f));   // the help page shows the .md files
   const ess = shipped.flatMap(f => read(f).split("\n").flatMap((l, i) => [...l.matchAll(RX)].map(m => `${f}:${i + 1} "${m[0]}"`)));
   check("F2 no \"(s)\" in the shipped pages: every count reads \"1 thing\" or \"N things\"", !ess.length && /const count = \(n, one, many = one \+ "s"\) => `\$\{n\} \$\{\+n === 1 \? one : many\}`;/.test(read("gl_workspace.js")), ess.slice(0, 6).join("; "));
 }

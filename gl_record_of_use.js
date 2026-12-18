@@ -71,7 +71,7 @@
   }
 
   // Everything the record knows, as facts. logs: [{ name, text }]; the approvals as parsed JSON (or null).
-  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, checkin = null, examCode = "", version = "", browser = "", madeAt = "" }) {
+  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, solutionsApproval = null, checkin = null, examCode = "", version = "", browser = "", madeAt = "" }) {
     const runs = logs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(log => {
       const lines = parseLines(log.text), head = lines.find(l => l.type === "run") || null;
       const calls = lines.filter(l => !l.type), errors = lines.filter(l => l.type === "error");
@@ -101,6 +101,9 @@
     if (questionCheck) signoffs.push({ what: "Questions checked and signed off", by: questionCheck.signed_by, at: questionCheck.signed_at,
       detail: (questionCheck.questions || []).filter(q => q.decision !== "no flag").map(q => `${q.label}: ${q.decision || "no decision"}`).join("; ") || "no question flagged" });
     if (approval) signoffs.push({ what: "Print: print file approved", by: approval.approved_by, at: approval.approved_at, detail: `${approval.booklets || "?"} booklets, ${approval.print_file || ""}` });
+    // the solutions and rubrics, approved once for the whole exam (addendum 18; rulings register E2)
+    if (solutionsApproval) signoffs.push({ what: "Grade: solutions and rubrics approved, the whole exam at once", by: solutionsApproval.approved_by, at: solutionsApproval.approved_at,
+      detail: `${(solutionsApproval.questions || []).length} questions${solutionsApproval.before_exam ? ", before the exam was given" : ", after the exam was scanned in"}` });
     return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, checkin: checkinFacts(checkin) };
   }
 
@@ -159,7 +162,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     const ex = exam && await json(exam, "exam.json");
     // the check-in through GLW.checkin, the one reader (design phase 2, rule 1; addendum 13, L4), never the file itself
     return { logs, checkin: await root.GLW.checkin(examFolder), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
-      questionCheck: exam && await json(exam, "question_check.json"), examCode: ex && ex.code || "" };
+      questionCheck: exam && await json(exam, "question_check.json"), solutionsApproval: await json(examFolder, "solutions_approval.json"), examCode: ex && ex.code || "" };
   }
   const pageVersion = () => (root.GL_VERSION ? `${root.GL_VERSION.version} (${root.GL_VERSION.date})` : "unknown");   // gl_version.js, the one place
 

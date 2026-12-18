@@ -649,13 +649,16 @@ async function writeQuestions(ge) {
 
 async function makeGrading() {
   const msg = t => { $("gradingMsg").innerHTML = t; };
-  // grading\ inside the exam folder; made again from this run of Sort and match only while nothing in it has been graded or read by the AI
+  // grading\ inside the exam folder; made again from this run of Sort and match only while nothing in it has been graded or read by the AI.
+  // The solutions and rubrics made before the exam (grading\rubric, and the chat replies kept in grading\pasted) are kept: they
+  // are made on the questions the print file froze (addendum 18; rulings register E10)
+  const KEEP = new Set(["rubric", "pasted"]);
   let g = null; try { g = await root.getDirectoryHandle("grading"); } catch (e) {}
   if (g) {
     let work = 0;
-    for (const sub of ["results", "ai", "rubric"]) { try { for await (const [n, h] of (await g.getDirectoryHandle(sub)).entries()) if (h.kind === "file" && (sub !== "results" || (await h.getFile()).size > 70)) work++; } catch (e) {} }
-    if (work) return msg(`<span class="badmark">This exam folder already has a grading folder with work in it (rubrics, AI readings or grades in <code>grading</code>). GradeLoop does not overwrite it. To start grading over, move or delete the <code>grading</code> folder in File Explorer first.</span>`);
-    await GLW.clear(g);
+    for (const sub of ["results", "ai"]) { try { for await (const [n, h] of (await g.getDirectoryHandle(sub)).entries()) if (h.kind === "file" && (sub !== "results" || (await h.getFile()).size > 70)) work++; } catch (e) {} }
+    if (work) return msg(`<span class="badmark">This exam folder already has a grading folder with work in it (AI readings or grades in <code>grading</code>). GradeLoop does not overwrite it. To start grading over, move or delete the <code>grading</code> folder in File Explorer first.</span>`);
+    for (const [n] of await (async () => { const out = []; for await (const e of g.entries()) out.push(e); return out; })()) if (!KEEP.has(n)) await g.removeEntry(n, { recursive: true });
   } else g = await root.getDirectoryHandle("grading", { create: true });
   GLW.need($("mkGrading"), "grey", "Making the grading folder: wait a moment.");
   const ge = await g.getDirectoryHandle("exam", { create: true });

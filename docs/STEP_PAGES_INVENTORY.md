@@ -68,7 +68,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 |---|---|---|---|---|
 | Check for names | `gate`: Check for names before anything is sent | field | no: optional | `privacy.names_check` (item 4) |
 | Check for names | `gateConfirm`: Confirm: Off, as your check-in says | action | yes (item 3) | `privacy.names_check` (item 4) |
-| Check every answer | `goLocal`: Check every answer on this computer | action | yes (item 3); grey until gateOn: "The check is switched off. Switch it On to check the answers." | asked here, because runs on this computer, on the answers |
+| Check every answer | `goLocal`: Check every answer on this computer | action | yes (item 3); grey until solutionsOk, gateOn: "The check is switched off. Switch it On to check the answers." | asked here, because runs on this computer, on the answers |
 | Check every answer | `stepNext`: Continue: <next step> | action | yes (item 3); grey until namesDone: "First check every answer, or switch the check off." | asked here, because the next step on the exam's path |
 
 ## 4 AI reader (`GradeLoop_reader.html`)
@@ -80,10 +80,10 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | The online AI service | `model`: Model ID | field | yes (item 3) | `grading.ai.model` (item 4) |
 | The online AI service | `key`: API key | field | yes (item 3) | asked here, because the key is asked every session and never saved, by design |
 | The questions | `qTick` (one per exam): The question's tick | action | yes (item 3) | asked here, because you choose the questions here |
-| The questions | `goRead`: Read the handwriting (OCR) of the ticked questions | action | yes (item 3); grey until keyIn, ticked: "First paste your API key above, and tick the questions." | asked here, because you choose the questions here |
-| The questions | `goSuggest`: Suggest rubric items (AI grading) for the ticked questions | action | yes (item 3); grey until keyIn, ticked: "First paste your API key above, and tick the questions." | `services.ai_grading` (item 4) |
+| The questions | `goRead`: Read the handwriting (OCR) of the ticked questions | action | yes (item 3); grey until solutionsOk, keyIn, ticked: "First paste your API key above, and tick the questions." | asked here, because you choose the questions here |
+| The questions | `goSuggest`: Suggest rubric items (AI grading) for the ticked questions | action | yes (item 3); grey until solutionsOk, keyIn, ticked: "First paste your API key above, and tick the questions." | `services.ai_grading` (item 4) |
 | Confirm | `cOk`: I have read the prompt and what will be sent | field | yes (item 3) | asked here, because a confirmation: ticked by the person each time |
-| Confirm | `send`: Send | action | yes (item 3); grey until cOk, listReady: "First tick the box above." | asked here, because pressed by the person |
+| Confirm | `send`: Send | action | yes (item 3); grey until solutionsOk, cOk, listReady: "First tick the box above." | asked here, because pressed by the person |
 | The questions | `stepNext`: Continue: <next step> | action | yes (item 3) | asked here, because the next step on the exam's path |
 
 ## 5 Grade (`GradeLoop_grade.html`)
@@ -96,7 +96,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Rubrics for the whole exam | `exWho1`: Which chat assistant will you use? (solve) | field | yes (item 3) | `grading.solutions_by` (item 4) |
 | Rubrics for the whole exam | `exWho2`: Which chat assistant will you use? (draft) | field | yes (item 3) | `grading.rubric_items_by` (item 4) |
 | Rubrics and who grades what | `writeRubric` (one per exam): Write the rubric (one per question) | action | yes (item 3) | asked here, because each question's rubric is yours to approve |
-| Rubrics and who grades what | `toGrade`: Go to grading | action | yes (item 3); grey until rubricsReady: "First approve every question's rubric, with its final answer." | asked here, because moves on once every rubric is approved |
+| Rubrics and who grades what | `toGrade`: Go to grading | action | yes (item 3); grey until solutionsOk, rubricsReady: "First approve every question's rubric, with its final answer." | asked here, because moves on once every rubric is approved |
 | The rubric | `rAns`: The final answer | field | yes (item 3) | asked here, because the final answer is written here, or solved with a chat assistant here |
 | The rubric | `sWho`: Which chat assistant will you use? (solve) | field | yes (item 3) | `grading.solutions_by` (item 4) |
 | The rubric | `sReply`: The chat's whole reply (solve) | field | yes (item 3) | asked here, because the chat assistant's reply exists only after the chat |

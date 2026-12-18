@@ -643,7 +643,7 @@ My change:
     const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement && !s.format_only ? "checkin" : "author";
     const at = here === "done" ? path.length : path.indexOf(here);
     const steps = path.map((id, i) => ({ id, name: GLW.STEP[id].name, state: i < at ? "done" : i === at ? "here" : "later" }));
-    const go = here === "done" ? null : GLW.continueStep(here);
+    const go = here === "done" ? null : GLW.continueStep(here), sol = status && Array.isArray(status.items) ? GLW.solutionsNext(status, path) : null;   // the solutions and rubrics: Continue opens Grade (addendum 18)
     const aiGrade = s.grade && aiRows(c) && g.ai.service !== "none";
     const tokens = [...(show.chats(c) ? chatsOf(c) : [])];
     if (s.return) { if (c.persona.learning_system === "canvas") tokens.push("Canvas"); else if (c.persona.learning_system === "other" && c.persona.learning_system_other) tokens.push(c.persona.learning_system_other); }
@@ -652,7 +652,7 @@ My change:
     if (aiGrade) tokens.push(g.ai.service === "bedrock" ? "Bedrock" : "Anthropic");
     if (s.grade && g.grade_in === "gradeloop") tokens.push(gradersToken(c));
     return { title: examTitle(c) || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
-      hereName: here === "done" ? "" : GLW.STEP[here].name, continueTo: go, continueName: go ? GLW.STEP[go].name : "", page: go ? GLW.STEP[go].page : null,
+      hereName: here === "done" ? "" : GLW.STEP[here].name, continueTo: go, continueName: sol ? sol.name : go ? GLW.STEP[go].name : "", page: sol ? sol.href : go ? GLW.STEP[go].page : null,
       needs: here === "done" ? "" : GLW.STEP[here].needs, tokens };
   }
 

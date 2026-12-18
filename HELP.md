@@ -28,7 +28,7 @@ GradeLoop takes a paper exam from the exam you write to the graded exams your st
 
 | Folder | Who puts it there | What it holds | Student names? |
 |---|---|---|---|
-| `author` | You (with **Add your exam file**) and Author | Your exam file(s), your LLM chat assistant's file `author_input.md`, the figures cut from your exam | No |
+| `author` | You (with **Add your exam files**) and Author | Your exam files, your LLM chat assistant's file `author_input.md`, the figures cut from your exam | No |
 | `source` | Author, or you without Author | The exam pages as laid out (`exam_pages.pdf`), reference sheets in `source\formula` | No |
 | `print` | Print | The print file `print_<code>_LEGAL.pdf`, and the box map `boxmap_<code>_NOT_FOR_STUDENTS.pdf`: every answer box labelled, for you and the graders (never print it for students; the solutions come later, at Grade) | No |
 | `exam` | Print | The exam record Sort and match reads: which page is which, where each answer box is | No |
@@ -88,11 +88,11 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 
 **With Author (a new exam):** choose a new, empty exam folder. Author opens at step 0:
 
-1. **Add your exam file(s).**
+1. **Add your exam files.**
 2. **Box the figures:** drag a rectangle around each figure, type its question (and part), press **Add a figure**. Tick that every figure is boxed and press **Use these figures**, both at the top.
 3. **Copy the prompt** and paste it into a new chat in your chat assistant, with your exam file attached.
 4. **Paste the chat assistant's whole reply** in the box and press **Save**. If Author lists things only your chat assistant can fix, copy the list into the same chat, and paste the corrected reply back: one round each time.
-5. **Read every exam page** against your exam, type your name and **Approve the content and continue**. Print continues: check, confirm, questions, proof, print file.
+5. **Read every exam page** against your exam, type your name and **Approve the content and continue**. Print continues with the questions check (for personal information), then the proof (Print's page check, Confirm and booklet 1) and the print file. Each screen names the task you are on, in the line under its title.
 
 **Without Author:** put your own exam pages as one PDF in `source` (8.5 x 13 in pages, the top 50 mm empty, every answer area a drawn rectangle) and any reference sheets in `source\formula`, then choose the exam folder. Templates that follow these rules, for LaTeX and Word, are in the `templates` folder in the GradeLoop folder.
 
@@ -100,7 +100,7 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 |---|---|---|---|
 | Your exam | **Choose the exam folder** | An empty folder, or one with an `author` folder: opens Author. Otherwise reads the PDF in `source` and checks the PDF against the rules (page size, free margins, answer boxes) | Always, first |
 | | Continue with *folder* (outlined) | Opens the exam folder you chose last, after a reload or the next day: Chrome asks once for permission again, and GradeLoop goes on from what is in the folder (the saved author input, the figures, the approvals). Nothing is chosen or pasted again | Coming back to an exam |
-| Author, step 0 | Add your exam file(s) (outlined) | Copies your exam (PDF, and Word if you wrote it in Word), and any file that holds its figures, into the `author` folder; the figures screen shows every PDF there | Before the chat assistant |
+| Author, step 0 | Add your exam files (outlined) | Copies your exam (PDF, and Word if you wrote it in Word), and any file that holds its figures, into the `author` folder; the figures screen shows every PDF there | Before the chat assistant |
 | | Box the figures (outlined) | Shows your exam; for each figure drag a rectangle around it (it stays blue), then type its question (and part) and press **Add a figure** or Enter (it turns green); tick that every figure is boxed and press **Use these figures**, both in the bar at the top. GradeLoop cuts them out as printed | Before the chat assistant, once per exam |
 | | My exam has no figures (outlined) | Says so instead of boxing | An exam without figures |
 | | **Copy the prompt** | Copies the prompt for your chat assistant, with the names of the figures you boxed; paste it into a new chat, with your exam file attached. If the chat assistant still leaves a figure line out, Author writes it in and lists it under Repaired automatically | After boxing the figures |
@@ -116,11 +116,11 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 | Check | Back to Author (outlined) | Back to Author's content check, to change the exam pages; your name stays filled in | After Author, to change something |
 | | **Continue** | Goes on to the answer boxes. Shown only when the check passes | Check passed |
 | | Check again (outlined) | Reads the PDF again after you fixed the exam in Word or LaTeX | After fixing a problem |
-| Confirm | **Make the proof** | Checks the boxes and page 2, then opens the question check; the proof follows it | After checking names, points, "people only", the instructions and statement for page 2, the scratch-page tick, and the exam code (the line under the form shows the booklet numbers, for example EXAMFN001 to EXAMFN200) |
+| Confirm | **Make the proof** | Checks the boxes and page 2, then shows booklet 1 (the questions were checked before Confirm) | After checking names, points, "people only", the instructions and statement for page 2, the scratch-page tick, and the exam code (the line under the form shows the booklet numbers, for example EXAMFN001 to EXAMFN200) |
 | Questions | **Copy the prompt** | Copies the question-check prompt, with this exam's questions, for a chat assistant of your choice | Every exam, before the proof |
 | | **Read the reply** | Reads the chat assistant's whole reply, pasted in the box, and shows its flags beside GradeLoop's. Refuses a reply that is blank, not in the format, missing a question, or for another exam, and says which | After pasting the reply |
 | | **Sign off and save** | Writes `exam\question_check.json`: every question's fingerprint, both checks' flags and reasons, your decision on each flagged question, your name and the time, and the reply as pasted. Needs your name in "Questions checked by" and a decision on every flagged question | After deciding every flagged question |
-| | **Continue to the proof** | Builds booklet 1 exactly as booklet 1 will print, with each box labelled. Shown only when the questions are signed off and none has changed since | Questions signed off |
+| | **Continue** | Goes on to Confirm (names, points, page 2), then the proof. Shown only when the questions are signed off | Questions signed off |
 | | Read the questions again (outlined) | Reads the questions again, after you changed one in your exam | After changing a question |
 | Proof | **Approve and make the print file** | First checks `exam\question_check.json`: refused while the questions are not signed off, a flagged question is not confirmed, or a question changed after sign-off. Then builds every booklet, checks every page of every booklet, and writes the print file and the box map. Needs your name in "Approved by" | Only after reading every proof page |
 | | Back to the boxes (outlined) | Returns to Confirm to change names, points or the code | Something on the proof is wrong |
@@ -146,6 +146,21 @@ A question that asks students for personal information puts that information int
 **The gate.** **Approve and make the print file** is refused while the questions are not signed off, a flagged question is neither confirmed nor kept with its answers never sent, a question kept that way has a box no longer graded by people only, or any question has changed since you signed off. Editing a question after sign-off brings the check back.
 
 **What the check cannot do.** The rules miss indirect wording ("tell us a little about yourself"); that is why the chat assistant's reading is required, and why you decide. GradeLoop cannot prove that the reply you paste came from a chat assistant: pasting a real reply is your responsibility, and the record keeps the reply exactly as you pasted it. The check reads questions only: Check for names still checks every answer before anything is sent.
+
+## Solutions and rubrics, before the exam is given
+
+**When:** right after the print file, before the exam is given. That is the norm: solving the exam before it is given finds a wrong or unclear question while it can still be fixed, and the rubric is set before any student answer is seen. **Where:** the grading page (`GradeLoop_grade.html`), on the exam folder; **Continue** after the print file, on the board or in Where am I?, opens it. **Bring:** two different chat assistants (the check-in names them): one solves, the other checks and drafts the items.
+
+For the whole exam at once, in four steps:
+
+1. **A, the final answers:** copy one prompt with every question, paste it into the solving chat assistant, and paste its whole reply back.
+2. **B, the check:** copy the questions and their solutions to the other chat assistant. For each question it answers agree, disagree or unsure. GradeLoop lists only the ones it did not agree with: for each, keep the final answer, correct it, or solve it again.
+3. **C, the rubric items:** one prompt drafts every question's items, in the other chat assistant, from the scoring style and each question's points.
+4. **D, approve once:** read every question's final answer and items, change any in its rubric, and press **Approve the solutions and rubrics of all** the questions. Your name and the time go into each rubric and into the record of use.
+
+They are kept in `grading\rubric`; when the exam is scanned in, Sort and match keeps them.
+
+**Putting it off.** **Make the solutions and rubrics later, after the exam is scanned in** records your choice in the exam folder (`solutions_deferred.json`, with your name and the date), and the board shows it. Once Sort and match is done they come first ("Do this first: the solutions and rubrics"): Check for names, the AI reader, grading and grader packages stay closed, each saying why, until they are approved. An exam made before the check-in, or one graded outside GradeLoop, works as before.
 
 ## Sort and match
 

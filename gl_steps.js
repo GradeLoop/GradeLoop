@@ -32,6 +32,8 @@
   const F = (page, step, id, label, red, src, extra = {}) => ({ page, step, id, kind: "field", label, red: !!red, done: red ? "f_" + id : null, ready: [], why: "", ...src, ...extra });
   const from = p => ({ from: p }), asked = r => ({ asked: r });
 
+  // the gate after scan-in (addendum 18, S4; rulings register E3): every later step's line while the stage is not approved
+  const SOLUTIONS_WHY = "Do this first: the solutions and rubrics, in Grade. Until every question's solution and rubric is approved, this step stays closed.";
   const INVENTORY = [
     // ---------------------------------------------------------------- 1 Author and Print
     A("print", "Formatting your exam", "s0Add", "Add your exam files", [], "", "examFile", from("exam.file")),
@@ -84,7 +86,7 @@
     // ---------------------------------------------------------------- 3 Check for names
     F("names", "Check for names", "gate", "Check for names before anything is sent", false, from("privacy.names_check")),
     A("names", "Check for names", "gateConfirm", "Confirm: Off, as your check-in says", [], "", "gateSaved", from("privacy.names_check")),
-    A("names", "Check every answer", "goLocal", "Check every answer on this computer", ["gateOn"], "The check is switched off. Switch it On to check the answers.", "allChecked", asked("runs on this computer, on the answers")),
+    A("names", "Check every answer", "goLocal", "Check every answer on this computer", ["solutionsOk", "gateOn"], "The check is switched off. Switch it On to check the answers.", "allChecked", { whys: { solutionsOk: SOLUTIONS_WHY }, ...asked("runs on this computer, on the answers") }),
     A("names", "Check every answer", "stepNext", "Continue: <next step>", ["namesDone"], "First check every answer, or switch the check off.", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 4 AI reader
@@ -93,10 +95,10 @@
     F("reader", "The online AI service", "model", "Model ID", true, from("grading.ai.model")),
     F("reader", "The online AI service", "key", "API key", true, asked("the key is asked every session and never saved, by design")),
     A("reader", "The questions", "qTick", "The question's tick", [], "", "ticked", { row: true, ...asked("you choose the questions here") }),
-    A("reader", "The questions", "goRead", "Read the handwriting (OCR) of the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "readDone", asked("you choose the questions here")),
-    A("reader", "The questions", "goSuggest", "Suggest rubric items (AI grading) for the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "suggestDone", from("services.ai_grading")),
+    A("reader", "The questions", "goRead", "Read the handwriting (OCR) of the ticked questions", ["solutionsOk", "keyIn", "ticked"], "First paste your API key above, and tick the questions.", "readDone", { whys: { solutionsOk: SOLUTIONS_WHY }, ...asked("you choose the questions here") }),
+    A("reader", "The questions", "goSuggest", "Suggest rubric items (AI grading) for the ticked questions", ["solutionsOk", "keyIn", "ticked"], "First paste your API key above, and tick the questions.", "suggestDone", { whys: { solutionsOk: SOLUTIONS_WHY }, ...from("services.ai_grading") }),
     F("reader", "Confirm", "cOk", "I have read the prompt and what will be sent", true, asked("a confirmation: ticked by the person each time")),
-    A("reader", "Confirm", "send", "Send", ["cOk", "listReady"], "First tick the box above.", "sent", asked("pressed by the person")),
+    A("reader", "Confirm", "send", "Send", ["solutionsOk", "cOk", "listReady"], "First tick the box above.", "sent", { whys: { solutionsOk: SOLUTIONS_WHY }, ...asked("pressed by the person") }),
     A("reader", "The questions", "stepNext", "Continue: <next step>", [], "", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 5 Grade
@@ -106,7 +108,7 @@
     F("grade", "Rubrics for the whole exam", "exWho1", "Which chat assistant will you use? (solve)", true, from("grading.solutions_by")),
     F("grade", "Rubrics for the whole exam", "exWho2", "Which chat assistant will you use? (draft)", true, from("grading.rubric_items_by")),
     A("grade", "Rubrics and who grades what", "writeRubric", "Write the rubric (one per question)", [], "", "approved", { row: true, ...asked("each question's rubric is yours to approve") }),
-    A("grade", "Rubrics and who grades what", "toGrade", "Go to grading", ["rubricsReady"], "First approve every question's rubric, with its final answer.", "left", asked("moves on once every rubric is approved")),
+    A("grade", "Rubrics and who grades what", "toGrade", "Go to grading", ["solutionsOk", "rubricsReady"], "First approve every question's rubric, with its final answer.", "left", { whys: { solutionsOk: SOLUTIONS_WHY }, ...asked("moves on once every rubric is approved") }),
     F("grade", "The rubric", "rAns", "The final answer", true, asked("the final answer is written here, or solved with a chat assistant here")),
     F("grade", "The rubric", "sWho", "Which chat assistant will you use? (solve)", true, from("grading.solutions_by")),
     F("grade", "The rubric", "sReply", "The chat's whole reply (solve)", true, asked("the chat assistant's reply exists only after the chat")),

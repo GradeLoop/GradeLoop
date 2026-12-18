@@ -203,6 +203,7 @@
   <h1 tabindex="-1">Grading</h1>
   <div class="box grid2"><label for="g_in">Grade in</label><select id="g_in" data-p="grading.grade_in"><option value="gradeloop">GradeLoop</option><option value="gradescope">Gradescope</option><option value="paper">On paper, by hand</option></select></div>
   <p class="muted" id="paperLine">Graders mark the booklets themselves. GradeLoop formats and prints the exam; nothing else is needed here.</p>
+  <p class="muted" data-show="gradeloopRoute" id="solutionsLine">You will make the solutions and rubrics before the exam is given: right after the print file, in GradeLoop's grading page.</p>
   <div data-show="belowGradeIn">
     <div data-show="gradescope">
       <div class="box grid2">
@@ -335,6 +336,7 @@
 <script src="gl_workspace.js"></script>
 <script src="gl_record_of_use.js"></script>
 <script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
 <script src="lib/pdf-lib/pdf-lib.min.js"></script>
 <script>
 "use strict";
