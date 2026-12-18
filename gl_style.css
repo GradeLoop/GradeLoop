@@ -16,6 +16,7 @@ h2 { font-size:19px; margin:0 0 8px; }
 .steps span.now { background:var(--accent); color:#fff; }
 .steps span.done { color:var(--ok); }
 .tasks { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
+.tasks .grp { display:flex; gap:6px; }
 .tasks span { padding:4px 10px; border-radius:20px; background:var(--card); color:var(--muted); font-size:14px; }
 .tasks span.now { background:var(--accent); color:#fff; font-weight:600; }
 .tasks span.done { color:var(--ok); } .tasks span.done::before { content:"\2713  "; }

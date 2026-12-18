@@ -141,11 +141,11 @@ function summary() {
   // the band follows the check: may hold names until every answer is checked and none is held back
   if ($("gate").checked && tot && chk === tot && !held) GLW.dataBand("nonames", "Checked: no names found", "every answer checked on this computer; none held back");
   else GLW.dataBand("names", "This page may hold names", !$("gate").checked ? "the check is switched off: answers have not been checked for a name a student wrote inside one"
-    : held ? `${held} answer(s) held back for a possible name: student records until you decide` : "answers by booklet number, not yet all checked for a name, ID or email a student wrote inside one: student records until checked");
+    : held ? `${GLW.count(held, "answer")} held back for a possible name: student records until you decide` : "answers by booklet number, not yet all checked for a name, ID or email a student wrote inside one: student records until checked");
   $("sumLine").innerHTML = `<span class="${chk === tot ? "ok" : ""}">${chk} of ${tot} answers checked</span>${held ? `, <span class="warn">${held} held back</span> (below)` : ""}.`;
   $("nextLine").innerHTML = (done
     ? `<span class="ok">${!$("gate").checked ? "The check is off." : "Every answer is checked."}</span>${held ? " A held answer is not sent until you clear it." : ""}`
-    : `Next: check the ${tot - chk} answer(s) not yet checked, above. Until then the AI reader does not send them.`);
+    : `Next: check the ${GLW.count(tot - chk, "answer")} not yet checked, above. Until then the AI reader does not send them.`);
   // Continue: the next step, once this one is done (examStatus reads the exam folder: not while the check runs)
   if (examFolder && !localRun && done) { if (!$("namesNext")) $("nextLine").insertAdjacentHTML("afterend", '<p id="namesNext" style="margin:10px 0 0"></p>');
     GLW.continueBar($("namesNext"), examFolder).then(() => GLS.paint("names", NF)); }

@@ -509,7 +509,7 @@ const GLA = (() => {
     const fence = t.match(/^\s*(```+|~~~+)[a-z]*\n([\s\S]*)\n\1\s*$/);
     if (fence) { t = fence[2]; fixed.push("removed the code block markers around the file"); }
     const bare = t.match(/^figures\/\S+\.(png|jpe?g)\s*$/gim);
-    if (bare) { t = t.replace(/^(figures\/\S+\.(?:png|jpe?g))\s*$/gim, "![]($1)"); fixed.push(`${bare.length} bare figure name(s) turned into figure lines`); }
+    if (bare) { t = t.replace(/^(figures\/\S+\.(?:png|jpe?g))\s*$/gim, "![]($1)"); fixed.push(`${GLW.count(bare.length, "bare figure name")} turned into figure lines`); }
     const section = name => { const m = t.match(new RegExp("^## " + name + "[^\\n]*\\n([\\s\\S]*?)(?=^## |^---\\s*$|$(?![\\s\\S]))", "m")); return m ? m[1].trim() : ""; };
     let instr = section("Instructions for students");
     if (/^(none\.?|n\/a|-)$/i.test(instr)) { instr = ""; fixed.push('removed "None" written under Instructions'); }
@@ -875,7 +875,7 @@ async function check() {
     if (root.name.toLowerCase() === "source" || root.name.toLowerCase() === "formula")
       return refuse(`you chose the <code>${esc(root.name)}</code> folder itself. Choose the folder one level up, the exam folder that <i>contains</i> <code>source</code>.`);
     if (top.pdfs.length)
-      return refuse(`it holds ${top.pdfs.length} PDF(s) (${top.pdfs.map(esc).join(", ")}) but no <code>source</code> folder. Make a folder named <code>source</code> inside it and move the exam PDF into it.`);
+      return refuse(`it holds ${GLW.count(top.pdfs.length, "PDF")} (${top.pdfs.map(esc).join(", ")}) but no <code>source</code> folder. Make a folder named <code>source</code> inside it and move the exam PDF into it.`);
     return refuse(`it has no <code>source</code> folder${top.dirs.length ? ` (it holds: ${top.dirs.map(esc).join(", ")})` : " (it is empty or holds no folders)"}. The exam folder must contain <code>source</code>, with the exam PDF in it.`);
   }
   const pdfs = [], others = [];
@@ -912,7 +912,7 @@ async function check() {
   A = await GL.analyze(await GLW.pdfjs(), await GLW.openPdf({ data: srcBytes.slice() }));
   const probs = A.pages.flatMap(p => p.problems.map(x => ({ ...x, page: p.index })));
   const nBoxes = A.pages.reduce((s, p) => s + p.boxes.length, 0);
-  $("checkTitle").textContent = A.ok ? `${srcName}: ready` : `${srcName}: ${probs.filter(x => x.rule !== "C3").length} thing(s) to fix`;
+  $("checkTitle").textContent = A.ok ? `${srcName}: ready` : `${srcName}: ${GLW.count(probs.filter(x => x.rule !== "C3").length, "thing")} to fix`;
   $("checkTitle").className = A.ok ? "ok" : "err";
   $("checkText").textContent = `${A.pages.length} pages, ${nBoxes} answer boxes found. Formula sheets: ${formulaNames.length ? formulaNames.join(", ") + " (from source\\formula)" : "none (put them as PDFs in source\\formula to add them)"}.` + (A.ok ? " Green outlines are the boxes GradeLoop will crop and grade." : " Fix the red items in your exam, save the PDF into the source folder again, then press Check again.");
   $("problems").innerHTML = probs.map(x => `<li>Page ${x.page}: ${esc(x.text)}</li>`).join("");
@@ -1112,7 +1112,7 @@ $("approve").onclick = async () => {
     if (q % 4 === 0) await new Promise(r => setTimeout(r));
   }
   const good = total - bad.length;
-  if (bad.length) { $("buildTitle").textContent = "Stopped: the print file did not check out"; $("buildText").innerHTML = `<span class="err">${bad.length} problem(s); nothing was written.</span><ul>${bad.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; log("self-check failed: " + bad.join("; ")); return; }
+  if (bad.length) { $("buildTitle").textContent = "Stopped: the print file did not check out"; $("buildText").innerHTML = `<span class="err">${GLW.count(bad.length, "problem")}; nothing was written.</span><ul>${bad.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; log("self-check failed: " + bad.join("; ")); return; }
   // the box map: booklet 1 with every box labelled (name, points, who grades it); for the instructor and the graders, never
   // printed for students. Not the solutions: those come at Grade (addendum A3, André Knoesen's Chrome run of 16 December)
   const key = await PDFLib.PDFDocument.load(built.printBytes.slice());
@@ -1145,7 +1145,7 @@ $("approve").onclick = async () => {
   const handOnly = k => { const on = exam.boxes.filter(b => b.page === k); return on.length > 0 && on.every(b => b.people_only || b.drawn); };
   const nOf = r => built.roles.filter(x => x === r).length;
   const record = { record_format: "exam-record-1",
-    comment: `Written by GradeLoop Print from ${srcName}, ${new Date().toISOString().slice(0, 10)}. ${nOf("exam")} exam pages, ${nOf("formula")} reference-sheet pages, ${nOf("scratch")} scratch page(s). The QR total (${built.C}) counts the pages with qr true.`,
+    comment: `Written by GradeLoop Print from ${srcName}, ${new Date().toISOString().slice(0, 10)}. ${nOf("exam")} exam pages, ${nOf("formula")} reference-sheet pages, ${nOf("scratch") === 1 ? "1 scratch page" : nOf("scratch") + " scratch pages"}. The QR total (${built.C}) counts the pages with qr true.`,
     exam: cfg.code, pages_per_booklet: built.N,
     pages: built.roles.map((r, i) => { const k = i + 1, e = { page: k, role: r === "front" || r === "points" ? "front" : r === "exam" ? "content" : "notes", qr: GL.CODED.has(r) };
       if (r === "exam" && handOnly(k)) e.hand_graded = true; return e; }) };
@@ -1195,7 +1195,7 @@ async function questionCheck() {
   const noText = qs.filter(q => q.noText).length;
   $("qSource").textContent = cur.source === "author"
     ? `The ${qs.length} questions are read from your author input (author\\author_input.md).`
-    : `The ${qs.length} items are read from the PDF's text layer.` + (noText ? ` ${noText} page(s) have no text layer: GradeLoop cannot read them, so you check them by sight and sign off on each.` : "");
+    : `The ${qs.length} items are read from the PDF's text layer.` + (noText ? ` ${GLW.count(noText, "page")} have no text layer: GradeLoop cannot read them, so you check them by sight and sign off on each.` : "");
   $("qRules").innerHTML = `<table><thead><tr><th>Item</th><th>Question</th><th>Flag</th><th>Reason</th></tr></thead><tbody>${qs.map((q, i) =>
     `<tr><td>${q.item}</td><td>${esc(q.label)}${q.noText ? "" : `: <span class="muted">${esc(QC.firstWords(q.text))} ...</span>`}</td><td>${q.noText ? '<b class="err">no text</b>' : FLAG[rules[i].flag]}</td><td>${q.noText ? "no text layer: check this page by sight" : esc(rules[i].reasons.join("; ")) || '<span class="muted">nothing found</span>'}</td></tr>`).join("")}</tbody></table>`;
   const prompt = QC.fillPrompt(PROMPTS.questions, qs);
@@ -1376,12 +1376,12 @@ async function step0(adir) {
   const ckFile = CK && CKV.s0Add && files.includes(CKV.s0Add) ? CKV.s0Add : null;     // the exam file the check-in put in author
   $("aText").innerHTML = `Everything for this exam stays in <code>${esc(root.name)}</code>; GradeLoop made the folder <code>author</code> in it for you.`;
   $("aFigs").innerHTML = `<ol style="font-size:17px;line-height:1.5;padding-left:22px">
-    <li>${ckFile ? `<b>Your exam:</b> ${esc(ckFile)}. <span class="ok">Ready.</span> <a href="#" id="s0Add">Replace</a> <span class="fromci">From your check-in.</span><br>` : `<b>Your exam in the author folder.</b> <button id="s0Add" class="quiet" style="padding:3px 10px">Add your exam file(s)</button> copies them there: the exam, and any file that holds its figures (a PDF; if you wrote the exam in Word, add the Word file and a PDF of it: Author cuts the figures from the PDF).<br>`}
+    <li>${ckFile ? `<b>Your exam:</b> ${esc(ckFile)}. <span class="ok">Ready.</span> <a href="#" id="s0Add">Replace</a> <span class="fromci">From your check-in.</span><br>` : `<b>Your exam in the author folder.</b> <button id="s0Add" class="quiet" style="padding:3px 10px">Add your exam files</button> copies them there: the exam, and any file that holds its figures (a PDF; if you wrote the exam in Word, add the Word file and a PDF of it: Author cuts the figures from the PDF).<br>`}
       <span id="s0Files">${ckFile ? (files.length > 1 ? `Also in the author folder: ${files.filter(n => n !== ckFile).map(esc).join(", ")}.` : "") : files.length ? `In the author folder: ${files.map(esc).join(", ")}.` + (hasPdf ? ' <span class="ok">Ready.</span>' : ' <span class="err">No PDF yet: add one if the exam has figures.</span>') : '<span class="err">No exam file yet.</span>'}</span></li>
     <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px">${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk ? "" : `<button id="s0None" class="quiet" style="padding:3px 10px">${ckFigures() ? "My exam has no figures after all" : "My exam has no figures"}</button>`}${CK && typeof CKV.exam_figures === "boolean" ? ' <span class="fromci">' + (CKV.exam_figures ? "Your exam has figures" : "No figures") + ': from your check-in.</span>' : ""}
       Your exam is shown; you draw a rectangle around each figure and say which question it belongs to. GradeLoop cuts them out as printed, and tells your chat assistant their names.<br>
-      <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (above)." : !chk ? `<span class="err">${chk0 && ckFigures() ? NONE_YET : "Not yet."}</span>` : chk.figures.length ? `${chk.figures.length} figure(s): ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
-    <li>${chatsCK().length ? `<b>Open a new chat in ${esc(chatsCK()[0])}</b> (your chat assistant, from your check-in; it sees the exam only, never student data).` : "<b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data)."} Use a new chat for each exam. <b>Attach your exam file(s), then paste the prompt:</b>
+      <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (above)." : !chk ? `<span class="err">${chk0 && ckFigures() ? NONE_YET : "Not yet."}</span>` : chk.figures.length ? `${GLW.count(chk.figures.length, "figure")}: ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
+    <li>${chatsCK().length ? `<b>Open a new chat in ${esc(chatsCK()[0])}</b> (your chat assistant, from your check-in; it sees the exam only, never student data).` : "<b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data)."} Use a new chat for each exam. <b>Attach your exam's files, then paste the prompt:</b>
       <button id="s0Copy" style="padding:3px 10px">Copy the prompt</button> <span id="s0Copied">${chk ? "" : "(after Box the figures: the prompt carries your figures' names)"}</span></li>
     <li><b>The chat assistant's reply</b> is one block of text. Copy all of it (most chats have a copy button under the reply), paste it in the box below, and press <b>Save</b>. Author reads it at once.</li>
   </ol>`;
@@ -1434,7 +1434,7 @@ async function author(adir) {
       for (const f of lost) { const q = R.questions.find(q => +q.qn === +f.question); if (!q) continue;
         const pi = f.part ? q.parts.findIndex(p => p.label === f.part) : -1; const t2 = insertFigure(text, f.question, pi, `![](figures/${f.name})`); if (t2) { text = t2; done.push(`${f.name} in ${whereOf(f)}`); } }
       if (done.length) { await putFile(adir, "author_input_previous.md", raw); await putFile(adir, "author_input.md", text.trim() + "\n");
-        addedNote = `added the figure line(s) the chat assistant left out: ${done.join(", ")} (the earlier file is kept as author_input_previous.md)`; log("author: " + addedNote); return author(adir); } } }
+        addedNote = `added the figure ${done.length === 1 ? "line" : "lines"} the chat assistant left out: ${done.join(", ")} (the earlier file is kept as author_input_previous.md)`; log("author: " + addedNote); return author(adir); } } }
   // figures: author\figures\<name>, as PNG or JPEG
   const figs = {}; let fdir = null;
   try { fdir = await adir.getDirectoryHandle("figures"); for await (const [n, h] of fdir.entries())
@@ -1452,9 +1452,9 @@ async function author(adir) {
     else {
       const src = await PDFLib.PDFDocument.load(await fileBytes(want), { ignoreEncryption: true }); const n = src.getPageCount();
       const bad = R.refs.pages.filter(k => k < 1 || k > n);
-      if (bad.length) problems.push(`Reference sheets: page(s) ${bad.join(", ")} are not in ${want.name}, which has ${n} pages.`);
+      if (bad.length) problems.push(`Reference sheets: ${bad.length === 1 ? "page" : "pages"} ${bad.join(", ")} ${bad.length === 1 ? "is" : "are"} not in ${want.name}, which has ${n} pages.`);
       else { const out = await PDFLib.PDFDocument.create(); (await out.copyPages(src, R.refs.pages.map(k => k - 1))).forEach(p => out.addPage(p));
-             refBytes = await out.save(); refNote = `Reference sheets: page(s) ${R.refs.pages.join(", ")} of ${want.name}, printed as they are after the exam pages.`; }
+             refBytes = await out.save(); refNote = `Reference sheets: ${R.refs.pages.length === 1 ? "page" : "pages"} ${R.refs.pages.join(", ")} of ${want.name}, printed as they are after the exam pages.`; }
     }
   }
   AU = { adir, fdir, R, raw, figs, pdfs, refBytes, refNote, fpPage: AU && AU.adir === adir ? AU.fpPage : 1, backToFigs: !!(AU && AU.adir === adir && AU.backToFigs) };
@@ -1480,7 +1480,7 @@ async function author(adir) {
   if (R.fixed.length) $("aFixed").textContent = "Repaired automatically: " + R.fixed.join("; ") + ".";
   if (problems.length) {
     const txt = "Please correct the GradeLoop author input you gave me:\n" + problems.map(p => "- " + p).join("\n") + "\nGive the whole corrected file again in one code block.\n";
-    $("aTitle").textContent = `Author: ${problems.length} thing(s) to send back to your chat assistant`; $("aTitle").className = "err";
+    $("aTitle").textContent = `Author: ${GLW.count(problems.length, "thing")} to send back to your chat assistant`; $("aTitle").className = "err";
     screen("author-format", { chat: chatsCK()[0], correction: problems.length });   // the task's line names the corrections and the chat assistant (O1)
     $("aText").innerHTML = LOOP("Author found things only your chat assistant can fix. One round of corrections:");
     $("aProblems").innerHTML = `<p style="margin:8px 0 4px"><b>For ${esc(chatsCK()[0] || "your chat assistant")}</b>, in the same chat (a message to the chat assistant, not to you):</p><pre id="aProbText">${esc(txt)}</pre><button id="aCopy">Copy the list</button>`;
@@ -1488,7 +1488,7 @@ async function author(adir) {
     showPaste("Paste the chat assistant's corrected reply here", true);
     $("aTable").classList.add("hide"); $("aTotal").textContent = "";
     if (needPdf) addPdfNote();
-    log(`author: ${problems.length} problem(s)`); return;
+    log(`author: ${GLW.count(problems.length, "problem")}`); return;
   }
   if (needPdf) { screen("author-figures"); $("aTitle").textContent = "Author: add your exam as a PDF"; $("aTitle").className = "err"; $("aText").textContent = ""; $("aTable").classList.add("hide"); $("aTotal").textContent = ""; addPdfNote(); return; }
   if (missing.length || (pdfs.length && !figsDecided(await boxedFigures(adir)))) return figureScreen(false, chk0 && figsDecided(chk0) ? missing : []);   // the instructor boxes every figure once
@@ -1614,7 +1614,7 @@ async function figureScreen(pre, unboxed = []) {
   const chips = () => {
     $("fsNow").innerHTML = cur ? `Now drawing: the figure for <b>${esc(fq(cur))}</b> (${esc(cur)}). ${esc(fq(cur, true).replace(/^[^:]*: /, ""))}`
       : pending ? "A new rectangle (blue): type its question (and part) and press <b>Add a figure</b>."
-      : pre ? (all.length ? `${all.length} figure(s) boxed. For the next one, drag its rectangle, then type its question (and part) and press <b>Add a figure</b>. When every figure is green, tick the box above and press <b>Use these figures</b>.`
+      : pre ? (all.length ? `${GLW.count(all.length, "figure")} boxed. For the next one, drag its rectangle, then type its question (and part) and press <b>Add a figure</b>. When every figure is green, tick the box above and press <b>Use these figures</b>.`
                           : (ckFigures() ? NONE_YET + " " : "") + "No figure boxed yet. Drag a rectangle around the first figure, then type its question (and part) and press <b>Add a figure</b>.")
       : !all.length ? (ckFigures() ? NONE_YET + " " : "") + "Drag a rectangle around each figure, then pick its question next to <b>Add a figure there</b> and press it."
       : "Every figure is marked. Check each green rectangle against your exam, then tick the box above and press <b>Use these figures</b>.";
@@ -1729,7 +1729,7 @@ async function figureScreen(pre, unboxed = []) {
       for (const [n, a] of add) { const t2 = insertFigure(text, a.qn, a.pi, `![](figures/${n})`); if (t2) { text = t2; done.push(`${n} in ${a.where}`); } }
       const old = await (await (await AU.adir.getFileHandle("author_input.md")).getFile()).text();
       await putFile(AU.adir, "author_input_previous.md", old); await putFile(AU.adir, "author_input.md", text.trim() + "\n");
-      addedNote = `added the figure line(s) the chat assistant missed: ${done.join(", ")} (the earlier file is kept as author_input_previous.md)`; log("author: " + addedNote);
+      addedNote = `added the figure ${done.length === 1 ? "line" : "lines"} the chat assistant missed: ${done.join(", ")} (the earlier file is kept as author_input_previous.md)`; log("author: " + addedNote);
     }
     const cache = {};
     for (const n of changed) {
@@ -1748,7 +1748,7 @@ async function figureScreen(pre, unboxed = []) {
       return { name: n, question: m[1] ? +m[1] : null, part: m[2] || null, file: rects[n] ? rects[n].file : null, page: rects[n] ? rects[n].page : null }; });
     await putFile(AU.adir, "figures_checked.json", JSON.stringify({ checked_at: new Date().toISOString(), figures: figs, ...(figs.length ? {} : { no_figures: true }), note: "every page gone through and every figure boxed, in GradeLoop Author" }, null, 1));
     const ww = await (await fd.getFileHandle("where.json", { create: true })).createWritable(); await ww.write(JSON.stringify(where, null, 1)); await ww.close();
-    if (pre) { log(`author: ${figs.length} figure(s) boxed before the chat assistant`); await step0(AU.adir);
+    if (pre) { log(`author: ${GLW.count(figs.length, "figure")} boxed before the chat assistant`); await step0(AU.adir);
       $("s0Copied").innerHTML = '<span class="ok">Figures done. Next: press <b>Copy the prompt</b>.</span>'; $("s0Copy").scrollIntoView({ block: "center" }); $("s0Copy").focus(); return; }
     AU.backToFigs = true; await author(AU.adir);
   };

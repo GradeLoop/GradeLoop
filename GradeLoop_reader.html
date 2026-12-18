@@ -262,7 +262,7 @@ function nextStep(i, nr, ns, old) {
   const todo = t => `<span class="nexttodo">${t}</span>`;
   if (nr < n) return todo(nr ? "Read the rest" : "Read it");
   if (!rubOk(i)) return todo(RUB[i] && RUB[i].status === "approved" ? `Add the final answer first (<a href="GradeLoop_grade.html">Grade</a>)` : `Write the rubric first (<a href="GradeLoop_grade.html">Grade</a>)`);
-  if (held) return todo(`Clear the ${held} answer(s) held back, below`);
+  if (held) return todo(`Clear the ${GLW.count(held, "answer")} held back, below`);
   if (ns < n || old) return todo(old ? "Suggest again" : "Suggest");
   return '<span class="nextdone">Done ✓</span>';
 }
@@ -376,9 +376,9 @@ function planWork(step, qs, again) {
       work.push({ i, ex });
     }
     { const nh = exams.filter(ex => A[ex] && A[ex].held && !A[ex].cleared).length; heldN += nh;
-      if (nh) skipped.push(`${Q[i].name}: ${nh} answer(s) held back for a possible name; clear them below to include them`); }
+      if (nh) skipped.push(`${Q[i].name}: ${GLW.count(nh, "answer")} held back for a possible name; clear them below to include them`); }
     if (step === "suggest") { const nu = exams.filter(ex => !isRead(A[ex])).length;
-      if (nu) skipped.push(`${Q[i].name}: ${nu} answer(s) not read yet`); }
+      if (nu) skipped.push(`${Q[i].name}: ${GLW.count(nu, "answer")} not read yet`); }
   }
   return { work, skipped, held: heldN };
 }
@@ -533,7 +533,7 @@ $("send").onclick = async () => {
   await Promise.all(Array.from({ length: Math.min(PARALLEL, work.length) }, worker));
   await save();
   if (fatal) $("rErr").textContent = `Stopped: ${fatal.message}`;
-  const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${work.length} answers${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${doubtful} reading(s) doubtful: the graders are told to grade those from the handwriting.` : ""}${unsureN ? ` ${unsureN} answer(s) marked Unsure, with no suggestion.` : ""} Tokens in ${tin.toLocaleString()}, out ${tout.toLocaleString()}. The calls are listed in ai\\log\\${logName}.`;
+  const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${work.length} answers${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} Tokens in ${tin.toLocaleString()}, out ${tout.toLocaleString()}. The calls are listed in ai\\log\\${logName}.`;
   $("rText").textContent = msg; log(msg);
   $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
   } finally { release(); }
@@ -602,7 +602,7 @@ $("addList").onclick = async () => {
   CLASS = { names, ids };
   let n = 0; for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex]; if (isRead(a)) { const was = a.held; nameCheck(b.i, ex); if (a.held && !was) n++; } }
   for (const b of Q) await saveAI(b.i);
-  $("listMsg").textContent = `Checked against ${names.size} name words and ${ids.size} IDs (kept in this page only, never written or sent): ${n} more answer(s) held back.`;
+  $("listMsg").textContent = `Checked against ${names.size} name words and ${ids.size} IDs (kept in this page only, never written or sent): ${GLW.count(n, "more answer")} held back.`;
   log(`class list check: ${n} more held`); heldBox(); table();
 };
 

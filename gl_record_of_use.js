@@ -179,7 +179,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
       const html = recordHTML(b.f);
       const w = await (await b.dir.getFileHandle("record_of_use.html", { create: true })).createWritable(); await w.write(html); await w.close();
       window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank");
-      msg(`Written: record_of_use.html in the exam folder (${b.f.runs.length} run(s), ${b.f.signoffs.length} sign-off(s)).`); log("record of use written: record_of_use.html");
+      msg(`Written: record_of_use.html in the exam folder (${b.f.runs.length} ${b.f.runs.length === 1 ? "run" : "runs"}, ${b.f.signoffs.length} ${b.f.signoffs.length === 1 ? "sign-off" : "sign-offs"}).`); log("record of use written: record_of_use.html");
     };
     el.querySelector('[data-glr="copy"]').onclick = async () => {
       const b = await build(); if (!b) return;

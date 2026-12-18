@@ -145,10 +145,10 @@ async function checkFolder() {
       }
     }
     const nres = Object.values(grades).filter(g => g.rescored).length;
-    if (nres) item("okmark", "Rubric changes", `${nres} answer(s) graded before their rubric was last changed: scored by the rubric as it is now`);
+    if (nres) item("okmark", "Rubric changes", `${GLW.count(nres, "answer")} graded before their rubric was last changed: scored by the rubric as it is now`);
     try { const busy = []; for await (const [n, h] of (await gdir.getDirectoryHandle("checkout")).entries()) if (/\.json$/.test(n)) {
         try { if (Date.now() - Date.parse(JSON.parse(await (await h.getFile()).text()).beat) < 600000) busy.push(n.split("__")[0]); } catch (e) {} }
-      if (busy.length) item("warnmark", "Still checked out", `${[...new Set(busy)].length} question(s) a grader has not handed back yet`); } catch (e) {}
+      if (busy.length) item("warnmark", "Still checked out", `${GLW.count([...new Set(busy)].length, "question")} a grader has not handed back yet`); } catch (e) {}
     toReturn = matches.filter(x => x.outcome === "matched");  // a kept exam is returned only after the instructor sets its row to the student and "matched"
     if (!haveIds) { const n = new Set(Object.keys(grades).map(k => k.split("|")[0])).size; item("okmark", "Grades", `grades found for ${n} exams; which student wrote each is not known yet`); throw "shown"; }
     const missing = ungraded = toReturn.reduce((s, x) => s + exam.boxes.filter((b, i) => !grades[x.ex + "|" + i] || grades[x.ex + "|" + i].score == null).length, 0);

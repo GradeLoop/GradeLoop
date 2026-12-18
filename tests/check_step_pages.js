@@ -607,12 +607,26 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const strip = h => h.replace(/<[^>]+>/g, "");
   const f = GLS.taskView("print", "author-format", { chat: "Claude" }), c = GLS.taskView("print", "author-format", { chat: "Claude", correction: 1 }), v5 = GLS.taskView("print", "v5");
   const own = GLS.taskView("print", "v2", { skip: ["format", "figures", "content"] }), off = GLS.taskView("print", "v3", { skip: ["personal"] });
-  check("O1f the line names the task now and its chat assistant; a correction round says which task it belongs to (\"Formatting your exam: one correction for Claude\")",
-    strip(f.line) === "Now: Formatting your exam, with Claude" && strip(c.line) === "Formatting your exam: one correction for Claude" && strip(GLS.taskView("print", "v1").line) === "Next: Formatting your exam",
+  check("O1f the line names the task now and its chat assistant; a correction round says which task it belongs to (\"Now: Formatting your exam, with Claude: one correction to send back\")",
+    strip(f.line) === "Now: Formatting your exam, with Claude" && strip(c.line) === "Now: Formatting your exam, with Claude: one correction to send back" && strip(GLS.taskView("print", "v1").line) === "Next: Formatting your exam",
     `${strip(f.line)} | ${strip(c.line)}`);
   check("O1g the strip says done, now and next: Print file's strip marks Proof done and names Solutions and rubrics next; an exam from its own pages has no Author tasks; the question check off leaves it out",
     /class="done" data-task="proof"/.test(v5.strip) && /class="now" data-task="printfile"/.test(v5.strip) && /class="next after" data-task="solutions">Solutions and rubrics <em>next<\/em>/.test(v5.strip)
     && !/data-task="format"/.test(own.strip) && /class="now" data-task="proof"/.test(own.strip) && !/data-task="personal"/.test(off.strip));
+  // F3 (18 December): every screen's line has one form: "Now: <task>", then ", with <chat assistant>", then ": <this round>";
+  // a screen with no task: "Next: <task>"
+  const NAMES = GLS.TASKS.map(t => t.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  const NOW = new RegExp(`^Now: (${NAMES})(, with [A-Z][^,:]*)?(: [a-z0-9][^:]*)?$`), NEXT = new RegExp(`^Next: (${NAMES})$`);
+  const OPTS = [{}, { chat: "Claude" }, { correction: 1 }, { chat: "Gemini", correction: 2 }, { skip: ["format", "figures", "content"] }, { open: ["solutions"] }];
+  const bad = [];
+  for (const pg of Object.keys(GLS.PAGES)) for (const sc of [...GLS.TASKS.filter(t => t.page === pg).flatMap(t => t.screens), ...(GLS.NO_TASK[pg] || [])])
+    for (const o of OPTS) { const v = GLS.taskView(pg, sc, o), l = strip(v.line); if (!(v.task ? NOW : NEXT).test(l)) bad.push(`${pg}/${sc} ${JSON.stringify(o)}: "${l}"`); }
+  check("F3 every screen's task line has the one form (\"Now: <task>[, with <chat assistant>][: <this round>]\", or \"Next: <task>\" before any task)", !bad.length, bad.slice(0, 4).join("; "));
+  // F2 (18 December): no "(s)" in what GradeLoop shows or writes: a count says "1 thing" or "3 things" (GLW.count)
+  const RX = /(?<=[\s>"'`(])([A-Za-z][A-Za-z-]*)\(s\)(?=[\s,:!?<"'`]|$)(?! \{)(?! =>)/g;
+  const shipped = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) || /^gl_.*\.js$/.test(f));
+  const ess = shipped.flatMap(f => read(f).split("\n").flatMap((l, i) => [...l.matchAll(RX)].map(m => `${f}:${i + 1} "${m[0]}"`)));
+  check("F2 no \"(s)\" in the shipped pages: every count reads \"1 thing\" or \"N things\"", !ess.length && /const count = \(n, one, many = one \+ "s"\) => `\$\{n\} \$\{\+n === 1 \? one : many\}`;/.test(read("gl_workspace.js")), ess.slice(0, 6).join("; "));
 }
 
 Promise.all(pending).then(report, e => { check("async checks", false, e && e.stack); report(); });

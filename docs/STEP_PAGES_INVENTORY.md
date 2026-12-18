@@ -10,7 +10,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
-| Formatting your exam | `s0Add`: Add your exam file(s) | action | yes (item 3) | `exam.file` (item 4) |
+| Formatting your exam | `s0Add`: Add your exam files | action | yes (item 3) | `exam.file` (item 4) |
 | Formatting your exam | `s0Box`: Box the figures | action | yes (item 3); grey until examPdf: "First add your exam as a PDF: GradeLoop cuts the figures out of it." | `exam.figures` (item 4) |
 | Formatting your exam | `s0None`: My exam has no figures | action | yes (item 3) | `exam.figures` (item 4) |
 | Formatting your exam | `s0Copy`: Copy the prompt | action | yes (item 3); grey until figuresDone: "First box the figures, or press My exam has no figures." | asked here, because the prompt carries this exam's figures, known only after the figures step |

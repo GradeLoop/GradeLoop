@@ -377,7 +377,7 @@ const examsOf = q => ALLEX.filter(ex => !WITHHELD.has(q + "|" + ex));
 const inDoubt = a => !!a && ((a.held && !a.cleared) || a.kept_out);
 // a grader package: the answers to question i that the instructor kept back, said once beside the question
 const keptNote = i => { const k = pkg && pkg.withheld ? pkg.withheld.filter(w => w.q === qid(i)).length : 0;
-  return k ? ` <span class="muted">${k} answer(s) to this question are not in your package: the instructor grades them.</span>` : ""; };
+  return k ? ` <span class="muted">${GLW.count(k, "answer")} to this question are not in your package: the instructor grades them.</span>` : ""; };
 const wsBar = GLW.bar($("wsBar"), { key: "grade-package", fallbackKey: "exam-folder", accept: ["exam", "package", "grading"], choose: "Choose the exam folder, or your grader package",
   chooseOther: "Choose another folder", openLabel: "Grading", canChange: () => held === null, canAuto: () => !!$("grader").value.trim(),
   // after a check-in, Grade opens the exam by itself, with your name from the check-in (addendum 2, A8); a grader package as before
@@ -419,7 +419,7 @@ async function openFolder(h, kind) {
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   ALLEX = exams.slice(); WITHHELD = new Set(pkg && pkg.withheld ? pkg.withheld.map(w => w.q + "|" + w.ex) : []);
   await root.getDirectoryHandle("checkout", { create: true }); await root.getDirectoryHandle("results", { create: true });
-  log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions; you are ${me}` + (pkg ? `; grader package for ${pkg.questions.length} question(s)` : ""));
+  log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions; you are ${me}` + (pkg ? `; grader package for ${GLW.count(pkg.questions.length, "question")}` : ""));
   $("toPlan").classList.toggle("hide", mode !== "instructor");
   GLW.where({ off: mode === "package" });     // graders working from a package do not get the instructor's punch list
   const fixedExam = mode !== "package" && !!examRoot && !!(await GLW.checkin(examRoot));     // an exam with a check-in: no Change (addendum 7, E4)
@@ -525,7 +525,7 @@ async function plan(msg) {
     <div class="row"><label><input type="checkbox" id="viewRead"${VIEW.reading ? " checked" : ""}> the AI's typed reading of each answer</label></div>
     <div class="row"><label><input type="checkbox" id="viewSugg"${VIEW.suggestions ? " checked" : ""}> the AI's suggested rubric items (and so its suggested score)</label></div>
     <p class="muted" style="margin:4px 0 0">Kept in the exam folder (<code>grading\\exam\\grader_view.json</code>), with who changed it and when. A grader package carries only what is ticked here, and a grader's page shows only that. ${VIEW.set_at ? `Last set by ${esc(VIEW.set_by || "?")} on ${esc(new Date(VIEW.set_at).toLocaleString())}.` : "Not changed yet: both are shown."}</p>
-    ${vSince.length ? `<p class="err" style="margin:6px 0 0">Made before this setting: the package(s) of ${[...new Set(vSince.map(m => esc(m.grader)))].join(", ")}. Make them again so that they follow it.</p>` : ""}</div>` +
+    ${vSince.length ? `<p class="err" style="margin:6px 0 0">Made before this setting: ${[...new Set(vSince.map(m => m.grader))].length === 1 ? "the package" : "the packages"} of ${[...new Set(vSince.map(m => esc(m.grader)))].join(", ")}. Make them again so that they follow it.</p>` : ""}</div>` +
   `<div class="pkbox"><b>A grader sent their hand-back file?</b> <button class="quiet" id="hbAdd">Add a hand-back file…</button><p id="hbAddMsg" style="margin:6px 0 0"></p>
     <p class="muted" style="margin:6px 0 0">A grader package is a zip, in the exam folder's <code>handoff</code> folder, with the answers to that grader's questions by exam number, the approved rubrics and the AI readings, and no names.</p></div>`;
   $("hbAdd").onclick = addHandback;
@@ -877,8 +877,8 @@ async function makePackage(who, qs, btn) {
     log(`grader package ${id}.zip: ${r.files} files, ${(r.bytes / 1048576).toFixed(1)} MB, for ${who}: ${qs.join(", ")}`);
     await plan();
     const wl = withheld.map(w => `${qName(w.q)} ${esc(w.ex)}`).join(", ");
-    msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the exam folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${qs.length} question(s), no names).` +
-      (withheld.length ? `<div class="youdo"><b>You grade ${withheld.length} answer(s) yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Send <code>handoff\\${esc(id)}.zip</code> to ${esc(who)} (Box or email). ${esc(who)} unzips it (right-click, Extract All), opens GradeLoop's Grade page and chooses the unzipped folder; the package carries ${esc(who)}'s name.</div>`);
+    msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the exam folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${GLW.count(qs.length, "question")}, no names).` +
+      (withheld.length ? `<div class="youdo"><b>You grade ${GLW.count(withheld.length, "answer")} yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Send <code>handoff\\${esc(id)}.zip</code> to ${esc(who)} (Box or email). ${esc(who)} unzips it (right-click, Extract All), opens GradeLoop's Grade page and chooses the unzipped folder; the package carries ${esc(who)}'s name.</div>`);
   } catch (e) { msg(`<span class="err">The package was not made: ${esc(e.message || e)}</span>`); log("package failed: " + (e.stack || e)); }
   finally { if (btn) GLW.need(btn, ""); }
 }
@@ -921,7 +921,7 @@ async function addHandback() {
     const line = r => r.map(f => /[",\n\r]/.test(f) ? `"${String(f).replace(/"/g, '""')}"` : f).join(",") + "\n";
     const out = (text ? (text.endsWith("\n") ? text : text + "\n") : "exam_number,question,score,out_of,comment,grader,time,items\n") + add.map(line).join("");
     const w = await (await rd.getFileHandle(q + ".csv", { create: true })).createWritable(); await w.write(out); await w.close();
-    report.push(`${esc(Q[i].name)}: ${add.length} grade(s) added` + (older.length ? `, ${older.length} not used (graded more recently here: ${older.join(", ")})` : ""));
+    report.push(`${esc(Q[i].name)}: ${GLW.count(add.length, "grade")} added` + (older.length ? `, ${older.length} not used (graded more recently here: ${older.join(", ")})` : ""));
   }
   try { const hd = await examRoot.getDirectoryHandle("handoff", { create: true });
     const w = await (await hd.getFileHandle(h.name, { create: true })).createWritable(); await w.write(await h.getFile()); await w.close();   // kept with the packages, as the record
@@ -984,7 +984,7 @@ async function board(msg) {
   }
   $("board").innerHTML = rows.join("");
   await pkgPanel();
-  $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${pkg.questions.length} question(s), ${exams.length} exams by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} exams. Check out a free question to grade it. A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
+  $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${GLW.count(pkg.questions.length, "question")}, ${exams.length} exams by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} exams. Check out a free question to grade it. A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
   document.querySelectorAll("[data-take]").forEach(b => b.onclick = () => checkout(+b.dataset.take));
   document.querySelectorAll("[data-rub]").forEach(b => b.onclick = () => checkout(+b.dataset.rub, rubricQ));
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openQ(+b.dataset.open));
@@ -1156,7 +1156,7 @@ function aiBar() {
       (uns.length ? ` <b>${uns.length} answer${uns.length === 1 ? " is" : "s are"} marked Unsure</b> (at the end): grade ${uns.length === 1 ? "it" : "them"} yourself.` : "");
     GLW.done(el, true); return;
   }
-  el.innerHTML = `The AI suggested rubric items for ${sure.length + uns.length} answers: its suggestion is the <b>outlined</b> rubric button(s) under each answer. ` +
+  el.innerHTML = `The AI suggested rubric items for ${sure.length + uns.length} answers: its suggestion is the <b>outlined</b> rubric buttons under each answer (one or more). ` +
     `It is sure of ${sure.length}${uns.length ? `; ${uns.length} ${uns.length === 1 ? "is" : "are"} marked <b>Unsure</b> and need you` : ""}.` +
     (todo.length ? `<div class="row" style="margin-top:6px"><button id="aiAll">Accept the AI's suggestion for ${todo.length} answer${todo.length === 1 ? "" : "s"}</button> <span class="muted">or grade each one yourself; key <kbd>A</kbd> accepts it for the selected answer.</span></div>` : ` The answers it is sure of are already graded.`);
   GLW.done(el, !todo.length && !uns.filter(ex => !(grades[ex] && rubScore(rub, grades[ex].items) != null)).length);
@@ -1340,7 +1340,7 @@ function rRows() {
   document.querySelectorAll("[data-rp]").forEach(x => x.oninput = () => { e.items[+x.dataset.rp].pts = x.value; rCheck(); });
   document.querySelectorAll("[data-rx]").forEach(x => x.onclick = () => {
     const it = e.items[+x.dataset.rx];
-    if (e.used[it.id] && !confirmText(x, `Remove it? ${e.used[it.id]} graded answer(s) have this item; their scores change.`)) return;
+    if (e.used[it.id] && !confirmText(x, `Remove it? ${GLW.count(e.used[it.id], "graded answer has", "graded answers have")} this item; their scores change.`)) return;
     e.items.splice(+x.dataset.rx, 1); rRows(); });
   rCheck();
 }
@@ -1628,7 +1628,7 @@ $("dUse").onclick = async () => {
     ? `<div class="dbad"><b>The AI did not confirm the final answer</b> that ${e.solved.chat ? esc(e.solved.chat) : "the other chat"} gave: either the two chats disagree, or this one could not solve the question (a figure not attached, say). Nothing was filled in. Its reason: ${esc(r.why || "")}<br>If a figure was missing, paste the prompt again with the question image. If the two results differ, work the question yourself, or with a colleague, and correct the final answer before going on.${workBox}</div>`
     : `<div class="dbad"><b>The AI did not confirm your final answer</b>: either its independent solution reaches a different result, or it could not solve the question (a figure not attached, say). Nothing was filled in. Its reason: ${esc(r.why || "")}<br>Check both: if your answer is right, the question may be ambiguous; if the AI is right, correct your final answer and copy the prompt again.${workBox}</div>`; typeset($("dOut")); return; }
   const usedItems = e.items.filter(it => it.id && e.used[it.id]);
-  if (usedItems.length) { $("dOut").innerHTML = `<div class="dbad">${usedItems.length} item(s) here are already used by graded answers, so the draft cannot replace them. Change the items by hand instead.</div>`; return; }
+  if (usedItems.length) { $("dOut").innerHTML = `<div class="dbad">${GLW.count(usedItems.length, "item")} here are already used by graded answers, so the draft cannot replace them. Change the items by hand instead.</div>`; return; }
   if (e.items.some(it => it.text.trim()) && !$("dUse").dataset.sure) { $("dUse").dataset.sure = "1"; $("dUse").textContent = "Press again to replace the items above"; return; }
   delete $("dUse").dataset.sure; $("dUse").textContent = "Use this draft";
   e.items = r.items; if (r.solution) $("rSol").value = r.solution;

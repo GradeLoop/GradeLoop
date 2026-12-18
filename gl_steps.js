@@ -34,7 +34,7 @@
 
   const INVENTORY = [
     // ---------------------------------------------------------------- 1 Author and Print
-    A("print", "Formatting your exam", "s0Add", "Add your exam file(s)", [], "", "examFile", from("exam.file")),
+    A("print", "Formatting your exam", "s0Add", "Add your exam files", [], "", "examFile", from("exam.file")),
     A("print", "Formatting your exam", "s0Box", "Box the figures", ["examPdf"], "First add your exam as a PDF: GradeLoop cuts the figures out of it.", "figuresDone", from("exam.figures")),
     A("print", "Formatting your exam", "s0None", "My exam has no figures", [], "", "figuresDone", from("exam.figures")),
     A("print", "Formatting your exam", "s0Copy", "Copy the prompt", ["figuresDone"], "First box the figures, or press My exam has no figures.", "promptCopied", asked("the prompt carries this exam's figures, known only after the figures step")),
@@ -276,19 +276,22 @@
   const taskName = id => TASK[id].name;
   // The strip and the line, for a page's screen. o.skip: tasks not on this exam's way (an exam from the instructor's own
   // pages has no Author tasks; the question check turned off at the check-in). o.chat: the chat assistant a task works with.
-  // o.open: tasks before the one now that are not done. o.correction: a correction round, "Formatting your exam: one correction for Claude". Returns { strip, line } (HTML).
+  // o.open: tasks before the one now that are not done. o.correction: a correction round, "Now: Formatting your exam, with Claude: one correction to send back". Returns { strip, line } (HTML).
   function taskView(page, screen, o = {}) {
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const skip = new Set(o.skip || []), mine = TASKS.filter(t => t.page === page && !skip.has(t.id)), now = taskOf(page, screen);
     const at = now ? mine.indexOf(now) : -1, after = TASKS.slice(TASKS.indexOf(mine[mine.length - 1]) + 1).find(t => !skip.has(t.id));
     const open = new Set(o.open || []);   // tasks before this one that are not done yet (the solutions, deferred: E3)
     const cls = i => at < 0 ? (i === 0 ? "next" : "later") : i < at ? (open.has(mine[i].id) ? "todo" : "done") : i === at ? "now" : i === at + 1 ? "next" : "later";
-    const strip = mine.map((t, i) => `<span class="${cls(i)}" data-task="${t.id}">${esc(t.name)}${cls(i) === "next" ? ' <em>next</em>' : ""}</span>`).join("")
-      + (after && at === mine.length - 1 ? `<span class="next after" data-task="${after.id}">${esc(after.name)} <em>next</em></span>` : "");
+    const pill = (t, c) => `<span class="${c}" data-task="${t.id}">${esc(t.name)}${/^next/.test(c) ? ' <em>next</em>' : ""}</span>`;
+    const pills = mine.map((t, i) => pill(t, cls(i)));
+    if (after && at === mine.length - 1) pills.push(pill(after, "next after"));
+    // the task now and the next one are one group: the strip wraps between groups, never leaving "next" alone on a line (F1)
+    const strip = pills.reduce((out, h, i) => (i && /class="next/.test(h) && /class="now"/.test(pills[i - 1])) ? (out.pop(), [...out, `<div class="grp">${pills[i - 1]}${h}</div>`]) : [...out, h], []).join("");
     const who = o.chat ? `, with ${esc(o.chat)}` : "";
+    // one form on every screen (F3): "Now: <task>", then ", with <chat assistant>", then ": <what this round is>"
     const line = !now ? (mine.length ? `Next: ${esc(mine[0].name)}` : "")
-      : o.correction ? `<b>${esc(now.name)}:</b> ${o.correction === 1 ? "one correction" : o.correction + " corrections"} for ${o.chat ? esc(o.chat) : "your chat assistant"}`
-      : `<b>Now: ${esc(now.name)}</b>${who}`;
+      : `<b>Now: ${esc(now.name)}</b>${who}` + (o.correction ? `: ${o.correction === 1 ? "one correction" : o.correction + " corrections"} to send back${o.chat ? "" : " to your chat assistant"}` : "");
     return { strip, line, task: now ? now.id : null };
   }
   // Draws them into the page's two places, #taskStrip and #taskNow
