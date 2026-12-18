@@ -550,8 +550,21 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // addendum 10: VERIFYING.md brought up to 1.2
 {
   const v = read("VERIFYING.md"), c4 = (v.match(/^\| 4 \|.*$/m) || [""])[0];
-  check("V1 to V4 VERIFYING.md: the browser test's result is for the 1.2 candidate; claim 4 names the folder that holds your exams and the handles kept for each tab, checked by the script and the browser test; the reviewers' question on SOC 2, HECVAT and approval; check L, the two-tab test",
-    /Result for the GradeLoop 1\.2 candidate, 17 December 2026/.test(v) && !/no session storage, cookies/i.test(v) && !/GradeLoop 1\.0\.0, 12 December/.test(v)
+  // V1 (H1 of 18 December 2026): VERIFYING.md names the candidate commit, and the browser test's result line is for that
+  // same commit. No date or wording that changes with each candidate is pinned here.
+  const candidate = t => {
+    const named = (t.match(/\*\*The final GradeLoop 1\.2 candidate is commit `([0-9a-f]{7,40})`\*\*/) || [])[1];
+    const result = (t.match(/^Result for that candidate, [^(\n]*\(commit `([0-9a-f]{7,40})`/m) || [])[1];
+    return !named ? { ok: false, why: "no candidate commit named" } : !result ? { ok: false, why: "no result line for the candidate" }
+      : result !== named ? { ok: false, why: `the result line is for ${result}, the candidate is ${named}` } : { ok: true, why: named };
+  };
+  const vc = candidate(v);
+  check("V1 VERIFYING.md names the 1.2 candidate commit, and the browser test's result line is for that commit", vc.ok, vc.why);
+  check("V1 the check itself refuses a result line for another commit, and a VERIFYING.md with no candidate named",
+    !candidate("**The final GradeLoop 1.2 candidate is commit `1111111`**\nResult for that candidate, 1 January 2027 (commit `2222222`, in a browser)").ok
+    && !candidate("Result for that candidate, 1 January 2027 (commit `2222222`, in a browser)").ok);
+  check("V2 to V4 VERIFYING.md: claim 4 names the folder that holds your exams and the handles kept for each tab, checked by the script and the browser test; the reviewers' question on SOC 2, HECVAT and approval; check L, the two-tab test",
+    !/no session storage, cookies/i.test(v) && !/GradeLoop 1\.0\.0, 12 December/.test(v)
     && /the folder that holds your exams/.test(c4) && /also kept once for each tab/.test(c4) && /every IndexedDB key the code reads or writes/.test(c4)
     && /\*\*Does GradeLoop have a SOC 2 report or a HECVAT\? Is it approved\?\*\*/.test(v) && /\*\*L\. Run the two-tab test[^*]*\*\* From a copy of the GradeLoop folder, with `lib` present: `node tests\/check_tabs\.js`/.test(v)
     && /checks H to L are automated/.test(v) && !/The six steps|\(line \d+\)|\.html:\d+/.test(v) && /IDB_KEYS = \{/.test(read("tools/check_privacy.py")) && /const EXPECTED_IDB = /.test(read("tests/check_no_data_kept.js")));
