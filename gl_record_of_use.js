@@ -104,6 +104,8 @@
     // the solutions and rubrics, approved once for the whole exam (addendum 18; rulings register E2)
     if (solutionsApproval) signoffs.push({ what: "Grade: solutions and rubrics approved, the whole exam at once", by: solutionsApproval.approved_by, at: solutionsApproval.approved_at,
       detail: `${(solutionsApproval.questions || []).length} questions${solutionsApproval.before_exam ? ", before the exam was given" : ", after the exam was scanned in"}` });
+    for (const x of (solutionsApproval && solutionsApproval.after_edits) || [])     // E14: a question edited after it, approved again or not
+      signoffs.push({ what: `Grade: ${x.question}'s rubric ${x.status === "approved" ? "approved again, after an edit" : "edited, no longer approved"}`, by: x.by, at: x.at, detail: "" });
     return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, checkin: checkinFacts(checkin) };
   }
 

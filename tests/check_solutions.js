@@ -11,6 +11,8 @@
 //      approval; the rubrics are in grading\rubric, approved, and the approval is in the record of use's file.
 //   S2 Its place: after Print file, before Exam day: the board's Continue and Where am I? open Grade on it.
 //   S3 Put off: recorded in the exam folder with who and when, and shown on the board.
+//   E14 After the whole-exam approval, an edit to one question's rubric, saved, leaves it not approved and the gate names it;
+//      approving it again records name and time, on the rubric and in solutions_approval.json, and the record of use.
 //   S4 The gate: put off and the exam scanned in, Check for names, the AI reader, grading and grader packages each refuse
 //      and say why (the questions not approved named on the page); approving opens them. Sort and match keeps the rubrics.
 // Serves this folder on http://127.0.0.1:8806, GET only.
@@ -110,6 +112,33 @@ const CASES = ["sr99_stage", "sr99_defer"];
     check("S1 D: the approval is recorded once for the record of use (solutions_approval.json, before the exam)", !!ap && ap.approved_by === "Dr. Test99" && ap.before_exam === true && JSON.stringify(ap.questions) === JSON.stringify(names), JSON.stringify(ap));
     const s1 = await status("sr99_stage");
     check("S1 three pastes and one approval: the stage is done, and Exam day is next", s1.it.done && s1.next.id !== "solutions", JSON.stringify(s1));
+
+    // ---------------------------------------------------------------- E14: an edit after the whole-exam approval
+    await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_stage"), put = async (dir, n, data) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
+      await put(await d.getDirectoryHandle("output", { create: true }), "record.json", "{}");
+      const g = await d.getDirectoryHandle("grading", { create: true });
+      await put(await g.getDirectoryHandle("exam", { create: true }), "exam.json", await (await fetch("demo/DEMO101_exam/exam/exam.json")).text());
+      await put(await g.getDirectoryHandle("bodies", { create: true }), "099.pdf", await (await fetch("demo/DEMO101_exam/exam/front_blank.pdf")).arrayBuffer());
+      document.getElementById("grader").value = "Dr. Test99"; await openFolder(d, "exam"); });
+    await until(() => shown === 6 || shown === 2);
+    const gateOf = () => p.evaluate(async () => { const G = await GLW.solutionsGate(await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_stage")); return { ok: G.ok, line: G.line || "" }; });
+    const e0 = await gateOf();
+    await p.evaluate(() => rubricQ(0)); await until(() => !document.getElementById("v5").classList.contains("hide") && !!document.querySelector("[data-rt]"));
+    await p.fill("[data-rt]", "Edited after the whole-exam approval (invented)");
+    await p.click("#rDraft"); await p.waitForTimeout(800);
+    const r1 = (await rubrics("sr99_stage"))[0], e1 = await gateOf();
+    check("E14 an edit to an approved question's rubric, saved, leaves that question not approved, and the gate names it alone",
+      e0.ok && r1.status === "draft" && !r1.approved_by && !e1.ok && /Not yet approved: Q1\./.test(e1.line), `${JSON.stringify(e0)} | ${r1.status} | ${e1.line}`);
+    await p.evaluate(() => rubricQ(0)); await until(() => !!document.querySelector("[data-rt]"));
+    await p.fill("#rBy", "Dr. Test99"); await p.waitForTimeout(300);
+    await p.click("#rApprove"); await p.waitForTimeout(800);
+    const r2 = (await rubrics("sr99_stage"))[0], e2 = await gateOf(), ap2 = JSON.parse(await fileOf("sr99_stage", "solutions_approval.json") || "null");
+    check("E14 approved again: by name and time, on the question alone, and the gate opens",
+      r2.status === "approved" && r2.approved_by === "Dr. Test99" && /^\d{4}-/.test(r2.approved_at || "") && r2.approved_with === "this question" && e2.ok, `${JSON.stringify(r2)} | ${JSON.stringify(e2)}`);
+    const fx = await p.evaluate(ap => GLR.facts({ solutionsApproval: ap }).signoffs.map(x => x.what), ap2);
+    check("E14 the record keeps both, with name and time (solutions_approval.json), and the record of use names them",
+      !!ap2 && (ap2.after_edits || []).length === 2 && ap2.after_edits[0].status === "draft" && ap2.after_edits[1].status === "approved" && ap2.after_edits.every(x => x.question === "Q1" && x.by === "Dr. Test99" && x.at)
+      && fx.includes("Grade: Q1's rubric edited, no longer approved") && fx.includes("Grade: Q1's rubric approved again, after an edit"), `${JSON.stringify(ap2 && ap2.after_edits)} | ${JSON.stringify(fx)}`);
 
     // ---------------------------------------------------------------- S3, S4: put off, then the gate after scan-in
     await setup("sr99_defer");

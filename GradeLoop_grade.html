@@ -761,6 +761,16 @@ function exBlocks(t) {      // the reply, one block for each question, by the na
   if (last) out[last.k] = t.slice(last.at).replace(/@@END\s*$/, "");
   return out;
 }
+// E14: after the whole-exam approval (solutions_approval.json in the exam folder), each later save of a question's rubric is
+// added to that record, with name and time: "draft" (no longer approved) or "approved" (approved again). The record of use reads it.
+async function noteAfterApproval(question, status, by, at) {
+  if (!examRoot) return;
+  let ap = null; try { ap = JSON.parse(await (await (await examRoot.getFileHandle("solutions_approval.json")).getFile()).text()); } catch (e) { return; }
+  if (!ap || !(ap.questions || []).includes(question)) return;
+  (ap.after_edits ||= []).push({ question, status, by, at });
+  const w = await (await examRoot.getFileHandle("solutions_approval.json")).createWritable(); await w.write(JSON.stringify(ap, null, 1)); await w.close();
+  log(`${question}: ${status === "approved" ? "approved again" : "no longer approved"} after the whole-exam approval (solutions_approval.json)`);
+}
 async function writeRubricRec(i, rec) {
   const dir = await root.getDirectoryHandle("rubric", { create: true });
   const w = await (await dir.getFileHandle(qid(i) + ".json", { create: true })).createWritable(); await w.write(JSON.stringify(rec, null, 1)); await w.close();
@@ -1482,9 +1492,12 @@ async function rSave(status) {
   const sol = $("rSol").value.trim(); if (sol) rec.solution = sol; else delete rec.solution;
   if (e.drafted) rec.drafted = e.drafted; else delete rec.drafted;
   if (e.solved) rec.solved = e.solved; else delete rec.solved;
-  if (status === "approved") { rec.approved_by = by; rec.approved_at = now; } else { delete rec.approved_by; delete rec.approved_at; }
+  // E14: a question saved here is approved on its own, by this name and time; saved as a draft it is not approved, and the
+  // gate (E3) holds it until it is approved again. The whole-exam approval's mark is not carried over to it.
+  if (status === "approved") { rec.approved_by = by; rec.approved_at = now; rec.approved_with = "this question"; } else { delete rec.approved_by; delete rec.approved_at; delete rec.approved_with; }
   const dir = await root.getDirectoryHandle("rubric", { create: true });
   const w = await (await dir.getFileHandle(qid(e.i) + ".json", { create: true })).createWritable(); await w.write(JSON.stringify(rec, null, 1)); await w.close();
+  await noteAfterApproval(b.name, status, by || me, now);
   log(`${b.name}: rubric ${status === "approved" ? "approved by " + by : "saved as a draft"} (${items.length} items, ${e.mode}${e.drafted ? ", drafted with a chat assistant" : ""})`);
   return true;
 }
