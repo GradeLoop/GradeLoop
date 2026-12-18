@@ -72,7 +72,7 @@ const LONG = 1568;          // longest side of an answer image, as the AI reader
 const qid = i => "q" + String(i).padStart(2, "0");
 const isRead = a => a && typeof a.reading === "string";
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
-let AI = {}, CLASS = null, localRun = false, examFolder = null, NF = {};     // examFolder: the exam folder, when it was opened (not its grading folder alone)
+let AI = {}, localRun = false, examFolder = null, NF = {};     // examFolder: the exam folder, when it was opened (not its grading folder alone)
 
 // ---------------------------------------------------------------- files
 async function readJSON(dir, name) { try { return JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text()); } catch (e) { return null; } }
@@ -201,8 +201,6 @@ function nameCheck(i, ex) {
   if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the reader marked a name, ID or email");
   if (EMAIL.test(t)) why.push("an email address");
   if (IDNUM.test(t)) why.push("a number shaped like a student ID");
-  if (CLASS) { const words = t.toLowerCase().match(/[a-zÀ-ɏ'-]{3,}/g) || [], hit = words.find(w => CLASS.names.has(w)); if (hit) why.push(`the word "${hit}", a name in the class list`);
-    const nums = t.match(/\d{6,}/g) || []; if (nums.some(n => CLASS.ids.has(n))) why.push("a student ID from the class list"); }
   }
   if (why.length && !a.cleared) { a.held = true; a.held_reason = why.join("; "); }
   else if (!why.length) { delete a.held; delete a.held_reason; }
@@ -211,21 +209,11 @@ function heldBox() {
   const rows = [];
   for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex]; if (a && (a.held || a.kept_out)) rows.push({ b, ex, a }); }
   if (!rows.length) { $("held").innerHTML = '<span class="muted">No answer is held back.</span>'; return; }
-  // a class-list word that is also an ordinary word (a surname such as Power or Field) can hold many answers: cleared in one go
-  const words = {}; for (const { a } of rows) for (const m of (a.held_reason || "").matchAll(/the word "([^"]+)"/g)) words[m[1]] = (words[m[1]] || 0) + 1;
-  const wordBtns = Object.entries(words).filter(([, n]) => n > 1).map(([w, n]) => `<button class="small quiet" data-word="${esc(w)}">"${esc(w)}" is not a name here (${n} answers)</button>`).join(" ");
-  $("held").innerHTML = (wordBtns ? `<p style="margin:0 0 8px">${wordBtns}</p>` : "") + `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
+  $("held").innerHTML = `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
     <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}</td>
     <td>${a.kept_out ? `<button class="small quiet" data-un="${b.i}|${ex}">Let it be sent</button>` : a.cleared ? "" : `<button class="small quiet" data-clear="${b.i}|${ex}">Clear: a false alarm</button> <button class="small quiet" data-out="${b.i}|${ex}">Keep it out</button>`}</td></tr>`).join("")}</tbody></table>
     <p class="muted" style="font-size:14px;margin:8px 0 0">Check each against the handwriting (on the grading page, Grade). A held answer is not sent, to read or to suggest; it is graded from the handwriting. Anything known about it stays on this computer.</p>`;
   const act = (sel, f) => document.querySelectorAll(sel).forEach(btn => btn.onclick = async () => { const [i, ex] = btn.dataset[Object.keys(btn.dataset)[0]].split("|"); f(AI[+i].answers[ex]); await saveAI(+i); heldBox(); summary(); });
-  document.querySelectorAll("[data-word]").forEach(btn => btn.onclick = async () => {
-    const w = btn.dataset.word; if (CLASS) CLASS.names.delete(w);
-    for (const b of Q) { let ch = false; for (const ex of exams) { const a = AI[b.i].answers[ex]; if (!a || !a.held) continue;
-      const left = (a.held_reason || "").split("; ").filter(r => r !== `the word "${w}", a name in the class list`);
-      if (left.length !== (a.held_reason || "").split("; ").length) { ch = true; if (left.length) a.held_reason = left.join("; "); else { delete a.held; delete a.held_reason; } } }
-      if (ch) await saveAI(b.i); }
-    log(`"${w}" cleared as not a name`); heldBox(); summary(); });
   act("[data-clear]", a => { a.cleared = true; delete a.held; });
   act("[data-out]", a => { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); delete a.held; });
   act("[data-un]", a => { delete a.kept_out; delete a.kept_out_reason; });
