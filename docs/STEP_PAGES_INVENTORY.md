@@ -17,7 +17,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Author, step 0 | `aPasteText`: Your chat assistant's whole reply | field | yes (item 3) | asked here, because the chat assistant's reply exists only after the chat (design phase 2: what is still asked) |
 | Author, step 0 | `aPasteSave`: Save it in the author folder and read it | action | yes (item 3); grey until pasted: "First paste your chat assistant's whole reply in the box above." | asked here, because the reply is pasted here |
 | Figures | `fsAll`: I went through every page of my exam, and every figure in it has a rectangle | field | yes (item 3) | asked here, because only you can see every figure in your exam |
-| Figures | `fsUse`: Use these figures | action | yes (item 3); grey until figsMarked, figsTicked: "First mark every figure listed in red, and tick the box above." | asked here, because you box the figures here |
+| Figures | `fsUse`: Use these figures | action | yes (item 3); grey until figsNoBlue, figsAny, figsMarked, figsTicked: "First mark every figure listed in red, and tick the box above." | asked here, because you box the figures here |
 | Author | `a_by`: Content checked by (your name) | field | yes (item 3) | `persona.name` (item 4) |
 | Author | `aGo`: Approve the content and continue | action | yes (item 3); grey until contentBy: "First type your name above." | asked here, because a sign-off: pressed by the person (design phase 2, rule 3) |
 | 2 Check | `toConfirm`: Continue | action | yes (item 3) | asked here, because moves on once the exam pages pass the check |

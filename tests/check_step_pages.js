@@ -156,9 +156,9 @@ const LATER = new Set();
     GLS.examCode("ENG 6", "Final Examination") === "ENG6FN" && GLS.examCode("EEC 170", "Midterm 2") === "EEC170MT2" && GLS.examCode("Engineering 6", "Engineering 6 Final Examination") === "6FN"
     && ["", "EXAM", "AAAA"].every(GLS.placeholderCode) && !GLS.placeholderCode("ENG6FN") && /f_code: v => \/\^\[A-Z0-9\]\{2,10\}\$\/i\.test\(v\.trim\(\)\) && !GLS\.placeholderCode\(v\)/.test(p)
     && p.includes("const printName = `print_${cfg.code}_LEGAL.pdf`"));
-  check("P10 Print: the exam file the check-in put in author is shown as ready, with Replace; \"Does your exam have figures?\" is asked once at the check-in, and Author skips My exam has no figures when the answer is yes, and the step when it is no",
+  check("P10 Print: the exam file the check-in put in author is shown as ready, with Replace; \"Does your exam have figures?\" is asked once at the check-in, and Author asks \"My exam has no figures after all\" when the answer is yes and none is boxed (addendum 17, P2), and skips the step when it is no",
     /ckFile \? `<b>Your exam:<\/b> \$\{esc\(ckFile\)\}\. <span class="ok">Ready\.<\/span> <a href="#" id="s0Add">Replace<\/a>/.test(p) && /CKV\.exam_figures === false && !\(await boxedFigures\(adir\)\)/.test(p)
-    && /chk \|\| \(CK && CKV\.exam_figures === true\) \? "" : '<button id="s0None"/.test(p) && C.blank().exam.figures === null && /id="e_figs"/.test(read("GradeLoop_checkin.html")));
+    && p.includes('${chk ? "" : `<button id="s0None" class="quiet" style="padding:3px 10px">${ckFigures() ? "My exam has no figures after all" : "My exam has no figures"}</button>`}') && C.blank().exam.figures === null && /id="e_figs"/.test(read("GradeLoop_checkin.html")));
   check("P11 Print: with the question check off at the check-in, Print says so, skips it, and the approval records it",
     /if \(!PF\.checkOn\) \{ await drawProof\(\);/.test(p) && /PF\.checkOn \? \{\} : \{ question_check: "turned off at the check-in" \}/.test(p) && /async function questionGate\(\) \{\n  if \(!PF\.checkOn\) return \{ ok: true, problems: \[\] \};/.test(p));
   // the drafting list (ruling 16:49), the key (never saved), the name check's switch, Return's advice
