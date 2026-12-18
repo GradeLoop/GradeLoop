@@ -98,10 +98,10 @@
     return at;
   }
   // The loop, in its middle: the exam's name and "You are here" (the board's answer, hereStep). The name: for an exam
-  // with a check-in, its title and term (as on the board), which wrap between words; otherwise the folder name, which may
-  // break only after an underscore (a <wbr> there; the page lets nothing else break inside a word).
+  // with a check-in, its name (GLC.examName, as on the board); otherwise the folder name. Either wraps between words or
+  // after an underscore (a <wbr> there; the page lets nothing else break inside a word).
   function loopName(S) {
-    return S.title ? esc(S.title) : esc(S.name).replace(/_/g, "_<wbr>");
+    return esc(S.title || S.name).replace(/_/g, "_<wbr>");   // a title may hold underscores too: it wraps after them (addendum 17, L3)
   }
   function loopMidHTML(S) {
     const at = hereStep(S, S.path || null);
@@ -113,15 +113,15 @@
   // the same points, names and order everywhere; each page passes only what differs (mode, the exam's status, its page).
   // No numbers. The track: grey before student work, purple where names are present, pale blue by booklet number only.
   const LOOP_AT = {      // x, y, r; the label's x, y and anchor; the small line under it
-    checkin: [88, 64, 28, 128, 22, "middle", ""],
+    checkin: [88, 64, 28, 142, 22, "middle", ""],   // clear of the Gradescope arrow (addendum 17, L1)
     author: [200, 60, 28, 200, 116, "middle", "one booklet per student"],
     examday: [420, 60, 20, 420, 108, "middle", "students write the exam"],
     scan: [640, 60, 28, 640, 116, "middle", "scans in order, names apart"],
     names: [770, 190, 28, 812, 186, "start", "on this computer"],
-    reader: [640, 320, 28, 640, 270, "middle", "reads, then suggests"],
-    grade: [420, 320, 28, 420, 270, "middle", "a person decides every score"],
-    return: [200, 320, 28, 200, 270, "middle", "graded PDFs, grades file"],
-  };
+    reader: [640, 320, 28, 640, 374, "middle", "reads, then suggests"],
+    grade: [420, 320, 28, 420, 374, "middle", "a person decides every score"],
+    return: [200, 320, 28, 200, 374, "middle", "graded PDFs, grades file"],
+  };   // every label below its point, on every page (addendum 17, L1): above the bottom row, a label met the purple arc
   // the step pages' loop has no small lines and no centre text (addendum 7, E6): these labels move clear of their points
   const LOOP_STEP_LABEL = { checkin: [88, 20, "middle"], names: [728, 196, "end"] };
   const LOOP_HOVER = { checkin: "Your answers for this exam, and the agreement you sign, before anything else. No student work yet.",
@@ -147,15 +147,16 @@
       const name = start ? "Start here" : st.name, link = mode !== "door" && on && st.page;
       const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` + (state === "done" ? `<text class="n" x="${x}" y="${y}">✓</text>` : "") +
         `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>` + (small && mode !== "step" ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +
-        (mine ? `<text class="you" x="${lx}" y="${y > 200 ? y + r + 26 : ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
+        (mine ? `<text class="you" x="${lx}" y="${ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
       return `<g class="st ${state}${start ? " start" : ""}${mine ? " mine" : ""}" id="lp-${st.id}" data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc(LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` +
         (link ? `<a href="${st.page}">${inner}</a>` : inner) + `</g>`;
     }).join("\n  ");
     const mid = mode === "door" ? `<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
       : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
+      : mode === "board" ? `<b>${loopName(S)}</b>`   // the board says "You are here" once, in its line under the loop (addendum 17, L2)
       : `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(STEP[at].name)}</span>`;
     const title = STEPS.map(x => x.name).join(", then ") + ", and back to the students";
-    return `<svg viewBox="-150 -44 1110 424" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
+    return `<svg viewBox="-150 -44 1110 464" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
   <path class="seg none" d="M200,60 L420,60"/>
   <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
   <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
@@ -164,16 +165,27 @@
   ${mode === "step" ? "" : `<defs><marker id="loopArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
   <path class="fork" d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150 L42,170" marker-end="url(#loopArrow)"/>
   <text class="mark" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>
-  <text class="mark" x="44" y="185" text-anchor="end">graded exams</text>
-  <text class="mark" x="44" y="205" text-anchor="end">back to students</text>`}
+  <text class="mark" x="40" y="204" text-anchor="end">graded exams</text>
+  <text class="mark" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
   ${mode === "step" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
 </svg>` + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI service and graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
+  }
+  // The exam's name in the loop's middle is never clipped (addendum 17, L3): it wraps at a word or after an underscore
+  // (never inside a word, A4); a name still wider than the box is drawn smaller until it fits.
+  function fitMid(m) {
+    const b = m && m.querySelector("b"); if (!b || !b.getBoundingClientRect) return;
+    b.style.fontSize = ""; let px = parseFloat(getComputedStyle(b).fontSize) || 18;
+    while (px > 10 && (b.scrollWidth > b.clientWidth + 1 || m.scrollHeight > m.clientHeight + 1)) { px -= 1; b.style.fontSize = px + "px"; }
   }
   // Draws the loop into el (a figure), and says what a step does when it is pointed at
   function drawLoop(el, o = {}) {
     if (!el) return; const html = loopSVG(o); if (el.dataset.drawn === html) return; el.dataset.drawn = html; el.innerHTML = html;
     el.classList.add("loop", "loop-" + (o.mode || "door")); const m = el.querySelector(".midbox"), keep = m ? m.innerHTML : "";
+    fitMid(m);
+    if (m && BROWSER) {   // fitted again once the fonts are in and whenever the box changes size
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitMid(m));
+      if (typeof ResizeObserver === "function") new ResizeObserver(() => fitMid(m)).observe(m); }
     el.querySelectorAll(".st").forEach(g => { const on = () => { if (m) m.innerHTML = `<b>${esc(g.dataset.t)}</b><span>${esc(g.dataset.d)}</span>`; }, off = () => { if (m) m.innerHTML = keep; };
       g.addEventListener("mouseenter", on); g.addEventListener("mouseleave", off); g.addEventListener("focusin", on); g.addEventListener("focusout", off); });
   }
@@ -506,7 +518,7 @@
       detail: nCsv && nPdf ? `class list and ${nPdf} scan file${nPdf === 1 ? "" : "s"} in the exam folder`
         : !nCsv && nPdf ? (hasExport ? "make classlist.csv from your learning system's export: Sort and match does it, with one button" : "put the class list, or your learning system's gradebook export, in <code>classlist</code>")
         : nCsv ? "put the scanner's PDFs in <code>scans</code>"
-        : "then put the class list (or your learning system's export) in <code>classlist</code>, and the scanner's PDFs in <code>scans</code>" });
+        : "put the class list (or your learning system's export) in <code>classlist</code>, and the scanner's PDFs in <code>scans</code>" });   // a part of its own, not a continuation of the title (addendum 17, L4)
 
     // 2 Sort and match
     const rec = await jsonOf(ex, "output", "record.json"), mt = await textOf(ex, "identity", "matches.csv");

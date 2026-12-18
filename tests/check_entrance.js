@@ -87,7 +87,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const L1 = boardOf(S1, B1), L0 = boardOf(S0, B0);
   check("A1 the loop is one drawing, GLW.loopSVG in gl_workspace.js, from the step table; the board draws it with its key; no page holds a loop of its own",
     /function loopSVG\(o = \{\}\)/.test(ws) && /const pts = STEPS\.map\(/.test(ws) && /<ul class="key">/.test(L1) && /<figure class="loop" id="boardPath"/.test(checkin)
-    && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board"/.test(checkin) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/<svg viewBox="-150 -44 1110 424"/.test(read(f))));
+    && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board"/.test(checkin) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/<svg viewBox="-150 -44 1110 464"/.test(read(f))));
   check("A2 the loop's steps carry the table's names, Check-in first, the same on every page", JSON.stringify(pts(L1).map(x => x.name)) === JSON.stringify(TABLE), pts(L1).map(x => x.name).join(", "));
   check("A3 the Check-in point: on the loop before Author and Print, opening the check-in on the board; the next step before signing, done after",
     pts(L1)[0].id === "checkin" && pts(L1)[1].id === "author" && /<g class="st next" id="lp-checkin"[^>]*><a href="GradeLoop_checkin\.html">/.test(L0)
@@ -100,8 +100,8 @@ function examFolder(name, c, { signed = false } = {}) {
     folder40.length === 40 && /\.loop \.midbox b, \.loop \.midbox span \{ overflow-wrap:normal; word-break:normal; hyphens:none; \}/.test(css)
     && breaks.length === (folder40.match(/_/g) || []).length + 1 && breaks.slice(0, -1).every(p => p.endsWith("_")) && breaks.join("") === folder40
     && lt === "Engineering 6 Final Examination, Winter 2027" && !lt.includes("<wbr>") && S1.title === "DEMO 101 Final Exam, Winter 2027" && /<b>DEMO 101 Final Exam, Winter 2027<\/b>/.test(L1));
-  check("A5 the line under the name in the loop is \"You are here: <step name>\", the board's answer (and Where am I?'s)",
-    L1.includes(`You are here: ${B1.hereName}<`) && L0.includes(`You are here: ${B0.hereName}<`) && W.loopMidHTML(S1).includes(`You are here: ${B1.hereName}<`)
+  check("A5 \"You are here: <step name>\" is the board's answer, said once: in the board's line under the loop, not inside it (addendum 17, L2), and in Where am I?'s",
+    !L1.includes("You are here") && !L0.includes("You are here") && checkin.includes("`You are here: ${B.hereName}`") && W.loopMidHTML(S1).includes(`You are here: ${B1.hereName}<`)
     && !/"Next: " \+ esc\(S\.next\.title/.test(ws));
 
   // ------------------------------------------------------------------ 3. The door (index.html)

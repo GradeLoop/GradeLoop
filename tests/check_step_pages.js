@@ -374,12 +374,12 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const fo = C.blank(); fo.services.format_only = true; const p = C.pathOf(fo), S = { path: p, items: [{ id: "checkin", done: true }, { id: "author", done: false }], name: "DEMO101_Final", title: "Final, Winter 2027" };
   const door = W.loopSVG({ mode: "door" }), board = W.loopSVG({ mode: "board", S }), step = W.loopSVG({ mode: "step", S, page: "grade" }), old = W.loopSVG({ mode: "board", S: { items: [], name: "DEMO101_Quiz" } });
   const names = [door, board, step, old].map(svg => JSON.stringify(pts(svg).map(x => [x.id, x.name])));
-  const files = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).filter(f => read(f).includes('viewBox="-150 -44 1110 424"'));
+  const files = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).filter(f => read(f).includes('viewBox="-150 -44 1110 464"'));
   check("C3a one loop: its drawing is in gl_workspace.js only (GLW.loopSVG), and the door, the board, a step page and an exam made before the check-in show the same points, by the same names, in the step table's order",
     JSON.stringify(files) === '["gl_workspace.js"]' && names.every(n => n === names[0]) && names[0] === JSON.stringify(W.STEPS.map(x => [x.id, x.name])), files.join(", ") + " " + names.join(" | "));
-  check("C3b what differs, and only that: the door has Start here (gold), no link and no key; the board has this exam's progress, You are here and the key; a step page is smaller and marks the page open; an exam with no check-in has every step lit",
+  check("C3b what differs, and only that: the door has Start here (gold), no link and no key; the board has this exam's progress and the key, and says You are here once, under the loop, not inside it (addendum 17, L2); a step page is smaller and marks the page open; an exam with no check-in has every step lit",
     /<g class="st lit start" id="lp-checkin"/.test(door) && !/<a /.test(door) && !/class="key"/.test(door) && door.includes("<b>Every exam starts at Check-in</b>")
-    && /class="key"/.test(board) && board.includes("You are here: Author and Print") && pts(board)[0].cls[0] === "done" && pts(board)[1].cls[0] === "next" && /<a href="GradeLoop_print\.html">/.test(board)
+    && /class="key"/.test(board) && !board.includes("You are here") && /\$\("boardHere"\)\.textContent = B\.here === "done" \? "Every step is done\." : `You are here: \$\{B\.hereName\}`/.test(ck) && pts(board)[0].cls[0] === "done" && pts(board)[1].cls[0] === "next" && /<a href="GradeLoop_print\.html">/.test(board)
     && /class="loopsvg loop-step"/.test(step) && !/class="d"/.test(step) && /<g class="st off mine" id="lp-grade"/.test(step) && !/foreignObject|class="mark"/.test(step)
     && !pts(old).some(x => x.cls.includes("off")) && /\.loop-step \{ max-width:760px; margin:4px auto 10px; \}/.test(read("gl_style.css")));
   const LB = (ck.match(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/) || [""])[0];

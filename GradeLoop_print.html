@@ -45,6 +45,7 @@
     <button id="aPasteSave">Save it in the author folder and read it</button> <span id="aPasteMsg"></span>
   </div>
   <p><button id="aReload" class="quiet">Read the author folder again</button> <span class="muted" style="font-size:14px">after you change a file in it yourself</span> <button id="aPasteOpen" class="quiet hide">Paste a corrected file from your chat assistant</button></p>
+  <p><button id="aAgain" class="quiet">Start Author again</button> <span class="muted" style="font-size:14px">a new, empty author folder; the earlier one is kept, renamed with today's date and time</span> <span id="aAgainMsg"></span></p>
 </section>
 <div id="glHost" style="position:absolute;left:-30000px;top:0" aria-hidden="true"></div>
 
@@ -1324,6 +1325,10 @@ async function authorStart() {
   if (["author", "figures", "source", "formula"].includes(root.name.toLowerCase())) return false;   // refused by the check, one level up
   let a = null; try { a = await root.getDirectoryHandle("author"); } catch (e) { /* none */ }
   if (a) { await openAuthor(a); return true; }
+  // the check-in made this exam: its way on is Author, said plainly, never "This folder cannot be used" first (addendum 17, L6)
+  if (CK && !(await root.getDirectoryHandle("source").then(() => true, () => false))) {
+    a = await root.getDirectoryHandle("author", { create: true }); log(`author: made the author folder in ${root.name} (the check-in's exam)`);
+    await step0(a); return true; }
   let n = 0; for await (const _ of root.entries()) n++;
   if (n) return false;
   a = await root.getDirectoryHandle("author", { create: true }); log(`author: made the author folder in ${root.name}`);
@@ -1780,6 +1785,35 @@ async function authorApprove() {
 $("toAuthor").onclick = () => { authorPassed = false; if (AU && AU.adir) openAuthor(AU.adir); };
 
 $("aReload").onclick = () => AU && openAuthor(AU.adir);
+// Start Author again (addendum 17, L5): the earlier author folder is kept whole under a dated name (author_2026-12-18_0930);
+// nothing is deleted. A folder is renamed where the browser can; else it is copied, file by file, then the copy is checked
+// and only then is the old name freed.
+async function copyDir(from, to) {
+  for await (const [n, h] of from.entries()) {
+    if (h.kind === "directory") await copyDir(h, await to.getDirectoryHandle(n, { create: true }));
+    else await putFile(to, n, await h.getFile());
+  } }
+async function sameTree(a, b) {
+  for await (const [n, h] of a.entries()) {
+    if (h.kind === "directory") { let d; try { d = await b.getDirectoryHandle(n); } catch (e) { return false; } if (!(await sameTree(h, d))) return false; }
+    else { let f; try { f = await (await b.getFileHandle(n)).getFile(); } catch (e) { return false; } if (f.size !== (await h.getFile()).size) return false; } }
+  return true; }
+$("aAgain").onclick = async () => {
+  if (!AU || !AU.adir || !root) return;
+  const d = new Date(), pad = x => String(x).padStart(2, "0");
+  const base = `author_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+  let name = base; for (let k = 2; await root.getDirectoryHandle(name).then(() => true, () => false); k++) name = base + "_" + k;
+  const old = await root.getDirectoryHandle("author");
+  try {
+    if (typeof old.move === "function") await old.move(name);
+    else { const keep = await root.getDirectoryHandle(name, { create: true }); await copyDir(old, keep);
+      if (!(await sameTree(old, keep))) throw new Error("the copy does not match the author folder");
+      await root.removeEntry("author", { recursive: true }); }
+  } catch (e) { $("aAgainMsg").innerHTML = `<span class="err">Not started again: ${esc(e.message || String(e))}. Nothing was changed or deleted.</span>`; return; }
+  log(`author: started again; the earlier author folder is kept as ${name}`);
+  const a = await root.getDirectoryHandle("author", { create: true }); AU = null; authorPassed = false;
+  await step0(a); $("aText").insertAdjacentHTML("afterbegin", `<span class="ok">Started again. Your earlier author folder is kept as <code>${esc(name)}</code>.</span> `);
+};
 $("aGo").onclick = () => authorApprove();
 $("a_by").oninput = paintBy;
 </script>
