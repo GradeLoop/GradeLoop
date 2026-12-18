@@ -110,7 +110,7 @@
     <p><button id="qSign">Sign off and save</button></p>
   </div>
   <p id="qStatus"></p>
-  <button id="qProof">Continue</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to the page check</button>
+  <button id="qProof">Continue</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to choosing the folder</button>
 </section>
 
 <section id="v4" class="hide">
@@ -827,8 +827,26 @@ LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's w
 const VIEWS = [1, 2, "Q", 3, 4, 5];   // in the order the instructor meets them; "Q" is the question check, before Proof (E11)
 // The task now, its line and the strip (addendum 17, O1): the names come from gl_steps.js (GLS.tasks); this page passes its screen.
 // An exam from the instructor's own pages (no author folder) has no Author tasks; the question check may be off at the check-in.
-const taskOpts = (o = {}) => ({ skip: [...(!root || (AU && AU.adir) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"])], ...o });
-function screen(id, o) { GLS.tasks("print", id, taskOpts(o)); }
+// An Author screen is an Author exam's by itself: its tasks are never left out there, even while the author folder is
+// still being read (T3: the strip left Formatting out while AU was not yet set).
+const taskOpts = (id, o = {}) => ({ skip: [...(!root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"])], ...o });
+// A task is ticked only when its own record says it is done, never by its place before the task now (T2): the author
+// input present, figures_checked.json, the content approved, the question check signed off in exam\question_check.json,
+// the proof made, the print file. The strip is drawn once these are read, so no strip from a half-known state appears.
+async function taskRecords() {
+  const done = []; if (!root) return done;
+  const file = async (d, n) => { try { const f = await (await d.getFileHandle(n)).getFile(); return f.size ? f : null; } catch (e) { return null; } };
+  const adir = AU && AU.adir;
+  if (adir) { const f = await file(adir, "author_input.md"); if (f && (await f.text()).trim()) done.push("format");
+    if (await file(adir, "figures_checked.json")) done.push("figures"); }
+  if (authorPassed || PF.contentApproved) done.push("content");
+  const qc = await readCheck(); if (qc && qc.signed_by) done.push("personal");
+  let printed = false; try { for await (const [n] of (await root.getDirectoryHandle("print")).entries()) if (/^print_.*\.pdf$/i.test(n)) printed = true; } catch (e) {}
+  if (PF.proofMade || printed) done.push("proof"); if (printed) done.push("printfile");
+  return done;
+}
+let SCREEN_N = 0;
+function screen(id, o) { const n = ++SCREEN_N; taskRecords().then(done => { if (n === SCREEN_N) GLS.tasks("print", id, taskOpts(id, { ...o, done })); }); }
 function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAuthor").classList.toggle("hide", !(AU && AU.adir && !AU.step0)); VIEWS.forEach(v => $("v" + v).classList.toggle("hide", v !== n)); screen("v" + n); }
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "print").
 // PF: what is done and what is possible now, set where it happens; the fields' own state is read when painting.
@@ -908,7 +926,8 @@ async function check() {
   try { authorBoxes = JSON.parse(await (await (await s.getFileHandle("author_boxes.json")).getFile()).text()); } catch (e) { /* none */ }
   try { authorInstr = (await (await (await s.getFileHandle("instructions.txt")).getFile()).text()).trim(); } catch (e) { /* none */ }
   $("choose").textContent = "Choose the exam folder";
-  show(2); $("checkTitle").textContent = "Checking " + srcName; $("problems").innerHTML = ""; $("pages").innerHTML = "";
+  // the pages are read first; the page check (part of Proof) is shown after the personal-information check (E11, T1)
+  $("choose").textContent = "Reading the exam pages: wait a moment"; $("checkTitle").textContent = "Checking " + srcName; $("problems").innerHTML = ""; $("pages").innerHTML = "";
   A = await GL.analyze(await GLW.pdfjs(), await GLW.openPdf({ data: srcBytes.slice() }));
   const probs = A.pages.flatMap(p => p.problems.map(x => ({ ...x, page: p.index })));
   const nBoxes = A.pages.reduce((s, p) => s + p.boxes.length, 0);
@@ -919,8 +938,13 @@ async function check() {
   await drawPages($("pages"), srcBytes.slice(), A.pages, 1.6, null);
   $("toConfirm").classList.toggle("hide", !A.ok); $("recheck").classList.toggle("hide", A.ok); PF.confirmOpen = false; paintReq();
   log(`checked ${srcName}: ${A.pages.length} pages, ${nBoxes} boxes, ${probs.length} notes`);
-  // pages GradeLoop Author made, passing the check: on to the questions at once (E11); a problem stops here, as for any exam
-  if (A.ok && authorPassed && authorBoxes) await $("toConfirm").onclick();
+  $("choose").textContent = "Choose the exam folder";
+  // E11: the personal-information check, then Proof (the page check, Confirm, the proof). The question check names each
+  // question's answer boxes, which come from these pages: a page that fails the check stops here, on the page check, until
+  // it is fixed (the one dependency, reported to André Knoesen)
+  if (!A.ok) return show(2);
+  await prepare();
+  if (PF.checkOn) { show("Q"); await questionCheck(); } else show(2);
 }
 
 async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFilter = null) {
@@ -965,7 +989,7 @@ function restorePeople(boxes, examJson, check) {
   return marked;
 }
 // restorePeople: end
-$("toConfirm").onclick = async () => {
+async function prepare() {
   boxes = A.pages.flatMap(p => p.boxes.map(b => ({ ...b, page: p.index })));
   if (authorBoxes && authorBoxes.length === boxes.length)
     boxes.forEach((b, j) => { b.name = authorBoxes[j].name; b.wording = authorBoxes[j].wording; b.points = authorBoxes[j].points; });
@@ -1023,10 +1047,10 @@ $("toConfirm").onclick = async () => {
   document.querySelectorAll("#rows input").forEach(inp => inp.oninput = () => {
     const b = boxes[+inp.dataset.j], f = inp.dataset.f; b[f] = f === "people" ? inp.checked : f === "points" ? +inp.value : inp.value; tot(); });
   boxes.forEach(b => { b.points ??= 10; b.people = !!b.drawn || !!b.people; }); tot();
-  PF.confirmOpen = true; PF.proofMade = false; paintReq();
-  // the personal-information check comes before Proof (rulings register E11); with it off at the check-in, straight to Confirm
-  if (PF.checkOn) { show("Q"); await questionCheck(); } else show(3);
-};
+  PF.proofMade = false; paintReq();
+}
+// Proof, the page check's Continue: on to Confirm (the personal-information check has run before it: E11)
+$("toConfirm").onclick = async () => { if (!boxes.length) await prepare(); PF.confirmOpen = true; show(3); paintReq(); };
 
 let cfg, built;
 const codeOf = () => $("f_code").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) || "EXAM";
@@ -1201,7 +1225,7 @@ async function questionCheck() {
   const prompt = QC.fillPrompt(PROMPTS.questions, qs);
   $("qPrompt").textContent = prompt; $("qCopied").textContent = "";
   $("qCopy").onclick = () => { copyText(prompt, $("qCopied")); PF.qCopied = true; paintReq(); };
-  $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide");
+  $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide"); $("qBack").textContent = AU && AU.adir ? "Back to Author" : "Back to choosing the folder";
   Object.assign(PF, { qCopied: false, qReplyRead: false, qDecided: false, qSigned: false, qGateOk: false, qContinued: false, proofShown: false }); paintReq();
   let parsed = null;
   const decisions = {}, owned = qs.map(q => QC.boxesFor(q, boxState()));   // the answer boxes each question owns
@@ -1248,9 +1272,9 @@ async function questionCheck() {
   if (!$("qReply").value.trim()) { const kept = await GLW.pastedOf(root, "question_check_reply"); if (kept) $("qReply").value = kept; }
   if ($("qReply").value.trim()) $("qRead").onclick();
 }
-$("qProof").onclick = () => { PF.qContinued = true; show(3); paintReq(); };   // on to Confirm, then the proof (E11)
+$("qProof").onclick = () => { PF.qContinued = true; show(2); paintReq(); };   // on to Proof: the page check, Confirm, the proof (E11)
 $("qAgain").onclick = () => questionCheck();
-$("qBack").onclick = () => show(2);
+$("qBack").onclick = () => (AU && AU.adir) ? $("toAuthor").onclick() : show(1);   // the screen before it: Author's content check, or choosing the folder
 // ---------------------------------------------------------------- Author: the screen (step 0 of Print)
 // Used when the exam folder holds an author folder with author_input.md (the chat assistant's file), the exam file it was made from,
 // and, optionally, figures\ with the figures as pictures. Without an author folder, Print works as before from source\.

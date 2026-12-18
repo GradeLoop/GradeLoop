@@ -113,15 +113,16 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 | | checking prompt (outlined) | Copies a prompt for a second chat assistant, in a separate chat, that compares the file with your exam question by question | Optional, before approving |
 | | Paste a corrected file from your chat assistant (outlined) | Opens the paste box for a corrected reply | After a correction |
 | | Read again (outlined) | Reads `author_input.md` again, for a file you saved yourself | After a correction |
-| Check | Back to Author (outlined) | Back to Author's content check, to change the exam pages; your name stays filled in | After Author, to change something |
-| | **Continue** | Goes on to the answer boxes. Shown only when the check passes | Check passed |
-| | Check again (outlined) | Reads the PDF again after you fixed the exam in Word or LaTeX | After fixing a problem |
-| Confirm | **Make the proof** | Checks the boxes and page 2, then shows booklet 1 (the questions were checked before Confirm) | After checking names, points, "people only", the instructions and statement for page 2, the scratch-page tick, and the exam code (the line under the form shows the booklet numbers, for example EXAMFN001 to EXAMFN200) |
 | Questions | **Copy the prompt** | Copies the question-check prompt, with this exam's questions, for a chat assistant of your choice | Every exam, before the proof |
 | | **Read the reply** | Reads the chat assistant's whole reply, pasted in the box, and shows its flags beside GradeLoop's. Refuses a reply that is blank, not in the format, missing a question, or for another exam, and says which | After pasting the reply |
 | | **Sign off and save** | Writes `exam\question_check.json`: every question's fingerprint, both checks' flags and reasons, your decision on each flagged question, your name and the time, and the reply as pasted. Needs your name in "Questions checked by" and a decision on every flagged question | After deciding every flagged question |
-| | **Continue** | Goes on to Confirm (names, points, page 2), then the proof. Shown only when the questions are signed off | Questions signed off |
+| | **Continue** | Goes on to Proof: the page check, Confirm (names, points, page 2), then the proof. Shown only when the questions are signed off | Questions signed off |
 | | Read the questions again (outlined) | Reads the questions again, after you changed one in your exam | After changing a question |
+| | Back to Author, or Back to choosing the folder (outlined) | Back to the screen before the questions check: Author's content check for an exam made in Author; otherwise choosing the exam folder | To change the exam first |
+| Proof: the page check | Back to Author (outlined) | Back to Author's content check, to change the exam pages; your name stays filled in | After Author, to change something |
+| | **Continue** | Goes on to the answer boxes. Shown only when the check passes. A page that fails the check is shown here before the questions check, since the questions check names each question's answer boxes from these pages | Check passed |
+| | Check again (outlined) | Reads the PDF again after you fixed the exam in Word or LaTeX | After fixing a problem |
+| Confirm | **Make the proof** | Checks the boxes and page 2, then shows booklet 1 (the questions were checked before the page check) | After checking names, points, "people only", the instructions and statement for page 2, the scratch-page tick, and the exam code (the line under the form shows the booklet numbers, for example EXAMFN001 to EXAMFN200) |
 | Proof | **Approve and make the print file** | First checks `exam\question_check.json`: refused while the questions are not signed off, a flagged question is not confirmed, or a question changed after sign-off. Then builds every booklet, checks every page of every booklet, and writes the print file and the box map. Needs your name in "Approved by" | Only after reading every proof page |
 | | Back to the boxes (outlined) | Returns to Confirm to change names, points or the code | Something on the proof is wrong |
 

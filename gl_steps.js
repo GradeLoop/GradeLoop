@@ -278,13 +278,15 @@
   const taskName = id => TASK[id].name;
   // The strip and the line, for a page's screen. o.skip: tasks not on this exam's way (an exam from the instructor's own
   // pages has no Author tasks; the question check turned off at the check-in). o.chat: the chat assistant a task works with.
-  // o.open: tasks before the one now that are not done. o.correction: a correction round, "Now: Formatting your exam, with Claude: one correction to send back". Returns { strip, line } (HTML).
+  // o.open: tasks before the one now that are not done. o.done: the tasks done by their own records (a page that passes it ticks nothing else). o.correction: a correction round, "Now: Formatting your exam, with Claude: one correction to send back". Returns { strip, line } (HTML).
   function taskView(page, screen, o = {}) {
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const skip = new Set(o.skip || []), mine = TASKS.filter(t => t.page === page && !skip.has(t.id)), now = taskOf(page, screen);
     const at = now ? mine.indexOf(now) : -1, after = TASKS.slice(TASKS.indexOf(mine[mine.length - 1]) + 1).find(t => !skip.has(t.id));
     const open = new Set(o.open || []);   // tasks before this one that are not done yet (the solutions, deferred: E3)
-    const cls = i => at < 0 ? (i === 0 ? "next" : "later") : i < at ? (open.has(mine[i].id) ? "todo" : "done") : i === at ? "now" : i === at + 1 ? "next" : "later";
+    // o.done: the tasks whose own record says done (T2); given, a task before this one is ticked only if it is in it
+    const rec = o.done ? new Set(o.done) : null;
+    const cls = i => at < 0 ? (i === 0 ? "next" : "later") : i < at ? (open.has(mine[i].id) || (rec && !rec.has(mine[i].id)) ? "todo" : "done") : i === at ? "now" : i === at + 1 ? "next" : "later";
     const pill = (t, c) => `<span class="${c}" data-task="${t.id}">${esc(t.name)}${/^next/.test(c) ? ' <em>next</em>' : ""}</span>`;
     const pills = mine.map((t, i) => pill(t, cls(i)));
     if (after && at === mine.length - 1) pills.push(pill(after, "next after"));

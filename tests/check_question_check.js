@@ -185,7 +185,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
       JSON.stringify(back1) === '["Q4"]' && fromExam.filter(b => b.people).map(b => b.name).join() === "Q4", JSON.stringify(back1));
     check("7b Print reopened: the boxes of a \"never send\" question are ticked again, from the question check's record",
       JSON.stringify(back2) === '["2(a)","2(b)"]', JSON.stringify(back2));
-    const tc = ph.slice(ph.indexOf('$("toConfirm").onclick'), ph.indexOf('$("rows").innerHTML'));
+    const tc = ph.slice(ph.indexOf('async function prepare()'), ph.indexOf('$("rows").innerHTML'));
     check("7c Print's Confirm step reads them back (restorePeople) before it draws the boxes", /restorePeople\(boxes, ex, await readCheck\(\)\)/.test(tc));
   }
 

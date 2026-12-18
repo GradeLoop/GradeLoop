@@ -30,11 +30,11 @@ const CASE = "tk99_exam";
     p = await (await b.newContext({ viewport: { width: 1100, height: 700 } })).newPage();
     const errs = []; p.on("pageerror", e => errs.push(e.message));
     await p.route(u => !u.href.startsWith(B), r => r.abort());
-    const now = () => p.evaluate(() => ({ line: document.getElementById("taskNow").textContent.trim(),
+    const now = async () => { await p.waitForTimeout(500); return p.evaluate(() => ({ line: document.getElementById("taskNow").textContent.trim(),
       strip: [...document.querySelectorAll("#taskStrip span[data-task]")].map(s => s.className.split(" ")[0] + ":" + s.dataset.task),
       // F1: the strip's pills by line; a line holding only a "next" pill is the fault
       alone: (() => { const rows = {}; for (const s of document.querySelectorAll("#taskStrip span[data-task]")) { const t = Math.round(s.getBoundingClientRect().top); (rows[t] ||= []).push(s); }
-        return Object.values(rows).filter(r => r.length === 1 && /^next/.test(r[0].className)).map(r => r[0].dataset.task); })() }));
+        return Object.values(rows).filter(r => r.length === 1 && /^next/.test(r[0].className)).map(r => r[0].dataset.task); })() })); };
     // the strip, the line and the screen's title under them
     const shot = async name => { if (!SHOTS) return; await p.evaluate(() => window.scrollTo(0, 0));
       const y = await p.evaluate(() => document.getElementById("taskStrip").getBoundingClientRect().top + window.scrollY - 12);
@@ -72,12 +72,12 @@ const CASE = "tk99_exam";
     const L = k => seen[k].line, S = k => seen[k].strip.join(" ");
     check("O1 Print, choosing the folder: no task yet; the line names the first", L("v1") === "Next: Formatting your exam", L("v1"));
     check("O1 Author, step 0: Formatting your exam, with the first chat assistant from the check-in", L("format") === "Now: Formatting your exam, with Claude" && /^now:format/.test(S("format")), L("format"));
-    check("O1 the figure screen: Marking the figures, with Formatting done", L("figures") === "Now: Marking the figures" && /done:format now:figures next:content/.test(S("figures")), `${L("figures")} | ${S("figures")}`);
+    check("O1 the figure screen: Marking the figures; Formatting not ticked, as no author input exists yet (T2)", L("figures") === "Now: Marking the figures" && /todo:format now:figures next:content/.test(S("figures")), `${L("figures")} | ${S("figures")}`);
     check("O1 a correction round says which task it belongs to, in the same form as every line (F3): \"Now: Formatting your exam, with Claude: one correction to send back\"", L("correction") === "Now: Formatting your exam, with Claude: one correction to send back", L("correction"));
     check("O1 the content check: Checking every question", L("content") === "Now: Checking every question", L("content"));
-    check("O1 the personal-information check comes before Proof (E11)", L("personal") === "Now: Checking questions for personal information" && /done:content now:personal next:proof/.test(S("personal")), `${L("personal")} | ${S("personal")}`);
+    check("O1 the personal-information check comes before Proof (E11)", L("personal") === "Now: Checking questions for personal information" && /todo:content now:personal next:proof/.test(S("personal")), `${L("personal")} | ${S("personal")}`);
     check("O1 Print's page check, Confirm and the proof are one task, Proof", ["check", "confirm", "proof"].every(k => L(k) === "Now: Proof" && /now:proof next:printfile/.test(S(k))), ["check", "confirm", "proof"].map(L).join(" | "));
-    check("O1 Print file, then Solutions and rubrics named next (E10)", L("printfile") === "Now: Print file" && /done:proof now:printfile next:solutions/.test(S("printfile")), `${L("printfile")} | ${S("printfile")}`);
+    check("O1 Print file, then Solutions and rubrics named next (E10); Proof ticked only by its record (T2)", L("printfile") === "Now: Print file" && /todo:proof now:printfile next:solutions/.test(S("printfile")), `${L("printfile")} | ${S("printfile")}`);
     check("O1 Grade, the rubric screen: Solutions and rubrics", L("g_rubric") === "Now: Solutions and rubrics" && /now:solutions next:grading/.test(S("g_rubric")), `${L("g_rubric")} | ${S("g_rubric")}`);
     check("O1 Grade, Rubrics and who grades what: Solutions and rubrics while a rubric is unapproved, Grading once all are", L("g_plan_unapproved") === "Now: Solutions and rubrics" && L("g_plan_approved") === "Now: Grading" && !/solutions/.test(S("g_plan_approved")), `${L("g_plan_unapproved")} | ${L("g_plan_approved")} | ${S("g_plan_approved")}`);
     check("O1 Grade, grading: Grading; the solutions task shown, not done, only while a rubric is unapproved (E3, E11)", L("g_board") === "Now: Grading" && !/solutions/.test(S("g_board")) && /todo:solutions now:grading/.test(S("g_board_unapproved")), `${S("g_board")} | ${S("g_board_unapproved")}`);
