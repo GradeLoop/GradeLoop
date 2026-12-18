@@ -531,9 +531,10 @@ const GLA = (() => {
       }
     }
     // the questions
-    const qi = t.search(/^## Question 1\s*$/m);
+    // the instructor's question numbers are kept as written (rulings register E6): the first question may be "## Question 2"
+    const qi = t.search(/^## Question \d+\s*$/m);
     const questions = [];
-    if (qi < 0) problems.push('No questions found: each question must start with a line "## Question 1", "## Question 2", ...');
+    if (qi < 0) problems.push('No questions found: each question must start with a line "## Question <its number in the exam>", for example "## Question 1".');
     else {
       const sp = t.slice(qi).split(/^## Question (\d+)\s*$/m).slice(1);
       for (let k = 0; k < sp.length; k += 2) {
@@ -548,9 +549,12 @@ const GLA = (() => {
           const pts = u.text.match(/^points:\s*([\d.]+)/m), space = u.text.match(/^answer space:\s*([\d.]+)\s*cm(?:, with `([^`]+)` inside the box)?(?:, labelled (.+))?\s*$/m);
           const mc = u.text.match(/^answer: mark one of ((?:[A-Z] ?)+)\s*$/m), circ = /^answer: mark one circle\s*$/m.test(u.text);
           const missing = []; if (!pts) missing.push("points"); if (!space && !mc && !circ) missing.push("answer space");
-          if (missing.length) { problems.push(`${name}: no ${missing.join(" and no ")}. Add the lines "points: <number>" and "answer space: <number> cm" under the heading of ${name}, as for Question 1.`); continue; }
+          if (missing.length) { problems.push(`${name}: no ${missing.join(" and no ")}. Add the lines "points: <number>" and "answer space: <number> cm" under the heading of ${name}.`); continue; }
           if (space && +space[1] > 24) { fixed.push(`${name}: answer space ${space[1]} cm is more than a page holds; 24 cm used`); space[1] = "24"; }
           const words = u.text.replace(/^(points|answer space|answer):.*$/gm, "").replace(/^\n+|\s+$/g, "");
+          // the points belong in the points line only (addendum 17, N1): printed twice otherwise
+          const said = [...words.replace(/\$[^$]*\$/g, " ").matchAll(/\(?\b(\d+(?:\.\d+)?)\s*(?:points?|pts?\.?)\)?/gi)].find(m => +m[1] === +pts[1]);
+          if (said) problems.push(`${name}: the text repeats its points ("${said[0].trim()}"), which the line "points: ${pts[1]}" already gives, so they would print twice. Remove them from the text, and any words about answer space (the "answer space" line gives that).`);
           q.parts.push({ name, label: u.label, title: u.title, points: +pts[1], kind: mc ? "mc" : circ ? "circle" : "box",
                          space: space ? +space[1] : 0, inside: space && space[2] ? space[2] : null,
                          labels: space && space[3] ? [...space[3].matchAll(/`([^`]+)`/g)].map(m => m[1]) : [], letters: mc ? mc[1].trim().split(/\s+/) : [], words });
@@ -1244,6 +1248,13 @@ $("qBack").onclick = () => show(3);
 let authorPassed = false, AU = null;
 const PROMPTS = {};
 let addedNote = null;
+// The instructor's chat assistants, as the check-in lists them (rulings register E7): the first writes the author input; the
+// second opinion names a different one. None listed (an exam made with 1.1): no names.
+const chatsCK = () => (CK && CK.persona && Array.isArray(CK.persona.chat_assistants) ? CK.persona.chat_assistants : []).filter(Boolean);
+const secondOpinion = () => { const c = chatsCK(), who = c.length > 1 ? ` (${esc(c[1])})` : "";
+  return `<p id="aSecond" style="margin:8px 0 0"><b>Optional, a second opinion:</b> ask a different chat assistant${who} to compare your exam with the author file. It lists only the differences; nothing is rewritten.`
+    + (c.length === 1 ? ` Your check-in lists only ${esc(c[0])}; a second, different assistant is recommended.` : "")
+    + ` In a new chat there, attach your exam and <code>author\\author_input.md</code>, and paste the <button id="aCheckCopy" class="quiet" style="padding:2px 8px">checking prompt</button><span id="aCheckMsg"></span>.</p>`; };
 const whereOf = f => `Question ${f.question}${f.part ? " (" + f.part + ")" : ""}`;
 // The figures step is answered when a figure is boxed, or when "no figures" was said: by the check-in, or by the instructor in
 // Author (no_figures: true). An empty list without that answer, while the check-in says the exam has figures, is no answer
@@ -1356,7 +1367,7 @@ async function step0(adir) {
     <li><b>Box the figures.</b> <button id="s0Box" class="quiet" style="padding:3px 10px">${chk ? "Check or change the figures" : "Box the figures"}</button> ${chk ? "" : `<button id="s0None" class="quiet" style="padding:3px 10px">${ckFigures() ? "My exam has no figures after all" : "My exam has no figures"}</button>`}${CK && typeof CKV.exam_figures === "boolean" ? ' <span class="fromci">' + (CKV.exam_figures ? "Your exam has figures" : "No figures") + ': from your check-in.</span>' : ""}
       Your exam is shown; you draw a rectangle around each figure and say which question it belongs to. GradeLoop cuts them out as printed, and tells your chat assistant their names.<br>
       <span id="s0Figs">${!hasPdf ? "Needs the exam as a PDF (above)." : !chk ? `<span class="err">${chk0 && ckFigures() ? NONE_YET : "Not yet."}</span>` : chk.figures.length ? `${chk.figures.length} figure(s): ${chk.figures.map(f => esc(f.name) + " (" + esc(whereOf(f)) + ")").join(", ")}. <span class="ok">Done.</span>` : 'No figures in this exam. <span class="ok">Done.</span>'}</span></li>
-    <li><b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data). Use a new chat for each exam. <b>Attach your exam file(s), then paste the prompt:</b>
+    <li>${chatsCK().length ? `<b>Open a new chat in ${esc(chatsCK()[0])}</b> (your chat assistant, from your check-in; it sees the exam only, never student data).` : "<b>A new chat in your LLM chat assistant</b> (ChatGPT, Gemini, Copilot, Claude, a local model or another; it sees the exam only, never student data)."} Use a new chat for each exam. <b>Attach your exam file(s), then paste the prompt:</b>
       <button id="s0Copy" style="padding:3px 10px">Copy the prompt</button> <span id="s0Copied">${chk ? "" : "(after Box the figures: the prompt carries your figures' names)"}</span></li>
     <li><b>The chat assistant's reply</b> is one block of text. Copy all of it (most chats have a copy button under the reply), paste it in the box below, and press <b>Save</b>. Author reads it at once.</li>
   </ol>`;
@@ -1472,8 +1483,7 @@ async function author(adir) {
   $("aTitle").textContent = `Author: ${built.pages} exam pages, ${built.boxes.length} answer boxes. Check the content`; $("aTitle").className = "ok";
   $("aText").innerHTML = "Read every question below against your exam: the wording, the mathematics, each figure in its place, the points and the size of each box. "
     + "If anything is wrong: a figure, press <b>Check, redraw or add figures</b> below; the wording, mathematics, points or a box size, tell your chat assistant in the same chat what to change (ending with \"Give the whole corrected file again. Change nothing else.\"), then press <b>Paste a corrected file from your chat assistant</b> at the bottom and paste its reply. Author reads it again and you check again. "
-    + "For a second opinion, open a separate chat (with another chat assistant if you can), attach your exam and <code>author\\author_input.md</code>, and paste the <button id=\"aCheckCopy\" class=\"quiet\" style=\"padding:2px 8px\">checking prompt</button><span id=\"aCheckMsg\"></span>; it reports any difference, question by question. "
-    + "The front page, page 2 and the page codes come next, in Print." + (refNote ? " " + esc(refNote) : "");
+    + "The front page, page 2 and the page codes come next, in Print." + (refNote ? " " + esc(refNote) : "") + secondOpinion();   // N3, N4
   $("aCheckCopy").onclick = () => copyText(PROMPTS.check, $("aCheckMsg"));
   // every figure as taken, with a way to take it again
   const names = [...new Set(R.figures.map(f => f.split("/").pop()))];
