@@ -452,10 +452,14 @@
     return [part(c.exam.course), part(titleWithoutCourse(c.exam.course, c.exam.title)), termCode(c.exam.term)].filter(Boolean).join("_");
   }
   // The exam's name for people: the title, with the course first only when the title does not already begin with it.
-  function examName(c) {
+  // The exam's name, the one name every page shows (addendum 17, D1): course and title (the title alone when it already
+  // starts with the course), then the term. examTitle: the same without the term (the board's heading, Your exams' rows).
+  function examTitle(c) {
     const t = titleWithoutCourse(c.exam.course, c.exam.title);
-    const courseAndTitle = t === String(c.exam.title || "").trim() ? [c.exam.course, c.exam.title].filter(Boolean).join(" ") : c.exam.title;
-    return [courseAndTitle, c.exam.term].filter(Boolean).join(", ") || c.exam.folder_name;
+    return String(t === String(c.exam.title || "").trim() ? [c.exam.course, c.exam.title].filter(Boolean).join(" ") : c.exam.title || "").trim();
+  }
+  function examName(c) {
+    return [examTitle(c), String(c.exam.term || "").trim()].filter(Boolean).join(", ") || c.exam.folder_name;
   }
   // Course, Term and Title from GradeLoop's author input (its "Exam details" section, as Print reads it in 1.1). Other
   // files hold no fields GradeLoop knows; the three start empty there, to be typed.
@@ -647,7 +651,7 @@ My change:
     if (s.grade && g.grade_in === "gradescope") tokens.push("Gradescope"); else if (s.grade && g.grade_in === "paper") tokens.push("On paper");
     if (aiGrade) tokens.push(g.ai.service === "bedrock" ? "Bedrock" : "Anthropic");
     if (s.grade && g.grade_in === "gradeloop") tokens.push(gradersToken(c));
-    return { title: String(c.exam.title || "").trim() || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
+    return { title: examTitle(c) || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
       hereName: here === "done" ? "" : GLW.STEP[here].name, continueTo: go, continueName: go ? GLW.STEP[go].name : "", page: go ? GLW.STEP[go].page : null,
       needs: here === "done" ? "" : GLW.STEP[here].needs, tokens };
   }
@@ -678,7 +682,7 @@ My change:
   const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
     blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
-    folderName, freeFolderName, filledBanner, examName, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
+    folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;
 })(typeof window !== "undefined" ? window : globalThis);

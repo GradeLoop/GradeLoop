@@ -22,11 +22,11 @@
 //     from before (the fault) is not taken as "no figures" when the check-in says there are figures.
 //   P3: the chat assistant's file names figures/Q9.png, which nobody boxed: Author says so, naming Q9.png, before the
 //     content check.
-// Serves this folder on http://127.0.0.1:8797, GET only; nothing else is fetched. Ends with PASS or FAIL.
+// Serves this folder on http://127.0.0.1:8801, GET only; nothing else is fetched. Ends with PASS or FAIL.
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), http = require("http");
-const ROOT = path.resolve(__dirname, ".."), PORT = 8797, B = `http://127.0.0.1:${PORT}/`;
+const ROOT = path.resolve(__dirname, ".."), PORT = 8801, B = `http://127.0.0.1:${PORT}/`;
 const results = [];
 function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? "  (" + detail + ")" : ""}`); }
 const CASES = ["fs99_p1nock", "fs99_modeA", "fs99_modeB", "fs99_p2", "fs99_p2old", "fs99_p3"];

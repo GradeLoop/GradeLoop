@@ -247,9 +247,11 @@
   };
   // Another tab opened an exam: this tab stays on its own, and says so (addendum 6, D3)
   const channel = BROWSER && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("gradeloop") : null;
+  // the check-in's reader, the one owner of the exam's name; read when called, as gl_checkin.js reads this file
+  const GLCx = () => (typeof window !== "undefined" && window.GLC) || require("./gl_checkin.js");
   async function examTitle(h) {
     if (!h) return ""; const c = await checkin(h).catch(() => null);
-    const t = c && c.exam ? [String(c.exam.title || "").trim(), String(c.exam.term || "").trim()].filter(Boolean).join(", ") : ""; return t || h.name;
+    const t = c && c.exam ? GLCx().examName(GLCx().load(c)) : ""; return t || h.name;   // the one exam name (addendum 17, D1)
   }
   async function announce(h) { if (!channel) return; try { channel.postMessage({ kind: "exam", tab: tabId, h, title: await examTitle(h) }); } catch (e) { /* the other tabs are not told */ } }
   const otherTabLine = (theirs, mine) => `Another tab opened ${theirs}. This tab stays on ${mine}.`;
@@ -482,7 +484,7 @@
     if (ck) {
       const pv = ck.privacy || {}, ag = await textOf(ex, "agreement.html");
       S.path = stepPath(ck.services, pv.level === "maximum" || pv.names_check !== false);
-      S.title = [ck.exam && ck.exam.title, ck.exam && ck.exam.term].map(x => String(x || "").trim()).filter(Boolean).join(", ");
+      try { S.title = GLCx().examName(GLCx().load(ck)); } catch (e) { S.title = ""; }   // the one exam name (addendum 17, D1)
       const G = typeof window !== "undefined" && window.GLC;
       let signed = false;
       if (ck.agreement && ck.agreement.sha256 && ag != null) signed = G ? await G.agreementCurrent(G.load(ck), G.sha256) : (await sha256Text(ag)) === ck.agreement.sha256;
@@ -689,7 +691,7 @@
     if (!h) { el.classList.add("hide"); document.title = projBase; return; }
     // after a check-in the exam is named by it: its title and term, nothing to keep or change here (addendum 2, A9)
     const ck = k === "exam" ? await checkin(h) : null;
-    if (ck) { const G = typeof window !== "undefined" ? window.GLC : null, n = (G ? G.examName(ck) : [ck.exam && ck.exam.title, ck.exam && ck.exam.term].filter(Boolean).join(", ")) || h.name;
+    if (ck) { let n = h.name; try { n = GLCx().examName(GLCx().load(ck)) || h.name; } catch (e) { /* unreadable: the folder's name */ }
       if (projEditing) return; el.classList.remove("hide"); el.innerHTML = `<b>${esc(n)}</b>`; document.title = n + " | " + projBase; return; }
     let P; try { P = await project(h); } catch (e) { return; }
     if (projEditing) return;

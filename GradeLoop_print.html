@@ -1253,7 +1253,25 @@ const figsDecided = chk => !!chk && (chk.figures.length > 0 || chk.no_figures ==
 const NONE_YET = "Your check-in says this exam has figures; none is boxed yet.";
 async function boxedFigures(adir) {   // figures_checked.json: the figures the instructor boxed (null: not done yet)
   try { return JSON.parse(await (await (await adir.getFileHandle("figures_checked.json")).getFile()).text()); } catch (e) { return null; } }
-const promptWith = chk => PROMPTS.author + (!chk ? "" : chk.figures.length
+// The exam details (exam title, course, term) come from the check-in, never from the chat assistant (addendum 17, D1): the
+// prompt carries them filled in, and Author writes them into the author input it is given, so the check-in's name is the
+// one name on the board, Author's header and the author file. An exam with no check-in (made with 1.1) keeps 1.1's way.
+const ckDetails = () => CK && CK.exam ? { "exam title": String(CK.exam.title || "").trim(), course: String(CK.exam.course || "").trim(), term: String(CK.exam.term || "").trim() } : null;
+function withDetails(t) {
+  const d = ckDetails(); if (!d) return t;
+  const m = t.match(/^## Exam details[^\n]*\n([\s\S]*?)(?=^## |^---\s*$|$(?![\s\S]))/m); if (!m) return t;
+  let body = m[1];
+  for (const k of ["term", "course", "exam title"]) {   // in reverse, so a missing line lands first in its order
+    const re = new RegExp("^" + k + ":[^\\n]*$", "m"), line = `${k}: ${d[k]}  `;
+    body = re.test(body) ? body.replace(re, line) : body.replace(/^\s*/, s0 => s0 + line + "\n");
+  }
+  const at = m.index + m[0].length - m[1].length;
+  return t.slice(0, at) + body + t.slice(at + m[1].length);
+}
+const promptBase = () => { const d = ckDetails(); if (!d) return PROMPTS.author;
+  return PROMPTS.author.replace(/^exam title: <[^>\n]*>  \ncourse: <[^>\n]*>  \nterm: <[^>\n]*>  $/m, `exam title: ${d["exam title"]}  \ncourse: ${d.course}  \nterm: ${d.term}  `)
+    + "\n\nEXAM DETAILS: the exam title, course and term above come from the instructor's check-in. Write those three lines exactly as shown; do not take them from the exam.\n"; };
+const promptWith = chk => promptBase() + (!chk ? "" : chk.figures.length
   ? "\n\nFIGURES IN THIS EXAM (already cut out by the instructor; write exactly these figure lines, each once, where the figure appears, and no other figure lines):\n"
     + chk.figures.map(f => `- ![](figures/${f.name}): ${whereOf(f)}${f.page ? `, page ${f.page}${f.file ? " of " + f.file : ""}` : ""}`).join("\n") + "\n"
   : "\n\nThis exam has no figures: write no figure lines.\n");
@@ -1358,6 +1376,7 @@ async function savePasted() {
   let t = $("aPasteText").value.replace(/\r\n/g, "\n");
   const m = t.match(/(~~~~+|```+)[a-z]*\n([\s\S]*?)\n\1/); if (m && /##\s*Exam details/i.test(m[2])) t = m[2];   // only the file, without the chat's words around it
   t = t.trim() + "\n";
+  if (/##\s*Exam details/i.test(t)) t = withDetails(t);   // the check-in's exam details (D1)
   if (!/##\s*Exam details/i.test(t)) { $("aPasteMsg").innerHTML = `<span class="err">This is not the whole file: it should hold a line "## Exam details". Copy the chat assistant's whole reply and paste it again.</span>`; return; }
   const adir = AU.adir;
   try { const old = await (await (await adir.getFileHandle("author_input.md")).getFile()).text(); if (old.trim() && old !== t) { await putFile(adir, "author_input_previous.md", old); log("author: the earlier file kept as author_input_previous.md"); } } catch (e) { /* first file */ }
@@ -1378,6 +1397,9 @@ async function author(adir) {
   $("aFigs").innerHTML = ""; $("aRows").innerHTML = ""; $("aPages").innerHTML = ""; $("aApprove").classList.add("hide"); $("aTotal").textContent = "";
   $("aTitle").className = ""; $("aTable").classList.remove("hide"); showPaste("", false); $("aPasteOpen").classList.add("hide");
   const raw = await (await (await adir.getFileHandle("author_input.md")).getFile()).text();
+  if (withDetails(raw) !== raw) {   // a file from before, or edited by hand: the check-in's exam details written in (D1)
+    await putFile(adir, "author_input_previous.md", raw); await putFile(adir, "author_input.md", withDetails(raw));
+    addedNote = (addedNote ? addedNote + "; " : "") + "wrote the exam title, course and term from your check-in (the earlier file is kept as author_input_previous.md)"; log("author: exam details from the check-in"); return author(adir); }
   const R = GLA.read(raw);
   const chk0 = await boxedFigures(adir);
   if (chk0 && !R.problems.length) {   // a figure the instructor boxed that the chat assistant's file leaves out: Author writes its line in

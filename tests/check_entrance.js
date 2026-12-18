@@ -99,7 +99,7 @@ function examFolder(name, c, { signed = false } = {}) {
   check("A4 the name in the loop wraps at a word or after an underscore, never inside a word: the title and term for an exam with a check-in, else the folder name",
     folder40.length === 40 && /\.loop \.midbox b, \.loop \.midbox span \{ overflow-wrap:normal; word-break:normal; hyphens:none; \}/.test(css)
     && breaks.length === (folder40.match(/_/g) || []).length + 1 && breaks.slice(0, -1).every(p => p.endsWith("_")) && breaks.join("") === folder40
-    && lt === "Engineering 6 Final Examination, Winter 2027" && !lt.includes("<wbr>") && S1.title === "Final Exam, Winter 2027" && /<b>Final Exam, Winter 2027<\/b>/.test(L1));
+    && lt === "Engineering 6 Final Examination, Winter 2027" && !lt.includes("<wbr>") && S1.title === "DEMO 101 Final Exam, Winter 2027" && /<b>DEMO 101 Final Exam, Winter 2027<\/b>/.test(L1));
   check("A5 the line under the name in the loop is \"You are here: <step name>\", the board's answer (and Where am I?'s)",
     L1.includes(`You are here: ${B1.hereName}<`) && L0.includes(`You are here: ${B0.hereName}<`) && W.loopMidHTML(S1).includes(`You are here: ${B1.hereName}<`)
     && !/"Next: " \+ esc\(S\.next\.title/.test(ws));
@@ -146,8 +146,8 @@ function examFolder(name, c, { signed = false } = {}) {
   const old11 = new Dir("DEMO101_Quiz_FQ2026"); old11.dir("author"); old11.dir("classlist");
   parent.items.set(older.name, older); parent.items.set(newer.name, newer); parent.items.set(old11.name, old11); parent.dir("Pictures"); parent.put("notes.txt", "x");
   const Y = await C.yourExams(parent);
-  check("Y1 Your exams: each exam with a checkin.json, newest first, by its title and term, with the step it is at",
-    JSON.stringify(Y.withCheckin.map(x => [x.title, x.term, x.next])) === JSON.stringify([["Final Exam", "Winter 2027", "next: Check-in"], ["Midterm", "Winter 2027", "next: Author and Print"]]),
+  check("Y1 Your exams: each exam with a checkin.json, newest first, by its name (course and title) and term, with the step it is at",
+    JSON.stringify(Y.withCheckin.map(x => [x.title, x.term, x.next])) === JSON.stringify([["DEMO 101 Final Exam", "Winter 2027", "next: Check-in"], ["DEMO 101 Midterm", "Winter 2027", "next: Author and Print"]]),
     JSON.stringify(Y.withCheckin.map(x => [x.title, x.term, x.next])));
   check("Y2 an exam made before the check-in (no checkin.json) is listed under \"Exams made before the check-in\"; a folder that is not an exam is not",
     JSON.stringify(Y.before.map(x => x.name)) === '["DEMO101_Quiz_FQ2026"]');
@@ -192,7 +192,7 @@ function examFolder(name, c, { signed = false } = {}) {
     const S = { name: "x", items }; S.next = items.find(it => !it.done && !it.optional) || null; return S; };
   const full = filled(), signedFull = JSON.parse(await (await (await signedEx.getFileHandle("checkin.json")).getFile()).text());
   const Bday = C.board(signedFull, mkS("print")), Brd = C.board(signedFull, mkS("names")), Bdone = C.board(signedFull, mkS("sent", { reader: true }));
-  check("B1 the board's heading is the exam's title and term, never its folder name", C.board(full).title === "Final Exam" && C.board(full).term === "Winter 2027"
+  check("B1 the board's heading is the exam's name (course and title, then term: GLC.examName, addendum 17, D1), never its folder name", C.board(full).title === "DEMO 101 Final Exam" && [C.board(full).title, C.board(full).term].join(", ") === C.examName(full) && C.board(full).term === "Winter 2027"
     && /\$\("boardTitle"\)\.textContent = \[B\.title, B\.term\]\.filter\(Boolean\)\.join\(", "\);/.test(checkin) && !/boardTitle"\)\.textContent = [^;]*dir\.name/.test(checkin.replace(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/, "")));
   check("B2 the path: done steps filled, the current one marked \"You are here: <step name>\"",
     JSON.stringify(B1.steps.slice(0, 3).map(x => x.state)) === '["done","here","later"]' && /`You are here: \$\{B\.hereName\}`/.test(checkin)
@@ -285,7 +285,7 @@ function examFolder(name, c, { signed = false } = {}) {
     && checkin.includes('`<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div>')
     && /\.exrow \.exfolder \{ display:block; font-size:13px; color:var\(--muted\); \}/.test(checkin));
   check("K2 \"Start from the answers of\": each choice reads \"<title>, <term> (<folder name>)\"",
-    C.examChoice(TW[0]) === "Engineering 6 Final Examination, Winter 2020 (Engineering6_FinalExamination_WQ2020_4)"
+    C.examChoice(TW[0]) === "DEMO 101 Engineering 6 Final Examination, Winter 2020 (Engineering6_FinalExamination_WQ2020_4)"
     && /earlier\.map\(\(x, i\) => `<option value="\$\{i\}">\$\{esc\(GLC\.examChoice\(x\)\)\}<\/option>`\)/.test(checkin));
   const boardSec = checkin.slice(checkin.indexOf('<section id="v-board"'), checkin.indexOf("</section>", checkin.indexOf('<section id="v-board"')));
   const order = ['id="boardTitle"', 'id="boardPath"', 'id="boardHere"', 'id="bdNeeds"', 'id="bContinue"', 'id="contLine"', '<details id="contract">', 'id="bToChange"'].map(t => boardSec.indexOf(t));
