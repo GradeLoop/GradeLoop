@@ -101,7 +101,7 @@ The door, GradeLoop's first screen, is at `http://127.0.0.1:8765/`. If it opened
 
 ## 4. For the AI reader: the check for names on this computer
 
-Step 3, Check for names, checks every answer for a name, ID number or email with a small AI model that runs on your own computer, so nothing leaves it ([HELP.md](HELP.md), *3 Check for names*). It is required before the AI reader unless you switch it off there. Skip this part if you do not use the AI reader.
+Check for names, a step of its own after Sort and match, checks every answer for a name, ID number or email with a small AI model that runs on your own computer, so nothing leaves it ([HELP.md](HELP.md), *Check for names*). It is required before the AI reader unless you switch it off there. Skip this part if you do not use the AI reader.
 
 1. Download and install Ollama, free, from `https://ollama.com/download`. It runs in the background once installed.
 2. Download the model, about 6 GB, once. On Windows open **Windows PowerShell**, on a Mac or Linux open Terminal, and copy and paste:
@@ -109,7 +109,7 @@ Step 3, Check for names, checks every answer for a name, ID number or email with
    ```
    ollama pull qwen2.5vl:7b
    ```
-3. That is all: 3 Check for names finds Ollama by itself. Ollama listens only on your own computer.
+3. That is all: Check for names finds Ollama by itself. Ollama listens only on your own computer.
 
 It is fast on a computer with an NVIDIA graphics card of 16 GB or more (about a second an answer) and slow on a laptop without one (about 40 seconds an answer).
 

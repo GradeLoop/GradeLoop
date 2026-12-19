@@ -15,7 +15,7 @@ Follow [INSTALL.md](INSTALL.md): download GradeLoop and start GradeLoop. You nee
 ## Grade
 
 1. **Unpack the package:** right-click the zip, **Extract All** (on a Mac, double-click the zip).
-2. **Start GradeLoop,** and open the grading page, **5 Grade**.
+2. **Start GradeLoop,** and open the Grade page (`GradeLoop_grade.html`).
 3. **Type your name** in the red box at the top, then choose the unpacked package folder when GradeLoop asks for the folder. You see only your questions.
 4. **Check out a question** (**Check out**). The question as printed is at the top, every answer below the question, by booklet number.
 5. **Grade each answer** with the rubric: click an item, or press the item's number key. If the instructor shows the AI's typed reading or suggestions, read the reading and suggestions as a help only: you grade the handwriting, and your score is the one that counts.

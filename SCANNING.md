@@ -173,7 +173,7 @@ Almost always the cause is a small ear on the paper: a corner bent or curled at 
 3. Stacks back in the box, in order, with your notes.
 4. Scanner off and unplugged; clean the glass once it has cooled.
 
-Then open **2 Sort and match**; [HELP.md](HELP.md#sort-and-match) has the rest.
+Then press **Continue** on the exam's board to open Sort and match; [HELP.md](HELP.md#sort-and-match) has the rest.
 
 ## Notes for the Ricoh fi-8170 with PaperStream Capture
 

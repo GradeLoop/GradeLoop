@@ -14,7 +14,10 @@
 //   E14 After the whole-exam approval, an edit to one question's rubric, saved, leaves it not approved and the gate names it;
 //      approving it again records name and time, on the rubric and in solutions_approval.json, and the record of use.
 //   K1 A check-in that scores by taking off: the stage starts on it, and every rubric it approves takes off.
-//   S4 The gate: put off and the exam scanned in, Check for names, the AI reader, grading and grader packages each refuse
+//   S6 Put off and the exam scanned in (the gate narrowed, S6): Check for names runs, by the mouse; the AI reader's Read runs
+//      and keeps its readings; Suggest is grey and the page names the questions not approved; grading and grader packages
+//      wait; once approved, Suggest runs. Stand-ins answer for the local model and the online service: no real call.
+//   S4 (as before) The gate: grading and grader packages each refuse
 //      and say why (the questions not approved named on the page); approving opens them. Sort and match keeps the rubrics.
 // Serves this folder on http://127.0.0.1:8806, GET only.
 "use strict";
@@ -169,57 +172,91 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const def = JSON.parse(await fileOf("sr99_defer", "solutions_deferred.json") || "null"), s2 = await status("sr99_defer");
     check("S3 put off: recorded in the exam folder with who and when", !!def && def.deferred === true && def.by === "Dr. Test99" && /^\d{4}-\d\d-\d\d/.test(def.at || ""), `${pDef} ${JSON.stringify(def)}`);
     check("S3 and shown on the board (Where am I?): put off, not where you are before the scans", s2.it && s2.it.optional && /^put off by Dr\. Test99 on \d{4}-\d\d-\d\d/.test(s2.it.detail) && s2.next.id !== "solutions", JSON.stringify(s2));
-    // the exam is scanned in: Sort and match's record and the grading folder (its answers: one invented booklet, 99)
-    await p.evaluate(async () => { const d = window.__d, put = async (dir, n, data) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
+    // the exam is scanned in: Sort and match's record and the grading folder, with one booklet's answer pages (an unused
+    // printed booklet of the demo, 001: a cover page, then its pages 3 to 6, as Sort and match writes them; no student work)
+    await open("GradeLoop_print.html");
+    await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"), put = async (dir, n, data) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
       await put(await d.getDirectoryHandle("output", { create: true }), "record.json", "{}");
       const g = await d.getDirectoryHandle("grading", { create: true });
       await put(await g.getDirectoryHandle("exam", { create: true }), "exam.json", await (await fetch("demo/DEMO101_exam/exam/exam.json")).text());
-      await put(await g.getDirectoryHandle("bodies", { create: true }), "099.pdf", await (await fetch("demo/DEMO101_exam/exam/front_blank.pdf")).arrayBuffer()); });
+      const src = await PDFLib.PDFDocument.load(await (await fetch("demo/DEMO101_exam/print/print_DEMO101FN_LEGAL.pdf")).arrayBuffer()), out = await PDFLib.PDFDocument.create();
+      out.addPage([src.getPage(0).getWidth(), src.getPage(0).getHeight()]);
+      for (const pg of await out.copyPages(src, [2, 3, 4, 5])) out.addPage(pg);
+      await put(await g.getDirectoryHandle("bodies", { create: true }), "001.pdf", await out.save()); });
     const s3 = await status("sr99_defer");
-    check("S4 put off and the exam scanned in: it comes first (\"Do this first: the solutions and rubrics\"), and Continue opens Grade", s3.it && s3.it.title === "Do this first: the solutions and rubrics" && !s3.it.optional && s3.here === "grade" && /GradeLoop_grade\.html/.test(s3.next.href), JSON.stringify(s3));
-    const WHY = await p.evaluate(() => GLS.INVENTORY.find(r => r.id === "goLocal").whys.solutionsOk);
-    // Check for names
+    check("S6 put off and the exam scanned in: the solutions and rubrics are drawn at Grade, and are not where you are: Check for names comes next",
+      s3.it && s3.it.optional && /needed before the AI's suggested scores and grading/.test(s3.it.detail) && s3.next.id !== "solutions" && !/GradeLoop_grade\.html/.test(s3.next.href), JSON.stringify(s3));
+    const WHY = await p.evaluate(() => GLS.INVENTORY.find(r => r.id === "goSuggest").whys.solutionsOk);
+    // stand-ins for the two services: the local model (every answer clean) and the online AI service (a reading). No real call is made.
+    let ollama = 0, online = 0;
+    await p.route("http://127.0.0.1:11434/**", r => { if (r.request().url().endsWith("/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
+      ollama++; return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify({ handwriting: "", names: [], numbers: [], emails: [] }) } }) }); });
+    await p.route("https://api.anthropic.com/**", r => { online++; return r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ content: [{ type: "text", text: "$x = 1$ (invented reading)\n@@FLAGS none\n@@END" }], usage: { input_tokens: 10, output_tokens: 5 }, stop_reason: "end_turn" }) }); });
+    // Check for names runs, by the mouse
     await open("GradeLoop_names.html");
     await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
+    await p.waitForTimeout(800);
     const n1 = await p.evaluate(() => document.getElementById("err1").textContent), n1g = await greyWhy("goLocal");
-    check("S4 Check for names refuses, naming the questions, and its button says why", /Do this first: the solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(n1) && n1g === WHY, `${n1} | ${n1g}`);
-    // the AI reader
+    await p.click("#goLocal");
+    const nRan = await until(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, 60000);
+    const nMsg = await p.evaluate(() => document.getElementById("localMsg").textContent);
+    check("S6 Check for names runs before the solutions and rubrics are approved: no refusal, its button open, every answer checked",
+      !/solutions and rubrics/.test(n1) && n1g === null && nRan && ollama >= 5, `${n1} | ${n1g} | ${nMsg} | ${ollama} calls`);
+    // the AI reader: Read runs and keeps its readings; Suggest waits, and says why
     await open("GradeLoop_reader.html");
     await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
-    const a1 = await p.evaluate(() => document.getElementById("err1").textContent), a1g = await greyWhy("goRead"), a1s = await greyWhy("goSuggest");
-    check("S4 the AI reader refuses, naming the questions; Read and Suggest say why", /Do this first: the solutions and rubrics\. Not yet approved: Q1/.test(a1) && a1g === WHY && a1s === WHY, `${a1} | ${a1g} | ${a1s}`);
+    await until(() => document.querySelectorAll("[data-q]").length > 0);
+    // the service, as the check-in's answer would set it (its field is shown only to change it): the Anthropic API stand-in
+    await p.evaluate(() => { for (const [id, v] of [["prov", "anthropic"], ["model", "test-model-99"]]) { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); s.dispatchEvent(new Event("input", { bubbles: true })); } });
+    await p.fill("#key", "test-key-99-not-real");
+    for (const c of await p.$$("[data-q]")) await c.check();
+    const a1 = await p.evaluate(() => document.getElementById("err1").textContent), r1g = await greyWhy("goRead"), s1g = await greyWhy("goSuggest");
+    await p.click("#goRead");
+    await until(() => !document.getElementById("v3").classList.contains("hide") || /Suggest: before|Read: before/.test(document.getElementById("cTitle").textContent));
+    await p.check("#cOk"); await p.click("#send");
+    const readOk = await until(() => Q.filter(q => !q.people_only).every(q => AI[q.i] && Object.values(AI[q.i].answers).some(a => a && typeof a.reading === "string")), null, 60000);
+    check("S6 the AI reader's Read runs before approval and keeps its readings; nothing says Read waits",
+      r1g === null && readOk && online >= 5 && /Read<\/b> runs now|Read runs now/.test(a1), `${r1g} | ${readOk} | ${online} | ${a1}`);
+    check("S6 Suggest (AI grading) is grey before approval, says why, and the page names the questions not approved",
+      s1g === WHY && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);
     // Grade: grading and grader packages
     await open("GradeLoop_grade.html");
     await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
     await until(() => shown === 6 && document.getElementById("toGrade").getAttribute("aria-disabled") !== null);
     const g1 = await greyWhy("toGrade");
     await p.evaluate(() => board(""));
-    await until(() => /Do this first/.test(document.getElementById("planMsg").textContent));
+    await until(() => /need the approved solutions and rubrics/.test(document.getElementById("planMsg").textContent));
     const g2 = await p.evaluate(() => document.getElementById("planMsg").textContent);
     await p.evaluate(() => makePackage("Grader99", ["q00"], null));
     const g3 = await p.evaluate(() => document.getElementById("pkMsg").textContent);
-    check("S4 Grade: grading refuses and says why; a grader package is refused, naming the questions", g1 === WHY && /Do this first: the solutions and rubrics\. Not yet approved: Q1/.test(g2) && /Do this first: the solutions and rubrics/.test(g3), `${g1} | ${g2} | ${g3}`);
+    check("S4 Grade: grading waits and says why; a grader package is refused, naming the questions",
+      g1 === WHY && /need the approved solutions and rubrics\. Not yet approved: Q1/.test(g2) && /need the approved solutions and rubrics/.test(g3), `${g1} | ${g2} | ${g3}`);
     // approving opens them: the demo rubrics, approved, in grading\rubric
     await p.evaluate(async () => { const g = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer")).getDirectoryHandle("grading"), r = await g.getDirectoryHandle("rubric", { create: true });
       for (let i = 0; i < 5; i++) { const w = await (await r.getFileHandle("q0" + i + ".json", { create: true })).createWritable(); await w.write(await (await fetch(`demo/DEMO101_rubrics/rubric/q0${i}.json`)).text()); await w.close(); } });
     const s4 = await status("sr99_defer");
-    await open("GradeLoop_names.html");
-    await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
-    const n2 = await p.evaluate(() => document.getElementById("err1").textContent), n2g = await greyWhy("goLocal");
     await open("GradeLoop_reader.html");
     await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
-    const a2g = await greyWhy("goRead");
+    await until(() => document.querySelectorAll("[data-q]").length > 0);
+    await p.evaluate(() => { for (const [id, v] of [["prov", "anthropic"], ["model", "test-model-99"]]) { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); s.dispatchEvent(new Event("input", { bubbles: true })); } });
+    await p.fill("#key", "test-key-99-not-real");
+    for (const c of await p.$$("[data-q]")) await c.check();
+    const s2g = await greyWhy("goSuggest"), a2 = await p.evaluate(() => document.getElementById("err1").textContent);
+    await p.click("#goSuggest");
+    const sugOk = await until(() => /^Suggest: before anything is sent/.test(document.getElementById("cTitle").textContent) && plan && plan.step === "suggest" && plan.work.length > 0);
     await open("GradeLoop_grade.html");
     await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
     await until(() => shown === 6); await p.waitForTimeout(500);
     const g4 = await greyWhy("toGrade");
-    check("S4 approving opens them: the stage done, Check for names, the AI reader and grading no longer refuse for it",
-      s4.it.done && !/Do this first/.test(n2) && n2g !== WHY && a2g !== WHY && g4 !== WHY, `${JSON.stringify(s4.it)} | ${n2} | ${n2g} | ${a2g} | ${g4}`);
+    check("S6 approved: Suggest runs (its confirm screen, with the answers to send), and grading no longer waits for it",
+      s4.it.done && s2g !== WHY && !/Suggest waits/.test(a2) && sugOk && g4 !== WHY, `${JSON.stringify(s4.it)} | ${s2g} | ${a2} | ${sugOk} | ${g4}`);
     // Sort and match keeps grading\rubric (and nothing else from before)
     await open("GradeLoop_scan_in.html");
     const keep = await p.evaluate(async () => {
       const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer");
       const g = await d.getDirectoryHandle("grading"); await (await g.getDirectoryHandle("checkout", { create: true })).getFileHandle("stale.json", { create: true });
+      for (const n of ["ai", "results"]) try { await g.removeEntry(n, { recursive: true }); } catch (e) {}   // the readings above are work Sort and match keeps: this case starts before any
       const ob = await (await d.getDirectoryHandle("output")).getDirectoryHandle("bodies", { create: true });
       const w = await (await ob.getFileHandle("099.pdf", { create: true })).createWritable(); await w.write(await (await fetch("demo/DEMO101_exam/exam/front_blank.pdf")).arrayBuffer()); await w.close();
       if (!document.getElementById("gradingMsg")) document.body.insertAdjacentHTML("beforeend", '<div id="nextBox"></div><p id="gradingMsg"></p>');

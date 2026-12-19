@@ -72,7 +72,7 @@ const LONG = 1568;          // longest side of an answer image, as the AI reader
 const qid = i => "q" + String(i).padStart(2, "0");
 const isRead = a => a && typeof a.reading === "string";
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
-let AI = {}, localRun = false, examFolder = null, NF = { solutionsOk: true };     // examFolder: the exam folder, when it was opened (not its grading folder alone)
+let AI = {}, localRun = false, examFolder = null, NF = {};   // NF: the page's facts for GLS.paint     // examFolder: the exam folder, when it was opened (not its grading folder alone)
 
 // ---------------------------------------------------------------- files
 async function readJSON(dir, name) { try { return JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text()); } catch (e) { return null; } }
@@ -102,8 +102,6 @@ async function openFolder(h, kind) {
   for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions, ${exams.length * Q.length} answers.`;
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
-  // the gate after scan-in (addendum 18, S4): nothing here runs until the solutions and rubrics are approved (GLW.solutionsGate)
-  { const G = await GLW.solutionsGate(examFolder); NF.solutionsOk = G.ok; if (!G.ok) { $("err1").innerHTML = `<span class="err"><b>${esc(G.line)}</b></span>`; log("closed: " + G.line); } }
   await gateLoad(); heldBox(); summary(); $("v2").classList.remove("hide");
 }
 
@@ -268,7 +266,6 @@ async function localOne(img) {
 }
 let localStop = false;
 $("goLocal").onclick = async () => {
-  if (NF.solutionsOk === false) return;   // closed until the solutions and rubrics are approved (S4)
   $("localMsg").className = "muted";
   const qs = Q.map(b => b.i), again = $("localAgain").checked, work = [];
   for (const i of qs) for (const ex of exams) { const a = AI[i].answers[ex] || {};

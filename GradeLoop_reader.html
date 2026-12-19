@@ -128,7 +128,7 @@ const PARALLEL = +(P.get("parallel") || 4);
 const qid = i => "q" + String(i).padStart(2, "0");
 const show = n => [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n));
 
-let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate after scan-in (S4)   // examFolder: null when a grading folder is opened on its own
+let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate on Suggest (S4, narrowed by S6)   // examFolder: null when a grading folder is opened on its own
 let AI = {}, RUB = {}, PROMPT = {}, CLASS = null, job = null, stopping = false;
 
 // ---------------------------------------------------------------- files
@@ -183,8 +183,8 @@ async function openFolder(h, kind) {
     PROMPT[k] = { text: t, sha: await sha256(t) };
   }
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions.`;
-  // the gate after scan-in (addendum 18, S4): nothing is read or sent until the solutions and rubrics are approved (GLW.solutionsGate)
-  { const G = await GLW.solutionsGate(examFolder); SOL_OK = G.ok; if (!G.ok) { $("err1").innerHTML = `<span class="err"><b>${esc(G.line)}</b></span>`; log("closed: " + G.line); } }
+  // the gate (S4, narrowed by S6): reading the handwriting runs at once; Suggest (AI grading) waits for the approved solutions and rubrics
+  { const G = await GLW.solutionsGate(examFolder); SOL_OK = G.ok; if (!G.ok) { $("err1").innerHTML = `<span class="muted"><b>Read</b> runs now. <b>Suggest</b> waits: ${esc(G.line)}</span>`; log("Suggest waits: " + G.line); } }
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
   await gateLoad(); settings(); table(); heldBox(); show(2);
 }
@@ -287,7 +287,7 @@ const ticked = () => [...document.querySelectorAll("[data-q]:checked")].map(c =>
 const RF = {};
 function paintReader(more = {}) {
   Object.assign(RF, more); const wait = !!$("send").dataset.wait;
-  GLS.paint("reader", { ...RF, solutionsOk: SOL_OK, keyIn: !!$("key").value.trim(), f_key: !!$("key").value.trim(), f_model: !!$("model").value.trim(), ticked: ticked().length > 0,
+  GLS.paint("reader", { ...RF, solutionsOk: SOL_OK, sendOk: SOL_OK || !plan || plan.step !== "suggest", keyIn: !!$("key").value.trim(), f_key: !!$("key").value.trim(), f_model: !!$("model").value.trim(), ticked: ticked().length > 0,
     cOk: $("cOk").checked, f_cOk: $("cOk").checked, listReady: !wait });
   if (wait && !RF.sent) GLW.need($("send"), "grey", "Send waits until the list above has finished loading.");
   // the question ticks Read and Suggest need: red until one is ticked, then the ticked ones green (addendum 2, A13)
@@ -413,8 +413,8 @@ async function prepare(step) {
   $("looks").innerHTML = ""; $("lookBox").open = false; looked = false;
   $("cOk").checked = false; delete $("send").dataset.wait; GLW.done($("ydOk"), false); paintReader({ sent: false }); sendWhy(); show(3);
 }
-$("goRead").onclick = () => SOL_OK && prepare("read");       // closed until the solutions and rubrics are approved (S4)
-$("goSuggest").onclick = () => SOL_OK && prepare("suggest");
+$("goRead").onclick = () => prepare("read");                // reading the handwriting evaluates nothing: it never waits for the rubric (S6)
+$("goSuggest").onclick = () => SOL_OK && prepare("suggest");  // the AI's suggested scores need the approved solutions and rubrics (S4, S6)
 $("cBack").onclick = () => { const keep = ticked(); plan = null; table(); document.querySelectorAll("[data-q]").forEach(c => c.checked = keep.includes(+c.dataset.q)); show(2); };
 $("cOk").onchange = () => { GLW.done($("ydOk"), $("cOk").checked); paintReader(); sendWhy(); };
 let looked = false;
@@ -467,7 +467,7 @@ function itemList(r, ids) { const n = ids.map(id => r.items.findIndex(it => it.i
   return !n.length ? "no item" : n.length === 1 ? `item ${n[0]}` : `items ${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`; }
 
 $("send").onclick = async () => {
-  if (!SOL_OK) return;   // closed until the solutions and rubrics are approved (S4)
+  if (!SOL_OK && plan && plan.step === "suggest") return;   // Suggest waits for the approved solutions and rubrics (S6)
   if (!plan) return;
   const release = await GLW.lockExam(examFolder || root); if (!release) return;     // another tab is writing this exam: nothing sent (addendum 6, D4)
   try {

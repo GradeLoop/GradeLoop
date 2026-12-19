@@ -515,7 +515,7 @@ async function plan(msg) {
       : `The solutions and rubrics are approved for all ${GLW.count(Q.length, "question")}. Next: Exam day.`; done = !noRub.length; }
   for (const id of ["planSteps", "plan", "planPkg", "toGrade", "gradeNext"]) $(id).classList.toggle("hide", PRE);
   $("planNext").innerHTML = next; GLW.done($("planNext"), done);
-  // the gate after scan-in (addendum 18, S4): grading and grader packages stay closed until the stage is approved (GLW.solutionsGate)
+  // the gate (addendum 18, S4; S6): grading and grader packages need the approved solutions and rubrics (GLW.solutionsGate)
   const G = mode === "instructor" && !PRE ? await GLW.solutionsGate(examRoot) : { ok: true };
   Object.assign(GF, { solutionsOk: G.ok, rubricsReady: !noRub.length, allGraded: done }); paintGrade();
   if (done && mode === "instructor" && examRoot) GLW.continueBar($("gradeNext"), examRoot).then(paintGrade); else $("gradeNext").innerHTML = "";
@@ -615,7 +615,7 @@ async function exDraw(info) {
   let DEF = null; if (PRE && examRoot) try { DEF = JSON.parse(await (await (await examRoot.getFileHandle("solutions_deferred.json")).getFile()).text()); } catch (e) { /* not put off */ }
   const putOff = !!(DEF && DEF.by && DEF.deferred !== false);
   const deferHTML = !PRE ? "" : putOff
-    ? `<div class="youdo" id="exDeferred"><b>Put off</b> by ${esc(DEF.by)} on ${esc(String(DEF.at || "").slice(0, 10))}: you will make them after the exam is scanned in. Then they come first, and Check for names, the AI reader, grading and grader packages stay closed until they are approved. <button class="small quiet" id="exUndefer">Make them now instead</button></div>`
+    ? `<div class="youdo" id="exDeferred"><b>Put off</b> by ${esc(DEF.by)} on ${esc(String(DEF.at || "").slice(0, 10))}: you will make them after the exam is scanned in. Check for names and the AI reader's Read do not wait for them; the AI's suggested scores (Suggest), grading and grader packages do, until they are approved. <button class="small quiet" id="exUndefer">Make them now instead</button></div>`
     : `<p id="exDeferLine" style="margin:0 0 10px"><button class="quiet" id="exDefer">Make the solutions and rubrics later, after the exam is scanned in</button> <span class="muted">Making them now, before the exam, is the norm: a wrong or unclear question can still be fixed, and the rubric is set before any answer is seen.</span></p>`;
   box.innerHTML = deferHTML + `<div class="exam-ai"><h3 class="aih" style="margin-top:0">Rubrics for the whole exam, with LLM chat assistants <span class="muted">(optional; no student work is sent)</span></h3>
     <p class="muted" style="margin:0 0 8px">First every question's final answer, then every question's rubric items, each in one round: GradeLoop copies all the questions for you, you paste them into a chat assistant, and paste its whole reply back here. Or do each question in its own rubric (its button in the question table, above). Either way, you check and approve each question yourself. <b>You choose two different chat assistants, and you confirm that each reply came from the one named.</b></p>
@@ -1055,7 +1055,7 @@ const readResults = i => readResultsIn(root, i);
 
 // ---- 2 the board: every question, who has it, how far it is
 async function board(msg) {
-  if (mode === "instructor") { const G = PRE ? { ok: false, line: "No answers yet: the exam is not scanned in." } : await GLW.solutionsGate(examRoot);   // S4: grading stays closed
+  if (mode === "instructor") { const G = PRE ? { ok: false, line: "No answers yet: the exam is not scanned in." } : await GLW.solutionsGate(examRoot);   // S4, S6: grading needs the approved solutions and rubrics
     if (!G.ok) return plan(`<span class="err"><b>${esc(G.line)}</b></span>`); }
   exams = ALLEX.length ? ALLEX.slice() : exams;
   clearInterval(boardTimer);

@@ -18,8 +18,8 @@
 
   const PAGES = { print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html",
     reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
-  const PAGE_TITLE = { print: "1 Author and Print", scan: "2 Sort and match", match: "2b Name kept exams", names: "3 Check for names",
-    reader: "4 AI reader", grade: "5 Grade", ret: "6 Return" };
+  const PAGE_TITLE = { print: "Author and Print", scan: "Sort and match", match: "Name kept exams", names: "Check for names",
+    reader: "AI reader", grade: "Grade", ret: "Return" };   // the steps have names, not numbers (1.2)
 
   // One row per required action or field.
   //   page, step: where it is; id: the element's id (a row's element carries data-req="<id>" instead, marked row:true);
@@ -33,7 +33,8 @@
   const from = p => ({ from: p }), asked = r => ({ asked: r });
 
   // the gate after scan-in (addendum 18, S4; rulings register E3): every later step's line while the stage is not approved
-  const SOLUTIONS_WHY = "Do this first: the solutions and rubrics, in Grade. Until every question's solution and rubric is approved, this step stays closed.";
+  // S6: the solutions and rubrics are needed before any AI grading or grading, never before reading (OCR) or Check for names
+  const SOLUTIONS_WHY = "The AI's suggested scores and grading need the approved solutions and rubrics: approve them first, in Grade.";
   const INVENTORY = [
     // ---------------------------------------------------------------- 1 Author and Print
     A("print", "Formatting your exam", "s0Add", "Add your exam files", [], "", "examFile", from("exam.file")),
@@ -86,7 +87,7 @@
     // ---------------------------------------------------------------- 3 Check for names
     F("names", "Check for names", "gate", "Check for names before anything is sent", false, from("privacy.names_check")),
     A("names", "Check for names", "gateConfirm", "Confirm: Off, as your check-in says", [], "", "gateSaved", from("privacy.names_check")),
-    A("names", "Check every answer", "goLocal", "Check every answer on this computer", ["solutionsOk", "gateOn"], "The check is switched off. Switch it On to check the answers.", "allChecked", { whys: { solutionsOk: SOLUTIONS_WHY }, ...asked("runs on this computer, on the answers") }),
+    A("names", "Check every answer", "goLocal", "Check every answer on this computer", ["gateOn"], "The check is switched off. Switch it On to check the answers.", "allChecked", asked("runs on this computer, on the answers")),
     A("names", "Check every answer", "stepNext", "Continue: <next step>", ["namesDone"], "First check every answer, or switch the check off.", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 4 AI reader
@@ -95,10 +96,10 @@
     F("reader", "The online AI service", "model", "Model ID", true, from("grading.ai.model")),
     F("reader", "The online AI service", "key", "API key", true, asked("the key is asked every session and never saved, by design")),
     A("reader", "The questions", "qTick", "The question's tick", [], "", "ticked", { row: true, ...asked("you choose the questions here") }),
-    A("reader", "The questions", "goRead", "Read the handwriting (OCR) of the ticked questions", ["solutionsOk", "keyIn", "ticked"], "First paste your API key above, and tick the questions.", "readDone", { whys: { solutionsOk: SOLUTIONS_WHY }, ...asked("you choose the questions here") }),
+    A("reader", "The questions", "goRead", "Read the handwriting (OCR) of the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "readDone", asked("you choose the questions here")),
     A("reader", "The questions", "goSuggest", "Suggest rubric items (AI grading) for the ticked questions", ["solutionsOk", "keyIn", "ticked"], "First paste your API key above, and tick the questions.", "suggestDone", { whys: { solutionsOk: SOLUTIONS_WHY }, ...from("services.ai_grading") }),
     F("reader", "Confirm", "cOk", "I have read the prompt and what will be sent", true, asked("a confirmation: ticked by the person each time")),
-    A("reader", "Confirm", "send", "Send", ["solutionsOk", "cOk", "listReady"], "First tick the box above.", "sent", { whys: { solutionsOk: SOLUTIONS_WHY }, ...asked("pressed by the person") }),
+    A("reader", "Confirm", "send", "Send", ["sendOk", "cOk", "listReady"], "First tick the box above.", "sent", { whys: { sendOk: SOLUTIONS_WHY }, ...asked("pressed by the person") }),
     A("reader", "The questions", "stepNext", "Continue: <next step>", [], "", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 5 Grade

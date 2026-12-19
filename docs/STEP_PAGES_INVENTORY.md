@@ -6,7 +6,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 
 **Terms.** A *required action* is a button, field or tick the person must act on before the step can go on. *Red* (`need`): required and possible now. *Green* (`isdone`): done. *Grey*: not possible yet; pressed, it says in one line what comes first. *Prefilled*: for an exam made through the check-in, the field holds the check-in's answer and shows "From your check-in."; the person can still change it, and still presses every button.
 
-## 1 Author and Print (`GradeLoop_print.html`)
+## Author and Print (`GradeLoop_print.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Proof | `approve`: Approve and make the print file | action | yes (item 3); grey until fBy: "First type your name above." | asked here, because a sign-off: pressed by the person |
 | Print file | `stepNext`: Continue: Exam day | action | yes (item 3) | asked here, because the next step on the exam's path |
 
-## 2 Sort and match (`GradeLoop_scan_in.html`)
+## Sort and match (`GradeLoop_scan_in.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
@@ -55,23 +55,23 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | 4 Done | `mkGS`: Make the Gradescope files | action | yes (item 3) | asked here, because made once the calls are written |
 | 4 Done | `stepNext`: Continue: <next step> | action | yes (item 3); grey until routeMade: "First make the grading folder, or the Gradescope files." | asked here, because the next step on the exam's path |
 
-## 2b Name kept exams (`GradeLoop_match.html`)
+## Name kept exams (`GradeLoop_match.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
 | Name kept exams | `okKept` (one per exam): Confirm | action | yes (item 3); grey until studentPicked: "First type part of the student's name or number, and pick the student." | asked here, because the name is read from the front page here |
 | Name kept exams | `stepNext`: Continue: <next step> | action | yes (item 3) | asked here, because the next step on the exam's path |
 
-## 3 Check for names (`GradeLoop_names.html`)
+## Check for names (`GradeLoop_names.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
 | Check for names | `gate`: Check for names before anything is sent | field | no: optional | `privacy.names_check` (item 4) |
 | Check for names | `gateConfirm`: Confirm: Off, as your check-in says | action | yes (item 3) | `privacy.names_check` (item 4) |
-| Check every answer | `goLocal`: Check every answer on this computer | action | yes (item 3); grey until solutionsOk, gateOn: "The check is switched off. Switch it On to check the answers." | asked here, because runs on this computer, on the answers |
+| Check every answer | `goLocal`: Check every answer on this computer | action | yes (item 3); grey until gateOn: "The check is switched off. Switch it On to check the answers." | asked here, because runs on this computer, on the answers |
 | Check every answer | `stepNext`: Continue: <next step> | action | yes (item 3); grey until namesDone: "First check every answer, or switch the check off." | asked here, because the next step on the exam's path |
 
-## 4 AI reader (`GradeLoop_reader.html`)
+## AI reader (`GradeLoop_reader.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
@@ -80,13 +80,13 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | The online AI service | `model`: Model ID | field | yes (item 3) | `grading.ai.model` (item 4) |
 | The online AI service | `key`: API key | field | yes (item 3) | asked here, because the key is asked every session and never saved, by design |
 | The questions | `qTick` (one per exam): The question's tick | action | yes (item 3) | asked here, because you choose the questions here |
-| The questions | `goRead`: Read the handwriting (OCR) of the ticked questions | action | yes (item 3); grey until solutionsOk, keyIn, ticked: "First paste your API key above, and tick the questions." | asked here, because you choose the questions here |
+| The questions | `goRead`: Read the handwriting (OCR) of the ticked questions | action | yes (item 3); grey until keyIn, ticked: "First paste your API key above, and tick the questions." | asked here, because you choose the questions here |
 | The questions | `goSuggest`: Suggest rubric items (AI grading) for the ticked questions | action | yes (item 3); grey until solutionsOk, keyIn, ticked: "First paste your API key above, and tick the questions." | `services.ai_grading` (item 4) |
 | Confirm | `cOk`: I have read the prompt and what will be sent | field | yes (item 3) | asked here, because a confirmation: ticked by the person each time |
-| Confirm | `send`: Send | action | yes (item 3); grey until solutionsOk, cOk, listReady: "First tick the box above." | asked here, because pressed by the person |
+| Confirm | `send`: Send | action | yes (item 3); grey until sendOk, cOk, listReady: "First tick the box above." | asked here, because pressed by the person |
 | The questions | `stepNext`: Continue: <next step> | action | yes (item 3) | asked here, because the next step on the exam's path |
 
-## 5 Grade (`GradeLoop_grade.html`)
+## Grade (`GradeLoop_grade.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
@@ -112,7 +112,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Grading | `handBack`: Done: hand this question back | action | yes (item 3) | asked here, because pressed by the grader |
 | Rubrics and who grades what | `stepNext`: Continue: <next step> | action | yes (item 3); grey until allGraded: "First grade every answer, or add every grader's hand-back file." | asked here, because the next step on the exam's path |
 
-## 6 Return (`GradeLoop_return.html`)
+## Return (`GradeLoop_return.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|

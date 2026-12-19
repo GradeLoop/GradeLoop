@@ -547,6 +547,20 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("G3 no page or document of GradeLoop says it is approved, certified or reviewed by any institution or office, or that it meets, complies with or conforms to a standard or policy", files.length > 30 && !said.length, said.join(" | "));
 }
 
+// G7 (S6 order, 18 December 2026): no shipped document names a step by a number, or the old Home page (1.2's steps have
+// names: the door, Your exams, the board). CHANGELOG.md is history and keeps 1.1's words.
+{
+  const mds = [], walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = path.join(d, e.name);
+    if (e.isDirectory()) { if (!/^(\.|lib$|tests$|node_modules$)/.test(e.name)) walk(r); } else if (/\.md$/i.test(e.name) && r !== "CHANGELOG.md") mds.push(r); } };
+  walk("");
+  const numbered = t => [...t.matchAll(/\*\*[0-9][a-z]? (?:Author|Sort|Name kept|Check for names|AI reader|Grade|Return)\b|\bStep [0-9][a-z]?,|\b[0-9][a-z]? (?:Check for names|Sort and match|Name kept exams|AI reader|Author and Print)\b|\b[Hh]ome page\b/g)].map(m => m[0]);
+  const found = mds.flatMap(f => numbered(read(f)).map(x => `${f}: ${x}`));
+  check("G7 no shipped document (.md) names a step by a number (\"**2 Sort\", \"3 Check for names\", \"Step 3,\") or the old Home page",
+    mds.length > 15 && !found.length, found.slice(0, 8).join(" | "));
+  check("G7 the check itself finds each of those forms",
+    ["**2 Sort and match**", "3 Check for names", "Step 3, Check for names", "the Home page"].every(x => numbered(x).length === 1));
+}
+
 // addendum 10: VERIFYING.md brought up to 1.2
 {
   const v = read("VERIFYING.md"), c4 = (v.match(/^\| 4 \|.*$/m) || [""])[0];

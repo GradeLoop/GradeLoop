@@ -161,7 +161,7 @@ For the whole exam at once, in four steps:
 
 They are kept in `grading\rubric`; when the exam is scanned in, Sort and match keeps them.
 
-**Putting it off.** **Make the solutions and rubrics later, after the exam is scanned in** records your choice in the exam folder (`solutions_deferred.json`, with your name and the date), and the board shows it. Once Sort and match is done they come first ("Do this first: the solutions and rubrics"): Check for names, the AI reader, grading and grader packages stay closed, each saying why, until they are approved. An exam made before the check-in, or one graded outside GradeLoop, works as before.
+**Putting it off.** **Make the solutions and rubrics later, after the exam is scanned in** records your choice in the exam folder (`solutions_deferred.json`, with your name and the date), and the board shows it. Make them before any AI grading: the AI's suggested scores need the approved rubric, so the AI reader's **Suggest**, grading and grader packages wait, each saying why and naming the questions not yet approved. Check for names and the AI reader's **Read** (typing out the handwriting, with no grading) do not wait: they run on a scanned exam whether or not the solutions and rubrics are approved. An exam made before the check-in, or one graded outside GradeLoop, works as before.
 
 ## Sort and match
 

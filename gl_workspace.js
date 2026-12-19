@@ -77,7 +77,7 @@
   const ITEM_STEP = { checkin: "checkin", author: "author", print: "author", inputs: "examday", scan: "scan", match: "scan", gs: "grade", names: "names",
     reader: "reader", rubric: "grade", grade: "grade", return: "return", sent: "return" };
   function itemStep(it, path) {
-    if (it.id === "solutions") return it.title === SOLUTIONS_FIRST ? "grade" : "author";
+    if (it.id === "solutions") return it.atGrade ? "grade" : "author";   // put off and scanned in: drawn at Grade (E16)
     const id = ITEM_STEP[it.id] || null;
     return id === "examday" && path && !path.includes("examday") ? "scan" : id;
   }
@@ -101,7 +101,7 @@
       at = st; atItem = it; break;
     }
     if (!at) return "done";
-    if (atItem && atItem.id === "solutions") return at;               // put off and scanned in: the grading page comes first (addendum 18)
+    if (atItem && atItem.id === "solutions") return at;               // scanned in, not put off and not approved: Grade, where they are made
     const rd = ((S && S.items) || []).find(it => it.id === "reader");
     if (at === "grade" && path && path.includes("reader") && rd && !rd.done) return "reader";
     return at;
@@ -498,9 +498,11 @@
   // ------------------------------------------------------------------ the solutions stage (addendum 18; rulings register
   // E2, E3, E10). One stage for the whole exam, right after Print file and before Exam day: its questions are exam\exam.json
   // (Print file freezes them), its files grading\rubric\qNN.json (Sort and match keeps them), approved once for the whole
-  // exam. An instructor may put it off (solutions_deferred.json in the exam folder: who and when); then, once Sort and match is
-  // done, it comes first, and Check for names, the AI reader, Grading and grader packages stay closed until the solutions and rubrics are approved.
-  // solutionsState is the one reading of it, and solutionsGate the one check every later step makes (S4).
+  // exam. An instructor may put it off (solutions_deferred.json in the exam folder: who and when), up to the AI's suggested
+  // scores: those, grading and grader packages wait until the solutions and rubrics are approved (S6).
+  // solutionsState is the one reading of it, and solutionsGate the one check that the AI's suggested scores (the AI
+  // reader's Suggest), grading and grader packages make (S4, narrowed by S6: reading the handwriting and Check for names
+  // evaluate nothing, so they never wait for it).
   async function solutionsState(ex) {
     const exam = await jsonOf(ex, "exam", "exam.json"), boxes = exam && Array.isArray(exam.boxes) ? exam.boxes : [];
     const g = await dirOf(ex, "grading"), questions = [];
@@ -508,7 +510,7 @@
     const missing = questions.filter(x => !x.ok).map(x => x.name), deferred = await jsonOf(ex, "solutions_deferred.json");
     return { printed: !!exam, questions, missing, approved: questions.length > 0 && !missing.length, deferred: deferred && deferred.by && deferred.deferred !== false ? deferred : null };
   }
-  const SOLUTIONS_FIRST = "Do this first: the solutions and rubrics";
+  const SOLUTIONS_NEEDED = "The AI's suggested scores and grading need the approved solutions and rubrics";
   // graded in GradeLoop, by the check-in: the only exams the stage and its gate are for (others work as before)
   const gradedHere = ck => !!(ck && ck.services && ck.services.grade && ((ck.grading && ck.grading.grade_in) || "gradeloop") === "gradeloop");
   const GLSx = () => (typeof window !== "undefined" && window.GLS) || require("./gl_steps.js");   // the task names (gl_steps.js, O1)
@@ -520,7 +522,7 @@
     if (!gradedHere(await jsonOf(ex, "checkin.json"))) return { ok: true, line: "" };
     const st = await solutionsState(ex);
     if (!st.printed || st.approved) return { ok: true, line: "", state: st };
-    return { ok: false, state: st, line: `${SOLUTIONS_FIRST}. Not yet approved: ${st.missing.join(", ")}. Open Grade on this exam folder: the solutions and rubrics are made there, for the whole exam at once.` };
+    return { ok: false, state: st, line: `${SOLUTIONS_NEEDED}. Not yet approved: ${st.missing.join(", ")}. Open Grade on this exam folder: the solutions and rubrics are made there, for the whole exam at once.` };
   }
   async function examStatus(ex) {
     const top = await names(ex), hasDir = n => has(top, n, "directory");
@@ -549,10 +551,12 @@
     const SL = await solutionsState(ex), scanned = !!(await jsonOf(ex, "output", "record.json"));
     if ((SL.printed || printFile) && gradedHere(ck)) {   // an exam graded in GradeLoop, made through the check-in
       const off = !!SL.deferred && !SL.approved;
-      add({ id: "solutions", step: "1c", href: PAGES.grade, done: SL.approved, optional: off && !scanned,
-        title: off && scanned ? SOLUTIONS_FIRST : GLSx().taskName("solutions"),
+      // put off: never where you are (S6: only the AI's suggested scores and grading wait for it, and Grade's own line,
+      // Rubrics and final answers approved, comes before them); once scanned in it is drawn at Grade (E16)
+      add({ id: "solutions", step: "1c", href: PAGES.grade, done: SL.approved, optional: off, atGrade: scanned,
+        title: GLSx().taskName("solutions"),
         detail: SL.approved ? `approved for all ${SL.questions.length} questions`
-          : off ? `put off by ${esc(SL.deferred.by)} on ${String(SL.deferred.at || "").slice(0, 10)}, until the exam is scanned in${scanned ? ": the exam is scanned in, so this comes first" : ""}`
+          : off ? `put off by ${esc(SL.deferred.by)} on ${String(SL.deferred.at || "").slice(0, 10)}, ; needed before the AI's suggested scores and grading${scanned ? " (the exam is scanned in)" : ""}`
           : SL.questions.length ? `for the whole exam, before the exam is given; not yet approved: ${SL.missing.map(esc).join(", ")}` : "for the whole exam, before the exam is given" });
     }
     // between the steps: the instructor's own part
@@ -997,7 +1001,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_FIRST, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();
