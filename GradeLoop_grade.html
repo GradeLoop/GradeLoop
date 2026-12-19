@@ -401,6 +401,7 @@ async function openFolder(h, kind) {
   }
   slug = me.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "grader";
   { const c = kind === "exam" ? await GLW.checkin(h) : null; GVAL = GLS.prefill("grade", c); GLW.notOnRoute($("routeLine"), c, "grade", "grading"); }
+  exState.mode = startMode();   // the solutions and rubrics stage scores as the check-in says (K1), as each rubric does
   PRE = false;
   if (kind === "exam") { mode = "instructor"; examRoot = h;
     const scanned = await h.getDirectoryHandle("grading").then(g => g.getDirectoryHandle("exam")).then(e => e.getFileHandle("exam.json")).then(() => true, () => false);
@@ -580,6 +581,8 @@ GLS.watch("grade", () => paintGrade());   // every field in gl_steps.js repaints
 
 // ---- the whole exam at once, with chat assistants of the instructor's choice: first every final answer (stage A), then every
 // rubric's items (stage B), each by one copy and one paste; the instructor then checks and approves each question
+// The scoring a new rubric starts on: the check-in's (grading.scoring), else add. The one reader, for the stage and each rubric (K1).
+function startMode() { return GVAL.rMode || "add"; }
 const exState = { who1: "", who2: "", reply1: "", reply2: "", mode: "add", msg1: "", msg2: "" };
 const hasItemsR = r => !!(r && r.items && r.items.some(it => it.id !== "none" && String(it.text || "").trim()));
 const ansOf = r => String((r && r.answer) || "").trim();
@@ -1392,7 +1395,7 @@ async function rubricQ(i) {
   const old = await readRubric(root, i);
   const g = await readResults(i), used = {};
   for (const ex of Object.keys(g)) for (const id of g[ex].items) used[id] = (used[id] || 0) + 1;
-  rEdit = { i, old, used, mode: old ? (old.mode === "subtract" ? "subtract" : "add") : GVAL.rMode || "add",     // a new rubric starts on the check-in's scoring
+  rEdit = { i, old, used, mode: old ? (old.mode === "subtract" ? "subtract" : "add") : startMode(),     // a new rubric starts on the check-in's scoring
             items: old && old.items ? old.items.filter(it => it.id !== "none").map(it => ({ id: it.id, text: it.text, pts: old.mode === "subtract" ? Math.abs(+it.pts) : +it.pts })) : [] };
   if (!rEdit.items.length) rEdit.items.push({ id: "", text: "", pts: "" });   // its key is given when saved, one no earlier item had
   rEdit.taken = await keysTaken(i, old);

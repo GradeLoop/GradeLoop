@@ -75,7 +75,7 @@
   </div>
   <p class="muted" id="tokHint"></p>
   <h3>2. Answer boxes</h3>
-  <p class="muted">One row per box, in reading order. Names are suggested from the text above each box. A box with a drawing inside is graded by people only; that cannot be switched to AI.</p>
+  <p class="muted">One row per box, in reading order. Names are suggested from the text above each box. Every box may be graded with the AI's help unless you tick <b>people only</b>, for any reason (a box with a drawing inside is marked so you can see it, and decides nothing).</p>
   <table><thead><tr><th>Box</th><th>Page</th><th>Name (points table)</th><th>Full wording (box map)</th><th>Points</th><th>Graded by</th></tr></thead><tbody id="rows"></tbody></table>
   <p class="muted" id="total"></p>
   <h3>3. Page 2 and the scratch page</h3>
@@ -1001,7 +1001,7 @@ async function prepare() {
     <td><input type="text" data-j="${j}" data-f="name" value="${esc(b.name)}"></td>
     <td><input type="text" data-j="${j}" data-f="wording" value="${esc(b.wording || b.name)}"></td>
     <td><input type="number" min="0" step="0.5" data-j="${j}" data-f="points" value="${b.points ?? 10}"></td>
-    <td>${b.drawn ? '<b>People only</b> <span class="muted">(drawing inside)</span>' : `<label><input type="checkbox" data-j="${j}" data-f="people" ${b.people ? "checked" : ""}> people only</label>`}</td></tr>`).join("");
+    <td><label><input type="checkbox" data-j="${j}" data-f="people" ${b.people ? "checked" : ""}> people only</label>${b.drawn ? ' <span class="muted">(drawing inside)</span>' : ""}</td></tr>`).join("");   // A2: a drawing is information, never a decision
   const base = (authorDetails.title ? authorDetails.course + " " + authorDetails.title : srcName.replace(/\.pdf$/i, ""));   // GradeLoop Author's exam details, else the file name
   const fromCk = CK ? GLW.fill(CKV, ["f_title", "f_course", "f_term", "f_code", "f_n"]) : [];     // the check-in's answers first (addendum A1)
   if (CK && typeof CKV.f_scratch === "boolean") GLW.fill(CKV, ["f_scratch"]);
@@ -1046,7 +1046,7 @@ async function prepare() {
   const tot = () => { $("total").textContent = "Total: " + boxes.reduce((s, b) => s + (+b.points || 0), 0) + " points"; };
   document.querySelectorAll("#rows input").forEach(inp => inp.oninput = () => {
     const b = boxes[+inp.dataset.j], f = inp.dataset.f; b[f] = f === "people" ? inp.checked : f === "points" ? +inp.value : inp.value; tot(); });
-  boxes.forEach(b => { b.points ??= 10; b.people = !!b.drawn || !!b.people; }); tot();
+  boxes.forEach(b => { b.points ??= 10; b.people = !!b.people; }); tot();   // people only: the instructor's tick, the question check's "never send", or what exam.json kept (restorePeople)
   PF.proofMade = false; paintReq();
 }
 // Proof, the page check's Continue: on to Confirm (the personal-information check has run before it: E11)
@@ -1166,7 +1166,7 @@ $("approve").onclick = async () => {
   await write(examDir, "exam.json", JSON.stringify(exam, null, 2));
   // the exam record for the Sort and match app (Exam_Record_Specification.md, format exam-record-1): every printed page, its role
   // (front, content or notes) and whether it carries the QR code. The QR total counts the coded pages only.
-  const handOnly = k => { const on = exam.boxes.filter(b => b.page === k); return on.length > 0 && on.every(b => b.people_only || b.drawn); };
+  const handOnly = k => { const on = exam.boxes.filter(b => b.page === k); return on.length > 0 && on.every(b => b.people_only); };   // A2 (D6): people only alone, never the drawing
   const nOf = r => built.roles.filter(x => x === r).length;
   const record = { record_format: "exam-record-1",
     comment: `Written by GradeLoop Print from ${srcName}, ${new Date().toISOString().slice(0, 10)}. ${nOf("exam")} exam pages, ${nOf("formula")} reference-sheet pages, ${nOf("scratch") === 1 ? "1 scratch page" : nOf("scratch") + " scratch pages"}. The QR total (${built.C}) counts the pages with qr true.`,

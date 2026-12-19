@@ -245,7 +245,7 @@ If you adapt GradeLoop, run the checks in VERIFYING.md on your copy, and say in 
 
 **Read first.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page shows the prompt in full (it is the file `prompts\read.md` in the GradeLoop folder), what each call carries (the question as printed and one cut-out answer; no names, no booklet numbers), and how many calls it makes. If you wish, **Look at the answers before they are sent** shows every answer: click any one you want kept, and it stays on your computer. Tick the confirmation and press **Send**. Reading needs no rubric.
 
-**Graded by people only.** A question whose boxes are graded by people only (a box with a drawing, a box you ticked *people only* in Print, or a question you kept with its answers never sent) is never sent, to read or to suggest: its row says so and cannot be ticked.
+**Graded by people only.** A question whose boxes are graded by people only (a box you ticked *people only* in Print, for any reason, or a question you kept with its answers never sent; a box with a drawing inside may go to the AI like any other unless you tick it) is never sent, to read or to suggest: its row says so and cannot be ticked.
 
 **Check for names first.** While the check for names is on, Read sends only answers checked in Check for names; the box at the top of this page says how many are checked and links to it.
 

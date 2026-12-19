@@ -357,7 +357,7 @@ function userText(step, b, reading, hasQ = true) {
 
 // ---------------------------------------------------------------- 3 before sending
 // planWork: begin. Which answers a Read or Suggest run sends: the one place answers are chosen for sending.
-// A box graded by people only (exam.json people_only: a drawing, the instructor's choice in Print, or a question the
+// A box graded by people only (exam.json people_only: the instructor's tick in Print, or a question the
 // question check marked "keep the question, but never send its answers") is never sent, to read or to suggest.
 function planWork(step, qs, again) {
   const work = [], skipped = [];

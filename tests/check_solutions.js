@@ -13,6 +13,7 @@
 //   S3 Put off: recorded in the exam folder with who and when, and shown on the board.
 //   E14 After the whole-exam approval, an edit to one question's rubric, saved, leaves it not approved and the gate names it;
 //      approving it again records name and time, on the rubric and in solutions_approval.json, and the record of use.
+//   K1 A check-in that scores by taking off: the stage starts on it, and every rubric it approves takes off.
 //   S4 The gate: put off and the exam scanned in, Check for names, the AI reader, grading and grader packages each refuse
 //      and say why (the questions not approved named on the page); approving opens them. Sort and match keeps the rubrics.
 // Serves this folder on http://127.0.0.1:8806, GET only.
@@ -22,7 +23,7 @@ const fs = require("fs"), path = require("path"), http = require("http");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8806, B = `http://127.0.0.1:${PORT}/`;
 const results = [];
 function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? "  (" + detail + ")" : ""}`); }
-const CASES = ["sr99_stage", "sr99_defer"];
+const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
 (async () => {
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".pdf": "application/pdf", ".md": "text/plain", ".png": "image/png" };
   const srv = http.createServer((req, res) => {
@@ -50,19 +51,19 @@ const CASES = ["sr99_stage", "sr99_defer"];
 
     // a fresh exam folder: the check-in, the print file's exam.json, the author input and the print file
     await open("GradeLoop_grade.html");
-    const setup = name => p.evaluate(async name => {
+    const setup = (name, scoring = "add") => p.evaluate(async ([name, scoring]) => {
       const o = await navigator.storage.getDirectory(); try { await o.removeEntry(name, { recursive: true }); } catch (e) {}
       const d = await o.getDirectoryHandle(name, { create: true });
       const put = async (dir, n, data) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
       const sub = async (dir, n) => dir.getDirectoryHandle(n, { create: true });
-      const c = GLC.blank(); c.exam.course = "DEMO 101"; c.exam.title = "Final Exam"; c.exam.term = "Winter 2027"; c.exam.folder_name = name; c.persona.chat_assistants = ["Claude", "Gemini"]; c.grading.grade_in = "gradeloop";
+      const c = GLC.blank(); c.exam.course = "DEMO 101"; c.exam.title = "Final Exam"; c.exam.term = "Winter 2027"; c.exam.folder_name = name; c.persona.chat_assistants = ["Claude", "Gemini"]; c.grading.scoring = scoring; c.grading.grade_in = "gradeloop";
       const sig = { signed_by: "Dr. Test99", signed_at: "2026-12-18T09:00:00-08:00" }, html = GLC.agreementHTML(c, sig); c.agreement = { ...sig, sha256: await GLC.sha256(html) };
       await put(d, "agreement.html", html); await put(d, "checkin.json", JSON.stringify(c));
       await put(await sub(d, "exam"), "exam.json", await (await fetch("demo/DEMO101_exam/exam/exam.json")).text());
       await put(await sub(d, "author"), "author_input.md", await (await fetch("demo/DEMO101_exam/author/author_input.md")).text());
       await put(await sub(d, "source"), "exam_pages.pdf", await (await fetch("demo/DEMO101_exam/source/exam_pages.pdf")).arrayBuffer());
       await put(await sub(d, "print"), "print_DEMO101FN_LEGAL.pdf", await (await fetch("demo/DEMO101_exam/print/print_DEMO101FN_LEGAL.pdf")).arrayBuffer());
-      window.__d = d; return true; }, name);
+      window.__d = d; return true; }, [name, scoring]);
     const status = name => p.evaluate(async name => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(name);
       const S = await GLW.examStatus(d), it = S.items.find(x => x.id === "solutions") || null, n = await GLW.nextStep(d);
       const B2 = GLC.board(await GLW.checkin(d), S);
@@ -139,6 +140,25 @@ const CASES = ["sr99_stage", "sr99_defer"];
     check("E14 the record keeps both, with name and time (solutions_approval.json), and the record of use names them",
       !!ap2 && (ap2.after_edits || []).length === 2 && ap2.after_edits[0].status === "draft" && ap2.after_edits[1].status === "approved" && ap2.after_edits.every(x => x.question === "Q1" && x.by === "Dr. Test99" && x.at)
       && fx.includes("Grade: Q1's rubric edited, no longer approved") && fx.includes("Grade: Q1's rubric approved again, after an edit"), `${JSON.stringify(ap2 && ap2.after_edits)} | ${JSON.stringify(fx)}`);
+
+    // ---------------------------------------------------------------- K1: the stage scores as the check-in says
+    await open("GradeLoop_grade.html");
+    await setup("sr99_sub", "subtract");
+    await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; await openFolder(window.__d, "exam"); });
+    await until(() => !!document.getElementById("exA"));
+    const allAgree = rub.map(r => `@@QUESTION ${r.question}\n@@VERDICT\nagree\n@@REASON\nCorrect.`).join("\n") + "\n@@END";
+    await type("exWho1", "Claude"); await press("exCopy1"); await type("exReply1", solveReply); await press("exUse1");
+    await until(() => !!document.getElementById("exK") && !document.getElementById("exK").classList.contains("locked"));
+    await type("exWhoK", "Gemini"); await press("exCopyK"); await type("exReplyK", allAgree); await press("exUseK");
+    await until(() => !!document.getElementById("exWho2"));
+    const shownMode = await p.evaluate(() => (document.querySelector("input[name=exMode]:checked") || {}).value || exState.mode);
+    await type("exWho2", "Gemini"); await press("exCopy2"); await type("exReply2", draftReply); await press("exUse2");
+    await until(() => !!document.getElementById("exApproveAll"));
+    const kA = await press("exApproveAll"); await p.waitForTimeout(800);
+    const rK = await rubrics("sr99_sub");
+    check("K1 a check-in that scores by taking off: the stage starts on it, and every approved rubric takes off",
+      shownMode === "subtract" && rK.every(r => r && r.mode === "subtract" && r.status === "approved" && r.items.filter(it => it.id !== "none").every(it => it.pts < 0)),
+      `${shownMode} ${kA} ${JSON.stringify(rK.map(r => r && [r.mode, r.status]))}`);
 
     // ---------------------------------------------------------------- S3, S4: put off, then the gate after scan-in
     await setup("sr99_defer");

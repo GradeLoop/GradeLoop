@@ -499,7 +499,7 @@
   // E2, E3, E10). One stage for the whole exam, right after Print file and before Exam day: its questions are exam\exam.json
   // (Print file freezes them), its files grading\rubric\qNN.json (Sort and match keeps them), approved once for the whole
   // exam. An instructor may put it off (solutions_deferred.json in the exam folder: who and when); then, once Sort and match is
-  // done, it comes first, and Check for names, the AI reader, Grading and grader packages stay closed until it is approved.
+  // done, it comes first, and Check for names, the AI reader, Grading and grader packages stay closed until the solutions and rubrics are approved.
   // solutionsState is the one reading of it, and solutionsGate the one check every later step makes (S4).
   async function solutionsState(ex) {
     const exam = await jsonOf(ex, "exam", "exam.json"), boxes = exam && Array.isArray(exam.boxes) ? exam.boxes : [];
