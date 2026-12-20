@@ -1,11 +1,11 @@
 > **Internal: not for publication.** GradeLoop project working document.
 
-# The prepared-folder intake: interface, revision 3
+# The prepared-folder intake: interface, revision 7
 
-**Written:** Sunday 20 December 2026, by the GradeLoop Builder; section 12 by the GradeLoop Certifier. **Revision 5, the agreed interface:** adds the Certifier's section 12 (15:25) with the Builder's answers (section 12.4), and André Knoesen's confirmation of 15:32 on rubric versions (section 4.1). **Revision 4** applied E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 4 is commit `9606dec`; revision 3 is `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
-**Status:** agreed by the Builder and the Certifier in writing (sections 12.3 and 12.4). No code until the Certifier has sealed C1 to C4.
+**Written:** Sunday 20 December 2026, by the GradeLoop Builder; section 12 by the GradeLoop Certifier. **Revision 7, the agreed interface, for the Certifier's seal:** adds two hook lines the Certifier asked for (sections 4.2 and 11) and this header. **Revision 6** (`2c6885a`) inserted the Certifier's own 12.4, renamed fixture V4 to the Certifier's name, and made a rubric changed and not approved stop the zip only, not Proof (E47 (5)). **Revision 5** (`075100e`) added the Certifier's section 12 (15:25) with the Builder's answers (now section 12.5), and André Knoesen's confirmation of 15:32 on rubric versions (section 4.1). **Revision 4** applied E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 4 is commit `9606dec`; revision 3 is `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
+**Status:** agreed by the Builder and the Certifier in writing (sections 12.3 to 12.5). No code until the Certifier has sealed C1 to C4.
 **Order:** Order 2 of `DRAFT_WORKORDERS_NEXT_RELEASE_INTAKE_2026-12-19.md`, "First, the interface".
-**Governing:** rulings register E17 to E43, A1 to A6, S5 to S7; `GRADELOOP_EXAM_INPUT_SPEC_v0.4.md` (the input spec); `GRADELOOP_GATE_PROTOTYPE_v0.4.py` (the gate's reference); `GRADELOOP_1.2_WALK_FINDINGS_2026-12-20.md` (UI rules U-1 to U-14).
+**Governing:** rulings register E17 to E47, A1 to A6, S5 to S7; `GRADELOOP_EXAM_INPUT_SPEC_v0.4.md` (the input spec); `GRADELOOP_GATE_PROTOTYPE_v0.4.py` (the gate's reference); `GRADELOOP_1.2_WALK_FINDINGS_2026-12-20.md` (UI rules U-1 to U-14).
 **Base:** branch `work/intake` from `work/stepin` at `22f3770`. No code.
 
 ## Terms (E43)
@@ -238,7 +238,7 @@ As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version"
 - **When:** each version is certified automatically as soon as it is made, against the exam record spec (section 7 lists the checks, each with a code).
 - **The fingerprint:** the SHA-256 of the version's `exam_record.json` written canonically (keys sorted, no spaces), which holds every content file's SHA-256.
 - **The run is recorded:** each certification run is added to `record\certifications.json`: when, the version, the fingerprint, each check passed or failed, and which GradeLoop ran it (`made_by`, section 4.3).
-- **Nothing uncertified leaves:** Proof and the print file go only from a certified version. Print checks that `author\` matches the latest certified version's `content` fingerprints before Proof; a mismatch stops it: "The exam's files have changed since GradeLoop last checked them."
+- **Nothing uncertified leaves:** Proof and the print file go only from a certified version. Print checks that `author\` matches the latest certified version's `content` fingerprints before Proof; a mismatch stops it: "The exam's files have changed since GradeLoop last checked them." On the intake route this stop shows on Print's `print-confirm` screen (`#v3`, the screen whose button makes the proof), with `data-code="content-changed"`, before Proof; it is not part of the `author-content` screen, which never shows on this route.
 
 ### 4.3 Which GradeLoop made a record (ruled, 15:12)
 
@@ -443,7 +443,7 @@ Also unchanged: the Author route (E27 (2)), every 1.2 test, and exams from 1.1 a
 - **The gate's list:** `<ol id="gateList">`, one `<li>` per finding with `data-kind` and `data-code`. The roles table has `<tr data-file="<name>" data-role="<role>">`, each with a role `<select>`.
 - **The answer units:** `<tr data-unit="<n>">` with fields `data-f="points|space_cm|arrives|form|ai"`; defaulted values carry `data-defaulted`. The labels choice is `#labelsChoice`, with both labels shown per row (`data-label-generic`, `data-label-as-written`).
 - **The approval:** `#intakeApprove`. The certification list is `<ol id="certList">` with `data-code` and `data-ok`.
-- **The zip:** `#zipSave`. The pick-up checks' result is `<ol id="zipCheck">` with `data-code` (`zip-file-changed`, `zip-not-last`, `zip-other-exam`, `zip-ok`). The question on resuming is `#givenToStudents`, with `data-answer="yes|no"` on its two buttons, neither preselected.
+- **The zip:** `#zipSave`. The pick-up checks' result is `<ol id="zipCheck">` with `data-code` (`zip-file-changed`, `zip-not-last`, `zip-other-exam`, `zip-ok`, and, when **Save your exam's zip** stops on a rubric changed in Grade and not approved again, `rubric-not-approved`, section 4.1). The question on resuming is `#givenToStudents`, with `data-answer="yes|no"` on its two buttons, neither preselected.
 - **Read-only state:** `window.GLI.last`, a frozen copy of the last gate result, version, certification run, zip check and GradeLoop's own fingerprint (`made_by`). Nothing in it can be written back, and no hook skips a screen.
 - **Required fields:** they carry the red outline (`need`) until filled, and the primary button waits (U-2).
 
