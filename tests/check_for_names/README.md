@@ -29,7 +29,7 @@ Then, from this folder:
 python run_check.py
 ```
 
-`run_check.py` reads the model's name and its instruction from `GradeLoop_names.html`, so it tests exactly the check GradeLoop ships, and holds an answer by the same rule as that page. Nothing is sent anywhere: the images go to Ollama at 127.0.0.1, on this computer. It prints each box, then a table:
+`run_check.py` reads the model's name and its instruction from `GradeLoop_names.html`, so it tests exactly the check GradeLoop ships, and holds an answer by the same rule as that page. Nothing leaves this computer: the images go to Ollama at 127.0.0.1, on this computer. It prints each box, then a table:
 
 | Set | Planted answers held | Other answers held | Seconds an answer |
 |---|---|---|---|

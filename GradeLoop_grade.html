@@ -94,7 +94,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Grade</h1><span class="links"><span class="muted">Runs on this computer. Nothing is sent anywhere.</span><a href="help.html#grade" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Grade</h1><span class="links"><span class="muted">Runs on this computer. Only the AI reader sends anything out: answers with no names, to the AI service you choose.</span><a href="help.html#grade" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
@@ -1247,28 +1247,33 @@ function cat(ex) {
   const sc = rubScore(rub, a.met.length ? a.met : ["none"]);
   return sc >= Q[held].points ? "full" : sc > 0 ? "part" : "none";
 }
-// the AI's suggestions, said in words: how many, and one button to accept those the AI is sure of
-let aiAccepted = null;
+// the AI's suggestions, said in words: how many, and one button to accept those the AI is sure of. The answers it accepts
+// are those not graded at the moment of the click, read from the grades then (W1: a list kept from when the bar was drawn
+// overwrote grades set since); the bar is drawn again after every grade, so its count is always the real one.
+let aiAccepted = null, aiKept = 0;
+const isGraded = ex => !!(grades[ex] && rubScore(rub, grades[ex].items) != null);
+const aiSure = () => exams.filter(ex => sugg(ai[ex]) && !unsure(ai[ex]));
 function aiBar() {
-  const el = $("aiBar"), sure = exams.filter(ex => sugg(ai[ex]) && !unsure(ai[ex])), uns = exams.filter(ex => sugg(ai[ex]) && unsure(ai[ex]));
+  const el = $("aiBar"), sure = aiSure(), uns = exams.filter(ex => sugg(ai[ex]) && unsure(ai[ex]));
   if (!aiShown() || !(sure.length + uns.length)) { el.classList.add("hide"); return; }
   el.classList.remove("hide");
-  const todo = sure.filter(ex => !(grades[ex] && rubScore(rub, grades[ex].items) != null));
+  const todo = sure.filter(ex => !isGraded(ex));
   if (aiAccepted !== null && !todo.length) {
-    el.innerHTML = `Accepted the AI's suggestion for ${aiAccepted} answer${aiAccepted === 1 ? "" : "s"}: each now shows its score. Check them against the handwriting; change any by clicking its rubric items.` +
+    el.innerHTML = `Accepted the AI's suggestion for ${GLW.count(aiAccepted, "answer", "answers")}.${aiKept ? ` The ${aiKept} you graded yourself ${aiKept === 1 ? "is" : "are"} unchanged.` : ""} Each now shows its score. Check them against the handwriting; change any by clicking its rubric items.` +
       (uns.length ? ` <b>${uns.length} answer${uns.length === 1 ? " is" : "s are"} marked Unsure</b> (at the end): grade ${uns.length === 1 ? "it" : "them"} yourself.` : "");
     GLW.done(el, true); return;
   }
   el.innerHTML = `The AI suggested rubric items for ${sure.length + uns.length} answers: its suggestion is the <b>outlined</b> rubric buttons under each answer (one or more). ` +
     `It is sure of ${sure.length}${uns.length ? `; ${uns.length} ${uns.length === 1 ? "is" : "are"} marked <b>Unsure</b> and need you` : ""}.` +
-    (todo.length ? `<div class="row" style="margin-top:6px"><button id="aiAll">Accept the AI's suggestion for ${todo.length} answer${todo.length === 1 ? "" : "s"}</button> <span class="muted">or grade each one yourself; key <kbd>A</kbd> accepts it for the selected answer.</span></div>` : ` The answers it is sure of are already graded.`);
+    (todo.length ? `<div class="row" style="margin-top:6px"><button id="aiAll">Accept the AI's suggestion for ${todo.length === sure.length ? (todo.length === 1 ? "the 1 answer" : `all ${todo.length} answers`) : `the ${GLW.count(todo.length, "answer", "answers")} you have not graded`}</button> <span class="muted">or grade each one yourself; key <kbd>A</kbd> accepts it for the selected answer.</span></div>` : ` The answers it is sure of are already graded.`);
   GLW.done(el, !todo.length && !uns.filter(ex => !(grades[ex] && rubScore(rub, grades[ex].items) != null)).length);
   const btn = $("aiAll"); if (btn) btn.onclick = async () => { GLW.need(btn, "grey", "Accepting the suggestions: wait a moment."); let k = 0;
-    for (const ex of todo) { const j = exams.indexOf(ex); if (j >= 0) { await set(j, ai[ex].met.length ? [...ai[ex].met] : ["none"]); k++; } }
-    aiAccepted = k; log(`${Q[held].name}: AI suggestion accepted for ${k} answers`); aiBar(); };
+    const now = aiSure(), kept = now.filter(isGraded).length;   // read at the click: a grade set since the bar was drawn is kept
+    for (const ex of now.filter(ex => !isGraded(ex))) { const j = exams.indexOf(ex); if (j >= 0) { await set(j, ai[ex].met.length ? [...ai[ex].met] : ["none"], undefined, true); k++; } }
+    aiAccepted = k; aiKept = kept; log(`${Q[held].name}: AI suggestion accepted for ${k} answers; ${kept} graded by hand unchanged`); aiBar(); };
 }
 function showQ() {
-  sel = 0; const b = Q[held]; aiAccepted = null;
+  sel = 0; const b = Q[held]; aiAccepted = null; aiKept = 0;
   // with AI suggestions on: grouped by the AI's category, like answers together; otherwise exam-number order
   const rank = { full: 0, part: 1, none: 2, unsure: 3 };
   exams.sort((x, y) => {
@@ -1364,12 +1369,13 @@ function toggle(j, id) {
   else cur = id === "none" ? ["none"] : [...cur.filter(x => x !== "none"), id];
   set(j, cur);
 }
-async function set(j, items, comment) {
+async function set(j, items, comment, quiet) {
   const ex = exams[j], old = grades[ex] || { items: [], comment: "" }, b = Q[held];
   const g = { items: items === undefined ? old.items : items, comment: comment === undefined ? old.comment : comment };
   grades[ex] = g;
   const sc = rubScore(rub, g.items);
   marks();          // the button turns green at once; the line is written behind it, in order (a slow disk must not make a click look lost)
+  if (!quiet) aiBar();   // the bar's count follows every grade (W1)
   await append([ex, held, sc ?? "", b.points, csvq(g.comment || ""), csvq(me), new Date().toISOString(), g.items.join(" ")].join(",") + "\n");
 }
 document.addEventListener("keydown", e => {

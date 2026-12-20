@@ -163,6 +163,12 @@ def grades(grades_path, export_path, assignment, out_path, match=None, pdf_dir=N
             skipped[status] = skipped.get(status, 0) + 1
             continue
         by_id[sid] = g["total"].strip()
+    if not by_id:
+        # no student fully graded: say so, and how many answers are left, not that nobody matched the export (W4)
+        answers = [c for c in g_rows[0] if c not in ("student_id", "name", "status", "total")]
+        left = sum(1 for g in g_rows if (g.get("status") or "").strip() == "partial" for c in answers if not (g.get(c) or "").strip())
+        raise SystemExit("No student is fully graded yet: %d %s still to grade. Nothing written."
+                         % (left, "answer is" if left == 1 else "answers are"))
 
     keep = [header.index(c) for c in IDENTITY_COLUMNS if c in header] + [a_idx]
     out = [[header[i] for i in keep], [points[i] if i < len(points) else "" for i in keep]]

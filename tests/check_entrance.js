@@ -107,7 +107,7 @@ function examFolder(name, c, { signed = false } = {}) {
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
   const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const DOOR_WORDS = ["Runs on this computer. Nothing is sent anywhere.", "Help", "Paper exams, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
+  const DOOR_WORDS = ["Runs on this computer. Only the AI reader sends anything out: answers with no names, to the AI service you choose.", "Help", "Paper exams, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
     "Do you have a folder for your exams?", "Yes: open it", "No: help me make one",
     "A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.",
     "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
@@ -294,8 +294,8 @@ function examFolder(name, c, { signed = false } = {}) {
     order.every((x, i) => x >= 0 && (!i || x > order[i - 1])) && (beforeNeeds.match(/<details/g) || []).length === (beforeNeeds.match(/<\/details>/g) || []).length
     && !boardSec.includes("needsBox") && /<button class="quiet small" id="bToChange">/.test(boardSec), order.join(","));
   check("K4 Author and Print's needs line, as written", W.STEP.author.needs === "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file.");
-  check("K5 the header line on the door and the check-in: \"Runs on this computer. Nothing is sent anywhere.\"; the door's two grey lines one size",
-    /<span class="muted">Runs on this computer\. Nothing is sent anywhere\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Nothing is sent anywhere\.<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(checkin)
+  check("K5 the header line on the door and the check-in: \"Runs on this computer. Only the AI reader sends anything out: answers with no names, to the AI service you choose.\"; the door's two grey lines one size",
+    /<span class="muted">Runs on this computer\. Only the AI reader sends anything out: answers with no names, to the AI service you choose\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Only the AI reader sends anything out: answers with no names, to the AI service you choose\.<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(checkin)
     && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 4);     // phase 2b: "All you need to start is your exam" first (ruling of 21:03)
 
   // ------------------------------------------------------------------ the door with the loop (work order of 19:25, design's Amendment to section 1)
