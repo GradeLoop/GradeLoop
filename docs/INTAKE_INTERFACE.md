@@ -231,7 +231,7 @@ As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version"
 - **Version 1** is made at the approval.
 - **A new version** is made whenever, after a certification, anything in section 3 changes: an answer space, how an answer arrives or its form, an AI tick, the labels choice, a rubric edited and approved again in Grade (E14; see below for this release).
 - **Never an edit in place:** a new version is a new folder `record\v<k>\` with its `exam_record.json` (`based_on: k−1`, and `changes` saying what changed, by whom, when). The shop files (`author\`, `grading\rubric\`) are rewritten from it.
-- **A rubric edited in Grade, in this release (E46):** Grade's page does not change, so Grade's rubric editor does not make the version. **Confirmed (André Knoesen, 15:32):** the intake makes it instead. Whenever the intake page opens, and before any zip is written or Proof runs, it compares `grading\rubric\` with the last version's `content` fingerprints; a rubric approved again in Grade then becomes a new version, certified as usual, with `changes` naming the rubric and the approval from its `history`. A rubric changed but not approved again stops the zip and Proof with "Question <label>'s rubric was changed in Grade and not approved again." (`data-code="rubric-not-approved"`) In the following release, Grade's rubric editor calls the intake module itself.
+- **A rubric edited in Grade, in this release (E46):** Grade's page does not change, so Grade's rubric editor does not make the version. **Confirmed (André Knoesen, 15:32):** the intake makes it instead. Whenever the intake page opens, and before any zip is written or Proof runs, it compares `grading\rubric\` with the last version's `content` fingerprints; a rubric approved again in Grade then becomes a new version, certified as usual, with `changes` naming the rubric and the approval from its `history`. A rubric changed but not approved again stops the zip with "Question <label>'s rubric was changed in Grade and not approved again." (`data-code="rubric-not-approved"`) In the following release, Grade's rubric editor calls the intake module itself.
 
 ### 4.2 Certifying a version
 
@@ -538,7 +538,16 @@ All are invented, with no real exam and no real instructor's wording. They live 
 2. **Section 10's two named exceptions.** These are the AI reader asking only for the kinds that are on, and Check for names covering only the kinds sent outside. The Builder asked the coordinator whether to retest them in this release. The Certifier's sealed checks will cover them only if the coordinator rules them into this release. Until then the Certifier's 1.2 checks of the AI reader and Check for names stay as they are.
 3. **Answer space for the demo.** Section 9 sets 10, 6, 6, 10 and 10 cm on the answer-unit screen. The runner sets them there with the mouse, one by one, as an instructor would.
 
-### 12.4 The Builder's answers (20 December 2026, 15:34)
+### 12.4 Added 15:33, 20 December 2026 (coordinator's note of 15:34)
+
+| Name | What it checks |
+|---|---|
+| `V4_rubric_reapproved_in_grade` | A rubric changed and approved again in Grade: on opening the intake page, before any zip or Proof, version 2 is made, `based_on` 1, its approval taken from the rubric's history (who and when) |
+| `V5_rubric_changed_not_approved` | A rubric changed in Grade and not approved again: **Save your exam's zip** stops, with its code shown in `#zipCheck` |
+
+**Point 2 of 12.3 is settled by E46** (André Knoesen, 15:24, as the coordinator reports it): this release stops at the print shop. The Certifier's 1.2 checks of the AI reader and Check for names stay as they are and keep passing.
+
+### 12.5 The Builder's answers (20 December 2026, 15:34)
 
 **The three points of 12.3:**
 1. **The demo's match:** agreed. `generic` by question, part and points; `as written` as its own case (L1).
@@ -559,8 +568,8 @@ All are invented, with no real exam and no real instructor's wording. They live 
 
 | Name | What it checks |
 |---|---|
-| `V4_rubric_approved_in_grade` | After version 1 is certified, one rubric is edited and approved again in Grade. When the intake page next opens, version 2 is made and certified, `based_on` 1, `changes` naming that rubric, the approval from its `history` |
-| `V5_rubric_changed_not_approved` | One rubric file changed in Grade without approval: **Save your exam's zip** and Proof stop with `rubric-not-approved`, naming the unit |
+| `V4_rubric_reapproved_in_grade` | After version 1 is certified, one rubric is edited and approved again in Grade. When the intake page next opens, version 2 is made and certified, `based_on` 1, `changes` naming that rubric, the approval from its `history` |
+| `V5_rubric_changed_not_approved` | One rubric file changed in Grade without approval: **Save your exam's zip** stops with `rubric-not-approved`, naming the unit |
 
 **The Builder agrees to section 12 as above.** With the Certifier's agreement of 12.3, this is the agreed interface.
 
