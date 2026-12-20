@@ -666,6 +666,17 @@
         <a href="${it.href}">${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : it.state === "task" ? ' <span class="glw-tag glw-tag-next">to do</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
         <div class="glw-d">${it.detail}</div>${sub}</div></li>`; }).join("")}</ol>`;
   }
+  // The header's line, in one place (rulings of 20 December 2026, W2 and (b)): with no exam open (the door, Help, the
+  // check-in before an exam exists) the page's own line, HEADER_LINE; with an exam open, when the header also carries
+  // Where am I?, the shorter HEADER_LINE_EXAM, so the header stays one line. Each page's HTML holds HEADER_LINE
+  // (tests/check_step_pages.js checks it against this constant); a page with a line of its own (the AI reader) keeps it.
+  const HEADER_LINE = "Runs on this computer. Only the AI reader sends answers out, with no names.";
+  const HEADER_LINE_EXAM = "Only the AI reader sends answers out, with no names.";
+  function headerLine(examOpen) {
+    const el = BROWSER && document.querySelector("header.top .links > .muted");
+    if (!el || (el.textContent !== HEADER_LINE && el.textContent !== HEADER_LINE_EXAM)) return;
+    const want = examOpen ? HEADER_LINE_EXAM : HEADER_LINE; if (el.textContent !== want) el.textContent = want;
+  }
   // the button and the panel beside the page
   let whereOff = false, whereTimer = null, whereH = null;
   // The check-in shows Where am I? on every page (finding 10), for the exam it has open, and for none before one is open
@@ -681,7 +692,7 @@
     if (!btn) return;
     projDraw();
     const f = whereOff ? null : await whereFolder();
-    btn.classList.toggle("hide", !f);
+    btn.classList.toggle("hide", !f); headerLine(!!f);   // Where am I? shown: an exam is open, the short line
     if (!f) { pan.classList.remove("open"); return; }
     if (f.closed) { btn.classList.remove("glw-dot");
       if (pan.classList.contains("open")) pan.querySelector(".glw-body").innerHTML = `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`;
@@ -1001,7 +1012,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

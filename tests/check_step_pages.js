@@ -547,6 +547,18 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("G3 no page or document of GradeLoop says it is approved, certified or reviewed by any institution or office, or that it meets, complies with or conforms to a standard or policy", files.length > 30 && !said.length, said.join(" | "));
 }
 
+// H1 (ruling (b), 20 December 2026): the header's line is in one place, GLW.HEADER_LINE; every page's HTML holds it as
+// written there (the AI reader keeps its own line); with an exam open GLW.headerLine puts the shorter HEADER_LINE_EXAM
+// (tests/check_header_fit.js measures it in a browser)
+{
+  const W = require(path.join(ROOT, "gl_workspace.js"));
+  const pagesH = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && f !== "about.html" && f !== "GradeLoop_reader.html");
+  const off = pagesH.filter(f => !read(f).includes(`<span class="muted">${W.HEADER_LINE}</span>`));
+  check("H1 every page's header line is GLW.HEADER_LINE, and the exam-open line is its second sentence alone",
+    W.HEADER_LINE === "Runs on this computer. Only the AI reader sends answers out, with no names." && W.HEADER_LINE_EXAM === "Only the AI reader sends answers out, with no names."
+    && W.HEADER_LINE.endsWith(" " + W.HEADER_LINE_EXAM) && !off.length && /btn\.classList\.toggle\("hide", !f\); headerLine\(!!f\)/.test(read("gl_workspace.js")), off.join(", "));
+}
+
 // G7 (S6 order, 18 December 2026): no shipped document names a step by a number, or the old Home page (1.2's steps have
 // names: the door, Your exams, the board). CHANGELOG.md is history and keeps 1.1's words.
 {
