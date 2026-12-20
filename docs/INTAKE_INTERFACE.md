@@ -2,7 +2,7 @@
 
 # The prepared-folder intake: interface, revision 3
 
-**Written:** Sunday 20 December 2026, by the GradeLoop Builder. **Revision 3** applies André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 2 is commit `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
+**Written:** Sunday 20 December 2026, by the GradeLoop Builder. **Revision 4** applies E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 3 is commit `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
 **Purpose:** for the Certifier to add what it needs to observe (section 12). With those additions, and the Builder and the Certifier agreeing in writing, the interface is settled.
 **Order:** Order 2 of `DRAFT_WORKORDERS_NEXT_RELEASE_INTAKE_2026-12-19.md`, "First, the interface".
 **Governing:** rulings register E17 to E43, A1 to A6, S5 to S7; `GRADELOOP_EXAM_INPUT_SPEC_v0.4.md` (the input spec); `GRADELOOP_GATE_PROTOTYPE_v0.4.py` (the gate's reference); `GRADELOOP_1.2_WALK_FINDINGS_2026-12-20.md` (UI rules U-1 to U-14).
@@ -37,7 +37,8 @@
 | Ruled (E43) | The terms, versions, certification runs, the post-prepared folder | Sections 4 and 5 |
 | Ruled (R4) | Labels: GradeLoop's generic labels by default; the instructor's labels as written, one choice for the whole exam | Section 3.1.2 |
 | Ruled (R5) | Draw-on-the-figure answers print the figure inside the answer box | Section 3.1.1 |
-| Ruled (R6, 15:14) | Check for names skips units that are not AI, and covers every kind sent to an outside service | Section 6.3 |
+| Ruled (R6, 15:14); moved (E46) | Check for names skips units that are not AI, and covers every kind sent to an outside service: the following release | Section 6.3 |
+| Ruled (E46, 15:24) | This release stops at the print shop: the exam record carries every ruled field now; no page after the print shop changes | Section 10 |
 | Ruled (R7) | The question check of E41 uses GradeLoop's fixed rules, as advice; no AI call | Section 6.4 |
 | Ruled (R8) | Homework and labs recorded as the kind of work; only exams print in this release | Section 1 |
 
@@ -228,9 +229,9 @@ As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version"
 ### 4.1 Making a version
 
 - **Version 1** is made at the approval.
-- **A new version** is made whenever, after a certification, anything in section 3 changes: an answer space, how an answer arrives or its form, an AI tick, the labels choice, a rubric edited and approved again in Grade (E14).
+- **A new version** is made whenever, after a certification, anything in section 3 changes: an answer space, how an answer arrives or its form, an AI tick, the labels choice, a rubric edited and approved again in Grade (E14; see below for this release).
 - **Never an edit in place:** a new version is a new folder `record\v<k>\` with its `exam_record.json` (`based_on: k−1`, and `changes` saying what changed, by whom, when). The shop files (`author\`, `grading\rubric\`) are rewritten from it.
-- **Grade's rubric editor** calls the intake module to make the new version when it saves an approved rubric (a Grade change, named in its commit).
+- **A rubric edited in Grade, in this release (E46):** Grade's page does not change, so Grade's rubric editor does not make the version. **Proposed:** the intake makes it instead. Whenever the intake page opens, and before any zip is written or Proof runs, it compares `grading\rubric\` with the last version's `content` fingerprints; a rubric approved again in Grade then becomes a new version, certified as usual, with `changes` naming the rubric and the approval from its `history`. A rubric changed but not approved again stops the zip with "Question <label>'s rubric was changed in Grade and not approved again." In the following release, Grade's rubric editor calls the intake module itself.
 
 ### 4.2 Certifying a version
 
@@ -345,7 +346,7 @@ From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, th
 
 - **The three kinds:** `reading` is the AI reader's Read (OCR); `categorizing` sorts answers by the rubric's items; `suggesting` proposes a score from the approved rubric. Each is on or off on its own.
 - **Each kind names its own service and model**, so each can go to a different service: for example no reading at all, and categorizing done by a local model in Ollama. A service is either **outside** (it sends answers off this computer) or **local** (it sends nothing out); GradeLoop keeps a fixed list of which services are local.
-- **What is not chosen** is neither requested nor stored: the AI call asks only for the kinds that are on, and a kind that is off has no service, model or results anywhere.
+- **What is not chosen** is neither requested nor stored: the AI call asks only for the kinds that are on, and a kind that is off has no service, model or results anywhere. **The AI reader's part is the following release (E46):** in this release the reader keeps one service and asks as in 1.2, from `grading.ai` kept in step (below).
 - **In this release** the check-in may offer one service and model for all three kinds; the exam record, and the code that reads it, keep a service per kind.
 - The check-in selects nothing per question (A3).
 - **With `scope: "none"`:** every kind is off; no AI tick and no AI panel anywhere.
@@ -360,7 +361,9 @@ From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, th
 - **A change:** after certification, a change makes a new version.
 - **At print:** `exam.json` `people_only` is set to `!ai`.
 
-### 6.3 Who reads the tick (R6, ruled; 15:14)
+### 6.3 Who reads the tick (R6, ruled 15:14; the following release, E46)
+
+**In this release:** the AI reader, Grade and Check for names keep their 1.2 behaviour. Of the exam record's AI fields they read only `people_only` in `exam.json`, from the AI tick, as 1.2 already does. **In the following release**, tested together with the page redesign:
 
 - **The AI reader and Grade:** they already skip `people_only` boxes; no change.
 - **Check for names:** it checks only units with `ai` true, and only for the kinds that go to an **outside** service; a kind run by a local service sends nothing out and needs no check. What it checks is what would be sent: the reading of a `handwritten` answer, the text of a `typed` answer (S4). Its record says how many answers it left out as people only, and which kinds it covered.
@@ -420,15 +423,19 @@ A failure stops before Proof, in plain words. Each check has a code.
 
 **The layout-code fault** is not changed in this release (E42).
 
-## 10. What does not change
+## 10. What does not change (E46)
 
-Exam day, scan-in, Sort and match, the AI reader, Grade's grading and Return, except:
-- R6, Check for names skipping non-AI units, and covering only the kinds sent to an outside service (section 6.3);
+**This release stops at the print shop.** No page after the print shop changes: exam day, scan-in, Sort and match, Check for names, the AI reader, Grade and Return stay as in 1.2. The changes in Print are R4 (labels) and R5 (the figure inside the answer box), named in their commits.
+
+**The exam record carries every ruled field now** (the three AI kinds each with its service and model, `arrives`, `form`, the labels choice, the steps record). Nothing after the print shop reads them yet, except what 1.2 already reads: `people_only` in `exam.json`, from the AI tick.
+
+**Moved to the following release**, tested there together with the page redesign:
+- R6: Check for names skipping non-AI units, and covering only the kinds sent to an outside service (section 6.3), and the blank-box skip (E35);
 - the AI reader asking only for the kinds that are on, each from its own service and model (section 6.1);
-- R4 and R5, the Print additions;
-- Grade's rubric editor making a new version (section 4.1).
+- Grade's rubric editor making a new version itself (section 4.1; in this release the intake makes it);
+- Grade's record and the bulk-accept wording (E36), and Return's stop (E37).
 
-Each change is named in its commit. Also unchanged: the Author route (E27 (2)), every 1.2 test, and exams from 1.1 and 1.2, which keep working (E15).
+Also unchanged: the Author route (E27 (2)), every 1.2 test, and exams from 1.1 and 1.2, which keep working (E15).
 
 ## 11. Hooks for the Certifier's runner (to observe, never to shortcut)
 
