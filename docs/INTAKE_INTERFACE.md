@@ -1,9 +1,9 @@
 > **Internal: not for publication.** GradeLoop project working document.
 
-# The prepared-folder intake: interface proposal, revision 2
+# The prepared-folder intake: interface, revision 3
 
-**Written:** Sunday 20 December 2026, by the GradeLoop Builder. **Revision 2** applies the rulings of 14:45 (R3, E42), 14:47 to 14:56 (the terms, versions and the post-prepared folder, E43) and 15:02 to 15:05 (R4 to R8). Revision 1 is commit `872590f`.
-**Purpose:** for the Certifier to add what it needs to observe (section 12), and for André Knoesen to rule on **the exam record spec, version 1.0** (section 3) and the points marked **For a ruling**.
+**Written:** Sunday 20 December 2026, by the GradeLoop Builder. **Revision 3** applies André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 2 is commit `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
+**Purpose:** for the Certifier to add what it needs to observe (section 12). With those additions, and the Builder and the Certifier agreeing in writing, the interface is settled.
 **Order:** Order 2 of `DRAFT_WORKORDERS_NEXT_RELEASE_INTAKE_2026-12-19.md`, "First, the interface".
 **Governing:** rulings register E17 to E43, A1 to A6, S5 to S7; `GRADELOOP_EXAM_INPUT_SPEC_v0.4.md` (the input spec); `GRADELOOP_GATE_PROTOTYPE_v0.4.py` (the gate's reference); `GRADELOOP_1.2_WALK_FINDINGS_2026-12-20.md` (UI rules U-1 to U-14).
 **Base:** branch `work/intake` from `work/stepin` at `22f3770`. No code.
@@ -13,26 +13,31 @@
 - **Pre-prepared folder:** the folder as the instructor brought it. It passes **the gate** (the input spec, version 0.4). GradeLoop never changes it.
 - **The gate:** GradeLoop's exact check of a pre-prepared folder (input spec, section 7). The same folder always gives the same result.
 - **Answer unit:** a question without parts, a part, or a sub-part; each has its own points and its own answer box.
-- **Exam record** (version 1, 2, ...): the pre-prepared folder, rubrics included, plus GradeLoop's metadata (units, labels, points, answer spaces, answer types, AI ticks, the approval). For homework it is the assignment record. It is **certified** against **the exam record spec** (section 3) before anything leaves for a shop.
+- **Exam record** (version 1, 2, ...): the pre-prepared folder, rubrics included, plus GradeLoop's metadata (units, labels, points, answer spaces, how each answer arrives and its form, AI ticks, the approval). For homework it is the assignment record. It is **certified** against **the exam record spec** (section 3) before anything leaves for a shop.
 - **The exam record spec:** one spec in two parts: what the print shop lays out from (section 3.1) and what the grading shop grades from (section 3.2).
-- **New version:** any change after certification makes a new version, never an edit in place. Examples: a rubric edited in grading (E14); an answer space or an AI tick changed. Each version is certified again automatically.
+- **New version:** any change after certification makes a new version, never an edit in place. Examples: a rubric edited in grading (E14); an answer space, how an answer arrives, or an AI tick changed. Each version is certified again automatically.
 - **Print record:** what the print shop made from a certified version: today `exam\exam.json` (pages, boxes, booklets, codes). It names the version and fingerprint it came from.
-- **Post-prepared folder:** the latest certified version, written back out in the input spec's form (exam, solutions, rubrics with any edits, figures), with the print record and the records about the exam, given to the instructor **as one zip file** (section 5).
-- **Fingerprint:** a SHA-256 of a file's bytes, or, for a version, of the version's canonical content (section 4.2).
+- **Post-prepared folder** (the suitcase): the latest certified version, written back out in the input spec's form (exam, solutions, rubrics with any edits, figures), with the print record and the records about the exam, given to the instructor **as one zip file** (section 5).
+- **Fingerprint:** a SHA-256 of a file's bytes; for a version, of the version's canonical content (section 4.2); for GradeLoop itself, of its own shipped files (section 4.3).
+- **Step record:** each step taken on the exam (the gate, each version, each certification run, the approval, Proof, the print file, the answer on resuming), with its date and time, who, and which GradeLoop (section 4.4).
+- **AI kinds:** the three things an AI may do with an answer: **reading** (turning handwriting into text, OCR), **categorizing** (sorting answers by the rubric's items) and **suggesting** (proposing a score from the approved rubric). Each is on or off, and each names its own service and model (section 6.1).
+- **How an answer arrives** (`arrives`): `handwritten`, `typed` or `image` (a photo or screenshot). **Its form** (`form`): `written`, `mc` (multiple choice) or `draw_on_figure`. Two fields of each answer unit (section 3.3).
 - **Layout code:** the eight characters every printed page's QR code carries after the exam code.
 
 ## Summary
 
 | # | What | Where |
 |---|---|---|
-| **For a ruling** | **The exam record spec, version 1.0** (formerly R1 and R2) | Section 3 |
-| **For a ruling** | How a post-prepared folder is recognised, and where GradeLoop resumes | Section 5.4 |
-| **For a ruling** | How each record names the GradeLoop version and commit that made it | Section 4.3 |
+| Ruled (15:11) | **The exam record spec, version 1.0**: approved, with the four changes below | Section 3 |
+| Ruled (15:11) | Resuming from the zip: every step dated; the question "Has this exam already been given to students?"; never Proof by default | Sections 4.4 and 5.4 |
+| Ruled (15:12) | Which GradeLoop made a record: its version and the fingerprint of its own shipped files | Section 4.3 |
+| Ruled (15:14) | Three AI kinds (reading, categorizing, suggesting), each on or off, each with its own service and model | Section 6.1 |
+| Ruled (15:16) | How the answer arrives (`arrives`) and its form (`form`): two fields per unit (A5) | Section 3.3 |
 | Ruled (E42) | Certified up to the print shop; R3 withdrawn; the demo's part | Section 9 |
 | Ruled (E43) | The terms, versions, certification runs, the post-prepared folder | Sections 4 and 5 |
 | Ruled (R4) | Labels: GradeLoop's generic labels by default; the instructor's labels as written, one choice for the whole exam | Section 3.1.2 |
 | Ruled (R5) | Draw-on-the-figure answers print the figure inside the answer box | Section 3.1.1 |
-| Ruled (R6) | Check for names skips units that are not AI | Section 6.3 |
+| Ruled (R6, 15:14) | Check for names skips units that are not AI, and covers every kind sent to an outside service | Section 6.3 |
 | Ruled (R7) | The question check of E41 uses GradeLoop's fixed rules, as advice; no AI call | Section 6.4 |
 | Ruled (R8) | Homework and labs recorded as the kind of work; only exams print in this release | Section 1 |
 
@@ -80,7 +85,7 @@ The intake does not change Print's layout or Grade's grading. It writes the file
 - Then it runs the personal-information check (if on), Proof and Print file, without the Author screens.
 - Print's per-box **people only** tick shows the version's AI tick, not editable there; a link opens the answer-unit screen, where a change makes a new version.
 
-## 3. The exam record spec, version 1.0 (for a ruling)
+## 3. The exam record spec, version 1.0 (approved 15:11, with the changes of 15:11 to 15:16)
 
 One spec in two parts. GradeLoop checks every version against it (section 4) before anything leaves for a shop.
 
@@ -179,7 +184,7 @@ As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version"
 
 `exam\exam.json` `boxes[n]`:
 - `name`, `points` and `people_only`, as 1.2 reads them; `people_only` is the opposite of the unit's AI tick.
-- **New:** `answer` (`"written"`, `"mc"`, `"draw_on_figure"`) and `image_answer`.
+- **New:** `arrives` (`"handwritten"`, `"typed"`, `"image"`) and `form` (`"written"`, `"mc"`, `"draw_on_figure"`), copied from the unit (section 3.3). In this release every unit of a printed exam is `handwritten`.
 - **New:** `exam.json` names its `exam_record` `{ version, fingerprint }`, which makes it the print record (E43).
 
 ### 3.3 The exam record's metadata: `record\v<k>\exam_record.json`
@@ -193,28 +198,37 @@ As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version"
     { "n": 0, "name": "1", "label_generic": "1", "label_as_written": "Question 1",
       "question": "1", "part": null, "sub": null,
       "points": 20, "space_cm": 10, "space_defaulted": false,
-      "answer": "written", "choices": [], "figure": null,
-      "ai": true, "image_answer": false, "flags": [] } ],
+      "arrives": "handwritten", "arrives_set_by": "default",
+      "form": "written", "choices": [], "figure": null,
+      "ai": true, "flags": [] } ],
   "total": 100, "stated_total": 100,
-  "ai_use": { "scope": "all", "reading": true, "grading": true },
+  "ai_use": { "scope": "all",
+              "reading":      { "on": true,  "service": "<service>", "region": "<region>", "model": "<model>" },
+              "categorizing": { "on": true,  "service": "<service>", "region": "<region>", "model": "<model>" },
+              "suggesting":   { "on": false } },
   "approval": { "by": "<name>", "at": "<ISO time>" },
   "content": { "author/author_input.md": "<sha256>", "author/figures/Q3_1.png": "<sha256>",
                "grading/rubric/q00.json": "<sha256>" },
   "changes": [ { "field": "units[1].space_cm", "from": 10, "to": 6, "by": "<name>", "at": "<ISO time>" } ],
-  "made_by": { "gradeloop": "<version>", "build": "<commit>" } }
+  "made_by": { "gradeloop": "<version>", "fingerprint": "<hex>" } }
 ```
 
 **The rules:**
 - `n` is the unit's place, the order of the boxes Print lays out: `exam.json` `boxes[n]` and `q<NN>.json` (NN = n) are the same unit.
 - `name` is the printed label (section 3.1.2).
 - `space_defaulted` marks GradeLoop's default (10 cm a part, 15 cm a question without parts, E26).
+- **`arrives` and `form` are two fields, not one (A5).**
+  - `arrives`: its default comes from the kind of work (an exam: `handwritten`); the gate may propose another where the folder says so; the instructor confirms it on the answer-unit screen. `arrives_set_by` is `"default"`, `"gate"` or `"instructor"`.
+  - `form`: from the folder (`answer: mark one of`, `answer: draw on figure`), otherwise `written`.
+  - **What follows from `arrives`, with the unit's AI tick on:** `handwritten` is read by the AI (reading, OCR) before categorizing or suggesting; `typed` needs no reading call, and its text goes to Check for names as text (S4) and on to categorizing and suggesting; `image` starts not-AI (S5).
+- **`ai_use`** is the check-in's choice, carried in every version (section 6.1). A kind that is off has no service or model and is neither requested nor stored.
 
 ## 4. Versions and certification (E39, E43)
 
 ### 4.1 Making a version
 
 - **Version 1** is made at the approval.
-- **A new version** is made whenever, after a certification, anything in section 3 changes: an answer space, an answer type, an AI tick, the labels choice, a rubric edited and approved again in Grade (E14).
+- **A new version** is made whenever, after a certification, anything in section 3 changes: an answer space, how an answer arrives or its form, an AI tick, the labels choice, a rubric edited and approved again in Grade (E14).
 - **Never an edit in place:** a new version is a new folder `record\v<k>\` with its `exam_record.json` (`based_on: k−1`, and `changes` saying what changed, by whom, when). The shop files (`author\`, `grading\rubric\`) are rewritten from it.
 - **Grade's rubric editor** calls the intake module to make the new version when it saves an approved rubric (a Grade change, named in its commit).
 
@@ -222,14 +236,20 @@ As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version"
 
 - **When:** each version is certified automatically as soon as it is made, against the exam record spec (section 7 lists the checks, each with a code).
 - **The fingerprint:** the SHA-256 of the version's `exam_record.json` written canonically (keys sorted, no spaces), which holds every content file's SHA-256.
-- **The run is recorded:** each certification run is added to `record\certifications.json`: when, the version, the fingerprint, each check passed or failed, and the GradeLoop version and build.
+- **The run is recorded:** each certification run is added to `record\certifications.json`: when, the version, the fingerprint, each check passed or failed, and which GradeLoop ran it (`made_by`, section 4.3).
 - **Nothing uncertified leaves:** Proof and the print file go only from a certified version. Print checks that `author\` matches the latest certified version's `content` fingerprints before Proof; a mismatch stops it: "The exam's files have changed since GradeLoop last checked them."
 
-### 4.3 Which GradeLoop made a record (for a ruling)
+### 4.3 Which GradeLoop made a record (ruled, 15:12)
 
-Every record (the gate's result, each version, each certification run, the print record) carries `made_by: { gradeloop, build }`.
+Every record (the gate's result, each version, each certification run, each step record, the print record, the zip's manifest) carries `made_by: { gradeloop, fingerprint }`.
 - `gradeloop` is `gl_version.js`'s version.
-- **`build`, proposed:** at release, the candidate's commit is written into `gl_version.js` as `build`, in the last commit, which changes only `VERIFYING.md` and `gl_version.js`. A commit cannot name its own hash, so `build` names the candidate, as `VERIFYING.md` already does. A working copy that is not a release shows `build: "unreleased"`.
+- `fingerprint` is the SHA-256 of GradeLoop's own shipped files, computed when GradeLoop starts, over a fixed list: each listed file's path and SHA-256, one line each, in the list's order, hashed together. The list is itself a shipped file (`gl_files.json`) and is the first entry. Nothing is written into `gl_version.js`; the last commit of a release still changes only `VERIFYING.md`.
+- **Replay** (section 5.6) takes the GradeLoop whose files give the same fingerprint.
+- **A test** changes one shipped file in a copy and checks that the fingerprint changes; and checks that the same files give the same fingerprint twice.
+
+### 4.4 Every step is recorded with its date and time (ruled, 15:11)
+
+Each step on the exam is added to `record\steps.json`: `{ step, at, by, version, made_by, result }`, where `step` is one of `gate`, `version`, `certification`, `approval`, `proof`, `print_file`, `zip_given`, `resumed`, `given_to_students`. `at` is the date and time; `by` is the name from the check-in. The zip carries this record (section 5.2).
 
 ## 5. The post-prepared folder, given back as a zip (E43)
 
@@ -248,7 +268,9 @@ Every record (the gate's result, each version, each certification run, the print
 <name>_rubric.md          the rubric, with any edits (kind A or B, as in the rubric files)
 figures\Q<n>_<k>.png ...  the figures, byte for byte
 gradeloop\manifest.json   every file in the zip with its SHA-256; the exam_id, the version, the version's fingerprint;
-                          GradeLoop's version and build; when it was written
+                          made_by (GradeLoop's version and fingerprint); when it was written
+gradeloop\steps.json              every step with its date and time: gate, versions, certifications, approval,
+                                  Proof, print file, zips given, resumptions (section 4.4)
 gradeloop\exam_record.json        the version given back (section 3.3)
 gradeloop\versions\v1.json ...    every earlier version, with what changed, by whom, when
 gradeloop\gate.json               the gate's result on the pre-prepared folder
@@ -258,7 +280,7 @@ gradeloop\checkin.json            the check-in's choices for this exam (no stude
 gradeloop\pre_prepared\...        the pre-prepared folder as brought, byte for byte, for replay
 ```
 
-**Records:** the records about the exam itself, each naming the GradeLoop version and build that made it, so the record can be replayed on the same code, from the pre-prepared folder to the print record (section 5.6).
+**Records:** the records about the exam itself, each naming the GradeLoop version and fingerprint that made it, so the record can be replayed on the same code, from the pre-prepared folder to the print record (section 5.6).
 
 ### 5.3 What it never holds (E43 item 5)
 
@@ -266,7 +288,7 @@ No student data, ever: no class list, scans, names, booklet-to-student matches, 
 
 **A test** plants a class list, a scan and a grades file in the exam folder and checks that none reaches the zip.
 
-### 5.4 Picking up again (for a ruling)
+### 5.4 Picking up again (ruled, 15:11)
 
 **Recognised by:** the instructor chooses the zip on the intake's folder screen (or a folder unzipped from it). GradeLoop recognises a post-prepared folder by `gradeloop\manifest.json` with `"gradeloop_post_prepared": 1`.
 
@@ -282,9 +304,14 @@ No student data, ever: no class list, scans, names, booklet-to-student matches, 
 
 It then offers **Take it in as a new prepared folder** (A6): through the gate and the answer-unit screen, the approval, and certification as version 1 of a new exam record, with `based_on: "a changed zip of <exam_id> v<k>"`. It never resumes from something it did not certify.
 
-**Where GradeLoop resumes, proposed:**
-- **In the same exam folder** (the last version given back): at the step the board names, with that version as the current one. The checks above have shown the zip is that version, so nothing is copied back.
-- **On another computer, or in a new exam:** a new exam folder is made, with the check-in filled from `gradeloop\checkin.json` for the instructor to read and sign as usual. The exam record is restored with its versions and certifications, and GradeLoop resumes at **Proof**, with the version certified again on this computer first and the run recorded. The print record, if there is one, is kept with the records; a new print file is made only if the instructor goes on through Proof.
+**Where GradeLoop resumes:**
+- **The folder:** in the same exam folder (the last version given back), with that version as the current one; nothing is copied back. On another computer, or in a new exam, a new exam folder is made with the check-in filled from `gradeloop\checkin.json` for the instructor to read and sign as usual; the exam record is restored with its versions, certifications and steps, and the version is certified again on this computer, the run recorded.
+- **With no print record:** at the step the board names from the steps record (Proof at the latest).
+- **With a print record:** GradeLoop shows what it knows, from the steps record ("Printed on <date>, <n> booklets"), and asks: **"Has this exam already been given to students?"**
+  - **Yes:** the print record is restored as the print, and GradeLoop resumes at Exam day or scan-in. Reprinting needs a deliberate choice, with a plain warning: "Papers already given to students would no longer match a new print."
+  - **No:** the instructor chooses to keep that print, or to go back to Proof.
+  - **The answer** is recorded in the steps record (`given_to_students`, with name and time) (A6).
+  - **Never Proof by default:** no button is preselected and nothing moves until the instructor answers.
 
 ### 5.5 It passes the gate itself (E43 item 2)
 
@@ -295,7 +322,7 @@ It then offers **Take it in as a new prepared folder** (A6): through the gate an
 
 ### 5.6 Replay (E43 item 7)
 
-From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, the labels choice, the AI ticks, the approval), GradeLoop on the same build reproduces the exam record and, through Print, a print record.
+From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, the labels choice, the AI ticks, the approval), the GradeLoop whose files give the recorded fingerprint (section 4.3) reproduces the exam record and, through Print, a print record.
 
 **A test** replays a zip and compares the print record field for field. The layout code is the one exception, listed as such in the test: it hashes the print file's bytes, which carry the save time (the layout-code fault, filed for Print in a later release, E42).
 
@@ -306,31 +333,37 @@ From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, th
 
 ## 6. The AI metadata (E40) and the question check (E41)
 
-### 6.1 The check-in's AI choice
+### 6.1 The check-in's AI choice: three kinds, each with its own service (ruled, 15:14; E40)
 
 ```json
-"grading": { "ai_use": { "scope": "all" | "some" | "none", "reading": true, "grading": true }, ... }
+"grading": { "ai_use": {
+    "scope": "all" | "some" | "none",
+    "reading":      { "on": true,  "service": "bedrock", "region": "<region>", "model": "<model>" },
+    "categorizing": { "on": true,  "service": "ollama",  "region": null,       "model": "<local model>" },
+    "suggesting":   { "on": false } }, ... }
 ```
 
-- `reading` is the AI reader's Read (OCR).
-- `grading` is categorizing and suggesting, which always run together from the approved rubric (E40).
+- **The three kinds:** `reading` is the AI reader's Read (OCR); `categorizing` sorts answers by the rubric's items; `suggesting` proposes a score from the approved rubric. Each is on or off on its own.
+- **Each kind names its own service and model**, so each can go to a different service: for example no reading at all, and categorizing done by a local model in Ollama. A service is either **outside** (it sends answers off this computer) or **local** (it sends nothing out); GradeLoop keeps a fixed list of which services are local.
+- **What is not chosen** is neither requested nor stored: the AI call asks only for the kinds that are on, and a kind that is off has no service, model or results anywhere.
+- **In this release** the check-in may offer one service and model for all three kinds; the exam record, and the code that reads it, keep a service per kind.
 - The check-in selects nothing per question (A3).
-- **With `scope: "none"`:** no AI tick and no AI panel anywhere.
-- **With `reading` false:** Read is not offered. **With `grading` false:** neither Suggest nor the categories are offered.
-- **For 1.2's code:** `services.ai_grading` is kept in step (true when `grading` is true and `scope` is not `"none"`), so 1.2 code that reads it is unchanged.
-- **For a check-in from before this release:** it has no `ai_use`, which is read as `{ scope: services.ai_grading ? "all" : "none", reading: same, grading: same }`.
+- **With `scope: "none"`:** every kind is off; no AI tick and no AI panel anywhere.
+- **For 1.2's code:** `services.ai_grading` and `grading.ai {service, region, model}` are kept in step (true when any kind is on and `scope` is not `"none"`; the service of the first kind that is on), so 1.2 code that reads them is unchanged.
+- **For a check-in from before this release:** it has no `ai_use`, which is read as `scope: services.ai_grading ? "all" : "none"`, with all three kinds on or off together and each kind's service and model from `grading.ai`.
 
 ### 6.2 The answer-unit screen's tick
 
 - **Where it is kept:** one AI tick per unit, in the exam record (`units[n].ai`).
-- **When it shows:** only with `scope` `"some"` or `"all"`. Every tick starts ticked, except an image answer, which starts unticked (S5).
+- **When it shows:** only with `scope` `"some"` or `"all"`. Every tick starts ticked, except a unit whose answer arrives as an `image`, which starts unticked (S5).
+- **What a tick sends:** the kinds that are on, by how the answer arrives (section 3.3): a `handwritten` answer is read first, then categorized or suggested; a `typed` answer skips reading.
 - **A change:** after certification, a change makes a new version.
 - **At print:** `exam.json` `people_only` is set to `!ai`.
 
-### 6.3 Who reads the tick (R6, ruled)
+### 6.3 Who reads the tick (R6, ruled; 15:14)
 
 - **The AI reader and Grade:** they already skip `people_only` boxes; no change.
-- **Check for names:** it checks only units with `ai` true, since nothing else is ever sent, and its record says how many answers it left out as people only.
+- **Check for names:** it checks only units with `ai` true, and only for the kinds that go to an **outside** service; a kind run by a local service sends nothing out and needs no check. What it checks is what would be sent: the reading of a `handwritten` answer, the text of a `typed` answer (S4). Its record says how many answers it left out as people only, and which kinds it covered.
 
 ### 6.4 The question check after the AI selection (E41, R7, ruled)
 
@@ -346,7 +379,8 @@ A failure stops before Proof, in plain words. Each check has a code.
 **The print-shop part:**
 - `author\author_input.md` reads with no problems: every unit of the version is one of its units, none missing or extra (`unit-missing`, `unit-extra`).
 - Points add up to each question, to the exam and to any stated total (`points-sum`).
-- Every unit has points, answer space or another answer type, its label and its AI tick (`unit-incomplete`).
+- Every unit has points, answer space or another form, how its answer arrives, its label and its AI tick (`unit-incomplete`).
+- Every kind that is on names a service and model; every kind that is off has none (`ai-use-incomplete`).
 - Defaults are marked (`default-unmarked`).
 - Every figure line has its image (`figure-missing`).
 - `content` fingerprints match the files (`content-changed`).
@@ -389,7 +423,8 @@ A failure stops before Proof, in plain words. Each check has a code.
 ## 10. What does not change
 
 Exam day, scan-in, Sort and match, the AI reader, Grade's grading and Return, except:
-- R6, Check for names skipping non-AI units;
+- R6, Check for names skipping non-AI units, and covering only the kinds sent to an outside service (section 6.3);
+- the AI reader asking only for the kinds that are on, each from its own service and model (section 6.1);
 - R4 and R5, the Print additions;
 - Grade's rubric editor making a new version (section 4.1).
 
@@ -399,10 +434,10 @@ Each change is named in its commit. Also unchanged: the Author route (E27 (2)), 
 
 - **Screens:** each screen is a `section` with `data-gl-screen` (section 1), and its one primary button has `data-gl-primary`.
 - **The gate's list:** `<ol id="gateList">`, one `<li>` per finding with `data-kind` and `data-code`. The roles table has `<tr data-file="<name>" data-role="<role>">`, each with a role `<select>`.
-- **The answer units:** `<tr data-unit="<n>">` with fields `data-f="points|space_cm|answer|ai"`; defaulted values carry `data-defaulted`. The labels choice is `#labelsChoice`, with both labels shown per row (`data-label-generic`, `data-label-as-written`).
+- **The answer units:** `<tr data-unit="<n>">` with fields `data-f="points|space_cm|arrives|form|ai"`; defaulted values carry `data-defaulted`. The labels choice is `#labelsChoice`, with both labels shown per row (`data-label-generic`, `data-label-as-written`).
 - **The approval:** `#intakeApprove`. The certification list is `<ol id="certList">` with `data-code` and `data-ok`.
-- **The zip:** `#zipSave`. The pick-up checks' result is `<ol id="zipCheck">` with `data-code` (`zip-file-changed`, `zip-not-last`, `zip-other-exam`, `zip-ok`).
-- **Read-only state:** `window.GLI.last`, a frozen copy of the last gate result, version, certification run and zip check. Nothing in it can be written back, and no hook skips a screen.
+- **The zip:** `#zipSave`. The pick-up checks' result is `<ol id="zipCheck">` with `data-code` (`zip-file-changed`, `zip-not-last`, `zip-other-exam`, `zip-ok`). The question on resuming is `#givenToStudents`, with `data-answer="yes|no"` on its two buttons, neither preselected.
+- **Read-only state:** `window.GLI.last`, a frozen copy of the last gate result, version, certification run, zip check and GradeLoop's own fingerprint (`made_by`). Nothing in it can be written back, and no hook skips a screen.
 - **Required fields:** they carry the red outline (`need`) until filled, and the primary button waits (U-2).
 
 ## 12. For the Certifier to add
