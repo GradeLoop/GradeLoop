@@ -2,8 +2,8 @@
 
 # The prepared-folder intake: interface, revision 3
 
-**Written:** Sunday 20 December 2026, by the GradeLoop Builder. **Revision 4** applies E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 3 is commit `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
-**Purpose:** for the Certifier to add what it needs to observe (section 12). With those additions, and the Builder and the Certifier agreeing in writing, the interface is settled.
+**Written:** Sunday 20 December 2026, by the GradeLoop Builder; section 12 by the GradeLoop Certifier. **Revision 5, the agreed interface:** adds the Certifier's section 12 (15:25) with the Builder's answers (section 12.4), and André Knoesen's confirmation of 15:32 on rubric versions (section 4.1). **Revision 4** applied E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 4 is commit `9606dec`; revision 3 is `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
+**Status:** agreed by the Builder and the Certifier in writing (sections 12.3 and 12.4). No code until the Certifier has sealed C1 to C4.
 **Order:** Order 2 of `DRAFT_WORKORDERS_NEXT_RELEASE_INTAKE_2026-12-19.md`, "First, the interface".
 **Governing:** rulings register E17 to E43, A1 to A6, S5 to S7; `GRADELOOP_EXAM_INPUT_SPEC_v0.4.md` (the input spec); `GRADELOOP_GATE_PROTOTYPE_v0.4.py` (the gate's reference); `GRADELOOP_1.2_WALK_FINDINGS_2026-12-20.md` (UI rules U-1 to U-14).
 **Base:** branch `work/intake` from `work/stepin` at `22f3770`. No code.
@@ -231,7 +231,7 @@ As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version"
 - **Version 1** is made at the approval.
 - **A new version** is made whenever, after a certification, anything in section 3 changes: an answer space, how an answer arrives or its form, an AI tick, the labels choice, a rubric edited and approved again in Grade (E14; see below for this release).
 - **Never an edit in place:** a new version is a new folder `record\v<k>\` with its `exam_record.json` (`based_on: k−1`, and `changes` saying what changed, by whom, when). The shop files (`author\`, `grading\rubric\`) are rewritten from it.
-- **A rubric edited in Grade, in this release (E46):** Grade's page does not change, so Grade's rubric editor does not make the version. **Proposed:** the intake makes it instead. Whenever the intake page opens, and before any zip is written or Proof runs, it compares `grading\rubric\` with the last version's `content` fingerprints; a rubric approved again in Grade then becomes a new version, certified as usual, with `changes` naming the rubric and the approval from its `history`. A rubric changed but not approved again stops the zip with "Question <label>'s rubric was changed in Grade and not approved again." In the following release, Grade's rubric editor calls the intake module itself.
+- **A rubric edited in Grade, in this release (E46):** Grade's page does not change, so Grade's rubric editor does not make the version. **Confirmed (André Knoesen, 15:32):** the intake makes it instead. Whenever the intake page opens, and before any zip is written or Proof runs, it compares `grading\rubric\` with the last version's `content` fingerprints; a rubric approved again in Grade then becomes a new version, certified as usual, with `changes` naming the rubric and the approval from its `history`. A rubric changed but not approved again stops the zip and Proof with "Question <label>'s rubric was changed in Grade and not approved again." (`data-code="rubric-not-approved"`) In the following release, Grade's rubric editor calls the intake module itself.
 
 ### 4.2 Certifying a version
 
@@ -377,7 +377,7 @@ From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, th
 
 ## 7. The certification's checks (E39 (c))
 
-A failure stops before Proof, in plain words. Each check has a code.
+A failure stops before Proof, in plain words. Each check has a code. A run lists **every** check that fails, not only the first, so a planted fault is found by its own code whatever else it disturbs (N11).
 
 **The print-shop part:**
 - `author\author_input.md` reads with no problems: every unit of the version is one of its units, none missing or extra (`unit-missing`, `unit-extra`).
@@ -447,6 +447,120 @@ Also unchanged: the Author route (E27 (2)), every 1.2 test, and exams from 1.1 a
 - **Read-only state:** `window.GLI.last`, a frozen copy of the last gate result, version, certification run, zip check and GradeLoop's own fingerprint (`made_by`). Nothing in it can be written back, and no hook skips a screen.
 - **Required fields:** they carry the red outline (`need`) until filled, and the primary button waits (U-2).
 
-## 12. For the Certifier to add
+## 12. What the Certifier's runner needs, and the fixtures
 
-The Certifier writes here what its runner needs that section 11 does not give, and the fixtures' names. Both then agree, in writing.
+Written by the GradeLoop Certifier, 20 December 2026, 15:25, for revision 3 (`f4e714b`); added here as it stands. The rule it gives holds for every hook: a hook lets the runner *see* what a person sees, or put a file where a person would choose one. No hook skips a screen, writes a record, or decides anything.
+
+### 12.1 What the runner needs beyond section 11
+
+| # | Need | Why the runner needs it |
+|---|---|---|
+| N1 | **Choosing a folder.** The intake page takes the prepared folder only through `window.showDirectoryPicker()`, called when the person presses **Choose your prepared folder**. | The runner replaces that one function with the browser's private file system, as 1.2's tests do. A person still presses the button. |
+| N2 | **Choosing a zip.** The zip is chosen only through `<input type="file" id="zipPick" accept=".zip">`, opened by **Choose your prepared folder** or its own button. | The runner gives it a file the way a person would (Playwright `setInputFiles`). |
+| N3 | **Saving the zip.** **Save your exam's zip** (`#zipSave`) gives the zip as a browser download, with the suggested name of section 5.1. If GradeLoop uses `showSaveFilePicker`, it falls back to a download when that function is missing. | The runner catches the download and reads its bytes. It does not reach into GradeLoop's memory for them. |
+| N4 | **Files, not only memory.** Every record named in sections 2 to 5 is written as a plain file in the chosen exam folder, at the paths given: `record\pre_prepared\`, `record\gate.json`, `record\v<k>\exam_record.json`, `record\certifications.json`, `record\steps.json`, `record\given_back.json`, `author\author_input.md`, `author\figures\`, `grading\rubric\q<NN>.json`, `solutions_approval.json`, and, after Print, `exam\exam.json`. | The runner reads these files after each step. They are its main evidence; `GLI.last` is only a cross-check. |
+| N5 | **Busy and done.** A screen that is working carries `data-gl-busy` on its `section` and drops it when done. When the gate finishes, `#gateList` carries `data-gl-done`, and so does `#certList` when the certification finishes. | The runner waits on what the page shows, not on a guessed time. |
+| N6 | **Each gate finding** (`#gateList li`) also carries `data-files` (the file names, comma-separated) and `data-units` (the unit labels it names, as written, comma-separated). Repairs and reports are in the same list, with `data-kind="repair"` or `data-kind="report"`. The list's order is the gate's order. | Each faulted fixture must stop on exactly its fault: the code, the file and the unit. The order is compared between two runs (N12). |
+| N7 | **Choosing between two candidates** (`two-exams`, `two-solutions`, `two-rubrics`). The roles table's `<select>` has `data-f="role"`. The candidate whose labels match the exam carries `data-labels-match` on its row. | The runner chooses as a person would, and checks that the gate names the matching one. |
+| N8 | **Answer-unit rows.** Each `tr[data-unit]` also carries `data-name` (the printed label), `data-question`, `data-part` and `data-sub` (the unit's place, as in `exam_record.json`). Each field is an `input` or `select` whose value the runner reads. The labels choice `#labelsChoice` is a `select` with the values `generic` and `as written`. The labels-deep message carries `data-code="labels-deep"`. | Matching the demo by question, part and points (E42, E44), and the four-level case (R4). |
+| N9 | **The question check's advice** (E41) shows in the unit's row as an element with `data-flag="asks-identity"` and the advice text. It shows again, or stays, after another unit is unticked. | The E41 fixture: flagged at selection, and again after another unit is made non-AI. |
+| N10 | **The approver.** The name field on the approval screen is `#intakeBy`, prefilled from the check-in. The approval writes `approved_by` and `approved_at` to the files of N4. | The approval is checked with its name and time, against the run's own clock window. |
+| N11 | **Checking again.** On the certification screen, **Check again** (`#certAgain`) runs the certification again on the files as they are now, recording the run, as a person would after a repair. On Print, the content check of section 4.2 shows its stop with `data-code="content-changed"`. | The runner plants each output fault of B4b in the exam folder's files (a unit missing from the metadata, an extra unit, points that do not add up, a rubric file without its final answer, a missing approval), as a disk fault would. It then presses **Check again**, and reads the stop and its code. It never edits GradeLoop's memory. |
+| N12 | **The same folder twice.** **Check the folder again** runs the gate afresh. | The runner runs the gate twice on the same folder and compares `#gateList` (codes, files, units, order) and `record\gate.json` (E23: the same result every time). |
+| N13 | **The check-in's AI choice** (E40, section 6.1) has these fields: `data-f="ai_scope"` with values `all`, `some` and `none`, and the kinds `data-f="ai_reading"`, `data-f="ai_categorizing"` and `data-f="ai_suggesting"`, each with its service and model fields beside it. | The three AI fixtures set the scope and the kinds through the check-in, as a person would. |
+| N14 | **The UI rules (B5b, U-1 to U-14)** on each intake screen: exactly one visible `[data-gl-primary]`; the one-line why marked `data-gl-oneline`; "What happens and why" as `<details data-gl-why>`; required fields carrying `need` until filled, with the primary button waiting. | The runner checks the rules per screen; these marks let it find them without reading the layout. |
+| N15 | **Not on this route** (E17): with `exam.source: "prepared_folder"`, Print shows no `author-format` screen, no figure screen and no content check. The runner reads `data-gl-screen` values as Print shows them, and expects none of those three. | B5's "no Author format round, no figure screen and no content check". |
+| N16 | **Node.** `gl_intake.js` loads in Node (`require`) and exposes `GLI.gate(files)`, where `files` maps each name to its text (Markdown) or bytes (images), and `GLI.fingerprint(files)` (section 4.3). | A second reading of each fixture's gate result, compared with the screen's. It is never the evidence for a screen. |
+
+### 12.2 The fixtures
+
+All are invented, with no real exam and no real instructor's wording. They live in the Certifier's record at `certify\intake\fixtures\<name>\`. The runner copies each one into the browser's private file system for a run; nothing is added to the repository.
+
+#### C1, the clean folders: each passes the prototype gate with no stop
+
+| Name | Shape (modelled on) |
+|---|---|
+| `F1_numbered_kindB` | "1." headings, bold-paragraph parts, kind B with the floor, one solution figure with its image (EEC 130B's shape) |
+| `F2_problem_smith` | "Problem 1: title (25 pts.)", paragraph parts, a Smith-chart-style figure drawn on (`answer` draw on figure), solution figures `Q4_2_solution_a` and `_b` given as descriptions only (EEC 130A Final's shape) |
+| `F3_hash_subparts_kindA` | "## 1." with `### (a)` and `#### i.` sub-parts, kind A, no figures, final answers in the rubric only (EEC 170's shape) |
+| `F4_roman_noparts` | "# Problem I (30 points)", no parts (ENG 17's shape) |
+| `DEMO101_prepared` | The demo exam (`demo\DEMO101_exam\author\author_input.md`, figure `Q3.png`) with solutions and a rubric to the spec, taken from `demo\DEMO101_rubrics\` and its answer key. Five units; points 20, 15, 15, 25, 25; matched to the demo by question, part and points (section 9) |
+
+#### C2, the faulted copies: one fault each, from a clean folder
+
+| Name | Fault | Expected |
+|---|---|---|
+| `X01_two_solutions` | Two solutions files, same labels | stop `two-solutions` |
+| `X02_second_exam` | A second exam's three files in the folder | stop `two-exams` (and its rubric `two-rubrics`) |
+| `X03_kindB_no_floor` | Kind B with no floor | stop `kind-b-no-floor` |
+| `X04_kindA_sum` | Kind A items of one unit not adding up | stop `kind-a-sum`, that unit |
+| `X05_part_no_points` | A part with no points | stop `no-points`, that unit |
+| `X06_parts_sum` | A question's parts not adding to its points | stop `parts-sum`, that question |
+| `X07_total_differs` | A stated total that differs | stop `total-differs` |
+| `X08_label_missing_rubric` | A unit missing from the rubric | stop `labels-differ`, that unit |
+| `X09_figure_no_image` | A figure placeholder with no image | stop `figure-no-image` |
+| `X10_image_unused` | An image used by neither file | stop `image-unused` |
+| `X11_solution_figure_old_name` | A solution figure named `Q6_2` | stop `solution-figure-name` |
+| `X12_reference_missing` | `[REFERENCE: ...]` with no reference material | stop `reference-missing` |
+| `X13_no_final_answer` | A unit with no final answer in either file | stop `no-final-answer`, that unit |
+| `X14_citation_marks` | Citation marks | repair `citation-marks`, no stop |
+| `X15_name_id_line` | A line asking for name and student ID | report `asks-identity`, no stop |
+| `X16_no_end_of_file` | The exam without `END OF FILE` | report `no-end-of-file`, no stop |
+
+#### The coordinator's additions (order of 15:20)
+
+| Name | What it checks |
+|---|---|
+| `S1_zip_file_changed` | A zip GradeLoop gave, with one file inside changed: stops `zip-file-changed`, and offers **Take it in as a new prepared folder** |
+| `S2_zip_older_version` | Version 1's zip brought back after version 2 was given: stops `zip-not-last` |
+| `S3_zip_other_exam` | Another exam's zip chosen in this exam's folder: stops `zip-other-exam` |
+| `S4_planted_student_data` | A class list, a scan and a grades file planted in the exam folder before **Save your exam's zip**: none reaches the zip (its file list read from the downloaded bytes) |
+| `S5_zip_passes_gate` | The zip's top-level files pass the gate with the same units, labels, points, rubric items and final answers as the version |
+| `V1_change_makes_version` | An answer space changed after certification: version 2 made, certified, `based_on` 1, `changes` naming the field, by whom and when |
+| `V2_uncertified_to_proof` | A file in `author\` changed after certification: Print stops with `content-changed` before Proof |
+| `V3_output_faults` | Each of B4b's planted output faults stops with its code after **Check again** (N11): `unit-missing`, `unit-extra`, `points-sum`, `final-answer-missing`, `approval-missing` |
+| `L1_generic_and_as_written` | `DEMO101_prepared` with labels `generic` (`1`, `2(a)`, `2(b)`, `3`, `4`) and with `as written` (`Q1`, `2(a)`, `2(b)`, `Q3`, `Q4`); the printed label is the same in `exam.json`, the rubric files and the zip |
+| `L2_four_levels` | One question four levels deep: `labels-deep` shown, the choice recorded, nothing refused |
+| `AI1_none` | Scope `none`: no AI tick and no AI panel on any intake screen |
+| `AI2_some` | Scope `some`: one unit unticked, which is `people_only` in `exam.json` |
+| `AI3_kinds` | Reading off, categorizing on (local), suggesting on: a kind that is off has no service or model in the record (`ai-use-incomplete` otherwise) |
+| `R1_mc` | A multiple-choice part: `form: "mc"`, `answer: mark one of` in `author_input.md` |
+| `R2_draw_on_figure` | A draw-on-figure part: `form: "draw_on_figure"`, `answer: draw on figure Qn_k`, and the figure not printed again elsewhere |
+| `R3_arrives` | `arrives` defaulted to `handwritten` for an exam, `arrives_set_by: "default"`; changed on screen to `typed`, `arrives_set_by: "instructor"`, which makes a new version after certification |
+| `Q1_asks_identity` | A part that asks for a student ID, with scope `all`: flagged at selection with the E41 advice; still flagged after another unit is unticked |
+
+### 12.3 The Certifier's agreement, and three points
+
+**Agreement.** The Certifier agrees to sections 1 to 11 as revision 3 states them, with section 12 as above.
+
+**Three points for the Builder to answer in writing before code:**
+1. **Section 9's match.** The Certifier will match `DEMO101_prepared` to the demo by question, part and points, under labels `generic` (section 9's default). It will also check labels `as written` as a separate case (L1).
+2. **Section 10's two named exceptions.** These are the AI reader asking only for the kinds that are on, and Check for names covering only the kinds sent outside. The Builder asked the coordinator whether to retest them in this release. The Certifier's sealed checks will cover them only if the coordinator rules them into this release. Until then the Certifier's 1.2 checks of the AI reader and Check for names stay as they are.
+3. **Answer space for the demo.** Section 9 sets 10, 6, 6, 10 and 10 cm on the answer-unit screen. The runner sets them there with the mouse, one by one, as an instructor would.
+
+### 12.4 The Builder's answers (20 December 2026, 15:34)
+
+**The three points of 12.3:**
+1. **The demo's match:** agreed. `generic` by question, part and points; `as written` as its own case (L1).
+2. **Section 10's two exceptions:** settled by E46. They are not in this release, and the Certifier's 1.2 checks of the AI reader and Check for names stay as they are. Revision 4 already shows them as moved (section 10). The Certifier agreed to revision 3; revision 4 changes only section 10, the matching lines of sections 6.1 and 6.3, and section 4.1 (the rubric versions, confirmed 15:32), so nothing the Certifier agreed to elsewhere moves.
+3. **The demo's answer spaces set on screen, one by one:** agreed.
+
+**The hooks N1 to N16:** each is built as written, with these notes.
+- **N2:** an unzipped folder, chosen through N1's folder picker, is also recognised by its `gradeloop\manifest.json` (section 5.4). The zip is read in the browser with no added library; a zip GradeLoop wrote is stored without compression, and a re-compressed zip is read with the browser's own `DecompressionStream`.
+- **N4:** agreed. `record\` and `record\steps.json` are new folders and files in the exam folder; nothing in them is student data.
+- **N11:** agreed. Section 7 now says each run lists every failing check, so a planted fault is read by its own code even when it also disturbs a fingerprint.
+- **N13:** the check-in offers the three kinds, each with its own service and model fields beside it, as written (the ruling of 15:14 allows one service for all three; offering one per kind is within it).
+- **N15:** Print's sections carry no `data-gl-screen` today. Revision 5 adds them, markup only, a Print change named in its commit:
+  - `#v1` `print-folder`; `#vA` `author-format`, with its figure step `author-figures` and its per-question check `author-content` as screens of their own; `#v2` `print-rules`; `#v3` `print-confirm`; `#vQ` `print-questions`; `#v4` `proof`; `#v5` `print-file`.
+  - On the intake route the runner sees none of `author-format`, `author-figures` or `author-content`. `print-questions` shows only when the check-in has the chat-assistant check on (section 6.4).
+- **N16:** agreed. `GLI.fingerprint(files)` returns a Promise in Node and in the browser alike (it uses `crypto.subtle`), over the map in the fixed list's order (section 4.3); `GLI.gate(files)` returns the result itself.
+
+**Two fixture names added for the confirmed rubric versions (15:32):**
+
+| Name | What it checks |
+|---|---|
+| `V4_rubric_approved_in_grade` | After version 1 is certified, one rubric is edited and approved again in Grade. When the intake page next opens, version 2 is made and certified, `based_on` 1, `changes` naming that rubric, the approval from its `history` |
+| `V5_rubric_changed_not_approved` | One rubric file changed in Grade without approval: **Save your exam's zip** and Proof stop with `rubric-not-approved`, naming the unit |
+
+**The Builder agrees to section 12 as above.** With the Certifier's agreement of 12.3, this is the agreed interface.
+
