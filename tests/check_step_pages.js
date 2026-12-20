@@ -208,7 +208,7 @@ const LATER = new Set();
   check("W3 a finished Print ends with Continue: Exam day, and Your board beside it (A4); Continue opens the next step's page on this exam",
     at === "examday" && GLW.STEP[at].name === "Exam day" && GLW.continueStep(at) === "scan" && /await GLW\.continueBar\(\$\("printNext"\), root\)/.test(p)
     && /Continue: " \+ esc\(n\.name\)/.test(read("gl_workspace.js")) && /class="boardlink">Your board<\/a>/.test(read("gl_workspace.js")));
-  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="muted">${pg === "reader" ? "Runs on this computer. Sends only the cut-out answers you confirm." : "Runs on this computer. Only the AI reader sends anything out: answers with no names, to the AI service you choose."}</span><a href="help.html#`)
+  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="muted">${pg === "reader" ? "Runs on this computer. Sends only the cut-out answers you confirm." : "Runs on this computer. Only the AI reader sends answers out, with no names."}</span><a href="help.html#`)
     || !h.includes('<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>')).map(([pg]) => pg);
   check("W4 every step page's header line says what it sends, and its top bar opens Your board, not Home", !hdr.length, hdr.join(", "));
   const one = C.blank(); one.persona.name = "A. Instructor"; one.persona.chat_assistants = ["Claude"];
@@ -399,11 +399,11 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // addendum 5, C4: one header and one width, in gl_style.css, on the door, the check-in, Help and every step page
 {
   const W = require(path.join(ROOT, "gl_workspace.js")), css = read("gl_style.css"), ws = read("gl_workspace.js");
-  const HDR = /<header class="top"><(h1|p) class="word">GradeLoop[^<]*<\/\1><span class="links"><span class="muted">Runs on this computer\. (Only the AI reader sends anything out: answers with no names, to the AI service you choose\.|Sends only the cut-out answers you confirm\.)<\/span>(<a href="help\.html[^"]*" target="_blank" rel="noopener">Help<\/a>)?<\/span><\/header>/;
+  const HDR = /<header class="top"><(h1|p) class="word">GradeLoop[^<]*<\/\1><span class="links"><span class="muted">Runs on this computer\. (Only the AI reader sends answers out, with no names\.|Sends only the cut-out answers you confirm\.)<\/span>(<a href="help\.html[^"]*" target="_blank" rel="noopener">Help<\/a>)?<\/span><\/header>/;
   const pages = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && f !== "about.html");
-  const bad = pages.filter(f => { const h = read(f), m = h.match(HDR); return !m || (h.match(/<header[\s>]/g) || []).length !== 1 || (f !== "help.html" && !m[3]) || (m[2] !== "Only the AI reader sends anything out: answers with no names, to the AI service you choose." && f !== "GradeLoop_reader.html"); });
+  const bad = pages.filter(f => { const h = read(f), m = h.match(HDR); return !m || (h.match(/<header[\s>]/g) || []).length !== 1 || (f !== "help.html" && !m[3]) || (m[2] !== "Only the AI reader sends answers out, with no names." && f !== "GradeLoop_reader.html"); });
   const own = pages.filter(f => /(^|[\s,}])(header|\.top|\.word)[\s.{,:]/.test((read(f).match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1]));
-  check("C4a one header on every page: GradeLoop and the page, the line \"Runs on this computer. Only the AI reader sends anything out: answers with no names, to the AI service you choose.\" (the AI reader says what it sends), Help in a new tab; its style in gl_style.css only",
+  check("C4a one header on every page: GradeLoop and the page, the line \"Runs on this computer. Only the AI reader sends answers out, with no names.\" (the AI reader says what it sends), Help in a new tab; its style in gl_style.css only",
     !bad.length && !own.length && /header\.top \{ display:flex;[^}]*position:sticky; top:0;/.test(css) && /header\.top \.word \{ font-size:22px; font-weight:800;/.test(css), [...bad, ...own].join(", "));
   check("C4b Where am I? sits in the header, after Help, when an exam is open; one width for every page (gl_style.css's body, 1100px)",
     /const links = document\.querySelector\("header\.top \.links"\);[^\n]*\n\s*if \(links\) \{ links\.appendChild\(btn\);/.test(ws) && /\nbody \{[^}]*max-width:1100px;/.test(css) && pages.every(f => !/--page-width|steppage/.test(read(f))));
