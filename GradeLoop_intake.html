@@ -480,8 +480,11 @@ async function zipEntries(rec) {
   const files = {};
   // the exam and the solutions as the version now stands: only their points phrases rewritten (revision 10, section 5.2)
   const asNow = b => b ? enc(GLI.rewritePoints(new TextDecoder().decode(b), rec).text) : b;
-  files[`${stem}_exam.md`] = asNow(pre[chosen.exam]); files[`${stem}_solutions.md`] = asNow(pre[chosen.solutions]);
-  files[`${stem}_rubric.md`] = enc(GLI.rubricMd(rec, rub, kind, title));
+  // under the names the gate took them by, never names made from the exam folder's: the gate reads a name too (an "as
+  // written" copy is set aside, input spec 0.6 section 1), so a made-up name could hide the exam from the zip's own gate
+  const own = p => p.split("/").pop();
+  files[own(chosen.exam)] = asNow(pre[chosen.exam]); files[own(chosen.solutions)] = asNow(pre[chosen.solutions]);
+  files[chosen.rubric ? own(chosen.rubric) : `${stem}_rubric.md`] = enc(GLI.rubricMd(rec, rub, kind, title));
   for (const [p, b] of Object.entries(pre)) if (/\.(png|jpe?g)$/i.test(p)) files["figures/" + p.split("/").pop()] = b;
   // the reference-sheet PDF the version prints, at the zip's top level (revision 10, the Certifier's reading 11)
   for (const p of Object.keys(rec.content || {})) if (/^author\/[^/]+\.pdf$/i.test(p)) files[p.slice(7)] = await rawOf(...p.split("/"));

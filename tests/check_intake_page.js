@@ -272,11 +272,11 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const z4 = await saveZip(); await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.version === 4));
     const unzip = bytes => p.evaluate(async b64 => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, new TextDecoder().decode(v)])); }, bytes.toString("base64"));
     const zf = await unzip(z4.bytes), names = Object.keys(zf).sort(), man = JSON.parse(zf["gradeloop/manifest.json"]);
-    const want = ["in99_exam_exam.md", "in99_exam_solutions.md", "in99_exam_rubric.md", "gradeloop/manifest.json", "gradeloop/steps.json", "gradeloop/exam_record.json",
+    const want = ["ZZ999_exam.md", "ZZ999_solutions.md", "ZZ999_rubric.md", "gradeloop/manifest.json", "gradeloop/steps.json", "gradeloop/exam_record.json",
       "gradeloop/versions/v1.json", "gradeloop/versions/v2.json", "gradeloop/versions/v3.json", "gradeloop/gate.json", "gradeloop/certifications.json", "gradeloop/checkin.json",
       "gradeloop/rubric/q00.json", "gradeloop/rubric/q01.json", "gradeloop/rubric/q02.json", "gradeloop/solutions_approval.json"];
     const gb = await readJSON("record/given_back.json"), st4 = (await readJSON("record/steps.json")).steps.at(-1), v4fp = (await readJSON("record/certifications.json")).runs.at(-1).fingerprint;
-    check("S1 Save your exam's zip: in99_exam_v4_gradeloop.zip, the fixed list of section 5.2 and nothing else; its manifest lists every file with its SHA-256, the exam_id, version 4, the version's fingerprint and made_by",
+    check("S1 Save your exam's zip: in99_exam_v4_gradeloop.zip, the fixed list of section 5.2 and nothing else, the exam, solutions and rubric under the names the gate took them by; its manifest lists every file with its SHA-256, the exam_id, version 4, the version's fingerprint and made_by",
       z4.name === "in99_exam_v4_gradeloop.zip" && want.every(w => names.includes(w)) && names.filter(x => x.startsWith("gradeloop/pre_prepared/")).length === Object.keys((await readJSON("record/v4/exam_record.json")).pre_prepared.files).length
       && names.filter(x => !want.includes(x) && !x.startsWith("gradeloop/pre_prepared/") && !x.startsWith("figures/")).length === 0
       && man.gradeloop_post_prepared === 1 && man.version === 4 && man.fingerprint === v4fp && man.exam_id === V2.exam_id && man.made_by && /^[0-9a-f]{64}$/.test(man.made_by.fingerprint)
@@ -301,14 +301,14 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("S3 the zip just given, chosen again: zip-ok; GradeLoop resumes in this exam folder at version 4 (step resumed), nothing copied back, on the solutions and rubrics screen",
       codes === "zip-ok" && (await readJSON("record/steps.json")).steps.some(x => x.step === "resumed" && x.version === 4) && !(await readJSON("record/v5/exam_record.json")) && (await screenNow()) === "intake-approve", codes + " " + await screenNow());
     const rezip = (bytes, how) => p.evaluate(async ([b64, how]) => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
-      if (how === "exam") f["in99_exam_exam.md"] = new TextEncoder().encode(new TextDecoder().decode(f["in99_exam_exam.md"]) + "\nAn added line.\n");
+      if (how === "exam") f["ZZ999_exam.md"] = new TextEncoder().encode(new TextDecoder().decode(f["ZZ999_exam.md"]) + "\nAn added line.\n");
       if (how === "other") { const m = JSON.parse(new TextDecoder().decode(f["gradeloop/manifest.json"])); m.exam_id = "ZZ999-other"; f["gradeloop/manifest.json"] = new TextEncoder().encode(JSON.stringify(m)); }
       const chunks = []; await GLW.writeZip({ write: async d => { chunks.push(d); } }, Object.entries(f).map(([name, data]) => ({ name, data })));
       const u = new Uint8Array(await new Blob(chunks).arrayBuffer()); let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s); }, [bytes.toString("base64"), how]).then(x => Buffer.from(x, "base64"));
     await p.click("#toZip");
     codes = await pick(await rezip(z4.bytes, "exam"));
     check("S4 a zip whose exam was changed after GradeLoop wrote it: zip-file-changed, naming the file; Take it in as a new prepared folder offered; nothing resumed",
-      codes === "zip-file-changed" && (await p.textContent('#zipCheck li[data-code="zip-file-changed"]')).includes("A file inside this zip was changed after GradeLoop wrote it: in99_exam_exam.md") && await p.isVisible("#zipAsNew")
+      codes === "zip-file-changed" && (await p.textContent('#zipCheck li[data-code="zip-file-changed"]')).includes("A file inside this zip was changed after GradeLoop wrote it: ZZ999_exam.md") && await p.isVisible("#zipAsNew")
       && (await readJSON("record/steps.json")).steps.filter(x => x.step === "resumed").length === 1, codes);
     codes = await pick(await rezip(z4.bytes, "other"));
     check("S4b a zip for another exam: zip-other-exam, This zip is for another exam.", codes === "zip-other-exam" && (await p.textContent("#zipCheck")).includes("This zip is for another exam."), codes);
@@ -342,6 +342,34 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
         && r2.q01 === z5f["gradeloop/rubric/q01.json"] && /R = V \/ I, with the units/.test(r2.q01) && r2.appr === z5f["gradeloop/solutions_approval.json"]),
       JSON.stringify([!!r2.v5, !!r2.v6, r2.runs.map(r => r.version + ":" + r.ok), r2.steps.slice(-3).map(x => x.step + ":" + x.result)]));
     await p.evaluate(async () => { try { await (await navigator.storage.getDirectory()).removeEntry("in99_exam2", { recursive: true }); } catch (e) {} });
+
+    // the Certifier's finding on 08b55b7 (03:17): an exam folder whose name says "as written", labels as written. The zip
+    // named its files from the folder, and the gate sets an "as written" name aside (input spec 0.6, section 1), so the
+    // zip's own gate found no exam file. The zip now keeps the names the gate took the files by.
+    const EXA = "in99_as_written", PRA = "in99_as_written_prep";
+    await p.evaluate(async ([EXAM, PREP, B64]) => {
+      const o = await navigator.storage.getDirectory(); for (const nm of [EXAM, PREP]) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {}
+      const put = async (d, path, data) => { const parts = path.split("/"); for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
+        const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
+      const ex = await o.getDirectoryHandle(EXAM, { create: true }); for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
+      await put(ex, "checkin.json", JSON.stringify(c, null, 2));
+      const pr = await o.getDirectoryHandle(PREP, { create: true }); for (const [k, v] of Object.entries(B64)) await put(pr, k, Uint8Array.from(atob(v), ch => ch.charCodeAt(0)));
+    }, [EXA, PRA, B64]);
+    await p.reload(); await p.waitForTimeout(600); await p.evaluate(e => window.__pick.push(e), EXA); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)'));
+    await p.evaluate(e => window.__pick.push(e), PRA); await p.click("#folderPick"); await gateDone();
+    await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    await p.selectOption("#labelsChoice", "as written"); await p.waitForTimeout(300);
+    await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
+    await p.fill("#intakeBy", "A. Tester99"); await p.click("#intakeApprove");
+    await until(() => document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toZip.hide"), null, 30000);
+    await p.click("#toZip"); const wa = p.waitForEvent("download", { timeout: 20000 }).catch(() => null); await p.click("#zipSave"); const da = await wa;
+    const za = da ? await unzip(fs.readFileSync(await da.path())) : {};
+    check("ZA1 an exam folder named \"as written\", labels as written: the zip is given (in99_as_written_v1_gradeloop.zip), its files keep the names the gate took them by (ZZ999_exam.md, ZZ999_solutions.md, ZZ999_rubric.md), and its own gate finds the exam",
+      !!da && da.suggestedFilename() === "in99_as_written_v1_gradeloop.zip" && ["ZZ999_exam.md", "ZZ999_solutions.md", "ZZ999_rubric.md"].every(k => k in za) && !Object.keys(za).some(k => /^in99_as_written_/.test(k)),
+      da ? Object.keys(za).filter(k => !k.startsWith("gradeloop/")).join(" ") : await p.textContent("#zipCheck"));
+    await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EXA, PRA]);
 
     // B4c, the question check after the AI selection (E41; E45 (R7)): a part that asks for a student ID
     const EXQ = "in99_examq", PRQ = "in99_prepq";

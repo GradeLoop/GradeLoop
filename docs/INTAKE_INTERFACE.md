@@ -286,9 +286,11 @@ The hand-over to the print shop is the contract. Once the print file is made, on
 ### 5.2 What the zip holds
 
 ```
-<name>_exam.md            the exam, in the input spec's form, as the version stands
-<name>_solutions.md       the solutions
-<name>_rubric.md          the rubric, with any edits (kind A or B, as in the rubric files)
+<exam file>.md            the exam, in the input spec's form, as the version stands, under the name the gate took
+                          it by (the Certifier's L1 finding, 21 December: a name made from the exam folder's can carry
+                          "as written", which the gate sets aside, input spec 0.6 section 1)
+<solutions file>.md       the solutions, under the name the gate took them by
+<rubric file>.md          the rubric, with any edits (kind A or B, as in the rubric files)
 figures\Q<n>_<k>.png ...  the figures, byte for byte
 <file>.pdf                the reference-sheet PDF the version prints, byte for byte, at the zip's top level (revision 10,
                           the Certifier's reading 11), where the gate finds it again
