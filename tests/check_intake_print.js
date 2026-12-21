@@ -159,6 +159,53 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("R1 replay (section 5.6): from the zip's pre_prepared folder and version 1's recorded choices, GradeLoop makes the same exam record, field for field, and the same version fingerprint",
       !rp.diff.length && rp.fp, JSON.stringify(rp));
 
+    // revision 11 (section 4.5): after the print file the exam is frozen; Go back to Proof is the one deliberate way back
+    await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(800);
+    await p.evaluate(e => window.__pick.push(e), EXAM); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"));
+    const vBefore = (await readJSON("record/certifications.json")).runs.at(-1).version;
+    await p.click("#toUnits"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    const fz = await p.evaluate(() => ({ attr: document.getElementById("sUnits").hasAttribute("data-gl-frozen"), say: document.getElementById("frozenSay").classList.contains("hide") ? "" : document.getElementById("frozenSay").textContent,
+      dis: [...document.querySelectorAll("#unitsBody [data-f]")].every(x => x.disabled), labels: document.getElementById("labelsChoice").disabled, frozen: GLI.last.frozen }));
+    check("F1 after the print file the answer units are frozen (data-gl-frozen): every field and the labels choice disabled, with the line \"This exam is printed. Its questions, points and answer spaces are fixed. Only a rubric can still change, in Grade.\" and Go back to Proof beside it",
+      fz.attr && fz.dis && fz.labels && fz.frozen === true && fz.say.includes("This exam is printed. Its questions, points and answer spaces are fixed. Only a rubric can still change, in Grade.") && await p.isVisible("#goBackToProof"), JSON.stringify(fz));
+    // a rubric approved again in Grade still makes a new version, and the exam stays frozen
+    await p.evaluate(async E => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("grading")).getDirectoryHandle("rubric");
+      const f = await d.getFileHandle("q00.json"), r = JSON.parse(await (await f.getFile()).text());
+      r.items[0].text += " (clearer)"; r.status = "approved"; r.approved_by = "A. Grader99"; r.approved_at = "2026-12-20T22:10:00.000Z"; r.history = [...(r.history || []), { status: "approved", by: "A. Grader99", at: "2026-12-20T22:10:00.000Z" }];
+      const w = await f.createWritable(); await w.write(JSON.stringify(r, null, 1)); await w.close(); }, EXAM);
+    await p.reload(); await p.waitForTimeout(800); await p.evaluate(e => window.__pick.push(e), EXAM); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"), null, 30000);
+    const vR = (await readJSON("record/certifications.json")).runs.at(-1);
+    await p.click("#toUnits"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    check("F2 while frozen, a rubric approved again in Grade still makes a new version, checked and passing; the answer units stay frozen (E47 (5))",
+      vR.version === vBefore + 1 && vR.ok && await p.evaluate(() => document.getElementById("sUnits").hasAttribute("data-gl-frozen")), JSON.stringify([vBefore, vR.version, vR.ok]));
+    // Go back to Proof: asked once more; Keep the exam as printed changes nothing; confirmed, it is recorded and unfreezes
+    await p.click("#goBackToProof"); await until(() => !document.getElementById("backToProofAsk").classList.contains("hide"));
+    const ask = await p.textContent("#backToProofAsk");
+    await p.click("#backToProofCancel"); await p.waitForTimeout(300);
+    const after0 = (await readJSON("record/steps.json")).steps.filter(x => x.step === "back_to_proof").length;
+    await p.click("#goBackToProof"); await until(() => !document.getElementById("backToProofAsk").classList.contains("hide"));
+    await p.click("#backToProofConfirm"); await until(() => !document.getElementById("sUnits").hasAttribute("data-gl-frozen"));
+    const bt = (await readJSON("record/steps.json")).steps.at(-1);
+    await p.fill('tr[data-unit="0"] [data-f="space_cm"]', "9"); await p.press('tr[data-unit="0"] [data-f="space_cm"]', "Tab");
+    const vNext = await until(v => !!(GLI.last && GLI.last.certification && GLI.last.certification.version === v && GLI.last.certification.ok), vR.version + 1, 30000);
+    check("F3 Go back to Proof asks first (#backToProofAsk, \"Papers already printed would no longer match a new print.\"); Keep the exam as printed records nothing; #backToProofConfirm records back_to_proof with who and when, unfreezes the answer units, and a change then makes the next version, checked at once",
+      ask.includes("Papers already printed would no longer match a new print.") && after0 === 0 && bt.step === "back_to_proof" && bt.by === "A. Tester99" && !!bt.at && !!(bt.made_by && bt.made_by.fingerprint)
+      && vNext && !(await p.evaluate(() => document.querySelector("#unitsBody [data-f]").disabled)), JSON.stringify([ask.slice(0, 80), after0, bt]));
+
+    // revision 11, from the zip screen: No, then Go back to Proof, confirmed: given_to_students and back_to_proof recorded
+    await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && !document.querySelector("#toZip.hide"));
+    await p.click("#toZip"); const dw2 = p.waitForEvent("download", { timeout: 30000 }); await p.click("#zipSave"); const dz2 = await dw2;
+    const zip2 = fs.readFileSync(await dz2.path()); await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.version === GLI.last.version.version));
+    await p.evaluate(() => { document.querySelector("#zipCheck").innerHTML = ""; });
+    await p.setInputFiles("#zipPick", { name: dz2.suggestedFilename(), mimeType: "application/zip", buffer: zip2 }); await until(() => !document.querySelector("#givenBox.hide"));
+    await p.click('#givenToStudents [data-answer="no"]'); await p.click("#backToProof");
+    await until(() => !document.getElementById("backToProofAsk").classList.contains("hide")); await p.click("#backToProofConfirm");
+    await until(() => /Recorded/.test(document.getElementById("givenNext").textContent));
+    const st3 = (await readJSON("record/steps.json")).steps.slice(-2);
+    check("G4 from the zip screen, No and then Go back to Proof, asked and confirmed: given_to_students (no: back to Proof) and back_to_proof are recorded with who and when (section 4.5)",
+      st3[0].step === "given_to_students" && st3[0].result === "no: back to Proof" && st3[1].step === "back_to_proof" && st3[1].by === "A. Tester99", JSON.stringify(st3));
     // section 4.2: author\ changed after the check: Print stops before Proof, on Confirm, with content-changed
     await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");
       const f = await d.getFileHandle("author_input.md"), t = await (await f.getFile()).text(), w = await f.createWritable(); await w.write(t.replace("Find the equivalent resistance", "Find the resistance")); await w.close(); }, EXAM);
@@ -256,6 +303,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.evaluate(e => window.__pick.push(e), EX2); await p.click("[data-choose]");
     await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"));
     await p.click("#toUnits"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    await p.click("#goBackToProof"); await p.click("#backToProofConfirm"); await until(() => !document.getElementById("sUnits").hasAttribute("data-gl-frozen"));   // printed: frozen until Go back to Proof (revision 11)
     await p.fill('tr[data-unit="0"] [data-f="space_cm"]', "40"); await p.press('tr[data-unit="0"] [data-f="space_cm"]', "Tab");
     await until(() => !!(GLI.last && GLI.last.certification && GLI.last.certification.version === 2 && GLI.last.certification.ok), null, 30000);
     const lf = await printIt(EX2, "IP99RF"), lfText = await p.textContent("#intakeStop");

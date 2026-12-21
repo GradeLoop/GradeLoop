@@ -59,6 +59,7 @@
   <h2>The answer units</h2>
   <p class="lead">Every place a student answers, with its points and its answer box. <b>Change anything that is not right, then press These are right: continue.</b></p>
   <div class="row"><button type="button" id="unitsContinue" data-gl-primary>These are right: continue</button></div>
+  <p id="frozenSay" class="hide"><b>This exam is printed. Its questions, points and answer spaces are fixed. Only a rubric can still change, in Grade.</b> <button type="button" class="quiet" id="goBackToProof">Go back to Proof</button></p>
   <p class="muted" data-gl-oneline>What you set here is what the print shop lays out and what the graders grade; any one unit can be changed.</p>
   <p id="unitsDeep" class="hide" data-code="labels-deep"></p>
   <p><label>Labels printed on the exam: <select id="labelsChoice" data-f="labels"><option value="generic">GradeLoop's own (1, 1(a), 1(a)(i))</option><option value="as written">Your own, exactly as written</option></select></label></p>
@@ -106,6 +107,12 @@
     <p>It is also what to send with a problem report: it shows exactly what GradeLoop had, with nothing about any student.</p>
   </details>
 </section>
+
+<!-- Go back to Proof, a deliberate step (A6; revision 11, section 4.5): asked once more, from either screen -->
+<div id="backToProofAsk" class="box hide" role="alertdialog" aria-labelledby="backToProofSay">
+  <p id="backToProofSay"><b>Papers already printed would no longer match a new print.</b> Go back to Proof only if those papers will not be given to students. GradeLoop records who did this and when.</p>
+  <div class="row"><button type="button" id="backToProofConfirm">Go back to Proof</button> <button type="button" class="quiet" id="backToProofCancel">Keep the exam as printed</button></div>
+</div>
 
 <script src="lib/katex/katex.min.js"></script>
 <script src="gl_workspace.js"></script>
@@ -288,6 +295,14 @@ async function openUnits() {
 async function saveDraft() { const rec = await root.getDirectoryHandle("record", { create: true }); const { deep, ...keep } = draft;
   await GLW.writeFile(rec, "units_draft.json", JSON.stringify(keep, null, 2) + "\n"); setLast({ units: keep }); }
 const showAi = () => GLI.aiUse(ci).scope !== "none";
+// After the print file the exam is frozen (revision 11, section 4.5; E10): the steps record has a print_file with no
+// back_to_proof after it. Frozen, the answer units and the labels choice are read-only and make no version.
+let frozen = false;
+async function refreshFrozen() {
+  const st = ((await jsonOf(root, "record", "steps.json")) || {}).steps || [];
+  const lastPrint = st.map(x => x.step).lastIndexOf("print_file"), lastBack = st.map(x => x.step).lastIndexOf("back_to_proof");
+  frozen = lastPrint >= 0 && lastBack < lastPrint; setLast({ frozen }); return frozen;
+}
 function drawUnits() {
   const sel = (f, cur, opts) => `<select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
   $("labelsChoice").value = draft.labels;
@@ -309,12 +324,15 @@ function drawUnits() {
     if (say && !/people only/.test(say)) document.querySelector(`tr[data-unit="${n}"] [data-line]`).textContent = say;
   });
   GLW.need($("unitsContinue"), "need");
+  $("sUnits").toggleAttribute("data-gl-frozen", frozen); $("frozenSay").classList.toggle("hide", !frozen);
+  $("labelsChoice").disabled = frozen; $("unitsBody").querySelectorAll("[data-f]").forEach(el => { el.disabled = frozen; });
 }
 $("labelsChoice").onchange = async () => { const had = draft.changes.length; GLI.applyChange(draft, "labels", $("labelsChoice").value, byName(), new Date().toISOString()); await afterChange(draft.changes.slice(had)); drawUnits(); };
 $("unitsContinue").onclick = async () => { const k = await lastVersion(); if (k) return openVersion(k); await openApprove(); show("approve"); };
 // Before the approval a change goes to the screen's working file; after it, every change makes a new version, never an
 // edit in place, certified again at once (section 4.1)
 async function afterChange(fresh) {
+  if (frozen) return;   // never reached through the screen (the fields are disabled); no version is made while frozen
   if (!(await lastVersion())) return saveDraft();
   if (fresh.length) await makeNext(fresh);
 }
@@ -429,7 +447,7 @@ function approvePrimary() {
 async function openVersion(k) {
   let v = await jsonOf(root, "record", "v" + k, "exam_record.json");
   draft = { labels: v.labels, units: v.units, changes: [] };
-  last = null; setLast({ version: v });
+  last = null; setLast({ version: v }); await refreshFrozen();
   const made = await rubricsFromGrade(v); if (made) { v = made; k = v.version; draft = { labels: v.labels, units: v.units, changes: [] }; }
   await openApprove(); show("approve");
   const c = await jsonOf(root, "record", "certifications.json"), run = c && c.runs && c.runs.filter(r => r.version === k).at(-1);
@@ -569,14 +587,28 @@ async function resumeFromZip(files, m, same) {
 }
 $("givenToStudents").querySelectorAll("[data-answer]").forEach(b => b.onclick = async () => {
   const yes = b.dataset.answer === "yes";
-  if (yes) { await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: null, result: "yes" }); await restorePrint();
+  if (yes) { await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: await madeByNow(), result: "yes" }); await restorePrint();
     $("givenNext").innerHTML = `The print record is restored. GradeLoop goes on at Exam day: <a href="GradeLoop_checkin.html#board">your board</a>. Printing again needs a deliberate choice. Papers already given to students would no longer match a new print.`; $("givenNo").classList.add("hide"); }
   else { $("givenNo").classList.remove("hide"); $("givenNext").textContent = "Keep that print, or go back to Proof to make a new one."; }
 });
 async function restorePrint() { const ex = await root.getDirectoryHandle("exam", { create: true }); await GLW.writeFile(ex, "exam.json", JSON.stringify(zipNow.print, null, 2)); }
-$("keepPrint").onclick = async () => { await restorePrint(); await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: null, result: "no: kept the print" }); $("givenNext").innerHTML = `The print record is kept. <a href="GradeLoop_checkin.html#board">Your board</a> shows what comes next.`; };
-$("backToProof").onclick = async () => { await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: null, result: "no: back to Proof" }); $("givenNext").innerHTML = `Open <a href="GradeLoop_print.html">Print</a> to make the proof again from this version.`; };
-$("toUnits").onclick = async () => { const r = GLI.gate(await copyFiles(), { roles }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); };
+$("keepPrint").onclick = async () => { await restorePrint(); await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: await madeByNow(), result: "no: kept the print" }); $("givenNext").innerHTML = `The print record is kept. <a href="GradeLoop_checkin.html#board">Your board</a> shows what comes next.`; };
+const madeByNow = () => GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+let backFrom = null;
+const askBack = from => { backFrom = from; $("backToProofAsk").classList.remove("hide"); $("backToProofAsk").scrollIntoView({ block: "center" }); };
+$("goBackToProof").onclick = () => askBack("units");
+$("backToProofCancel").onclick = () => { backFrom = null; $("backToProofAsk").classList.add("hide"); };
+$("backToProofConfirm").onclick = async () => {
+  const from = backFrom; backFrom = null; $("backToProofAsk").classList.add("hide"); if (!from) return;
+  const at = new Date().toISOString(), k = await lastVersion(), made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+  if (from === "zip") await step({ step: "given_to_students", at, by: byName(), version: k, made_by: await madeByNow(), result: "no: back to Proof" });
+  await step({ step: "back_to_proof", at, by: byName(), version: k, made_by, result: from === "zip" ? "from the zip" : "from the answer units" });
+  await refreshFrozen();
+  if (from === "units") drawUnits();
+  else $("givenNext").innerHTML = `Recorded. The answer units can be changed again; open <a href="GradeLoop_print.html">Print</a> to make the proof again from this version.`;
+};
+$("backToProof").onclick = () => askBack("zip");
+$("toUnits").onclick = async () => { await refreshFrozen(); const r = GLI.gate(await copyFiles(), { roles }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); };
 $("certAgain").onclick = async () => { const k = await lastVersion(); if (k) await certifyNow(k); };
 // the shop files and the version's record, written as the version says (sections 2 and 3)
 async function writeVersion(v) {
