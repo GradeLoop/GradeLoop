@@ -1,0 +1,153 @@
+// The intake page's first two screens, driven as a person drives them: the folder (B1) and the gate (B2).
+//
+//   node tests/check_intake_page.js       (Playwright, one worker; GL_CHROME=<path> runs it with that Chrome)
+//
+// Step: 1 Author and Print, the intake route (docs/INTAKE_INTERFACE.md, revision 8, sections 1, 2, 8, 11, 12).
+// The folders live in the browser's private storage (navigator.storage.getDirectory), as a person's folders would on disk:
+// the exam folder (made as the check-in makes one: author, scans, classlist, checkin.json) and the prepared folder (the
+// invented folder of tests/intake_fixture.js). Both are chosen through the folder window, which the test answers with
+// those folders (N1); private storage has no permission prompt, so the test says yes for the person. Nothing else is
+// touched: the test reads what the page shows and the files it writes (N4). Removed at the end, pass or fail.
+// Serves this folder on http://127.0.0.1:8812, GET only; any other address is refused. Ends with PASS or FAIL.
+"use strict";
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path"), http = require("http");
+const { folder } = require("./intake_fixture.js");
+const ROOT = path.resolve(__dirname, ".."), PORT = 8812, B = `http://127.0.0.1:${PORT}/`;
+const EXAM = "in99_exam", PREP = "in99_prepared";
+let ok = 0, n = 0;
+const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL  ") + t + (c || !d ? "" : "  (" + d + ")")); };
+
+(async () => {
+  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".md": "text/markdown", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+    const f = path.join(ROOT, path.normalize(p));
+    if (req.method !== "GET" || !f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); res.end(fs.readFileSync(f));
+  });
+  await new Promise(r => srv.listen(PORT, "127.0.0.1", r));
+  const b = await chromium.launch({ ...(process.env.GL_CHROME ? { executablePath: process.env.GL_CHROME, args: ["--no-sandbox"] } : {}) });
+  let p = null; const errs = [], away = [];
+  const files = folder(), B64 = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Buffer.from(v).toString("base64")]));
+  try {
+    const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
+    // the folder window answers with the next folder named in window.__pick (N1); private storage needs no permission
+    await ctx.addInitScript(() => {
+      window.__pick = [];
+      window.showDirectoryPicker = async () => { const nm = window.__pick.shift(); if (!nm) throw new DOMException("cancelled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(nm); };
+      const H = globalThis.FileSystemHandle && FileSystemHandle.prototype;
+      if (H) { H.queryPermission = async () => "granted"; H.requestPermission = async () => "granted"; }
+    });
+    p = await ctx.newPage();
+    p.on("pageerror", e => errs.push(e.message));
+    await p.route(u => !u.href.startsWith(B), r => { away.push(r.request().url()); r.abort(); });
+    await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(800);
+
+    // the exam folder, as the check-in makes it (exam.source: prepared_folder), and the prepared folder
+    await p.evaluate(async ([EXAM, PREP, B64]) => {
+      const o = await navigator.storage.getDirectory();
+      for (const nm of [EXAM, PREP]) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {}
+      const put = async (d, path, data) => { const parts = path.split("/"); for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
+        const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
+      const ex = await o.getDirectoryHandle(EXAM, { create: true });
+      for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
+      await put(ex, "checkin.json", JSON.stringify(c, null, 2));
+      const pr = await o.getDirectoryHandle(PREP, { create: true });
+      for (const [k, v] of Object.entries(B64)) await put(pr, k, Uint8Array.from(atob(v), ch => ch.charCodeAt(0)));
+    }, [EXAM, PREP, B64]);
+
+    const until = async (fn, arg, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(150); } return false; };
+    const readFile = (folderName, rel) => p.evaluate(async ([f, rel]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(f);
+      const parts = rel.split("/"); try { for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x); return Array.from(new Uint8Array(await (await (await d.getFileHandle(parts.at(-1))).getFile()).arrayBuffer())); } catch (e) { return null; } }, [folderName, rel]);
+    const readJSON = async (rel) => { const a = await readFile(EXAM, rel); return a ? JSON.parse(Buffer.from(a).toString("utf8")) : null; };
+    const screenNow = () => p.evaluate(() => [...document.querySelectorAll("section[data-gl-screen]")].filter(s => !s.classList.contains("hide")).map(s => s.dataset.glScreen).join(","));
+    // the UI rules' marks (N14): exactly one visible main button, the one-line why, the folded details
+    const marks = () => p.evaluate(() => { const s = [...document.querySelectorAll("section[data-gl-screen]")].find(x => !x.classList.contains("hide"));
+      const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+      return s && [...s.querySelectorAll("[data-gl-primary]")].filter(vis).length === 1 && !!s.querySelector("[data-gl-oneline]") && !!s.querySelector("details[data-gl-why]"); });
+    const gateDone = () => until(() => document.querySelector("#gateList[data-gl-done]") && !document.querySelector("#sGate[data-gl-busy]"));
+    const list = () => p.evaluate(() => [...document.querySelectorAll("#gateList li")].map(li => [li.dataset.kind, li.dataset.code, li.dataset.files, li.dataset.units, li.textContent]));
+
+    // B1: open the exam folder; the folder screen; choose the prepared folder
+    await p.evaluate(e => { window.__pick.push(e); }, EXAM);
+    await p.click("[data-choose]");
+    check("I1 the exam folder opens on the folder screen: one main button, Choose your prepared folder; the one-line why; the details folded (U-1, N14)",
+      await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)')) && await marks()
+      && (await p.textContent('[data-gl-screen="intake-folder"] [data-gl-primary]')).trim() === "Choose your prepared folder");
+    check("I2 with no folder yet, the screen links the guide in prompts\\stage1, in a new tab (B6b)",
+      await p.evaluate(() => { const a = [...document.querySelectorAll('[data-gl-screen="intake-folder"] a')].find(x => /How to prepare it/.test(x.textContent));
+        return !!a && a.getAttribute("href") === "help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" && a.target === "_blank"; }));
+    const before = {}; for (const k of Object.keys(files)) before[k] = await readFile(PREP, k);
+    await p.evaluate(e => { window.__pick.push(e); }, PREP);
+    await p.click("#folderPick"); await gateDone();
+    let same = true; for (const k of Object.keys(files)) { const c = await readFile(EXAM, "record/pre_prepared/" + k); if (!c || Buffer.compare(Buffer.from(c), Buffer.from(files[k])) !== 0) same = false; }
+    let untouched = true; for (const k of Object.keys(files)) { const c = await readFile(PREP, k); if (JSON.stringify(c) !== JSON.stringify(before[k])) untouched = false; }
+    check("I3 the folder's files are copied, byte for byte, into record\\pre_prepared; the originals are untouched (B1)", same && untouched);
+    let g = await readJSON("record/gate.json"), steps = await readJSON("record/steps.json");
+    check("I4 a clean folder: the gate screen lists nothing to fix; Continue is the one main button (N14); record\\gate.json says so, with the roles and made_by",
+      await screenNow() === "intake-gate" && (await list()).length === 0 && await marks() && (await p.textContent("[data-gl-screen=intake-gate] [data-gl-primary]")).trim() === "Continue"
+      && g && g.ok === true && g.roles["ZZ999_exam.md"] === "exam" && g.made_by && /^[0-9a-f]{64}$/.test(g.made_by.fingerprint) && g.findings.length === 0 && g.units.length === 3,
+      JSON.stringify(g && g.findings));
+    check("I5 the gate is a step in record\\steps.json, with its time and the check-in's name (section 4.4)",
+      steps && steps.steps.length === 1 && steps.steps[0].step === "gate" && steps.steps[0].by === "A. Tester99" && steps.steps[0].result === "pass" && !isNaN(Date.parse(steps.steps[0].at)));
+    check("I6 the roles table: each file with what GradeLoop takes it to be (data-file, data-role), each changeable (N7)",
+      await p.evaluate(() => [...document.querySelectorAll("#rolesBody tr")].map(t => t.dataset.file + "=" + t.dataset.role + (t.querySelector('select[data-f="role"]') ? "" : "!")).sort().join(" "))
+      === "ZZ999_exam.md=exam ZZ999_rubric.md=rubric ZZ999_solutions.md=solutions");
+    check("I7 the read-only state: GLI.last, frozen, holds the gate's result (section 11)",
+      await p.evaluate(() => Object.isFrozen(GLI.last) && Object.isFrozen(GLI.last.gate) && GLI.last.gate.ok === true));
+
+    // B2: a fault in the person's own folder, then Check the folder again
+    await p.evaluate(async P => { const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(P)).getDirectoryHandle("figures"); await f.removeEntry("Q2_1.png"); }, PREP);
+    await p.click("#gateAgain"); await gateDone();
+    let L = await list(); g = await readJSON("record/gate.json");
+    check("I8 a figure with no image: the stop figure-no-image, its words on screen; Check the folder again is the one main button, Continue is not offered (N6, N14)",
+      L.length === 1 && L[0][0] === "stop" && L[0][1] === "figure-no-image" && L[0][4].length > 40 && /Q2_1/.test(L[0][4]) && await marks()
+      && (await p.textContent("[data-gl-screen=intake-gate] [data-gl-primary]")).trim() === "Check the folder again" && !(await p.isVisible("#gateContinue")) && g.ok === false, JSON.stringify(L));
+    await p.click("#gateAgain"); await gateDone();
+    check("I9 the same folder checked again gives the same list in the same order, and the same record (E23, N12)",
+      JSON.stringify(await list()) === JSON.stringify(L) && JSON.stringify((await readJSON("record/gate.json")).findings) === JSON.stringify(g.findings));
+
+    // two candidates: the one with the same answer units is marked; setting the other to not used clears the stop (N7)
+    await p.evaluate(async ([P, B64]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(P);
+      const put = async (dd, n, data) => { const w = await (await dd.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
+      await put(await d.getDirectoryHandle("figures"), "Q2_1.png", Uint8Array.from(atob(B64["figures/Q2_1.png"]), c => c.charCodeAt(0)));
+      await put(d, "ZZ999_solutions_old.md", Uint8Array.from(atob(B64["ZZ999_solutions.md"]), c => c.charCodeAt(0))); }, [PREP, B64]);
+    await p.click("#gateAgain"); await gateDone();
+    L = await list();
+    const marked = await p.evaluate(() => [...document.querySelectorAll("#rolesBody tr[data-labels-match]")].map(t => t.dataset.file).sort().join(","));
+    check("I10 two solutions files: the stop two-solutions names both; each with the exam's answer units carries data-labels-match (N7)",
+      L.length === 1 && L[0][1] === "two-solutions" && L[0][2] === "ZZ999_solutions.md,ZZ999_solutions_old.md" && /ZZ999_solutions\.md/.test(marked) && /ZZ999_solutions_old\.md/.test(marked), JSON.stringify(L) + " " + marked);
+    await p.selectOption('tr[data-file="ZZ999_solutions_old.md"] select[data-f="role"]', "unused"); await p.waitForTimeout(300); await gateDone();
+    L = await list(); g = await readJSON("record/gate.json");
+    check("I11 the person sets the second file to not used: the stop clears, the file is reported, Continue is offered; the choice is kept in record\\gate.json",
+      L.length === 1 && L[0][0] === "report" && L[0][1] === "file-unused" && await p.isVisible("#gateContinue") && g.ok && g.choices["ZZ999_solutions_old.md"] === "unused", JSON.stringify(L));
+    await p.click("#gateContinue");
+    check("I12 Continue opens the answer units, as the gate read them", await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'))
+      && (await p.evaluate(() => [...document.querySelectorAll("#unitsBody tr")].map(t => t.dataset.name).join(" "))) === "1(a) 1(b) 2");
+
+    // no mathematics typesetter: the gate refuses, plainly, as a stop on the gate screen (coordinator, 17:53)
+    const p2 = await ctx.newPage(); const errs2 = [];
+    p2.on("pageerror", e => errs2.push(e.message));
+    await p2.route(u => !u.href.startsWith(B), r => { away.push(r.request().url()); r.abort(); });
+    await p2.route(u => /lib\/katex\/katex\.min\.js$/.test(u.href), r => r.fulfill({ status: 404, body: "" }));
+    await p2.goto(B + "GradeLoop_intake.html?noauto=1"); await p2.waitForTimeout(600);
+    await p2.evaluate(e => { window.__pick.push(e); }, EXAM); await p2.click("[data-choose]");
+    const t0 = Date.now(); while (Date.now() - t0 < 15000 && !(await p2.evaluate(() => !!document.querySelector("#gateList[data-gl-done]")))) await p2.waitForTimeout(150);
+    const errText = await p2.textContent("#gateError");
+    check("I13 with no mathematics typesetter, the gate screen says so plainly, as a stop: the sentence shown, nothing listed as passed, Continue not offered",
+      /GradeLoop could not load its mathematics typesetter, so it cannot check this folder\./.test(errText) && await p2.isVisible("#gateError")
+      && !(await p2.isVisible("#gateContinue")) && (await p2.evaluate(() => document.querySelectorAll("#gateList li").length)) === 0
+      && (await p2.textContent("[data-gl-screen=intake-gate] [data-gl-primary]")).trim() === "Check the folder again", errText);
+    await p2.close();
+
+    check("I14 no page error, and nothing sent off this computer", !errs.length && !errs2.length && !away.length, [...errs, ...errs2, ...away].join(" | "));
+  } catch (e) { check("the run finished", false, e.stack || e.message); }
+  finally {
+    if (p) try { await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EXAM, PREP]); } catch (e) {}
+    await b.close(); srv.close();
+  }
+  console.log(`\n${ok === n && n > 0 ? "PASS" : "FAIL"} (${ok} of ${n} checks)`);
+  process.exit(ok === n && n > 0 ? 0 : 1);
+})();

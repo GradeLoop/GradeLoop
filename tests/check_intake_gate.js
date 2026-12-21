@@ -6,101 +6,7 @@ const GLI = require("../gl_intake.js");
 let ok = 0, n = 0;
 const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL  ") + t + (c || !d ? "" : "\n      " + d)); };
 
-const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);   // a stand-in image: the gate reads names, not pixels
-const EXAM = `# ZZ 999 Quiz (invented): exam
-
-## Notes for the instructor
-
-Invented for GradeLoop's tests.
-
-## Changes made
-
-| What | Where |
-|---|---|
-| None | none |
-
-## Exam details
-
-- Title: Quiz (invented)
-- Course: ZZ 999
-- Term: Fall 2026
-
-## Instructions
-
-Answer in the boxes. The total number of points is 30.
-
-## 1. Lamps (10 points)
-
-A lamp takes $2\\ \\text{A}$ from a $6\\ \\text{V}$ source.
-
-**(a)** (4 points) Find its power.
-
-**(b)** (6 points) Find its resistance.
-
-## 2. A circuit (20 points)
-
-[FIGURE Q2_1: a resistor and a source]
-
-Find the current.
-
-END OF FILE
-`;
-const SOL = `# ZZ 999 Quiz (invented): solutions
-
-## 1. Lamps (10 points)
-
-**(a)** (4 points)
-
-**Solution:** P = V I = 6 times 2 = 12 W for the lamp.
-
-Final answer: 12 W
-
-**(b)** (6 points)
-
-**Solution:** R = V / I = 6 / 2 = 3 ohm for the lamp.
-
-Final answer: 3 ohm
-
-## 2. A circuit (20 points)
-
-**Solution:** I = V / R = 10 / 5 = 2 A through the resistor.
-
-[SOLUTION FIGURE Q2_1_solution: the current marked]
-
-Final answer: 2 A
-
-END OF FILE
-`;
-const RUB = `# ZZ 999 Quiz (invented): rubric
-
-Rubric kind: A (add up the items).
-
-## 1. Lamps (10 points)
-
-**(a)** (4 points)
-
-Final answer: 12 W
-
-- (2 pts) P = V I
-- (2 pts) 12 W
-
-**(b)** (6 points)
-
-Final answer: 3 ohm
-
-- (3 pts) R = V / I
-- (3 pts) 3 ohm
-
-## 2. A circuit (20 points)
-
-Final answer: 2 A
-
-- (10 pts) Ohm's law
-- (10 pts) 2 A
-
-END OF FILE
-`;
-const folder = () => ({ "ZZ999_exam.md": EXAM, "ZZ999_solutions.md": SOL, "ZZ999_rubric.md": RUB, "figures/Q2_1.png": PNG });
+const { PNG, EXAM, SOL, RUB, folder } = require("./intake_fixture.js");
 const codes = r => r.findings.map(f => f.kind + ":" + f.code).sort().join(" ");
 const run = (title, change, want, extra) => {
   const f = folder(); change(f);
@@ -184,6 +90,16 @@ run("F2 draw on the figure that follows: proposed as draw on the figure", f => {
   const a = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "one" }), b = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "one" }), c = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "onf" });
   check("P1 the same files give the same fingerprint; one changed file changes it", a === b && a !== c && /^[0-9a-f]{64}$/.test(a));
   check("P2 canonical JSON: keys sorted, no spaces", GLI.canonical({ b: 1, a: [2, { d: null, c: "x" }] }) === '{"a":[2,{"c":"x","d":null}],"b":1}');
+  const fs = require("fs"), path = require("path"), ROOT = path.resolve(__dirname, ".."), LIST = JSON.parse(fs.readFileSync(path.join(ROOT, "gl_files.json"), "utf8"));
+  const shipped = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) || /^gl_.*\.js$/.test(f) || f === "gl_style.css");
+  check("P3 gl_files.json, the fixed list of GradeLoop's own shipped files, holds every page, every gl_*.js and the stylesheet, and every file it names exists",
+    shipped.every(f => LIST.includes(f)) && LIST.every(f => fs.existsSync(path.join(ROOT, f))) && !LIST.includes("gl_files.json"), shipped.filter(f => !LIST.includes(f)).join(", "));
+  const read = p => Promise.resolve(new Uint8Array(fs.readFileSync(path.join(ROOT, p)))), ver = require("../gl_version.js").version;
+  const m1 = await GLI.madeBy(read, ver), m2 = await GLI.madeBy(read, ver);
+  const changed = p => p === "gl_style.css" ? Promise.resolve(new TextEncoder().encode(fs.readFileSync(path.join(ROOT, p), "utf8") + " ")) : read(p);
+  const m3 = await GLI.madeBy(changed, ver);
+  check("P4 which GradeLoop made a record: its version and the fingerprint of its shipped files; the same files give the same fingerprint, one shipped file changed changes it (section 4.3)",
+    m1.gradeloop === ver && m1.fingerprint === m2.fingerprint && m1.fingerprint !== m3.fingerprint && /^[0-9a-f]{64}$/.test(m1.fingerprint));
   console.log(`\n${ok === n ? "PASS" : "FAIL"} (${ok} of ${n} checks)`);
   process.exit(ok === n ? 0 : 1);
 })();

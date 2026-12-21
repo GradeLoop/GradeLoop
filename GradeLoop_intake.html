@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeLoop: bring in your exam</title>
+<link rel="stylesheet" href="gl_style.css">
+<style>
+  #gateList { padding-left:22px; } #gateList li { margin:6px 0; }
+  #gateList li[data-kind="stop"] { color:var(--bad); } #gateList li[data-kind="repair"], #gateList li[data-kind="report"] { color:var(--fg); }
+  #gateList li .kind { font-weight:700; margin-right:6px; }
+  .gateErr { color:var(--bad); font-weight:600; }
+  .roles select { font:inherit; padding:4px 6px; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0; }
+</style>
+</head>
+<body>
+<header class="top"><h1 class="word">GradeLoop Bring in your exam</h1><span class="links"><span class="muted">Runs on this computer. Only the AI reader sends answers out, with no names.</span><a href="help.html#author-and-print" target="_blank" rel="noopener">Help</a></span></header>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
+<div id="wsBar"></div>
+<p id="route" class="muted"></p>
+
+<!-- The intake (docs/INTAKE_INTERFACE.md, revision 8): the folder, the gate, then the answer units and the approval.
+     Each screen: one sentence, one main button near the top, a one-line why, the rest folded (walk findings, U-1 to U-14). -->
+<section id="sFolder" data-gl-screen="intake-folder" class="hide">
+  <h2>Your prepared folder</h2>
+  <p class="lead">Choose the folder that holds your exam, solutions and rubric. <b>GradeLoop checks it and keeps a copy in this exam's folder.</b></p>
+  <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button></div>
+  <p class="muted" data-gl-oneline>GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
+  <p class="muted">No folder yet? <a href="help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>: one suggested route, with its prompts, in the GradeLoop folder under <code>prompts\stage1</code>.</p>
+  <details data-gl-why><summary>What happens and why</summary>
+    <p>The folder holds your exam, its solutions and its rubric as Markdown files, and any figures as images (the specification is in the GradeLoop folder, under <code>prompts\stage1</code>). GradeLoop goes by what each file contains, not by its name.</p>
+    <p>GradeLoop copies the Markdown files and the images, byte for byte, into this exam's folder, under <code>record\pre_prepared</code>, and works from that copy. It then checks the copy, exactly and the same way every time, and lists anything to fix. Nothing about any student is in this folder.</p>
+  </details>
+</section>
+
+<section id="sGate" data-gl-screen="intake-gate" class="hide">
+  <h2>Checking your folder</h2>
+  <p class="lead" id="gateLead"></p>
+  <div class="row" id="gateButtons"><button type="button" id="gateContinue" class="hide">Continue</button><button type="button" id="gateAgain">Check the folder again</button><button type="button" class="quiet" id="gateCopy">Copy the list for a chat assistant</button><span id="gateCopied" class="muted"></span></div>
+  <p class="muted" data-gl-oneline>GradeLoop goes on only when nothing in the list stops it; it does not judge whether a question or a solution is right.</p>
+  <p class="gateErr hide" id="gateError"></p>
+  <ol id="gateList"></ol>
+  <h3>What GradeLoop takes each file to be</h3>
+  <p class="muted">Change any of them here; GradeLoop then checks again.</p>
+  <table class="roles"><thead><tr><th>File</th><th>GradeLoop takes it to be</th></tr></thead><tbody id="rolesBody"></tbody></table>
+  <details data-gl-why><summary>What happens and why</summary>
+    <p>GradeLoop stops when a file is missing or two files could be the same one, when points do not add up, when the three files do not have the same answer units, when an answer unit has no worked solution or no final answer, when the rubric's kind is missing or its items do not add up, when a figure has no image or an image is not used, when reference material is missing, or when mathematics cannot be typeset.</p>
+    <p>It repairs citation marks left by a chat assistant and a file wrapped in a code block, and tells you. It points out, without stopping, a line asking for a name or ID, a reference to a page of the original paper, final answers worded differently in the solutions and the rubric, and a file that does not end with END OF FILE.</p>
+    <p>Fix what it lists in your own folder (or paste the list to the chat assistant that made the files), then press <b>Check the folder again</b>: GradeLoop copies the folder again and checks the new copy.</p>
+  </details>
+</section>
+
+<section id="sUnits" data-gl-screen="intake-units" class="hide">
+  <h2>The answer units</h2>
+  <p class="lead">The folder passed GradeLoop's check. <b>Its answer units are listed below.</b></p>
+  <p class="muted" data-gl-oneline>The answer-unit screen (points, answer spaces, how each answer arrives) comes in the next part of this build.</p>
+  <table><thead><tr><th>Unit</th><th>As written</th><th>Points</th></tr></thead><tbody id="unitsBody"></tbody></table>
+</section>
+
+<script src="lib/katex/katex.min.js"></script>
+<script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
+<script src="gl_intake.js"></script>
+<script>
+// GradeLoop's intake (docs/INTAKE_INTERFACE.md, revision 8, sections 1, 2, 8, 11 and 12): this part, B1 and B2, is the
+// folder and the gate. The folder is chosen only through the folder window (N1); its Markdown files and images are copied
+// byte for byte into record\pre_prepared (B1), and the gate runs on that copy (GLI.gate, gl_intake.js). The gate's result
+// is kept in record\gate.json, and each run is a step in record\steps.json (section 4.4). Read-only state for the
+// Certifier's runner: window.GLI.last, frozen (section 11). No network, no model call, no student data.
+const $ = id => document.getElementById(id);
+// small readers of the exam folder (none of them writes)
+async function dirOf(d, ...path) { try { for (const x of path) d = await d.getDirectoryHandle(x); return d; } catch (e) { return null; } }
+async function fileOf(d, ...path) { const dir = await dirOf(d, ...path.slice(0, -1)); try { return dir ? await (await dir.getFileHandle(path.at(-1))).getFile() : null; } catch (e) { return null; } }
+async function jsonOf(d, ...path) { const f = await fileOf(d, ...path); try { return f ? JSON.parse(await f.text()) : null; } catch (e) { return null; } }
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const SCREENS = { folder: "sFolder", gate: "sGate", units: "sUnits" };
+let root = null, src = null, ci = null, roles = {}, last = null;
+
+function show(which) {
+  for (const [k, id] of Object.entries(SCREENS)) $(id).classList.toggle("hide", k !== which);
+  // one main button per screen (U-1): on the gate screen, Continue when nothing stops, otherwise Check the folder again
+}
+const busy = (sec, on) => { if (on) $(sec).setAttribute("data-gl-busy", ""); else $(sec).removeAttribute("data-gl-busy"); };
+const freeze = o => { if (o && typeof o === "object") { Object.values(o).forEach(freeze); Object.freeze(o); } return o; };
+const setLast = part => { last = freeze(JSON.parse(JSON.stringify({ ...(last || {}), ...part }))); GLI.last = last; };
+
+GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
+  root = h; ci = await GLW.checkin(h);
+  const source = ci && ci.exam && ci.exam.source;
+  $("route").textContent = source === "prepared_folder" || !ci ? "" : "This exam's check-in chose Author. You can still bring in a prepared folder here.";
+  const copy = await dirOf(h, "record", "pre_prepared");
+  if (copy && !(await GLW.isEmptyDir(copy))) { const saved = await jsonOf(h, "record", "gate.json"); roles = (saved && saved.choices) || {}; await check(false); }
+  else show("folder");
+} });
+
+// ------------------------------------------------------------------ the folder (B1)
+$("folderPick").onclick = async () => {
+  let h; try { h = await window.showDirectoryPicker({ mode: "read", id: "gradeloop-prepared" }); } catch (e) { return; }
+  src = h; roles = {}; await take(); };
+$("gateAgain").onclick = async () => {
+  if (src) return take();
+  // the original folder is not open in this tab: choose it again (GradeLoop never keeps a handle to it)
+  show("folder"); };
+
+// the folder's Markdown files and images: at its top, and in a figures folder inside it (spec section 1)
+async function readFolder(h) {
+  const out = {};
+  for await (const [n, e] of h.entries()) {
+    if (n.startsWith(".")) continue;
+    if (e.kind === "file" && /\.(md|png|jpe?g)$/i.test(n)) out[n] = new Uint8Array(await (await e.getFile()).arrayBuffer());
+    if (e.kind === "directory" && n.toLowerCase() === "figures") for await (const [m, f] of e.entries())
+      if (f.kind === "file" && /\.(png|jpe?g)$/i.test(m)) out[n + "/" + m] = new Uint8Array(await (await f.getFile()).arrayBuffer());
+  }
+  return out;
+}
+async function take() {
+  busy("sGate", true); show("gate"); $("gateList").removeAttribute("data-gl-done");
+  try {
+    const files = await readFolder(src);
+    const rec = await root.getDirectoryHandle("record", { create: true });
+    try { await rec.removeEntry("pre_prepared", { recursive: true }); } catch (e) { /* none yet */ }
+    const copy = await rec.getDirectoryHandle("pre_prepared", { create: true });
+    for (const [p, b] of Object.entries(files)) {
+      const parts = p.split("/"); let d = copy;
+      for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
+      await GLW.writeFile(d, parts.at(-1), b);
+    }
+    await check(true);
+  } catch (e) { busy("sGate", false); gateError(`GradeLoop could not copy the folder: ${e.message || e}. Choose it again.`); }
+}
+
+// ------------------------------------------------------------------ the gate (B2), on the copy
+async function copyFiles() {
+  const copy = await dirOf(root, "record", "pre_prepared"), out = {};
+  const walk = async (d, pre) => { for await (const [n, e] of d.entries()) {
+    if (e.kind === "directory") await walk(e, pre + n + "/");
+    else { const b = new Uint8Array(await (await e.getFile()).arrayBuffer()); out[pre + n] = /\.md$/i.test(n) ? new TextDecoder().decode(b) : b; } } };
+  await walk(copy, "");
+  return out;
+}
+function gateError(text) {
+  $("gateError").textContent = text; $("gateError").classList.remove("hide");
+  $("gateList").innerHTML = ""; $("rolesBody").innerHTML = ""; $("gateLead").textContent = "GradeLoop could not check your folder.";
+  primary(false); $("gateList").setAttribute("data-gl-done", "");
+}
+function primary(ok) {
+  $("gateContinue").classList.toggle("hide", !ok);
+  for (const b of [$("gateContinue"), $("gateAgain")]) b.removeAttribute("data-gl-primary");
+  const p = ok ? $("gateContinue") : $("gateAgain"); p.setAttribute("data-gl-primary", "");
+  $("gateAgain").classList.toggle("quiet", ok); $("gateContinue").classList.remove("quiet");
+  GLW.need(p, "need");
+}
+async function check(fresh) {
+  busy("sGate", true); show("gate"); $("gateList").removeAttribute("data-gl-done"); $("gateError").classList.add("hide");
+  let files, r;
+  try { files = await copyFiles(); r = GLI.gate(files, { roles }); }
+  catch (e) { busy("sGate", false); return gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not check your folder: ${e.message || e}.`); }
+  const sha = {}; for (const [p, b] of Object.entries(files)) sha[p] = await GLI.sha256Hex(typeof b === "string" ? new TextEncoder().encode(b) : b);
+  const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+  const at = new Date().toISOString(), by = (ci && ci.persona && ci.persona.name) || "";
+  const record = { gradeloop_gate: 1, at, made_by, files: sha, choices: roles, roles: r.roles, chosen: r.chosen, ok: r.ok,
+    findings: r.findings.map(f => ({ kind: f.kind, code: f.code, files: f.files, units: f.units, text: f.text })),
+    units: r.units.map(u => ({ n: u.n, name: u.name, label_as_written: u.label_as_written, question: u.question, part: u.part, sub: u.sub, level4: u.level4, points: u.points, form: u.form })) };
+  const rec = await root.getDirectoryHandle("record", { create: true });
+  await GLW.writeFile(rec, "gate.json", JSON.stringify(record, null, 2) + "\n");
+  if (fresh || !(await fileOf(root, "record", "steps.json"))) await step({ step: "gate", at, by, version: null, made_by, result: r.ok ? "pass" : "stop" });
+  draw(r); setLast({ gate: record });
+  busy("sGate", false); $("gateList").setAttribute("data-gl-done", "");
+}
+async function step(s) {
+  const rec = await root.getDirectoryHandle("record", { create: true }), old = await jsonOf(root, "record", "steps.json");
+  const steps = Array.isArray(old && old.steps) ? old.steps : []; steps.push(s);
+  await GLW.writeFile(rec, "steps.json", JSON.stringify({ gradeloop_steps: 1, steps }, null, 2) + "\n");
+}
+const KIND = { stop: "To fix:", repair: "Repaired:", report: "For you to know:" };
+function draw(r) {
+  const stops = r.findings.filter(f => f.kind === "stop").length;
+  $("gateLead").innerHTML = stops ? `${stops === 1 ? "One thing stops" : stops + " things stop"} your folder. <b>Fix ${stops === 1 ? "it" : "them"} in your own folder, then check it again.</b>`
+    : `Nothing stops your folder. <b>Press Continue.</b>`;
+  $("gateList").innerHTML = r.findings.map(f => `<li data-kind="${f.kind}" data-code="${esc(f.code)}" data-files="${esc(f.files.join(","))}" data-units="${esc(f.units.join(","))}"><span class="kind">${KIND[f.kind]}</span>${esc(f.text)}</li>`).join("");
+  const opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`;
+  $("rolesBody").innerHTML = Object.keys(r.roles).map(n => `<tr data-file="${esc(n)}" data-role="${r.roles[n]}"${r.labelsMatch[n] ? " data-labels-match" : ""}><td><code>${esc(n)}</code>${r.labelsMatch[n] && r.roles[n] !== "exam" ? ' <span class="muted">same answer units as the exam</span>' : ""}</td>
+    <td><select data-f="role" aria-label="What ${esc(n)} is">${opt("exam", "The exam", r.roles[n])}${opt("solutions", "The solutions", r.roles[n])}${opt("rubric", "The rubric", r.roles[n])}${opt("unused", "Not used", r.roles[n])}</select></td></tr>`).join("");
+  $("rolesBody").querySelectorAll("select[data-f=role]").forEach(s => s.onchange = () => { roles = { ...roles, [s.closest("tr").dataset.file]: s.value }; check(true); });
+  primary(r.ok);
+  $("unitsBody").innerHTML = r.units.map(u => `<tr data-unit="${u.n}" data-name="${esc(u.name)}"><td>${esc(u.name)}</td><td>${esc(u.label_as_written)}</td><td>${u.points}</td></tr>`).join("");
+}
+$("gateCopy").onclick = async () => {
+  const items = [...$("gateList").children].map(li => "- " + li.textContent.trim());
+  const text = "GradeLoop checked my exam folder and lists these points. Please correct the files and give them back to me whole:\n" + (items.join("\n") || "- nothing");
+  try { await navigator.clipboard.writeText(text); $("gateCopied").textContent = "Copied."; } catch (e) { $("gateCopied").textContent = "Select the list and copy it."; }
+};
+$("gateContinue").onclick = () => { if (last && last.gate && last.gate.ok) show("units"); };
+</script>
+<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<script src="gl_version.js"></script>
+</body>
+</html>

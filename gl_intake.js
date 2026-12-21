@@ -29,7 +29,7 @@
   const SOLNAME = /_solution(_[a-h])?$/;
   const EOF_LINE = /^\s*END OF FILE\s*$/;
   // points are compared exactly: decimals are held as thousandths
-  const milli = s => Math.round(parseFloat(s) * 1000);
+  const milli = v => Math.round(parseFloat(v) * 1000);
   const show = m => String(m / 1000);
   const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   const base = p => p.split(/[\\/]/).pop();
@@ -352,12 +352,12 @@
 
     // the answer units, as the next screens use them (interface section 3.3)
     result.units = units.map((u, n) => {
-      const f = formOf(u), s = S.get(u.key), r = R.get(u.key);
+      const f = formOf(u), so = S.get(u.key), r = R.get(u.key);
       const stemQ = E.all.find(x => x.q === u.q && x.part === null), stemP = u.sub ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === null) : null;
       return { n, name: u.name, label_generic: u.name, label_as_written: u.label_as_written, question: u.q, part: u.part, sub: u.sub, level4: u.l4,
         points: u.points === null ? null : u.points / 1000, form: f.form, choices: f.choices, figure: f.figure,
         text: [stemQ && stemQ !== u ? stemQ.body.join("\n") : "", stemP ? stemP.body.join("\n") : "", u.body.join("\n")].filter(x => x.trim()).join("\n").trim(),
-        solution: s ? workedOf(s) : "", final_solutions: s ? finalOf(s) : null, final_rubric: r ? finalOf(r) : null,
+        solution: so ? workedOf(so) : "", final_solutions: so ? finalOf(so) : null, final_rubric: r ? finalOf(r) : null,
         items: r ? itemsOf(r).map(i => ({ pts: i.pts / 1000, text: i.text })) : [], common_errors: r ? commonErrors(r) : "" };
     });
     return finish();
@@ -382,6 +382,13 @@
     for (const p of Object.keys(files)) lines += `${p} ${await sha256Hex(files[p])}\n`;
     return sha256Hex(lines);
   }
+  // Which GradeLoop made a record (section 4.3): its version, and the fingerprint of its own shipped files, over the fixed
+  // list gl_files.json (itself the first entry), computed when asked. read(path) gives a file's bytes (the page: fetch).
+  async function madeBy(read, version) {
+    const listBytes = await read("gl_files.json"), files = { "gl_files.json": listBytes };
+    for (const p of JSON.parse(new TextDecoder().decode(listBytes))) files[p] = await read(p);
+    return { gradeloop: version, fingerprint: await fingerprint(files) };
+  }
   // JSON written canonically: keys sorted, no spaces (interface section 4.2)
   function canonical(v) {
     if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
@@ -389,6 +396,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { gate, parse, role, content, qnum, formOf, sha256Hex, fingerprint, canonical, last: null };
+  const GLI = { gate, parse, role, content, qnum, formOf, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);
