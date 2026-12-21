@@ -71,7 +71,7 @@
   }
 
   // Everything the record knows, as facts. logs: [{ name, text }]; the approvals as parsed JSON (or null).
-  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, solutionsApproval = null, checkin = null, examCode = "", version = "", browser = "", madeAt = "" }) {
+  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, solutionsApproval = null, checkin = null, bedrockChecklist = null, examCode = "", version = "", browser = "", madeAt = "" }) {
     const runs = logs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(log => {
       const lines = parseLines(log.text), head = lines.find(l => l.type === "run") || null;
       const calls = lines.filter(l => !l.type), errors = lines.filter(l => l.type === "error");
@@ -106,7 +106,10 @@
       detail: `${(solutionsApproval.questions || []).length} questions${solutionsApproval.before_exam ? ", before the exam was given" : ", after the exam was scanned in"}` });
     for (const x of (solutionsApproval && solutionsApproval.after_edits) || [])     // E14: a question edited after it, approved again or not
       signoffs.push({ what: `Grade: ${x.question}'s rubric ${x.status === "approved" ? "approved again, after an edit" : "edited, no longer approved"}`, by: x.by, at: x.at, detail: "" });
-    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, checkin: checkinFacts(checkin) };
+    // G3 (E54): the instructor's own confirmation of the Bedrock setup, as recorded by the AI reader
+    const bedrock = bedrockChecklist && Array.isArray(bedrockChecklist.points) && bedrockChecklist.points.length === 5
+      ? `Bedrock setup confirmed by ${bedrockChecklist.by}, ${humanDate(bedrockChecklist.at)}: five points.` : "";
+    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, bedrock, checkin: checkinFacts(checkin) };
   }
 
   // The bug-report summary: only SUMMARY_FIELDS, in order, one "field: value" per line.
@@ -139,6 +142,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 <h2>What GradeLoop sent to an online AI service</h2>
 ${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><th>Service and model</th><th>Answers sent</th><th>Calls</th><th>Held back by Check for names</th><th>Failed calls</th></tr></thead><tbody>${runRows}</tbody></table>`
   : "<p>Nothing: the AI reader has not sent anything from this exam folder.</p>"}
+${f.bedrock ? `<p id="bedrockLine">${esc(f.bedrock)}</p>` : ""}
 <p class="m">Each call carried the prompt, the question as printed, and one cut-out answer with no name, ID or booklet number on it or sent with it. The booklet numbers above are from GradeLoop's own log on this computer.</p>
 ${f.checkin ? `<h2>Check-in</h2>
 <table><tbody><tr><td>Check-in saved</td><td>${esc(humanDate(f.checkin.checkin_saved_at))}${f.checkin.checkin_saved_by ? ", by " + esc(f.checkin.checkin_saved_by) : ""}</td></tr>
@@ -165,6 +169,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     // the check-in through GLW.checkin, the one reader (design phase 2, rule 1; addendum 13, L4), never the file itself
     return { logs, checkin: await root.GLW.checkin(examFolder), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
       questionCheck: exam && await json(exam, "question_check.json"), solutionsApproval: await json(examFolder, "solutions_approval.json"), examCode: ex && ex.code || "",
+      bedrockChecklist: await (async () => { const d = await sub(examFolder, "grading", "ai"); return d && await json(d, "bedrock_checklist.json"); })(),
       intake: !!(await sub(examFolder, "record", "pre_prepared")), givenBack: await (async () => { const r = await sub(examFolder, "record"); return r && await json(r, "given_back.json"); })() };
   }
   // The exam's zip, for a problem report (interface section 5.7, E43 item 8): an exam brought in from a prepared folder

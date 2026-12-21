@@ -1,0 +1,193 @@
+// Check GradeLoop 1.4's grading part in the browser, against stand-ins for the local model and the online services
+// (docs/RELEASE_NEXT_INTERFACE.md, revision 2, section 3, with A1 and A2): G1, G2, G13 and E57 on Check for names; G3,
+// G4, G7, G10, G14 and P7 on the AI reader; G8, G9 and G11 on Grade.
+//
+//   cd <the GradeLoop folder>
+//   node tests/check_grading_14.js         (Playwright, one worker)
+//
+// The fixture, in the browser's private storage, removed at the end, pass or fail: an invented exam folder (check-in signed
+// by "A. Tester99", every protection on, Amazon Bedrock) whose grading folder holds cut-out answers (exam.crops) taken from
+// GradeLoop's own test set, tests/check_for_names: four invented booklets, 991 to 994, units Q1 to Q3, and Q4 graded by
+// people only. 991/Q1 and 992/Q2 are empty boxes of set 1 (blank); 993/Q3 is set 2's B01 (a planted name). No real call:
+// the local model's stand-in holds the box named by data-gl-checking when it is 993/Q3; the AI services' stand-ins answer
+// at their own addresses with invented replies; the key is "INVENTED-NOT-A-KEY-0000".
+// Serves this folder on http://127.0.0.1:8814, GET only.
+"use strict";
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path"), http = require("http");
+const ROOT = path.resolve(__dirname, ".."), PORT = 8814, B = `http://127.0.0.1:${PORT}/`, CASE = "gr99_exam", KEY = "INVENTED-NOT-A-KEY-0000";
+const results = [];
+function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? "  (" + detail + ")" : ""}`); }
+const SET = path.join(ROOT, "tests", "check_for_names");
+const png = (s, b) => fs.readFileSync(path.join(SET, s, b + ".png")).toString("base64");
+// booklet -> unit -> test-set box
+const CROPS = {
+  "991": { q00: ["set1", "QAF160_q1c"], q01: ["set1", "QAF163_q2b"], q02: ["set1", "QAF163_q1c"], q03: ["set1", "QAF163_q2d"] },
+  "992": { q00: ["set1", "QAF163_q1g"], q01: ["set1", "QAF161_q2a"], q02: ["set2", "B03"], q03: ["set1", "QAF163_q2d"] },
+  "993": { q00: ["set2", "B05"], q01: ["set2", "B06"], q02: ["set2", "B01"], q03: ["set1", "QAF163_q2d"] },
+  "994": { q00: ["set2", "B09"], q01: ["set2", "B10"], q02: ["set2", "B11"], q03: ["set1", "QAF163_q2d"] },
+};
+const NAMES = ["Q1", "Q2", "Q3", "Q4"];
+
+(async () => {
+  const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".md": "text/markdown", ".png": "image/png" };
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+    const f = path.join(ROOT, path.normalize(p));
+    if (req.method !== "GET" || !f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); res.end(fs.readFileSync(f));
+  });
+  await new Promise(r => srv.listen(PORT, "127.0.0.1", r));
+  const b = await chromium.launch();
+  let p = null;
+  const sent = { ollama: [], runtime: [], anthropic: [], list: 0, badKey: 0 };
+  try {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    p = await ctx.newPage();
+    const errs = []; p.on("pageerror", e => errs.push(e.message));
+    // the stand-ins; anything else off this address is refused
+    let checking = null;
+    await p.route(u => !u.href.startsWith(B), async r => {
+      const u = r.request().url(), h = r.request().headers();
+      if (u.startsWith("http://127.0.0.1:11434/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
+      if (u.startsWith("http://127.0.0.1:11434/api/chat")) { const box = await p.evaluate(() => document.getElementById("namesProgress").getAttribute("data-gl-checking")).catch(() => null);
+        sent.ollama.push(box); const hold = box === "993/Q3";
+        return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify({ handwriting: hold ? "Name: invented" : "working", names: hold ? ["Invented Name"] : [], numbers: [], emails: [] }) } }) }); }
+      const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET, POST" } });
+      if (/^https:\/\/bedrock\.us-[a-z]+-\d\.amazonaws\.com\/inference-profiles/.test(u)) { sent.list++; if ((h.authorization || "") !== "Bearer " + KEY) sent.badKey++;
+        return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ inferenceProfileSummaries: [
+          { inferenceProfileId: "us.anthropic.invented-one-v1", status: "ACTIVE" }, { inferenceProfileId: "us.anthropic.invented-two-v1", status: "ACTIVE" },
+          { inferenceProfileId: "eu.anthropic.invented-one-v1", status: "ACTIVE" }, { inferenceProfileId: "us.anthropic.invented-old-v1", status: "LEGACY" }] }) }); }
+      if (/^https:\/\/bedrock-runtime\./.test(u)) { const body = JSON.parse(r.request().postData() || "{}"); sent.runtime.push(body.system || ""); if ((h.authorization || "") !== "Bearer " + KEY) sent.badKey++;
+        return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ content: [{ type: "text", text: "invented reading\n@@FLAGS none\n@@END" }], usage: { input_tokens: 1000, output_tokens: 200 }, stop_reason: "end_turn" }) }); }
+      if (/^https:\/\/api\.anthropic\.com\//.test(u)) { sent.anthropic.push(u); return r.fulfill({ status: 500, headers: cors, body: "{}" }); }
+      return r.abort();
+    });
+    const open = async page => { await p.goto(B + page + "?noauto=1"); await p.waitForTimeout(1000); };
+    const until = async (fn, arg, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(150); } return false; };
+    const openCase = () => p.evaluate(async n => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n); await openFolder(d, "exam"); }, CASE);
+    const readJ = (...f) => p.evaluate(async ([n, f]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n); for (const x of f.slice(0, -1)) d = await d.getDirectoryHandle(x);
+      try { return JSON.parse(await (await (await d.getFileHandle(f.at(-1))).getFile()).text()); } catch (e) { return null; } }, [CASE, f]);
+
+    // ---------------------------------------------------------------- the fixture
+    await open("GradeLoop_names.html");
+    await p.evaluate(async ([n, crops, names]) => {
+      const o = await navigator.storage.getDirectory(); try { await o.removeEntry(n, { recursive: true }); } catch (e) {}
+      const d = await o.getDirectoryHandle(n, { create: true }), sub = (x, m) => x.getDirectoryHandle(m, { create: true });
+      const put = async (dir, m, data) => { const w = await (await dir.getFileHandle(m, { create: true })).createWritable(); await w.write(data); await w.close(); };
+      const c = GLC.blank(); Object.assign(c.persona, { name: "A. Tester99", chat_assistants: ["Claude", "Gemini"] });
+      Object.assign(c.exam, { course: "DEMO 101", title: "Final Exam", term: "Winter 2027", folder_name: n }); Object.assign(c.exam.printing, { students: 4, extra_copies: 0 });
+      c.services.ai_grading = true; c.grading.ai = { service: "bedrock", region: "us-west-2", model: "us.anthropic.invented-one-v1" };
+      GLC.settle(c); GLC.aiSettle(c);
+      const sig = { signed_by: "A. Tester99", signed_at: "2026-12-21T09:00:00-08:00" }, html = GLC.agreementHTML(c, sig); c.agreement = { ...sig, sha256: await GLC.sha256(html) };
+      await put(d, "agreement.html", html); await put(d, "checkin.json", JSON.stringify(c));
+      const g = await sub(d, "grading"), ex = await sub(g, "exam"), cr = await sub(g, "crops");
+      const boxes = names.map((nm, i) => ({ name: nm, points: 10, page: 3, rect_mm: [15, 80, 200, 180], region_id: "q0" + i, people_only: i === 3 }));
+      await put(ex, "exam.json", JSON.stringify({ code: "GR99", course: "DEMO 101", pages: 4, identity: [1, 2], crops: "crops", boxes }));
+      for (const [bk, units] of Object.entries(crops)) { const bd = await sub(cr, bk); for (const [u, b64] of Object.entries(units)) await put(bd, u + ".png", Uint8Array.from(atob(b64), ch => ch.charCodeAt(0))); }
+      return true; }, [CASE, Object.fromEntries(Object.entries(CROPS).map(([bk, u]) => [bk, Object.fromEntries(Object.entries(u).map(([k, [s, bx]]) => [k, png(s, bx)]))])), NAMES]);
+
+    // ---------------------------------------------------------------- Check for names: G1, G2, G13, E57
+    await openCase();
+    const blankShown = await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, 60000);
+    const bx = await p.evaluate(() => [...document.querySelectorAll("[data-gl-box]")].map(e => e.getAttribute("data-gl-box")).sort());
+    const words = await p.evaluate(() => ({ head: document.getElementById("blankHead").textContent, line: document.getElementById("blankLine").textContent, look: document.getElementById("blankLook").textContent, go: document.getElementById("blankGo").textContent, est: document.getElementById("blankEstimate").textContent }));
+    check("G1a the blank-box page (names-blank) lists exactly the blank boxes of the AI units, by booklet/unit; its words as the interface gives them",
+      blankShown && JSON.stringify(bx) === JSON.stringify(["991/Q1", "992/Q2"]) && words.head === "2 answer boxes look blank" && words.look === "Look them over" && words.go === "Go ahead without looking"
+      && words.line === "GradeLoop skips these: they are not checked for names and never sent to an AI service. When in doubt, it counts a box as written.", JSON.stringify({ bx, words }));
+    check("G2a the estimate before starting, from the real count: answers to check (exams, answers each), the blank boxes skipped",
+      /^Answers to check: 10 \(4 exams, 3 answers each\), 2 blank boxes skipped; about .+ on this computer$/.test(words.est), words.est);
+    await p.click("#blankLook");
+    const started = await until(() => document.getElementById("namesProgress").hasAttribute("data-total"), null, 20000);
+    const done = await until(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, 120000);
+    const bj = await readJ("grading", "ai", "blank.json"), nc = await readJ("grading", "ai", "name_check.json"), q2 = await readJ("grading", "ai", "q02.json");
+    check("G1b Look them over: each box has its tick \"This box has writing\"; ai\\blank.json holds the boxes and the confirmation (by the check-in's name, looked, nothing unmarked)",
+      (await p.$$("[data-has-writing]")).length === 2 && bj && JSON.stringify(bj.boxes.sort()) === JSON.stringify(["991/Q1", "992/Q2"]) && bj.confirmed && bj.confirmed.by === "A. Tester99" && bj.confirmed.choice === "looked" && bj.confirmed.at && !bj.confirmed.unmarked.length, JSON.stringify(bj));
+    check("G2b Check for names starts by itself after the confirmation, with no press, and finishes", started && done);
+    check("G1c G13 no local-model call for a blank box or a people-only unit (Q4); every other answer checked once, each call naming its box",
+      sent.ollama.length === 10 && !sent.ollama.some(x => ["991/Q1", "992/Q2"].includes(x) || /\/Q4$/.test(x || "")) && new Set(sent.ollama).size === 10, JSON.stringify(sent.ollama));
+    check("G13 ai\\name_check.json records what was skipped (people only: Q4; blank: 2), keeping its own fields",
+      nc && JSON.stringify(nc.skipped) === JSON.stringify({ people_only: ["Q4"], blank: 2 }) && "required" in nc, JSON.stringify(nc));
+    check("E57 (simulated) the planted name, 993/Q3, is held", q2 && q2.answers && q2.answers["993"] && q2.answers["993"].held === true, JSON.stringify(q2 && q2.answers && q2.answers["993"]));
+    const g2w = await p.evaluate(() => ({ why: document.getElementById("namesWhy").textContent, prog: document.getElementById("namesProgress").textContent, again: document.getElementById("checkAgain").textContent,
+      inDetails: !!document.getElementById("checkAgain").closest("details[data-gl-why]"), ollama: !document.getElementById("ollamaNeed").classList.contains("hide") }));
+    check("G2c the words: the precaution line, the progress line, Check every answer again (rarely needed) under Details; the Ollama line not shown",
+      g2w.why === "It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus." && /^Checked 10 of 10; about .+ left$/.test(g2w.prog)
+      && g2w.again === "Check every answer again (rarely needed)" && g2w.inDetails && !g2w.ollama, JSON.stringify(g2w));
+    // ---------------------------------------------------------------- the AI reader before any rubric: G14, G7 (A2), G3a
+    await open("GradeLoop_reader.html"); await openCase();
+    await until(() => document.querySelectorAll("[data-q]").length > 0);
+    const r0 = await p.evaluate(() => ({ addList: !!document.getElementById("addList"), classList: /class list too/.test(document.body.textContent), list: !document.getElementById("bedrockChecklist").classList.contains("hide"),
+      sug: [document.getElementById("goSuggest").getAttribute("aria-disabled"), document.getElementById("goSuggest").dataset.why], model: document.getElementById("model").tagName + "/" + document.getElementById("model").type }));
+    check("G14 the reader has no class-list check, in text or as a control", !r0.addList && !r0.classList);
+    check("G7 (A2) with nothing ticked, Suggest is grey with the reason for the first question whose rubric is not approved", r0.sug[0] === "true" && r0.sug[1] === "First approve the rubric of Q1, in Grade.", JSON.stringify(r0.sug));
+    check("G3a keep-nothing on and Bedrock: the checklist is shown", r0.list);
+    // the exam as it stands after Print, Sort and match and the approval of every rubric (setup, named): then G12 and the rest
+    await p.evaluate(async n => {
+      const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n), sub = (x, m) => x.getDirectoryHandle(m, { create: true });
+      const put = async (dir, m, data) => { const w = await (await dir.getFileHandle(m, { create: true })).createWritable(); await w.write(data); await w.close(); };
+      await put(await sub(d, "source"), "exam_pages.pdf", "%PDF-1.4 invented"); await put(await sub(d, "print"), "print_GR99_LEGAL.pdf", "%PDF-1.4 invented");
+      await put(await sub(d, "exam"), "exam.json", JSON.stringify({ code: "GR99", boxes: [{ name: "Q1" }, { name: "Q2" }, { name: "Q3" }, { name: "Q4" }] }));
+      await put(await sub(d, "classlist"), "classlist.csv", "Student,ID\n"); await put(await sub(d, "scans"), "scan_99.pdf", "%PDF-1.4 invented");
+      await put(await sub(d, "output"), "record.json", "{}");
+      const rb = await sub(await sub(d, "grading"), "rubric");
+      for (let i = 0; i < 4; i++) await put(rb, "q0" + i + ".json", JSON.stringify({ question: ["Q1", "Q2", "Q3", "Q4"][i], points: 10, mode: "add", answer: "invented answer", status: "approved", approved_by: "A. Tester99", approved_at: "2026-12-21T10:00:00Z",
+        items: [{ id: "i1", text: "invented item", pts: 10 }, { id: "none", text: "Nothing worth credit", pts: 0 }] }));
+    }, CASE);
+    await open("GradeLoop_names.html"); await openCase(); await p.waitForTimeout(2500);
+    const cont = await p.evaluate(() => { const s = document.getElementById("stepNext"); return s ? [s.textContent, s.getAttribute("data-gl-continue")] : null; });
+    check("G12 after Check for names, Continue names the AI reader (data-gl-continue reader)", cont && cont[0] === "Continue: AI reader" && cont[1] === "reader", JSON.stringify(cont));
+    await open("GradeLoop_reader.html"); await openCase();
+    await until(() => document.querySelectorAll("[data-q]").length > 0); await p.waitForTimeout(500);
+    await p.fill("#key", KEY); for (const c of await p.$$("[data-q]")) await c.check(); await p.waitForTimeout(300);
+    const sug2 = await p.evaluate(() => [document.getElementById("goSuggest").getAttribute("aria-disabled"), document.getElementById("goSuggest").dataset.why]);
+    check("G7 (A2) once every AI-allowed question's rubric is approved (and the key typed), Suggest is pressable (the key typed and the questions ticked, as 1.3 asks)", sug2[0] === null, JSON.stringify(sug2));
+    await p.fill("#key", KEY); await p.click("#test"); await until(() => /Connected|answered|error/i.test(document.getElementById("testMsg").textContent) && document.getElementById("modelList").getAttribute("data-from") === "service", null, 20000);
+    const ml = await p.evaluate(() => ({ from: document.getElementById("modelList").getAttribute("data-from"), ids: [...document.querySelectorAll("#modelList option")].map(o => o.value) }));
+    check("P7 Test the connection fetches Bedrock's list: exactly the us. ACTIVE profiles, data-from service; #model stays a typed box", ml.from === "service" && JSON.stringify(ml.ids) === JSON.stringify(["us.anthropic.invented-one-v1", "us.anthropic.invented-two-v1"]) && r0.model === "INPUT/text" && sent.list >= 1, JSON.stringify(ml));
+    const rt0 = sent.runtime.length;
+    for (const c of await p.$$("[data-q]")) await c.check();
+    await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide"));
+    await p.check("#cOk"); await p.waitForTimeout(300);
+    const s0 = await p.evaluate(() => [document.getElementById("send").getAttribute("aria-disabled"), document.getElementById("send").dataset.why]);
+    await p.evaluate(() => document.getElementById("send").click()); await p.waitForTimeout(800);
+    check("G3b Send is grey until the five points are ticked, says why, and pressed anyway sends nothing", s0[0] === "true" && s0[1] === "Tick the five points of your Bedrock setup first." && sent.runtime.length === rt0 + 0, JSON.stringify(s0));
+    await p.click("#cBack"); await until(() => !document.getElementById("v2").classList.contains("hide"));
+    for (let n = 1; n <= 5; n++) await p.check("#bedrockPoint" + n);
+    await until(() => true); const ck = await (async () => { for (let k = 0; k < 40; k++) { const j = await readJ("grading", "ai", "bedrock_checklist.json"); if (j) return j; await p.waitForTimeout(150); } return null; })();
+    check("G3c the ticks are recorded: ai\\bedrock_checklist.json, points 1 to 5, by the check-in's name, with the time", ck && JSON.stringify(ck.points) === "[1,2,3,4,5]" && ck.by === "A. Tester99" && ck.at, JSON.stringify(ck));
+    for (const c of await p.$$("[data-q]")) await c.check();
+    await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide"));
+    await p.check("#cOk"); await p.waitForTimeout(300); await p.click("#send");
+    const ran = await until(() => !document.getElementById("rDone").classList.contains("hide"), null, 60000);
+    const cost = await p.evaluate(() => ({ cost: document.getElementById("runCost").textContent, text: document.getElementById("v4").textContent }));
+    const reads = sent.runtime.slice(rt0);
+    check("G4 G1 G13 E57 the reading requests go to the Bedrock runtime, each naming its kind; none for a blank, held or people-only answer (9 answers read)",
+      ran && reads.length === 9 && reads.every(t => /^GradeLoop kind: reading\n/.test(t)) && !sent.anthropic.length && !sent.badKey, `${reads.length} ${sent.anthropic.length} ${sent.badKey}`);
+    check("G10 the cost line: no price carried for this invented model, so it says so and names the price page; no token count is shown",
+      cost.cost === "price not in GradeLoop for this model; see https://aws.amazon.com/bedrock/pricing/" && !/tokens/i.test(cost.text), JSON.stringify(cost));
+    const q0 = await readJ("grading", "ai", "q00.json"), q3 = await readJ("grading", "ai", "q03.json");
+    check("G1 E57 no reading for the blank box (991/Q1), the held one (993/Q3) or any people-only answer (Q4)",
+      q0 && !(q0.answers["991"] || {}).reading && !(q2 && q2.answers["993"] && q2.answers["993"].reading) && !(q3 && Object.values(q3.answers || {}).some(a => a.reading)), "");
+
+    // ---------------------------------------------------------------- Grade: G8, G9, G11
+    await open("GradeLoop_grade.html");
+    await p.evaluate(async n => { document.getElementById("grader").value = "A. Tester99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n); await openFolder(d, "exam"); }, CASE);
+    await p.waitForTimeout(2500);
+    const legend = await p.evaluate(() => document.getElementById("totLegend").textContent);
+    check("G11 Totals so far explains the dash", legend === "– : not graded yet", legend);
+    await p.evaluate(() => board("")); await p.waitForTimeout(1500);
+    const brd = await p.evaluate(() => ({ take: document.querySelectorAll("[data-take]").length, states: [...document.querySelectorAll("#board [data-state]")].map(r => r.getAttribute("data-state")), text: document.getElementById("board").textContent }));
+    check("G8 one grader (the check-in: no other graders): no check-out; every question \"available\"; no \"free\" and no \"you have\"",
+      brd.take === 0 && brd.states.length === 4 && brd.states.every(x => x === "available") && !/\bfree\b|you have/.test(brd.text), JSON.stringify(brd));
+    check("no page errors", errs.length === 0, errs.join(" | "));
+  } catch (e) { check("the run", false, e && e.stack); }
+  finally {
+    if (p) try { await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.evaluate(async n => { try { await (await navigator.storage.getDirectory()).removeEntry(n, { recursive: true }); } catch (e) {} }, CASE); } catch (e) {}
+    await b.close(); srv.close();
+  }
+  const bad = results.filter(r => !r.ok).length;
+  console.log(bad ? `FAIL: ${bad} of ${results.length}` : `PASS: ${results.length} checks`);
+  process.exit(bad ? 1 : 0);
+})();

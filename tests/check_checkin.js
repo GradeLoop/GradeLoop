@@ -128,13 +128,17 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
       ["services", "persona", "privacy", "exam", "before", "grading"].every(pg => !C.reds(pf, pg, uiAll).length) && !made.error && d && d.items.has("checkin.json")
       && [...sub(d, "author").items.keys()].length === 0 && JSON.parse(d.items.get("checkin.json").data).exam.source === "prepared_folder", made && made.error && made.error.message); }
   // 3e (B4c, André Knoesen 15:14 and 18:36): the AI choice per kind, kept in step with 1.2's fields
-  { const c = filled(); C.aiChange(c, "ai_categorizing_service", "ollama"); C.aiChange(c, "ai_reading", false);
+  // 1.4 (C9, E40): categorizing and suggesting run together on one service and model; only reading may differ
+  { const c = filled(); C.aiChange(c, "ai_reading", false); C.aiChange(c, "ai_categorizing_service", "ollama");
     const u = c.grading.ai_use, lines = C.agreementLines(c).will.map(x => x.text).filter(t => /model/.test(t));
+    const r = filled(); C.aiChange(r, "ai_reading_service", "anthropic"); C.aiChange(r, "ai_suggesting_service", "anthropic"); C.aiChange(r, "ai_categorizing_service", "bedrock");
+    const ur = r.grading.ai_use;
     const n = filled(); C.aiChange(n, "ai_scope", "none");
-    check("3e the AI choice: each kind on or off with its own service and model (grading.ai_use); a kind off names none; grading.ai the first kind on; the agreement one line per kind when the services differ; scope None turns AI off",
-      u.scope === "all" && JSON.stringify(u.reading) === '{"on":false}' && u.categorizing.service === "ollama" && u.categorizing.region === null && u.suggesting.service === "bedrock"
-      && c.grading.ai.service === "bedrock" && lines.length === 2 && /^Sort answers by the rubric's items: use Ollama on this computer, model qwen2\.5vl:7b\.$/.test(lines[0]) && /^Suggest scores: use Amazon Bedrock \(us-west-2\)/.test(lines[1])
-      && n.grading.ai_use.scope === "none" && n.services.ai_grading === false, JSON.stringify(u) + " | " + lines.join(" / ")); }
+    check("3e the AI choice: each kind on or off (grading.ai_use); categorizing and suggesting on one service and model, reading on its own (C9); a kind off names none; the agreement one line per kind when the services differ; scope None turns AI off",
+      u.scope === "all" && JSON.stringify(u.reading) === '{"on":false}' && u.categorizing.service === "ollama" && u.suggesting.service === "ollama" && u.categorizing.region === null
+      && lines.length === 2 && lines.every(t => /: use Ollama on this computer, model qwen2\.5vl:7b\.$/.test(t))
+      && ur.reading.service === "anthropic" && ur.categorizing.service === "bedrock" && ur.suggesting.service === "bedrock" && ur.categorizing.model === ur.suggesting.model
+      && n.grading.ai_use.scope === "none" && n.services.ai_grading === false, JSON.stringify(u) + " | " + JSON.stringify(ur) + " | " + lines.join(" / ")); }
   // 4. Create makes nothing when refused; Select this folder turns green only for the right folder
   const tryCreate = async (...a) => { try { return await C.createExam(...a); } catch (e) { return { error: e }; } };
   const p1 = new Dir("GradeLoop exams"), r1 = await tryCreate(p1, C.folderName(filled()), filled(), file("author_input.md", "# exam"), { now: NOW });
@@ -343,7 +347,9 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && !/<nav class="glsteps"/.test(page) && !/>Home</.test(page));
   check("9b gl_workspace.js's You do this boxes (red until done, green) driven by the page, its switch, its buttons and messages; no tick boxes kept in the browser",
     (page.match(/class="youdo" data-auto/g) || []).length >= 3 && !/class="youdo"(?! data-auto)/.test(page) && /GLW\.done\(\$\("ydScans"\), st\.state\("scans"\) === "green"\)/.test(page) && /class="tog/.test(page)
-    && /<script src="gl_workspace\.js"><\/script>/.test(page) && !/localStorage|sessionStorage/.test(page));
+    && /<script src="gl_workspace\.js"><\/script>/.test(page) && !/sessionStorage/.test(page)
+    // 1.4 (E61): the browser keeps only the model list the AI reader fetched, read here; nothing else
+    && (page.match(/localStorage\.[a-zA-Z]+\(/g) || []).length === (page.match(/localStorage\.getItem\("gradeloop\.models\." \+ v\)/g) || []).length);
   check("9c every row of the design has a control with its name", ["Name", "Institution", "Department", "Chat assistants you can use", "Students see grades in", "Level", "Provide exam file", "Course", "Term", "Title",
     "Exam folder", "Signed statement", "Scratch page", "Number of students", "Number of extra copies", "Paper size", "GradeLoop prints", "Grade in", "Gradescope course",
     "Gradescope assignment", "Upload folder", "Service", "Region", "Model", "Graders", "You grade too", "Other graders see", "Rubric scoring", "Solutions solved by", "Rubric items drafted by", "I agree",

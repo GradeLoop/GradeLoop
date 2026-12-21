@@ -212,6 +212,15 @@ It needs Ollama (free, from ollama.com) and its model `qwen2.5vl:7b` (about 6 GB
 
 Tested in December 2026 on invented exams, written by hand with planted names, ID numbers and emails, among them hard cases (initials, crossed-out names, IDs split over two lines, written up the margin or upside down) and traps (Maxwell, Faraday, the speed of light written out in full): with this model it caught every planted item and flagged none of the traps. No check of handwriting is perfect; after Read, the AI reader checks every typed reading as well (AI reader).
 
+## Choosing an AI service
+
+GradeLoop's AI reader works with two online AI services. Whichever you choose, it sends answers with no names: one cut-out answer at a time, with the question it answers, the prompt, and (to suggest rubric items) the typed reading and the rubric. Nothing that names a student is sent, and nothing is sent until you have seen the request in full.
+
+- **The Anthropic API** is Anthropic's own service for Claude models. You use an API key from your own Anthropic account, and that account pays for each call. Setup: [Anthropic's getting-started page](https://platform.claude.com/docs/en/get-started) (checked 21 December 2026). Pricing: [Anthropic's price page](https://platform.claude.com/docs/en/about-claude/pricing) (checked 21 December 2026).
+- **Amazon Bedrock** runs Claude models inside an AWS account. You use a Bedrock API key from your institution's AWS account, and that account pays for each call. It is the route GradeLoop is built for when the keep-nothing protection is on: see Setting up Amazon Bedrock, under AI reader. Setup: [Amazon Bedrock API keys](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) (checked 21 December 2026). Pricing: [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) (checked 21 December 2026).
+
+The AI reader shows the cost of each run in plain terms, at the published price GradeLoop carries with the date it was checked; prices change, so the providers' own pages above are the ones to trust. Which service your institution allows for student work is for your institution to say.
+
 ## AI reader
 
 **When:** after Check for names, before grading; optional. **Who:** the instructor. **Bring:** the exam folder (the page opens its `grading` folder), and an API key for the AI service your institution allows for student work: the Anthropic API, or Amazon Bedrock in your institution's own AWS account (a Bedrock API key, a US region, and a model ID that starts with `us.`). **You get:** in `grading\ai`, a typed reading of every answer and suggested rubric items, which the grading page shows beside the handwriting; and in `grading\ai\log`, one line for every call made: what was sent and what came back.

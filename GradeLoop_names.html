@@ -19,15 +19,28 @@
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <!-- 1 the grading folder -->
-<section id="v1">
+<section id="v1" data-gl-screen="names-folder">
   <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to the online AI service (AI reader), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
   <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
 <p class="muted hide" id="routeLine"></p>
 
-<section id="v2" class="hide">
-  <p class="lead">The AI on this computer looks for a name, ID or email inside each answer, before anything is sent. <b>Press Check every answer.</b></p>
+<!-- G1 (E35): the blank boxes, confirmed once, before the check; a blank box is neither checked nor sent -->
+<section id="vBlank" class="hide" data-gl-screen="names-blank">
+  <h2 id="blankHead"></h2>
+  <p id="blankLine">GradeLoop skips these: they are not checked for names and never sent to an AI service. When in doubt, it counts a box as written.</p>
+  <p class="muted" id="blankEstimate"></p>
+  <div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" id="blankLook" data-gl-primary>Look them over</button> <button type="button" class="quiet" id="blankGo">Go ahead without looking</button></div>
+  <div class="thumbs hide" id="blankList"></div>
+</section>
+
+<section id="v2" class="hide" data-gl-screen="names-check">
+  <p class="lead">The AI on this computer looks for a name, ID or email inside each answer, before anything is sent. <b>It starts by itself once the blank boxes are confirmed.</b></p>
+  <p id="namesWhy">It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus.</p>
+  <p id="namesEstimate" class="muted"></p>
+  <p id="namesProgress" class="muted"></p>
+  <p class="err hide" id="ollamaNeed">Install Ollama, then run: ollama pull qwen2.5vl:7b</p>
   <p id="examLine"></p>
   <div class="box gatebox" id="gateBox">
     <div class="gaterow"><b style="font-size:18px">Check for names before anything is sent</b>
@@ -40,7 +53,7 @@
   <div class="box" id="localBox">
     <p style="margin:0 0 6px">It needs Ollama, with the model <code id="localModel"></code>, installed on this computer (<a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a>). On a computer with an NVIDIA graphics card it takes about a second an answer; on a laptop without one, about 40 seconds.</p>
     <p style="margin:0"><button id="goLocal">Check every answer on this computer…</button> <button class="small quiet hide" id="stopLocal">Stop after this answer</button></p>
-    <p style="margin:6px 0 0"><label class="muted" style="font-size:13px"><input type="checkbox" id="localAgain"> also check again the answers already checked</label></p>
+    <details data-gl-why style="margin:6px 0 0"><summary class="muted">Details</summary><p style="margin:6px 0 0"><button type="button" class="small quiet" id="checkAgain">Check every answer again (rarely needed)</button></p></details>
     <p style="margin:8px 0 0"><span id="localMsg" class="muted"></span></p>
     <div class="bar hide" id="localBar" style="margin-top:8px"><div id="localFill"></div></div>
   </div>
@@ -102,8 +115,61 @@ async function openFolder(h, kind) {
   for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions, ${exams.length * Q.length} answers.`;
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
-  await gateLoad(); heldBox(); summary(); $("v2").classList.remove("hide");
+  await gateLoad(); BLANKJ = await readJSON(await aiDir(), "blank.json"); heldBox(); summary();
+  CK = examFolder ? await GLW.checkin(examFolder) : null;
+  if ($("gate").checked && !(BLANKJ && BLANKJ.confirmed)) await blankPage(); else { $("v2").classList.remove("hide"); estimate(); }
 }
+// ---------------------------------------------------------------- G1, G2, G13: the blank boxes, what is checked, the estimate
+// Units graded by people only are never sent, so never checked (G13, E45 (R6)); a box confirmed blank is neither checked
+// nor sent (G1, E35). Each is named "<booklet>/<unit>".
+let BLANKJ = null, CK = null, t1 = 0, nMeasured = 0;
+const boxId = (i, ex) => `${ex}/${Q[i].name}`;
+const blankSet = () => new Set(BLANKJ && BLANKJ.confirmed ? BLANKJ.boxes.filter(b => !(BLANKJ.confirmed.unmarked || []).includes(b)) : []);
+const aiUnits = () => Q.filter(b => !b.people_only);
+// the answers the check covers: every answer of a unit the AI may see, not kept out, not confirmed blank
+function inScope(i, ex) { const a = AI[i].answers[ex] || {}; return !Q[i].people_only && !a.kept_out && !blankSet().has(boxId(i, ex)); }
+const dur = sec => sec < 90 ? `${Math.max(1, Math.round(sec))} seconds` : sec < 5400 ? `${Math.round(sec / 60)} minutes` : `${Math.round(sec / 360) / 10} hours`;
+// before anything is measured on this computer: the test set's published time on a laptop with no graphics card
+const PER_ANSWER = () => nMeasured >= 2 && t1 ? (Date.now() - t1) / 1000 / (nMeasured - 1) : 45;
+function estimate(el = $("namesEstimate")) {
+  const todo = []; for (const b of aiUnits()) for (const ex of exams) if (inScope(b.i, ex)) { const a = AI[b.i].answers[ex] || {}; if (!(a.local && a.local.model === LOCAL_MODEL) && !a.cleared) todo.push(1); }
+  const N = todo.length, M = blankSet().size;
+  el.textContent = `Answers to check: ${N} (${GLW.count(exams.length, "exam")}, ${GLW.count(aiUnits().length, "answer")} each), ${M} blank box${M === 1 ? "" : "es"} skipped; about ${dur(N * PER_ANSWER())} on this computer`;
+  return N;
+}
+async function blankPage() {
+  $("v2").classList.add("hide"); $("vBlank").classList.remove("hide"); $("blankHead").textContent = "Looking for blank answer boxes…";
+  const found = [];
+  for (const b of aiUnits()) for (const ex of exams) {
+    const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue;
+    const c = await answerCanvas(b.i, ex); if (!c) continue;
+    if (GLW.trimBlank(c, PX).cut === "blank") found.push({ id: boxId(b.i, ex), url: c.toDataURL("image/jpeg", 0.8) });
+  }
+  BLANKJ = { boxes: found.map(f => f.id), found_at: new Date().toISOString() };
+  $("blankHead").textContent = `${found.length} answer box${found.length === 1 ? "" : "es"} look${found.length === 1 ? "s" : ""} blank`;
+  $("blankList").innerHTML = found.map(f => `<div class="thumb" data-gl-box="${esc(f.id)}"><img src="${f.url}" alt="answer ${esc(f.id)}"><div class="lab"><span>${esc(f.id)}</span>
+    <label><input type="checkbox" data-has-writing="${esc(f.id)}"> This box has writing</label></div></div>`).join("");
+  const was = BLANKJ; BLANKJ = { ...was, confirmed: { unmarked: [] } }; estimate($("blankEstimate")); BLANKJ = was;
+}
+async function blankConfirm(choice) {
+  const by = (CK && CK.persona && CK.persona.name) || "", unmarked = [...document.querySelectorAll("[data-has-writing]:checked")].map(x => x.dataset.hasWriting);
+  BLANKJ = { ...BLANKJ, confirmed: { by, at: new Date().toISOString(), choice, unmarked } };
+  await writeFile(await aiDir(), "blank.json", JSON.stringify(BLANKJ, null, 1));
+  // the record of what Check for names skipped (G13): the people-only units and the count of blank boxes
+  const nc = (await readJSON(await aiDir(), "name_check.json")) || { required: true, changed_at: null, history: [] };
+  nc.skipped = { people_only: Q.filter(b => b.people_only).map(b => b.name), blank: blankSet().size };
+  await writeFile(await aiDir(), "name_check.json", JSON.stringify(nc, null, 1)); GATEJ = nc;
+  log(`blank boxes confirmed (${choice}): ${blankSet().size} skipped`);
+  $("v2").classList.remove("hide"); summary(); estimate();
+  setTimeout(() => runCheck(false), 0);   // Check for names starts at once (E35 (4))
+}
+$("blankLook").onclick = async () => { $("blankList").classList.remove("hide"); await blankConfirm("looked"); };
+$("blankGo").onclick = () => blankConfirm("without_looking");
+// a box marked "This box has writing" after the confirmation: it is checked like any other
+document.addEventListener("change", async e => { const t = e.target; if (!t || !t.dataset || !t.dataset.hasWriting || !BLANKJ || !BLANKJ.confirmed) return;
+  const u = new Set(BLANKJ.confirmed.unmarked || []); if (t.checked) u.add(t.dataset.hasWriting); else u.delete(t.dataset.hasWriting);
+  BLANKJ.confirmed.unmarked = [...u]; await writeFile(await aiDir(), "blank.json", JSON.stringify(BLANKJ, null, 1)); estimate(); summary();
+  if (t.checked && !localRun) runCheck(false); });
 
 // ---------------------------------------------------------------- the switch: on unless the instructor turns it off; kept in the exam folder
 // grading\ai\name_check.json: { required, changed_at, history }. The AI reader reads it: while it is on, Read and Suggest send only
@@ -134,7 +200,7 @@ $("gate").onchange = async () => {
 // ---------------------------------------------------------------- where this step stands
 function summary() {
   let tot = 0, chk = 0, held = 0;
-  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
+  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (!inScope(b.i, ex)) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
   const done = !$("gate").checked || chk === tot;
   // red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "names")
   Object.assign(NF, { gateOn: $("gate").checked, allChecked: tot > 0 && chk === tot, namesDone: done, gateSaved: !!GATEJ }); if (!localRun) GLS.paint("names", NF);
@@ -170,10 +236,12 @@ async function toJPEG(src) {   // an image or canvas, scaled so its longest side
 // pdf.js is used by one answer at a time: opening a PDF while another is being closed fails in pdf.js
 let pdfQueue = Promise.resolve();
 function answerImage(i, ex) { const r = pdfQueue.then(() => cutAnswer(i, ex)); pdfQueue = r.catch(() => {}); return r; }
-async function cutAnswer(i, ex) {
+function answerCanvas(i, ex) { const r = pdfQueue.then(() => cutAnswer(i, ex, true)); pdfQueue = r.catch(() => {}); return r; }
+async function cutAnswer(i, ex, asCanvas = false) {
   const b = Q[i];
   if (cropDir) {
-    try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle((b.region_id || qid(i)).toLowerCase() + ".png")).getFile(); return await toJPEG(await createImageBitmap(f)); } catch (e) { return null; }
+    try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle((b.region_id || qid(i)).toLowerCase() + ".png")).getFile(); const bm = await createImageBitmap(f);
+      if (!asCanvas) return await toJPEG(bm); const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; c.getContext("2d").drawImage(bm, 0, 0); return c; } catch (e) { return null; }
   }
   const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule
   if (!pageNo) return null;                              // a box on a page with a name, ID or signature: never cut
@@ -186,7 +254,7 @@ async function cutAnswer(i, ex) {
     const [x0, y0, x1, y1] = b.rect_mm, pad = 2;
     const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
     cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
-    return await toJPEG(cc);
+    return asCanvas ? cc : await toJPEG(cc);
   } finally { await GLW.closePdf(doc); }
 }
 const b64 = u8 => { let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
@@ -265,19 +333,23 @@ async function localOne(img) {
   try { return JSON.parse((await r.json()).message.content); } catch (e) { return null; }
 }
 let localStop = false;
-$("goLocal").onclick = async () => {
-  $("localMsg").className = "muted";
-  const qs = Q.map(b => b.i), again = $("localAgain").checked, work = [];
+$("goLocal").onclick = () => runCheck(false);
+$("checkAgain").onclick = () => runCheck(true);
+async function runCheck(again) {
+  if (localRun) return;
+  $("localMsg").className = "muted"; $("ollamaNeed").classList.add("hide");
+  const qs = Q.map(b => b.i), work = [];
   for (const i of qs) for (const ex of exams) { const a = AI[i].answers[ex] || {};
-    if (a.kept_out || a.cleared) continue;                                       // a person has already decided
+    if (!inScope(i, ex)) continue;                                               // G1, G13: blank boxes and people-only units are not checked
+    if (a.cleared) continue;                                                     // a person has already decided
     if (a.local && a.local.model === LOCAL_MODEL && !again) continue;
     work.push({ i, ex }); }
   if (!work.length) { $("localMsg").textContent = "Every answer has been checked on this computer; tick 'check again' to check them again."; return; }
   $("localMsg").textContent = "Looking for Ollama on this computer…";
-  const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; return; }
+  const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; $("ollamaNeed").classList.remove("hide"); return; }
   const release = await GLW.lockExam(examFolder || root); if (!release) { $("localMsg").textContent = ""; return; }     // another tab is writing this exam (addendum 6, D4)
   try {
-  localRun = true; localStop = false; let done = 0, held = 0, failed = 0, t1 = 0; const dirty = new Set();   // t1: when the first answer, which also loads the model, finished
+  localRun = true; localStop = false; let done = 0, held = 0, failed = 0; t1 = 0; nMeasured = 0; const dirty = new Set();   // t1: when the first answer, which also loads the model, finished
   GLW.need($("goLocal"), "grey", "Checking: press Stop after this answer to stop."); $("gate").disabled = true; $("stopLocal").classList.remove("hide");
   $("localFill").style.width = "0%"; $("localBar").classList.remove("hide");
   log(`check on this computer: ${work.length} answers, ${LOCAL_MODEL}`);
@@ -286,24 +358,29 @@ $("goLocal").onclick = async () => {
     // time left from the answers after the first, so that loading the model does not skew the rate
     const left = done >= 2 ? Math.ceil((Date.now() - t1) / (done - 1) * (work.length - done) / 60000) : null;
     $("localMsg").textContent = `Checking on this computer: ${done + 1} of ${work.length}${left !== null ? `, about ${left} min left` : done ? " (timing the answers, to say how long is left)" : " (the first answer also loads the model)"}. Nothing is sent.`;
+    $("namesProgress").setAttribute("data-done", done); $("namesProgress").setAttribute("data-total", work.length);
+    $("namesProgress").textContent = `Checked ${done} of ${work.length}; about ${dur((work.length - done) * PER_ANSWER())} left`;
     try {
       const img = await localImage(i, ex); if (!img) throw new Error("no answer image");
-      const found = localFound(await localOne(img));
+      $("namesProgress").setAttribute("data-gl-checking", boxId(i, ex));     // the stub's key (E57): which box this call is for
+      let reply; try { reply = await localOne(img); } finally { $("namesProgress").removeAttribute("data-gl-checking"); }
+      const found = localFound(reply);
       const a = AI[i].answers[ex] = AI[i].answers[ex] || {};
       a.local = { model: LOCAL_MODEL, at: new Date().toISOString(), found };
       nameCheck(i, ex); if (a.held && !a.cleared) held++;   // every answer held at the end of this run, newly or again
       if (found.length) log(`${Q[i].name} ${ex}: held, the check on this computer saw ${found.join(" and ")}`);
       dirty.add(i);
     } catch (e) { failed++; log(`${Q[i].name} ${ex}: not checked on this computer (${e.message})`); }
-    done++; if (done === 1) t1 = Date.now(); $("localFill").style.width = (100 * done / work.length) + "%"; summary();   // the count below follows each answer
+    done++; nMeasured = done; if (done === 1) t1 = Date.now();
+    $("namesProgress").setAttribute("data-done", done); $("namesProgress").textContent = `Checked ${done} of ${work.length}; about ${dur((work.length - done) * PER_ANSWER())} left`; $("localFill").style.width = (100 * done / work.length) + "%"; summary();   // the count below follows each answer
     if (done % 5 === 0) for (const k of [...dirty]) { dirty.delete(k); await saveAI(k); }
   }
   for (const k of dirty) await saveAI(k);
   localRun = false; $("gate").disabled = false; summary(); $("stopLocal").classList.add("hide"); $("localBar").classList.add("hide");
   const msg = `Checked ${done - failed} of ${work.length} answers on this computer${localStop ? " (stopped by you)" : ""}: ${held} held back${failed ? `; ${failed} could not be checked (see the log)` : ""}. Nothing was sent.`;
-  $("localMsg").className = failed ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary();
+  $("localMsg").className = failed ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary(); estimate();
   } finally { release(); }
-};
+}
 $("stopLocal").onclick = () => { localStop = true; };
 window.addEventListener("beforeunload", e => { if (localRun) { e.preventDefault(); e.returnValue = ""; } });
 </script>

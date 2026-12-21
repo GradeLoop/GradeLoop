@@ -120,6 +120,35 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
     && /if \(INTAKE\) out\.version_fingerprint = INTAKE\.fp;/.test(pp) && ["boxes_sha256", "roles_sha256", "references_sha256", "settings_sha256"].every(k => pp.includes("out." + k + " = "))
     && /layout: cfg\.layout, layout_code: cfg\.layout_code, layout_inputs: cfg\.layout_inputs/.test(pp) && !/sha\(new Uint8Array\(\[\.\.\.srcBytes, \.\.\.formulas/.test(pp));
 
+  // ------------------------------------------------------------------ P7 (E61): model lists from the service
+  const rp = read("GradeLoop_reader.html"), csp = (rp.match(/connect-src ([^;]+);/) || [])[1] || "";
+  check("P7a the reader's security policy lists the three Bedrock list addresses, beside the runtime ones (outside item 7)",
+    ["us-west-2", "us-east-1", "us-east-2"].every(r => csp.includes(`https://bedrock.${r}.amazonaws.com`) && csp.includes(`https://bedrock-runtime.${r}.amazonaws.com`)), csp);
+  check("P7b the calls: the Anthropic API's /v1/models (pages by after_id) and Bedrock's system-defined inference profiles, keeping only us. profiles that are ACTIVE",
+    rp.includes('"https://api.anthropic.com/v1/models?limit=1000"') && rp.includes("after_id=") && rp.includes("https://bedrock.${svc.region}.amazonaws.com/inference-profiles?typeEquals=SYSTEM_DEFINED&maxResults=1000")
+    && /filter\(p => \/\^us\\\.\/\.test\(p\.inferenceProfileId \|\| ""\) && p\.status === "ACTIVE"\)/.test(rp));
+  check("P7c the list beside the typed box (#model stays an input), data-from service or fallback, and the line when the list cannot be had",
+    /<input type="text" id="model" class="svcPick" style="width:100%" list="modelList"><datalist id="modelList" data-from="fallback"><\/datalist>/.test(rp)
+    && rp.includes('"Could not get the service\'s list; showing GradeLoop\'s own list."') && rp.includes('localStorage.setItem("gradeloop.models." + svc.prov'));
+  check("P7d the check-in offers the last list fetched in this browser, or GradeLoop's own, beside each typed model box",
+    /list="ciModels_\$\{esc\(x\.service\)\}"/.test(read("GradeLoop_checkin.html")) && /localStorage\.getItem\("gradeloop\.models\." \+ v\)/.test(read("GradeLoop_checkin.html")));
+  // ------------------------------------------------------------------ P8: HELP, choosing an AI service; G10's prices
+  const help = read("HELP.md"), sec = help.slice(help.indexOf("## Choosing an AI service"), help.indexOf("## AI reader"));
+  const links = [...sec.matchAll(/\[[^\]]+\]\((https:[^)]+)\)( \(checked \d{1,2} [A-Z][a-z]+ \d{4}\))?/g)];
+  check("P8 HELP has \"Choosing an AI service\" (help.html#choosing-an-ai-service): what each service is, who pays, what is sent with no names; setup and pricing only as links, each dated; no price figure",
+    sec.length > 200 && /Anthropic API/.test(sec) && /Amazon Bedrock/.test(sec) && /pays/.test(sec) && /no names/.test(sec) && links.length >= 4 && links.every(m => m[2]) && !/\$\s?\d/.test(sec), sec.slice(0, 80));
+  const GLP = require(path.join(ROOT, "gl_prices.js"));
+  check("G10a gl_prices.js: every price has checked and source; it is one of GradeLoop's own files", Object.values(GLP.PRICES).every(v => Object.values(v).every(e => e.checked && /^https:/.test(e.source)))
+    && JSON.parse(read("gl_files.json")).includes("gl_prices.js") && GLP.price("anthropic", "claude-opus-5-5") && !GLP.price("bedrock", "us.example"));
+
+  // ------------------------------------------------------------------ G6, G9 (from the pages' source; walked by the Certifier)
+  const ret = read("GradeLoop_return.html"), gr = read("GradeLoop_grade.html");
+  check("G6 Return stops with answers not graded: return-stop, #returnStop's words, Go back and grade as the main button, Make them anyway recorded in return\\return_record.json, the heading partly graded",
+    /<section id="retStop" class="hide" data-gl-screen="return-stop">/.test(ret) && ret.includes("not graded yet. The usual path is to grade them first.") && /<button type="button" id="goGrade" data-gl-primary>Go back and grade<\/button>/.test(ret)
+    && /id="makeAnyway">Make them anyway<\/button>/.test(ret) && /PARTLY = \{ partly: true, ungraded, by, at: new Date\(\)\.toISOString\(\) \}/.test(ret) && ret.includes('"return_record.json"') && ret.includes("returns made (partly graded)"));
+  check("G9 every approval in Grade is appended to the rubric's history, never overwritten",
+    /rec\.history = \[\.\.\.\(Array\.isArray\(e\.old && e\.old\.history\) \? e\.old\.history : \[\]\), \{ status: "approved", by, at: now \}\]/.test(gr));
+
   const bad = results.filter(r => !r.ok);
   for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.ok || !r.detail ? "" : "  (" + r.detail + ")"}`);
   console.log(bad.length ? `FAIL (${bad.length} of ${results.length} checks failed)` : `PASS (${results.length} checks)`);

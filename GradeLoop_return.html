@@ -24,14 +24,19 @@
 <div id="wsBar"></div>
 <p class="muted hide" id="routeLine"></p>
 <p id="err" class="err"></p>
-<ul class="check hide" id="checklist"></ul>
+<ul class="check hide" id="checklist" data-gl-screen="return"></ul>
 <p id="makeWarn" class="hide"></p>
 <button id="make" class="hide">Make the returns</button>
+<!-- G6 (E37): with answers not graded, Return stops; the usual path is to grade them; making the returns anyway is a recorded step -->
+<section id="retStop" class="hide" data-gl-screen="return-stop">
+  <p id="returnStop" class="warn"></p>
+  <p><button type="button" id="goGrade" data-gl-primary>Go back and grade</button> <button type="button" class="quiet" id="makeAnyway">Make them anyway</button></p>
+</section>
 
 <div id="prog" class="hide"><div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div><div class="muted" id="ptext"></div></div>
 
-<section id="done" class="hide">
-  <h2>Ready to return</h2>
+<section id="done" class="hide" data-gl-screen="return-done">
+  <h2 id="doneHead">Ready to return</h2>
   <p id="doneText"></p>
   <h2>To your learning system</h2>
   <p class="muted">A transformer turns <code>return\grades.csv</code> into the file your learning system imports, and writes it into <code>return</code>. It runs in this page: nothing is sent anywhere. Then you import that file yourself, in your learning system.</p>
@@ -163,7 +168,10 @@ async function checkFolder() {
   // some answers not graded: allowed, with a warning, and Make the returns is not red (addendum 7, E3); every answer graded: red
   const someMissing = gradedAnswers > 0 && ungraded > 0;
   $("makeWarn").textContent = someMissing ? GLS.ungradedLine(ungraded) : ""; $("makeWarn").classList.toggle("hide", !someMissing);
-  $("make").classList.remove("hide"); paintRet({ returnsReady: ready, somethingGraded: gradedAnswers > 0, allGraded: gradedAnswers > 0 && ungraded === 0 });     // nothing graded: nothing returned (R1, A18)     // grey until the list above is complete
+  // G6: some graded, some not: stop here, the usual path is to grade them (no file is made before the choice)
+  const stop = someMissing && !PARTLY_OK; $("retStop").classList.toggle("hide", !stop);
+  if (stop) $("returnStop").textContent = `${GLW.count(ungraded, "answer")} ${ungraded === 1 ? "is" : "are"} not graded yet. The usual path is to grade them first.`;
+  $("make").classList.toggle("hide", stop); paintRet({ returnsReady: ready, somethingGraded: gradedAnswers > 0, allGraded: gradedAnswers > 0 && ungraded === 0 });     // nothing graded: nothing returned (R1, A18)     // grey until the list above is complete
   // returns made before: the learning-system box is offered for that grades.csv straight away
   $("done").classList.add("hide");
   try { const ret = await root.getDirectoryHandle("return"), f = await (await ret.getFileHandle("grades.csv")).getFile();
@@ -201,6 +209,14 @@ async function lmsOut(ret) {
 const RTF = {};
 function paintRet(more = {}) { Object.assign(RTF, more); GLS.paint("ret", RTF); }
 GLS.watch("ret", () => paintRet());   // every field in gl_steps.js repaints as it changes
+let PARTLY_OK = false, PARTLY = null;
+$("goGrade").onclick = () => { location.href = "GradeLoop_grade.html"; };
+$("makeAnyway").onclick = async () => {
+  const c = await GLW.checkin(root).catch(() => null), by = (c && c.persona && c.persona.name) || "";
+  PARTLY = { partly: true, ungraded, by, at: new Date().toISOString() }; PARTLY_OK = true;
+  const rd = await root.getDirectoryHandle("return", { create: true }); await GLW.writeFile(rd, "return_record.json", JSON.stringify(PARTLY, null, 1));
+  log(`returns made with ${ungraded} answers not graded, by ${by}`); $("retStop").classList.add("hide"); $("make").classList.remove("hide"); $("make").onclick();
+};
 $("make").onclick = async () => {
   GLW.need($("make"), "grey", "Making the returns: wait a moment."); $("err").textContent = "";
   try { if ((await GLW.whileWriting(makeReturns, root)) !== GLW.REFUSED) RTF.made = true; }
@@ -267,6 +283,7 @@ async function makeReturns() {
   }
   await GLW.writeFile(ret, "grades.csv", lines.join("\n") + "\n");
   $("prog").classList.add("hide"); $("done").classList.remove("hide");
+  $("doneHead").textContent = PARTLY ? `${toReturn.length} returns made (partly graded)` : "Ready to return";
   $("doneText").innerHTML = `<span class="ok">${toReturn.length} graded exams</span> in <code>return</code>, one PDF per student, named by student number and name, plus <code>grades.csv</code>: ${count.graded} graded, ${count.partial} partly graded, ${count.no_exam} with no exam.`;
   log(`returns written: ${toReturn.length}; grades.csv rows ${people.length} (${count.graded} graded, ${count.partial} partial, ${count.no_exam} no exam)`);
   lmsOut(ret);

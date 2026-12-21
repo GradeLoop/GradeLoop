@@ -129,7 +129,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   await p.goto(B + "index.html" + V()); await p.waitForTimeout(800);
   await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }); window.showDirectoryPicker = async () => r; });
   await p.click("#bYes"); await p.waitForURL(/GradeLoop_checkin\.html#exams/, { timeout: 10000 }); await p.waitForTimeout(1500);
-  await p.click("#beforeBox summary"); await p.click('#beforeList button:text-is("DEMO101_exam")'); await p.waitForTimeout(1500);
+  await p.click('#examList [data-made="before-checkin"]:has(.exfolder:text-is("DEMO101_exam")) [data-before]'); await p.waitForTimeout(1500);   // 1.4 (G11): listed like the others
   if ((await p.$eval("#boardTitle", e => e.textContent)) !== "DEMO101_exam") throw new Error("the demo exam did not open on its board");
 
   step("2 Sort and match");
@@ -153,7 +153,9 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   step("3 Check for names (staged model replies)");
   await p.goto(B + "GradeLoop_names.html" + V()); await p.waitForTimeout(500);
   if (await p.$("#wsBar [data-open]")) { await p.click("#wsBar [data-open]"); await p.waitForTimeout(1200); }
-  await p.click("#goLocal"); await p.waitForTimeout(1500);
+  // 1.4 (G1, E35): the blank-box page first; Check for names then starts by itself
+  await p.waitForFunction(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, { timeout: 120000 });
+  await p.click("#blankGo"); await p.waitForTimeout(1500);
   // the run's own end line (addendum 7, E0): since 2b no step page disables a button (grey is aria-disabled)
   await p.waitForFunction(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, { timeout: 300000 }); await p.waitForTimeout(800);
   const held = await p.$$eval("[data-clear]", x => x.length);

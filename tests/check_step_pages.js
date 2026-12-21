@@ -386,7 +386,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && !pts(old).some(x => x.cls.includes("off")) && /\.loop-step \{ max-width:760px; margin:4px auto 10px; \}/.test(read("gl_style.css")));
   const LB = (ck.match(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/) || [""])[0];
   check("C2a an exam made before the check-in (no checkin.json) opens on its board, from Your exams and from a step page's Your board: the loop with every step lit, You are here and Continue from its folder; no agreement",
-    /await openLegacy\(before\[\+i\]\);/.test(ck) && /if \(\(await GLW\.kind\(ex\)\)\.kind === "exam"\) \{ await openLegacy\(\{ name: ex\.name, h: ex \}\); return; \}/.test(ck)
+    /return openLegacy\(before\[\+b\]\);/.test(ck) && /data-made="before-checkin"/.test(ck) && /if \(\(await GLW\.kind\(ex\)\)\.kind === "exam"\) \{ await openLegacy\(\{ name: ex\.name, h: ex \}\); return; \}/.test(ck)
     && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board", S: \{ items: S\.items \|\| \[\], name: dir\.name \} \}\);/.test(LB) && /`Continue: \$\{GLW\.STEP\[go\]\.name\}`/.test(LB)
     && /for \(const id of \["contract", "bToChange"\]\) \$\(id\)\.classList\.toggle\("hide", mode === "legacy"\);/.test(ck) && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(ck));
   check("C2b what About did that the board did not: What is in it? (the exam folder's contents) is on the board, once; every step page's Your board and Continue lead to the board, for every exam",

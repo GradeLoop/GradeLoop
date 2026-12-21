@@ -69,7 +69,7 @@
 <p id="msg" class="muted" role="status" aria-live="polite"></p>
 
 <!-- a) Nothing handed over from the door: the door's two buttons (coordinator's ruling 5 of 16 December, 12:55) -->
-<section id="v-welcome" data-view>
+<section id="v-welcome" data-view data-gl-screen="checkin-welcome">
   <h1 tabindex="-1">Welcome to GradeLoop.</h1>
   <p>GradeLoop keeps each exam in its own folder, inside one folder for all your exams.</p>
   <h2>Do you have a folder for your exams?</h2>
@@ -80,7 +80,7 @@
 </section>
 
 <!-- 0 Your exams (design 2a, section 2) -->
-<section id="v-which" data-view>
+<section id="v-which" data-view data-gl-screen="checkin-which">
   <h1 tabindex="-1">Your exams</h1>
   <p>Your exams are in <b id="parentName"></b> <button class="quiet small" id="bChangeParent">Change</button></p>
   <div class="actions"><button class="big" id="bNew">A new exam</button></div>
@@ -137,7 +137,7 @@
 </section>
 
 <!-- 3b What the protections do: information only (rule 10) -->
-<section id="v-protections" data-view>
+<section id="v-protections" data-view data-gl-screen="checkin-protections">
   <h1 tabindex="-1">What the protections do</h1>
   <div id="protDetails"></div>
   <h2>Always, at every level</h2>
@@ -252,7 +252,7 @@
 </section>
 
 <!-- 5a The agreement -->
-<section id="v-agreement" data-view>
+<section id="v-agreement" data-view data-gl-screen="checkin-agreement">
   <h1 tabindex="-1">Your exam's agreement</h1>
   <div class="badge" id="agBadge"></div>
   <p class="err" id="agStale"></p>
@@ -272,7 +272,7 @@
 </section>
 
 <!-- 6 The board (design 2a, section 4) -->
-<section id="v-board" data-view>
+<section id="v-board" data-view data-gl-screen="checkin-board">
   <h1 tabindex="-1" id="boardTitle"></h1>
   <figure class="loop" id="boardPath" aria-label="The steps of this exam"></figure>
   <p class="muted hide" id="legacyLine">This exam was made before the check-in: every step is open, as before.</p>
@@ -321,7 +321,7 @@
 </section>
 
 <!-- 1a Change a few entries -->
-<section id="v-change" data-view>
+<section id="v-change" data-view data-gl-screen="checkin-change">
   <h1 tabindex="-1">Change a few entries</h1>
   <div class="actions"><button id="bOnPages">Change them on the pages</button></div>
   <div id="chatRoute">
@@ -337,7 +337,7 @@
 </section>
 
 <!-- 1b Review changes -->
-<section id="v-review" data-view>
+<section id="v-review" data-view data-gl-screen="checkin-review">
   <h1 tabindex="-1">Review changes</h1>
   <div class="box togs" id="reviewRows"></div>
   <div class="actions"><button class="quiet" id="bDiscard">Discard all</button><button id="bSaveChanges">Save changes</button></div>
@@ -397,7 +397,8 @@ function fill() {
     return `<div class="grid2" data-kind="${k}"><label class="tk"><input type="checkbox" data-f="ai_${k}"${x.on ? " checked" : ""}><span>${esc(label)}</span></label><span>`
       + `<select data-f="ai_${k}_service" aria-label="${esc(label)}: service"${x.on ? "" : " disabled"}>${Object.entries(GLC.AI_SERVICES).map(([v, t]) => opt(v, t, x.service)).join("")}</select> `
       + (x.service === "bedrock" ? `<select data-f="ai_${k}_region" aria-label="${esc(label)}: Region"${x.on ? "" : " disabled"}>${["us-west-2", "us-east-1", "us-east-2"].map(r => opt(r, r, x.region)).join("")}</select> ` : "")
-      + `<input type="text" data-f="ai_${k}_model" data-req="grading.ai_use.${k}.model" value="${esc(x.model || "")}" aria-label="${esc(label)}: model" size="34"${x.on ? "" : " disabled"}></span></div>`; }).join("");
+      + `<input type="text" data-f="ai_${k}_model" data-req="grading.ai_use.${k}.model" value="${esc(x.model || "")}" aria-label="${esc(label)}: model" size="34" list="ciModels_${esc(x.service)}"${x.on ? "" : " disabled"}></span></div>`; }).join("")
+    + modelLists();
   $("page2").innerHTML = tog("e_sig", "Signed statement", "exam.page2.signed_statement") + tog("e_scr", "Scratch page", "exam.page2.scratch_page");
   $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
@@ -405,6 +406,15 @@ function fill() {
   if (!dir) $("e_folder").value = $("f_folder").value = suggestedName(); else $("e_folder").value = $("f_folder").value = dir.name;
   $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder's author folder when you press Register the exam)" : "");
   refresh();
+}
+// P7 (E61): the model lists the check-in offers: the last list the AI reader fetched in this browser (model IDs only, never
+// a key), or GradeLoop's own; the "type its ID" box stays (the model field is a typed box with the list beside it)
+function modelLists() {
+  return Object.keys(GLC.AI_SERVICES).filter(v => v !== "ollama").map(v => {
+    let kept = null; try { kept = JSON.parse(localStorage.getItem("gradeloop.models." + v) || "null"); } catch (e) { kept = null; }
+    const ids = kept && Array.isArray(kept.ids) && kept.ids.length ? kept.ids : [GLC.MODELS[v]].filter(Boolean);
+    return `<datalist id="ciModels_${v}" data-from="${kept && Array.isArray(kept.ids) && kept.ids.length ? "service" : "fallback"}">${ids.map(id => `<option value="${esc(id)}"></option>`).join("")}</datalist>`;
+  }).join("");
 }
 document.addEventListener("input", e => {
   const el = e.target, p = el.dataset && el.dataset.p;
@@ -524,12 +534,13 @@ async function listExams() {
   const Y = await GLC.yourExams(parent); exams = Y.withCheckin; before = Y.before;
   el.innerHTML = exams.length ? exams.map((x, i) => `<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div><span class="exnext">${esc(x.next)}</span><button class="small" data-exam="${i}">Open</button></div>`).join("")
     : `<p class="muted">No exams in this folder yet.</p>`;
-  $("beforeBox").classList.toggle("hide", !before.length);
-  $("beforeList").innerHTML = before.map((x, i) => `<button class="quiet" data-before="${i}">${esc(x.name)}</button>`).join("");
+  // G11: the exams made before the check-in, listed like the others (a row each, with its own Open)
+  el.insertAdjacentHTML("beforeend", before.map((x, i) => `<div class="exrow" data-made="before-checkin"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div><span class="exnext">${esc(x.next)}</span><button class="small" data-before="${i}">Open</button></div>`).join(""));
+  if (!exams.length && before.length) el.querySelector("p.muted")?.remove();
+  $("beforeBox").classList.add("hide"); $("beforeList").innerHTML = "";
 }
 // An exam made before the check-in opens on its board too (addendum 5, C2): no path, every step lit, as 1.1
-$("beforeList").addEventListener("click", async e => { const i = e.target.dataset.before; if (i == null) return; await openLegacy(before[+i]); });
-$("examList").addEventListener("click", async e => { const i = e.target.dataset.exam; if (i == null) return; await openExam(exams[+i]); });
+$("examList").addEventListener("click", async e => { const b = e.target.dataset.before; if (b != null) return openLegacy(before[+b]); const i = e.target.dataset.exam; if (i == null) return; await openExam(exams[+i]); });
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
 async function openExam(x) {

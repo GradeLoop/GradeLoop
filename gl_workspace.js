@@ -155,9 +155,9 @@
       const start = mode === "door" && st.id === "checkin", mine = mode === "step" && st.id === o.page;
       const name = start ? "Start here" : st.name, link = mode !== "door" && on && st.page;
       const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` + (state === "done" ? `<text class="n" x="${x}" y="${y}">✓</text>` : "") +
-        `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>` + (small && mode !== "step" ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +
+        `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>` + (noCheckin ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">not used</text>` : small && mode !== "step" ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +   // G11: an exam made before the check-in
         (mine ? `<text class="you" x="${lx}" y="${ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
-      return `<g class="st ${state}${start ? " start" : ""}${mine ? " mine" : ""}" id="lp-${st.id}" data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc(LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` +
+      return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" id="lp-${st.id}" data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc(LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` +
         (link ? `<a href="${st.page}">${inner}</a>` : inner) + `</g>`;
     }).join("\n  ");
     const mid = mode === "door" ? `<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
@@ -494,19 +494,49 @@
   // Writing: a row with more than 3 dark pixels (light pencil counts), 4 mm in from every edge so the box's printed border is not counted.
   // src: a canvas or image at pxPerMm pixels per millimetre. Returns { canvas, cut }: cut is false, true, or "blank" (no writing seen).
   // Used by Grade (the grading cards) and the AI reader (the list of answers before sending), so both pages show the same.
+  // The ink rule (E35, C13): writing is any mark darker than grey 170, at least 4 mm in from the box's edge, that is at
+  // least 1 mm (4 pixels at 100 dpi) across in one direction or the other; a speck under that size (dust) is not writing.
+  // It leans to "not blank": faint writing (grey 160), one thin stroke and a small name in a corner are all writing. The
+  // test set's 92 boxes and the Certifier's drawn cases hold it (tests/check_for_names; certify, INK). Returns the box
+  // with blank space below the last writing cut off, for viewing; cut is false, true, or "blank" (no writing seen).
+  // Root cause in 1.3: a row counted as writing only with more than 3 dark pixels in it, so a thin steep stroke was blank.
+  function inkMarks(d, w, h, edge, minPx) {
+    const dark = new Uint8Array(w * h);
+    for (let y = edge; y < h - edge; y++) for (let x = edge; x < w - edge; x++) { const i = (y * w + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 3 * 170) dark[y * w + x] = 1; }
+    let last = -1; const stack = [];
+    for (let y = edge; y < h - edge; y++) for (let x = edge; x < w - edge; x++) {
+      if (dark[y * w + x] !== 1) continue;
+      let x0 = x, x1 = x, y0 = y, y1 = y; dark[y * w + x] = 2; stack.push(y * w + x);
+      while (stack.length) { const p = stack.pop(), py = (p / w) | 0, px = p - py * w;
+        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = p + dy * w + dx, qy = py + dy, qx = px + dx;
+          if (qx >= edge && qx < w - edge && qy >= edge && qy < h - edge && dark[q] === 1) { dark[q] = 2; stack.push(q); } } }
+      if (x1 - x0 + 1 >= minPx || y1 - y0 + 1 >= minPx) last = Math.max(last, y1);
+    }
+    return last;
+  }
+  // The blank-box decision alone (A1): no mark that counts as writing (inkMarks above). The one rule for every page.
+  function inkBlank(src, pxPerMm) {
+    const w = src.width, h = src.height, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0);
+    return inkMarks(cx.getImageData(0, 0, w, h).data, w, h, Math.round(4 * pxPerMm), Math.max(2, Math.round(1.016 * pxPerMm))) < 0;
+  }
+  // Blank space below the writing cut off, for viewing: 1.3's trimming, unchanged (coordinator A1: nothing but the blank
+  // decision changes). cut is false, true, or "blank"; "blank" is now inkBlank's decision, and a box 1.3 called blank
+  // that inkBlank finds written is reported as trimmed (true), with 1.3's picture.
   function trimBlank(src, pxPerMm) {
     const w = src.width, h = src.height, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0);
-    const edge = Math.round(4 * pxPerMm), d = cx.getImageData(0, 0, w, h).data;
+    const edge = Math.round(4 * pxPerMm), d = cx.getImageData(0, 0, w, h).data, blank = inkMarks(d, w, h, edge, Math.max(2, Math.round(1.016 * pxPerMm))) < 0;
     let last = -1;
     for (let y = h - edge - 1; y >= edge && last < 0; y--) {
       let dark = 0;
       for (let x = edge; x < w - edge; x++) { const i = (y * w + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 3 * 190 && ++dark > 3) { last = y; break; } }
     }
     const keep = last < 0 ? Math.min(h, Math.round(30 * pxPerMm)) : Math.min(h, last + Math.round(8 * pxPerMm));
-    if (keep >= h - Math.round(10 * pxPerMm)) return { canvas: cv, cut: false };
+    if (keep >= h - Math.round(10 * pxPerMm)) return { canvas: cv, cut: blank ? "blank" : false };
     const t = document.createElement("canvas"); t.width = w; t.height = keep; t.getContext("2d").drawImage(cv, 0, 0, w, keep, 0, 0, w, keep);
-    return { canvas: t, cut: last < 0 ? "blank" : true };
+    return { canvas: t, cut: blank ? "blank" : true };
   }
   const rubricReady = r => !!(r && r.status === "approved" && String(r.answer || "").trim() && !chatClash(r));
   // ------------------------------------------------------------------ the solutions stage (addendum 18; rulings register
@@ -612,10 +642,12 @@
     if (g) { const b = await dirOf(g, exam && exam.crops ? exam.crops : "bodies"); if (b) exams = (await names(b)).filter(([n, k]) => exam && exam.crops ? k === "directory" : /\.pdf$/i.test(n)).map(([n]) => n.replace(/\.pdf$/i, "")); }
     const asg = (g && await jsonOf(g, "assign.json")) || {}, made = (await jsonOf(ex, "handoff", "packages.json")) || [];
     let lastResult = 0; const Qs = [];
+    // G1, G13: Check for names covers neither a unit graded by people only nor a box confirmed blank
+    const bj = g ? await jsonOf(g, "ai", "blank.json") : null, blank = new Set(bj && bj.confirmed && Array.isArray(bj.boxes) ? bj.boxes.filter(b => !(bj.confirmed.unmarked || []).includes(b)) : []);
     for (let i = 0; i < boxes.length; i++) {
       const q = qidOf(i), rub = await jsonOf(g, "rubric", q + ".json"), clash = chatClash(rub), ok = rubricReady(rub);
       const ai = await jsonOf(g, "ai", q + ".json"), A = (ai && ai.answers) || {};
-      const live = exams.filter(e => !(A[e] && A[e].kept_out)), nChk = live.filter(e => A[e] && (A[e].local || A[e].cleared)).length, nLive = live.length,
+      const live = boxes[i].people_only ? [] : exams.filter(e => !(A[e] && A[e].kept_out) && !blank.has(`${e}/${boxes[i].name}`)), nChk = live.filter(e => A[e] && (A[e].local || A[e].cleared)).length, nLive = live.length,
         nHeld = live.filter(e => A[e] && A[e].held && !A[e].cleared).length, nRead = exams.filter(e => A[e] && typeof A[e].reading === "string").length, nSugg = exams.filter(e => A[e] && Array.isArray(A[e].met)).length;
       const rf = await fileOf(g, "results", q + ".csv"); let nGraded = 0;
       if (rf) { lastResult = Math.max(lastResult, rf.lastModified); const last = {};
@@ -1066,7 +1098,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

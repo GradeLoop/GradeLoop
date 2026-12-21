@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="lib/katex/katex.min.css">
 <link rel="stylesheet" href="gl_style.css">
 <style>
+  .card[data-graded-by="you"]::after { content: "graded by you"; display:block; font-size:12px; color:var(--muted); margin-top:4px; }
   button.on { background:var(--ok); border-color:var(--ok); color:#fff; }
   input[type=text], input[type=number] { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
@@ -101,14 +102,14 @@
 <div id="openLine" class="hide"></div>
 <p class="muted hide" id="routeLine"></p>
 
-<section id="v1">
+<section id="v1" data-gl-screen="grade-folder">
   <p class="muted">You check out a question, grade every student's answer to it, and hand it back. <b>Instructor:</b> open the exam folder; the answers are in its <code>grading</code> folder. <b>Another grader:</b> open the folder the grader package you were sent unzips to; it holds only the questions given to you, by exam number, with no names.</p>
   <p><label>Your name <input type="text" id="grader" class="who" placeholder="as it should appear in the record"></label><span class="whohint" id="graderHint"></span> <span class="muted">(a grader package already carries the grader's name)</span></p>
   <div id="wsBar"></div>
   <p id="err1" class="err"></p>
 </section>
 
-<section id="v6" class="hide">
+<section id="v6" data-gl-screen="grade-plan" class="hide">
   <h2>Rubrics and who grades what</h2>
   <p class="lead">Approve a rubric for each question, choose who grades it, then grade. <b>Do what the red box below says next.</b></p>
   <p class="muted" id="planText"></p>
@@ -131,9 +132,9 @@
   <div id="planPkg"></div>
 </section>
 
-<section id="v2" class="hide">
+<section id="v2" data-gl-screen="grade" class="hide">
   <h2>Questions</h2>
-  <p class="lead"><b>Check out a question to grade it.</b></p>
+  <p class="lead"><b id="boardLead">Check out a question to grade it.</b></p>
   <p class="muted" id="boardText"></p>
   <table class="board" id="board"></table>
   <p id="claimMsg"></p>
@@ -141,7 +142,7 @@
   <div id="pkgArea"></div>
 </section>
 
-<section id="v3" class="hide">
+<section id="v3" data-gl-screen="grade-question" class="hide">
   <p class="lead">Grade every answer to this question. <b>Then press Done: hand this question back.</b></p>
   <div class="banner"><span id="holdText"></span><button id="handBack">Done: hand this question back</button></div>
   <div id="loading" class="hide"><div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct"></div></div><div class="muted" id="loadText"></div></div>
@@ -155,7 +156,7 @@
   <p class="muted" style="margin-top:14px"><kbd>←</kbd> <kbd>→</kbd> move between answers · <kbd>1</kbd>–<kbd>9</kbd> apply or remove rubric item 1 to 9 · <kbd>A</kbd> accept the AI suggestion · <kbd>Enter</kbd> next answer</p>
 </section>
 
-<section id="v5" class="hide">
+<section id="v5" data-gl-screen="grade-rubric" class="hide">
   <h2 id="rTitle"></h2>
   <p class="lead">The rubric decides every score for this question. <b>Fill in each red stage, then press Approve the rubric.</b></p>
   <p class="muted">The rubric decides every score for this question: a grader applies its items to each answer, and the score is worked out from them. It is the instructor's to write and approve. The page opens at the next thing to do; a finished stage folds to one line (press <b>Change</b> to open it). <b>Approve</b> is in the bar at the bottom, with what is still needed.</p>
@@ -234,9 +235,10 @@
   </div>
 </section>
 
-<section id="v4" class="hide">
+<section id="v4" data-gl-screen="grade-totals" class="hide">
   <h2>Totals so far</h2>
   <p class="muted" id="totText"></p>
+  <p class="muted" id="totLegend">– : not graded yet</p>
   <div style="overflow-x:auto"><table id="tot"></table></div>
   <button id="backToBoard" class="quiet">Back to the questions</button>
 </section>
@@ -336,12 +338,14 @@ function newKey(taken) { let n = 1; while (taken.has("i" + n)) n++; taken.add("i
 const retire = (rec, oldItems) => { const keep = new Set((rec.items || []).map(it => it.id)), r = new Set(rec.retired_keys || []);
   for (const it of oldItems || []) if (it.id && it.id !== "none" && !keep.has(it.id)) r.add(it.id); if (r.size) rec.retired_keys = [...r]; };
 const fmtPts = p => (p > 0 ? "+" : p < 0 ? "−" : "") + Math.abs(p);
-// results\qNN.csv: exam_number,question,score,out_of,comment,grader,time,items; the last line for an answer is its grade
+// results\qNN.csv: exam_number,question,score,out_of,comment,grader,time,items,how,ai_differs; the last line for an answer is its
+// grade. how (G5, E36): by_hand, accepted_ai_one or accepted_ai_all; ai_differs: yes or no against the AI's suggestion, empty
+// when there was none. A file from before 1.4 has eight columns; its lines read the same, with how not recorded.
 async function readResultsIn(dir, i) {
   const g = {};
   try {
     const text = await (await (await (await dir.getDirectoryHandle("results")).getFileHandle(qid(i) + ".csv")).getFile()).text();
-    for (const r of csv(text).slice(1)) if (r[0]) g[r[0]] = { items: (r[7] || "").split(" ").filter(Boolean), comment: r[4] || "", grader: r[5] || "" };
+    for (const r of csv(text).slice(1)) if (r[0]) g[r[0]] = { items: (r[7] || "").split(" ").filter(Boolean), comment: r[4] || "", grader: r[5] || "", how: r[8] || "" };
   } catch (e) {}
   return g;
 }
@@ -358,7 +362,7 @@ taskLine();   // the page opens on the exam folder: the strip (O1)
 // a package carries only what it allows, and the grading page of a grader (not the instructor) obeys it.
 let VIEW = { reading: true, suggestions: true };
 // The check-in's answers for this exam (GLS.prefill, page "grade"): filled into their fields, marked "From your check-in."
-let GVAL = {};
+let GVAL = {}, ONE = false;   // ONE: one grader, the instructor (the check-in: no other graders)
 async function loadView() { VIEW = { reading: true, suggestions: true };
   if (mode === "instructor" && GVAL.viewRead !== undefined) VIEW = { reading: GVAL.viewRead, suggestions: GVAL.viewSugg, fromCk: true };     // no grader_view.json yet: the check-in's answer
   try { const j = JSON.parse(await (await (await examDirH.getFileHandle("grader_view.json")).getFile()).text()); VIEW.reading = j.reading !== false; VIEW.suggestions = j.suggestions !== false; delete VIEW.fromCk; VIEW.set_by = j.set_by; VIEW.set_at = j.set_at; VIEW.history = j.history || []; } catch (e) {} }
@@ -400,7 +404,9 @@ async function openFolder(h, kind) {
     try { localStorage.setItem("gl-grader", me); } catch (e) {}
   }
   slug = me.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "grader";
-  { const c = kind === "exam" ? await GLW.checkin(h) : null; GVAL = GLS.prefill("grade", c); GLW.notOnRoute($("routeLine"), c, "grade", "grading"); }
+  { const c = kind === "exam" ? await GLW.checkin(h) : null; GVAL = GLS.prefill("grade", c);
+    // G8, C10: one grader is decided by the check-in (no other graders, the instructor grades)
+    ONE = !!(c && c.grading && c.grading.graders && c.grading.graders.instructor_grades && GLC.otherGraders(c) === 0); GLW.notOnRoute($("routeLine"), c, "grade", "grading"); }
   exState.mode = startMode();   // the solutions and rubrics stage scores as the check-in says (K1), as each rubric does
   PRE = false;
   if (kind === "exam") { mode = "instructor"; examRoot = h;
@@ -1078,17 +1084,21 @@ async function board(msg) {
     else if (!r || r.status !== "approved") { state = `<span class="busy">${r ? "rubric drafted, not yet approved" : "no rubric yet"}${h ? ": " + esc(h.grader) + " is writing it" : ""}</span>`;
       if (mode === "instructor") state += ` <span class="muted">(write it under <i>Rubrics and who grades what</i>)</span>`;
       else if (!h || h.grader === me) act = `<button class="small need" data-rub="${b.i}" data-req="writeRubric">${r ? "Finish the rubric" : "Write the rubric"}</button>`; }     // red until approved (A13)
-    else if (h && h.grader === me) { state = `<span class="mine">you have it</span>`; act = `<button class="small" data-open="${b.i}">Continue</button>`; }
-    else if (h) { state = `<span class="busy">${esc(h.grader)} is grading it (since ${new Date(h.since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})</span>`; }
+    else if (h && h.grader === me) { state = ONE ? "available" : `<span class="mine">you have it</span>`; act = `<button class="small" data-open="${b.i}">Continue</button>`; }
+    else if (h) { state = `<span class="busy">being graded by ${esc(h.grader)} (since ${new Date(h.since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})</span>`; }
     else if (nr.length) state = `<span class="busy">waits: grading starts once every question has an approved rubric with its final answer (still to do: ${nr.map(esc).join(", ")})</span>`;
-    else { state = stale ? `free <span class="muted">(${esc(stale.grader)}'s page closed without handing it back)</span>` : "free";
-      act = `<button class="small" data-take="${b.i}">Check out</button>` + (mode === "folder" ? ` <button class="small quiet" data-rub="${b.i}">Change the rubric</button>` : ""); }
-    rows.push(`<tr><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n === exams.length ? "ok" : ""}">${n}/${exams.length} graded</td><td>${aiTxt}</td><td>${state}</td><td>${act}</td></tr>`);
+    else { state = stale && !ONE ? `available <span class="muted">(${esc(stale.grader)}'s page closed without handing it back)</span>` : "available";
+      // G8: with one grader (the check-in says no other graders) there is no check-out: the question opens to grade
+      act = `<button class="small" ${ONE ? "data-grade" : "data-take"}="${b.i}">${ONE ? "Grade" : "Check out"}</button>` + (mode === "folder" ? ` <button class="small quiet" data-rub="${b.i}">Change the rubric</button>` : ""); }
+    const dstate = /^available/.test(state) ? "available" : /being graded by/.test(state) ? "being-graded" : "waiting";
+    rows.push(`<tr data-state="${dstate}"><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n === exams.length ? "ok" : ""}">${n}/${exams.length} graded</td><td>${aiTxt}</td><td>${state}</td><td>${act}</td></tr>`);
   }
   $("board").innerHTML = rows.join("");
   await pkgPanel();
   $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${GLW.count(pkg.questions.length, "question")}, ${exams.length} exams by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} exams. Check out a free question to grade it. A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
   document.querySelectorAll("[data-take]").forEach(b => b.onclick = () => checkout(+b.dataset.take));
+  document.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => checkout(+b.dataset.grade));
+  $("boardLead").textContent = ONE ? "Choose a question to grade it." : "Check out a question to grade it.";
   document.querySelectorAll("[data-rub]").forEach(b => b.onclick = () => checkout(+b.dataset.rub, rubricQ));
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openQ(+b.dataset.open));
   show(2);
@@ -1225,7 +1235,7 @@ async function openQ(i) {
   grades = await readResults(i);
   const rdir = await root.getDirectoryHandle("results");
   resultFile = await rdir.getFileHandle(qid(i) + ".csv", { create: true });
-  if (!(await resultFile.getFile()).size) await append("exam_number,question,score,out_of,comment,grader,time,items\n");
+  if (!(await resultFile.getFile()).size) await append("exam_number,question,score,out_of,comment,grader,time,items,how,ai_differs\n");
   showQ();
 }
 
@@ -1259,17 +1269,17 @@ function aiBar() {
   el.classList.remove("hide");
   const todo = sure.filter(ex => !isGraded(ex));
   if (aiAccepted !== null && !todo.length) {
-    el.innerHTML = `Accepted the AI's suggestion for ${GLW.count(aiAccepted, "answer", "answers")}.${aiKept ? ` The ${aiKept} you graded yourself ${aiKept === 1 ? "is" : "are"} unchanged.` : ""} Each now shows its score. Check them against the handwriting; change any by clicking its rubric items.` +
+    el.innerHTML = `<span id="acceptDone">Filled ${GLW.count(aiAccepted, "answer")} with the AI's suggestion; left ${aiKept} you graded by hand as they were.</span> Each now shows its score. Check them against the handwriting; change any by clicking its rubric items.` +
       (uns.length ? ` <b>${uns.length} answer${uns.length === 1 ? " is" : "s are"} marked Unsure</b> (at the end): grade ${uns.length === 1 ? "it" : "them"} yourself.` : "");
     GLW.done(el, true); return;
   }
   el.innerHTML = `The AI suggested rubric items for ${sure.length + uns.length} answers: its suggestion is the <b>outlined</b> rubric buttons under each answer (one or more). ` +
     `It is sure of ${sure.length}${uns.length ? `; ${uns.length} ${uns.length === 1 ? "is" : "are"} marked <b>Unsure</b> and need you` : ""}.` +
-    (todo.length ? `<div class="row" style="margin-top:6px"><button id="aiAll">Accept the AI's suggestion for ${todo.length === sure.length ? (todo.length === 1 ? "the 1 answer" : `all ${todo.length} answers`) : `the ${GLW.count(todo.length, "answer", "answers")} you have not graded`}</button> <span class="muted">or grade each one yourself; key <kbd>A</kbd> accepts it for the selected answer.</span></div>` : ` The answers it is sure of are already graded.`);
+    (todo.length ? `<div class="row" style="margin-top:6px"><button id="acceptAll">Accept the AI's suggestion for ${GLW.count(todo.length, "answer")}</button> <span class="muted">or grade each one yourself; key <kbd>A</kbd> accepts it for the selected answer.</span></div>` : ` The answers it is sure of are already graded.`);
   GLW.done(el, !todo.length && !uns.filter(ex => !(grades[ex] && rubScore(rub, grades[ex].items) != null)).length);
-  const btn = $("aiAll"); if (btn) btn.onclick = async () => { GLW.need(btn, "grey", "Accepting the suggestions: wait a moment."); let k = 0;
+  const btn = $("acceptAll"); if (btn) btn.onclick = async () => { GLW.need(btn, "grey", "Accepting the suggestions: wait a moment."); let k = 0;
     const now = aiSure(), kept = now.filter(isGraded).length;   // read at the click: a grade set since the bar was drawn is kept
-    for (const ex of now.filter(ex => !isGraded(ex))) { const j = exams.indexOf(ex); if (j >= 0) { await set(j, ai[ex].met.length ? [...ai[ex].met] : ["none"], undefined, true); k++; } }
+    for (const ex of now.filter(ex => !isGraded(ex))) { const j = exams.indexOf(ex); if (j >= 0) { await set(j, ai[ex].met.length ? [...ai[ex].met] : ["none"], undefined, true, "accepted_ai_all"); k++; } }
     aiAccepted = k; aiKept = kept; log(`${Q[held].name}: AI suggestion accepted for ${k} answers; ${kept} graded by hand unchanged`); aiBar(); };
 }
 function showQ() {
@@ -1345,7 +1355,7 @@ function readBlock(ex) {
   if (readShown() && a0 && a0.reading && doubtfulReading(a0))
     return `<details class="reading"><summary class="lab">The typed reading of this answer is doubtful: grade from the handwriting (click to show it anyway)</summary>${strike(esc(a0.reading))}</details>`; const a = ai[ex]; return readShown() && a && a.reading ? `<div class="reading"><span class="lab">Typed reading (AI transcription; check it against the handwriting)</span>${strike(esc(a.reading))}</div>` : ""; }
 const aiScore = ex => { const a = ai[ex]; return !sugg(a) ? null : unsure(a) ? "unsure" : rubScore(rub, a.met.length ? a.met : ["none"]); };
-function accept(j) { const a = ai[exams[j]]; if (!sugg(a) || unsure(a)) return; set(j, a.met.length ? [...a.met] : ["none"]); }
+function accept(j) { const a = ai[exams[j]]; if (!sugg(a) || unsure(a)) return; set(j, a.met.length ? [...a.met] : ["none"], undefined, false, "accepted_ai_one"); }
 function marks() {
   const n = exams.filter(ex => grades[ex] && rubScore(rub, grades[ex].items) != null).length;
   if (aiAccepted !== null) aiBar();
@@ -1353,6 +1363,7 @@ function marks() {
   exams.forEach((ex, j) => { const g = grades[ex] || { items: [] }, c = $("c" + j); if (!c) return;
     const sc = rubScore(rub, g.items); $("sc" + j).textContent = sc == null ? "–" : sc;
     c.classList.toggle("graded", sc != null);
+    if (sc != null && g.how === "by_hand") c.setAttribute("data-graded-by", "you"); else c.removeAttribute("data-graded-by");   // G5: graded by you, never touched
     const sug = aiShown() && sugg(ai[ex]) && !unsure(ai[ex]) ? (ai[ex].met.length ? ai[ex].met : ["none"]) : [];
     c.querySelectorAll("[data-it]").forEach(b => { b.classList.toggle("on", g.items.includes(b.dataset.it)); b.classList.toggle("sug", sug.includes(b.dataset.it)); }); });
 }
@@ -1369,14 +1380,16 @@ function toggle(j, id) {
   else cur = id === "none" ? ["none"] : [...cur.filter(x => x !== "none"), id];
   set(j, cur);
 }
-async function set(j, items, comment, quiet) {
+async function set(j, items, comment, quiet, how = "by_hand") {
   const ex = exams[j], old = grades[ex] || { items: [], comment: "" }, b = Q[held];
-  const g = { items: items === undefined ? old.items : items, comment: comment === undefined ? old.comment : comment };
+  if (items === undefined) how = old.how || how;     // a comment alone keeps how the score was decided
+  const g = { items: items === undefined ? old.items : items, comment: comment === undefined ? old.comment : comment, how };
   grades[ex] = g;
   const sc = rubScore(rub, g.items);
   marks();          // the button turns green at once; the line is written behind it, in order (a slow disk must not make a click look lost)
   if (!quiet) aiBar();   // the bar's count follows every grade (W1)
-  await append([ex, held, sc ?? "", b.points, csvq(g.comment || ""), csvq(me), new Date().toISOString(), g.items.join(" ")].join(",") + "\n");
+  const a = ai[ex], key = x => x.filter(id => id !== "none").sort().join(" "), differs = sugg(a) && !unsure(a) ? (key(g.items) === key(a.met) ? "no" : "yes") : "";
+  await append([ex, held, sc ?? "", b.points, csvq(g.comment || ""), csvq(me), new Date().toISOString(), g.items.join(" "), how, differs].join(",") + "\n");
 }
 document.addEventListener("keydown", e => {
   if ($("v3").classList.contains("hide") || (e.target.tagName === "INPUT" && e.target.type !== "checkbox") || !Object.keys(crops).length) return;
@@ -1504,6 +1517,8 @@ async function rSave(status) {
   // E14: a question saved here is approved on its own, by this name and time; saved as a draft it is not approved, and the
   // gate (E3) holds it until it is approved again. The whole-exam approval's mark is not carried over to it.
   if (status === "approved") { rec.approved_by = by; rec.approved_at = now; rec.approved_with = "this question"; } else { delete rec.approved_by; delete rec.approved_at; delete rec.approved_with; }
+  // G9: every approval is kept: appended to the rubric's history, never overwritten (as the intake writes it, interface 3.4)
+  if (status === "approved") rec.history = [...(Array.isArray(e.old && e.old.history) ? e.old.history : []), { status: "approved", by, at: now }];
   const dir = await root.getDirectoryHandle("rubric", { create: true });
   const w = await (await dir.getFileHandle(qid(e.i) + ".json", { create: true })).createWritable(); await w.write(JSON.stringify(rec, null, 1)); await w.close();
   await noteAfterApproval(b.name, status, by || me, now);

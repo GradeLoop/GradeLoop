@@ -158,7 +158,7 @@ function examFolder(name, c, { signed = false } = {}) {
   check("Y3 an exam whose every step on its path is done reads \"done\"", C.board(filled(c => c.services.format_only = true), allDone).here === "done");
   check("Y4 the page: A new exam (large, navy) first, the list with Open, the closed box of older exams opening their board (addendum 5, C2), Only format an exam (outlined), Change back to the door",
     /<h1 tabindex="-1">Your exams<\/h1>/.test(checkin) && /<button class="big" id="bNew">A new exam<\/button>/.test(checkin) && /button\.big \{ font-size:18px;/.test(checkin)
-    && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /await openLegacy\(before\[\+i\]\);/.test(checkin) && !/about\.html/.test(checkin)
+    && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /return openLegacy\(before\[\+b\]\);/.test(checkin) && /data-made="before-checkin"/.test(checkin) && !/about\.html/.test(checkin)
     && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = \(\) => \{ location\.href = "index\.html"; \};/.test(checkin)
     && /data-exam="\$\{i\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
   check("Y5 no Project bar on the door or any check-in page", JSON.stringify(W.NO_PROJECT) === '["index.html","GradeLoop_checkin.html"]'

@@ -66,26 +66,30 @@ const CASE = "ba99_exam";
     await p.click('[data-take="0"]');   // Check out, for Q1
     await until(() => !document.getElementById("v3").classList.contains("hide") && document.querySelectorAll("[data-it]").length > 0);
     if (!(await p.isChecked("#aiOn"))) await p.click("#aiOn");
-    await until(() => !!document.getElementById("aiAll"));
-    const before = await p.evaluate(() => document.getElementById("aiAll").textContent);
+    await until(() => !!document.getElementById("acceptAll"));
+    const before = await p.evaluate(() => document.getElementById("acceptAll").textContent);
     // 001 graded by hand: i1 only
     const j1 = await p.evaluate(() => exams.indexOf("001"));
     await p.click(`#c${j1} [data-it="i1"]`);
     await p.waitForTimeout(500);
-    const after = await p.evaluate(() => (document.getElementById("aiAll") || {}).textContent || "");
-    check("W1a the button says the real count: all 3 answers before any grade, the 2 not graded after one hand grade",
-      before === "Accept the AI's suggestion for all 3 answers" && after === "Accept the AI's suggestion for the 2 answers you have not graded", `${before} | ${after}`);
-    await p.click("#aiAll");
-    await until(() => /^Accepted the AI's suggestion/.test(document.getElementById("aiBar").textContent));
+    const after = await p.evaluate(() => (document.getElementById("acceptAll") || {}).textContent || "");
+    // 1.4 (G5, E36; section 8 #19): the button names the count it will fill
+    check("W1a the button says the real count: 3 answers before any grade, 2 after one hand grade",
+      before === "Accept the AI's suggestion for 3 answers" && after === "Accept the AI's suggestion for 2 answers", `${before} | ${after}`);
+    const marked = await p.evaluate(j => document.getElementById("c" + j).getAttribute("data-graded-by"), j1);
+    await p.click("#acceptAll");
+    await until(() => !!document.getElementById("acceptDone"));
     await p.waitForTimeout(800);
     const line = await p.evaluate(() => document.getElementById("aiBar").textContent);
     const csv = await p.evaluate(async name => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(name);
       return await (await (await (await (await d.getDirectoryHandle("grading")).getDirectoryHandle("results")).getFileHandle("q00.csv")).getFile()).text(); }, CASE);
-    const last = {}; for (const r of csv.trim().split("\n").slice(1)) { const c = r.split(","); last[c[0]] = { score: c[2], items: c[c.length - 1] }; }
-    check("W1b the hand grade is the last row for 001 in results\\q00.csv (i1, 10 points); 002 and 003 have the AI's items",
-      last["001"] && last["001"].items === "i1" && last["001"].score === "10" && last["002"] && last["002"].items === "i1" && last["003"] && last["003"].items === "i2", JSON.stringify(last));
-    check("W1c the done line: \"Accepted the AI's suggestion for 2 answers. The 1 you graded yourself is unchanged.\"",
-      /^Accepted the AI's suggestion for 2 answers\. The 1 you graded yourself is unchanged\./.test(line), line);
+    const head = csv.split("\n")[0], last = {}; for (const r of csv.trim().split("\n").slice(1)) { const c = r.split(","); last[c[0]] = { score: c[2], items: c[7], how: c[8], differs: c[9] }; }
+    check("W1b the hand grade is the last row for 001 in results\\q00.csv (i1, 10 points, by_hand, graded by you); 002 and 003 have the AI's items, accepted_ai_all; the header has how and ai_differs (G5)",
+      head === "exam_number,question,score,out_of,comment,grader,time,items,how,ai_differs" && marked === "you"
+      && last["001"] && last["001"].items === "i1" && last["001"].score === "10" && last["001"].how === "by_hand"
+      && last["002"] && last["002"].items === "i1" && last["002"].how === "accepted_ai_all" && last["002"].differs === "no" && last["003"] && last["003"].items === "i2" && last["003"].how === "accepted_ai_all", JSON.stringify({ head, marked, last }));
+    check("W1c the done line: \"Filled 2 answers with the AI's suggestion; left 1 you graded by hand as they were.\" (#acceptDone)",
+      /^Filled 2 answers with the AI's suggestion; left 1 you graded by hand as they were\./.test(line), line);
     check("no page errors", errs.length === 0, errs.join(" | "));
   } catch (e) { check("the run", false, e && e.stack); }
   finally {

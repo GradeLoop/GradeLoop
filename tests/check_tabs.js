@@ -97,7 +97,7 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
     const fromYourExams = async (p, folder) => {      // the door's Yes is a folder window: the exams folder is handed over as the door does
       await p.goto(B + "index.html" + V()); await p.evaluate(async () => { await GLW.DB.set("exams-parent", await navigator.storage.getDirectory()); });
       await p.goto(B + "GradeLoop_checkin.html#exams"); await p.waitForTimeout(1500);
-      await p.click("#beforeBox summary"); await p.click(`#beforeList button:text-is("${folder}")`); await p.waitForTimeout(1500);
+      await p.click(`#examList [data-made="before-checkin"]:has(.exfolder:text-is("${folder}")) [data-before]`); await p.waitForTimeout(1500);   // 1.4 (G11)
     };
     const shows = (p, a, b2) => p.evaluate(([a, b2]) => { const t = document.body.innerText; return t.includes(a) && !t.replace(/Another tab opened [^.]*\./, "").includes(b2); }, [a, b2]);
     await fromYourExams(p1, "TABS_A");

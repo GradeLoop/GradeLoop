@@ -27,7 +27,7 @@
 <div class="steps"><span id="s1" class="now">1 Start</span><span id="s2">2 Reading</span><span id="s3">3 Your calls</span><span id="s4">4 Done</span></div>
 <p id="routeIntro" style="margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--accent, #022851);background:rgba(2,40,81,.05);border-radius:4px">At the end you choose where this exam is graded: <b>in GradeLoop</b> (Check for names to Return), or <b>in Gradescope</b> (GradeLoop makes the upload files, one PDF per student with a printed cover).</p>
 
-<section id="v1">
+<section id="v1" data-gl-screen="scan">
   <h2 id="v1Head">Choose the exam folder</h2>
   <p class="lead">Sort and match puts every scanned page back in its booklet, and matches each booklet to its student. <b>Put the class list and the scans in their folders, then press Start.</b></p>
   <p class="muted">The exam folder Print made: it holds the <code>exam</code> files. GradeLoop reads from it and writes everything it makes into it, nowhere else.</p>
@@ -41,21 +41,21 @@
   <p id="err1" class="err"></p>
 </section>
 
-<section id="v2" class="hide">
+<section id="v2" class="hide" data-gl-screen="scan-calls">
   <h2 id="phase">Reading the scans</h2>
   <p class="lead">GradeLoop reads every scanned page. Nothing to do until it asks.</p>
   <div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
   <div class="muted" id="detail"></div>
 </section>
 
-<section id="v3" class="hide">
+<section id="v3" class="hide" data-gl-screen="scan-run">
   <h2>Your calls</h2>
   <p class="lead">GradeLoop could not decide these booklets alone. <b>Make a call for each one.</b></p>
   <p class="muted" id="callsIntro"></p>
   <div id="calls"></div>
 </section>
 
-<section id="v4" class="hide">
+<section id="v4" class="hide" data-gl-screen="scan-done">
   <h2 id="doneTitle">Sort and match is done</h2>
   <p class="lead"><b id="doneLead">Choose where this exam is graded, then make its files.</b></p>
   <p id="doneText"></p>

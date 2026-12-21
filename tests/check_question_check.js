@@ -159,11 +159,11 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   if (a6 < 0 || b6 < a6) check("6 AI reader: planWork found between its markers", false);
   else {
     const src = rd.slice(a6, b6);
-    const make = new Function("Q", "AI", "exams", "isRead", "isSugg", "rubOk", "rubStamp", "RUB", src + "\nreturn planWork;");
+    const make = new Function("Q", "AI", "exams", "isRead", "isSugg", "rubOk", "rubStamp", "RUB", "BLANK", src + "\nreturn planWork;");   // BLANK: 1.4's confirmed blank boxes (G1)
     const read = a => a && typeof a.reading === "string", sugg = a => a && Array.isArray(a.met);
     const Qs = [{ i: 0, name: "Q1", people_only: false }, { i: 1, name: "Q2", people_only: true }];
     const AIs = { 0: { answers: { "001": { reading: "I = 1 A" }, "002": { reading: "I = 2 A" } } }, 1: { answers: { "001": { reading: "x" }, "002": { reading: "y" } } } };
-    const pw = make(Qs, AIs, ["001", "002"], read, sugg, () => true, () => "r", {});
+    const pw = make(Qs, AIs, ["001", "002"], read, sugg, () => true, () => "r", {}, new Set());
     const r1 = pw("read", [0, 1], true), r2 = pw("suggest", [0, 1], false);
     check("6 AI reader: a question graded by people only is never sent, to read or to suggest, and the page says so",
       r1.work.length === 2 && r1.work.every(w => w.i === 0) && r2.work.length === 2 && r2.work.every(w => w.i === 0)

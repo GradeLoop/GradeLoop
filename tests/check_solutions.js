@@ -191,14 +191,19 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     let ollama = 0, online = 0;
     await p.route("http://127.0.0.1:11434/**", r => { if (r.request().url().endsWith("/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
       ollama++; return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify({ handwriting: "", names: [], numbers: [], emails: [] }) } }) }); });
+    // 1.4 (G4): the check-in's own service per kind, here Amazon Bedrock: its runtime stand-in answers as the Anthropic API's did
+    await p.route(/https:\/\/bedrock-runtime\.[a-z0-9-]+\.amazonaws\.com\/.*/, r => { online++; return r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify({ content: [{ type: "text", text: "$x = 1$ (invented reading)\n@@FLAGS none\n@@END" }], usage: { input_tokens: 10, output_tokens: 5 }, stop_reason: "end_turn" }) }); });
     await p.route("https://api.anthropic.com/**", r => { online++; return r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" },
       body: JSON.stringify({ content: [{ type: "text", text: "$x = 1$ (invented reading)\n@@FLAGS none\n@@END" }], usage: { input_tokens: 10, output_tokens: 5 }, stop_reason: "end_turn" }) }); });
     // Check for names runs, by the mouse
     await open("GradeLoop_names.html");
     await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
     await p.waitForTimeout(800);
-    const n1 = await p.evaluate(() => document.getElementById("err1").textContent), n1g = await greyWhy("goLocal");
-    await p.click("#goLocal");
+    // 1.4 (G1, E35; section 8 #12): the blank-box page first; Check for names then starts by itself
+    await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, 60000);
+    const n1 = await p.evaluate(() => document.getElementById("err1").textContent), n1g = await greyWhy("blankGo");
+    await p.click("#blankGo");
     const nRan = await until(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, 60000);
     const nMsg = await p.evaluate(() => document.getElementById("localMsg").textContent);
     check("S6 Check for names runs before the solutions and rubrics are approved: no refusal, its button open, every answer checked",
@@ -210,6 +215,9 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     // the service, as the check-in's answer would set it (its field is shown only to change it): the Anthropic API stand-in
     await p.evaluate(() => { for (const [id, v] of [["prov", "anthropic"], ["model", "test-model-99"]]) { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); s.dispatchEvent(new Event("input", { bubbles: true })); } });
     await p.fill("#key", "test-key-99-not-real");
+    // 1.4 (G3, E54; section 8 #14): keep-nothing is on, so the instructor confirms the Bedrock setup once for this exam folder
+    if (await p.isVisible("#bedrockChecklist")) for (let n = 1; n <= 5; n++) await p.check("#bedrockPoint" + n);
+    await p.waitForTimeout(300);
     for (const c of await p.$$("[data-q]")) await c.check();
     const a1 = await p.evaluate(() => document.getElementById("err1").textContent), r1g = await greyWhy("goRead"), s1g = await greyWhy("goSuggest");
     await p.click("#goRead");
@@ -219,7 +227,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     check("S6 the AI reader's Read runs before approval and keeps its readings; nothing says Read waits",
       r1g === null && readOk && online >= 5 && /Read<\/b> runs now|Read runs now/.test(a1), `${r1g} | ${readOk} | ${online} | ${a1}`);
     check("S6 Suggest (AI grading) is grey before approval, says why, and the page names the questions not approved",
-      s1g === WHY && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);
+      s1g === "First approve the rubric of Q1, in Grade." && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);
     // Grade: grading and grader packages
     await open("GradeLoop_grade.html");
     await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
@@ -241,6 +249,9 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     await until(() => document.querySelectorAll("[data-q]").length > 0);
     await p.evaluate(() => { for (const [id, v] of [["prov", "anthropic"], ["model", "test-model-99"]]) { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); s.dispatchEvent(new Event("input", { bubbles: true })); } });
     await p.fill("#key", "test-key-99-not-real");
+    // 1.4 (G3, E54; section 8 #14): keep-nothing is on, so the instructor confirms the Bedrock setup once for this exam folder
+    if (await p.isVisible("#bedrockChecklist")) for (let n = 1; n <= 5; n++) await p.check("#bedrockPoint" + n);
+    await p.waitForTimeout(300);
     for (const c of await p.$$("[data-q]")) await c.check();
     const s2g = await greyWhy("goSuggest"), a2 = await p.evaluate(() => document.getElementById("err1").textContent);
     await p.click("#goSuggest");

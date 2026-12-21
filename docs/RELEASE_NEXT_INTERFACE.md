@@ -15,7 +15,8 @@
   - section 8 lists the changed behaviours;
   - section 6 now holds only what is still open.
 - **Agreed:** revision 2, by the coordinator, 09:37, with C11 to C13. The Certifier sealed against it at `ade2e02` (12:38).
-- **This text, the first build commit:** C11 to C13 and the seal's readings 1 to 7 are written in (sections 6, P5, P6). Nothing else changes.
+- **This text, the first build commit:** C11 to C13 and the seal's readings 1 to 7 are written in (sections 6, P5, P6).
+- **Then:** the coordinator's additions A1 (G1, the ink rule) and A2 (G7, Suggest with nothing ticked) of 14:13.
 
 **For:** the coordinator to agree in writing; the Certifier to seal against; André Knoesen to rule on what section 6 still holds.
 
@@ -368,6 +369,16 @@ These pages change in this release, for the first time since 1.2 (E46 lifted by 
   - `confirmed`: `{ "by", "at", "choice": "looked" | "without_looking", "unmarked": [ ... ] }`;
 - the AI request never holds a blank box.
 
+**A1, the ink rule (coordinator, 14:13; C13 written out):** a box is "not blank" if it holds any mark that is:
+- darker than grey 170;
+- at least 4 mm in from the box edge;
+- at least 1 mm (4 pixels at 100 dpi) across, in either direction.
+
+Otherwise the box is blank. This replaces 1.3's row rule ("more than 3 dark pixels in a row"), which calls a thin steep stroke blank. The thin stroke that showed it: 2 pixels wide and about 9.5 mm long, steep, so that each row of ink holds 2 to 3 pixels.
+
+- **Where it lives:** `GLW.inkBlank(canvas, pxPerMm)` is the decision alone. `GLW.trimBlank` keeps 1.3's trimming of blank space for viewing, unchanged; only its `cut === "blank"` now comes from `inkBlank`.
+- **Its callers:** Check for names (the blank-box page), the AI reader's look before sending, and Grade's answer cards. Only the "blank" label changes; the pictures are 1.3's.
+
 **The ink rule on the existing test set** (coordinator section 3): `GLW.trimBlank` is run over all 92 boxes of `tests/check_for_names`.
 - Every planted box (29), the faint and tiny ones included, must be "not blank".
 - Every box with ordinary working must be "not blank".
@@ -532,6 +543,8 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 ### G7. Suggest grey until the rubrics are approved (the 1.2 walk, 09:42)
 
 **Root cause.** `#goSuggest` (`GradeLoop_reader.html` line 70) is a plain button whatever the rubrics' state.
+
+**A2 (coordinator, 14:13):** when no question is ticked, `#goSuggest` stays grey, with the reason for the first AI-allowed question whose rubric is not approved: "First approve the rubric of <name>, in Grade." Once every AI-allowed question's rubric is approved, it is pressable.
 
 **Behaviour proposed:** grey (`GLW.need(..., "grey", <reason>)`) until each ticked question's rubric is approved. The reason reads, exactly, "First approve the rubric of <question>, in Grade.", naming the first unapproved one.
 

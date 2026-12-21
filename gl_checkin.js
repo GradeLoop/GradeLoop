@@ -201,6 +201,12 @@
       const k = m[1], cur = isObj(u[k]) && u[k].on ? u[k] : { on: false, service: g.ai.service, region: g.ai.region, model: g.ai.model };
       if (!m[2]) u[k] = v ? { ...cur, on: true } : { on: false };
       else { u[k] = { ...cur, on: true, [m[2]]: v }; if (m[2] === "service") u[k].model = v === "ollama" ? "qwen2.5vl:7b" : MODELS[v] || ""; }
+      // C9 (E40): categorizing and suggesting run together, on one service and model; only reading may differ
+      const pair = { categorizing: "suggesting", suggesting: "categorizing" }[k];
+      if (pair && isObj(u[k]) && u[k].on && isObj(u[pair]) && u[pair].on) {
+        if (m[2]) u[pair] = { ...u[pair], service: u[k].service, region: u[k].region, model: u[k].model };
+        else u[k] = { ...u[k], service: u[pair].service, region: u[pair].region, model: u[pair].model };
+      }
       if (!AI_KINDS.some(([x]) => isObj(u[x]) && u[x].on)) { u.scope = "none"; c.services.ai_grading = false; }
     }
     g.ai_use = u;
@@ -652,7 +658,7 @@ My change:
       const u = g.ai_use, on = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [];
       const f0 = on.length ? u[on[0][0]] : null, one = on.every(([k]) => u[k].service === f0.service && u[k].model === f0.model && (u[k].region || "") === (f0.region || ""));
       const keeps = "";     // "keeps nothing" is the instructor's commitment, under You will (André Knoesen, 20:52); not enforced in this release
-      if (aiRows(c) && g.ai.service !== "none" && (!on.length || one))
+      if (aiRows(c) && g.ai.service !== "none" && (!on.length || one) && !(f0 && f0.service === "ollama"))   // every kind on Ollama: named per kind below
         will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading${keeps}.`, page: "grading" });
       else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
         will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : SERVICE_NAME[x.service]}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}${x.service === "ollama" ? "" : keeps}.`, page: "grading" }); }
@@ -766,7 +772,13 @@ My change:
         let st = null; try { st = await GLW.examStatus(h); } catch (e) { /* unreadable: from the answers only */ }
         const B = board(c, st);
         withCheckin.push({ name, h, at: f.lastModified, title: B.title || name, term: B.term, here: B.here, next: B.here === "done" ? "done" : "next: " + B.hereName });
-      } else if ((await GLW.kind(h)).kind === "exam") before.push({ name, h });
+      } else if ((await GLW.kind(h)).kind === "exam") {
+        // G11: an exam made before the check-in is listed like the others: its title and term, its next step, Open
+        let st = null, ex = null; try { st = await GLW.examStatus(h); } catch (e) {}
+        try { ex = JSON.parse(await (await (await (await h.getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()); } catch (e) {}
+        const here = st ? GLW.hereStep(st, null) : "author";
+        before.push({ name, h, title: (ex && (ex.title || ex.code)) || name, term: (ex && ex.term) || "", here, next: here === "done" ? "done" : "next: " + GLW.STEP[here].name });
+      }
     }
     withCheckin.sort((a, b) => b.at - a.at);     // each row also names its folder: exams of the same title and term differ there before.sort((a, b) => a.name.localeCompare(b.name));
     return { withCheckin, before };
