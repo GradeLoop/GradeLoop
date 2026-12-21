@@ -69,6 +69,18 @@
   </details>
 </section>
 
+<section id="sApprove" data-gl-screen="intake-approve" class="hide">
+  <h2>The solutions and rubrics</h2>
+  <p class="lead" id="approveLead">Read each answer unit's final answer and grading items. <b>Then type your name and approve them all at once.</b></p>
+  <div class="row"><label>Approved by (your name): <input type="text" id="intakeBy" autocomplete="name"></label> <button type="button" id="intakeApprove" data-gl-primary>Approve the solutions and rubrics</button> <span id="approveMsg"></span></div>
+  <p class="muted" data-gl-oneline>The rubric's final answer is the one used for grading; one approval covers the whole exam, with your name and the time.</p>
+  <table><thead><tr><th>Unit</th><th>Points</th><th>Final answer (the rubric's)</th><th>Grading items</th></tr></thead><tbody id="approveBody"></tbody></table>
+  <details data-gl-why><summary>What happens and why</summary>
+    <p>The solutions and the rubric came with your folder. GradeLoop shows each unit's final answer as the rubric gives it, and, where the solutions word it differently, theirs beside it, for you to compare (E26). Kind A items add points from zero; kind B items take points off the unit's points, and a unit's score never goes below zero.</p>
+    <p>When you approve, GradeLoop writes version 1 of the exam record and the files the print shop and the grading shop read, and records who approved and when. A later change makes a new version, never an edit in place.</p>
+  </details>
+</section>
+
 <script src="lib/katex/katex.min.js"></script>
 <script src="gl_workspace.js"></script>
 <script src="gl_record_of_use.js"></script>
@@ -87,7 +99,7 @@ async function dirOf(d, ...path) { try { for (const x of path) d = await d.getDi
 async function fileOf(d, ...path) { const dir = await dirOf(d, ...path.slice(0, -1)); try { return dir ? await (await dir.getFileHandle(path.at(-1))).getFile() : null; } catch (e) { return null; } }
 async function jsonOf(d, ...path) { const f = await fileOf(d, ...path); try { return f ? JSON.parse(await f.text()) : null; } catch (e) { return null; } }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const SCREENS = { folder: "sFolder", gate: "sGate", units: "sUnits" };
+const SCREENS = { folder: "sFolder", gate: "sGate", units: "sUnits", approve: "sApprove" };
 let root = null, src = null, ci = null, roles = {}, last = null;
 
 function show(which) {
@@ -248,7 +260,48 @@ function drawUnits() {
   GLW.need($("unitsContinue"), "need");
 }
 $("labelsChoice").onchange = async () => { GLI.applyChange(draft, "labels", $("labelsChoice").value, byName(), new Date().toISOString()); await saveDraft(); drawUnits(); };
-$("unitsContinue").onclick = () => { /* the approval comes next (B4) */ };
+$("unitsContinue").onclick = async () => { await openApprove(); show("approve"); };
+
+// ------------------------------------------------------------------ the approval, once (B4; E25 point 4, E2, S6, E26)
+let gateNow = null;
+const sentenceList = it => it.map(i => `${i.pts > 0 ? "+" : ""}${i.pts}: ${esc(i.text)}`).join("<br>");
+async function openApprove() {
+  gateNow = GLI.gate(await copyFiles(), { roles });
+  const gu = new Map(gateNow.units.map(u => [u.n, u])), v1 = await jsonOf(root, "record", "v1", "exam_record.json");
+  $("approveBody").innerHTML = draft.units.map(u => { const r = gu.get(u.n), fa = r.final_rubric || r.final_solutions || "";
+    const other = r.final_solutions && r.final_rubric && r.final_solutions !== r.final_rubric ? `<br><span class="muted">The solutions word it: ${esc(r.final_solutions)}</span>` : "";
+    return `<tr data-unit="${u.n}"><td><b>${esc(u.name)}</b></td><td>${u.points}</td><td>${esc(fa)}${other}</td><td>${sentenceList(r.items)}</td></tr>`; }).join("");
+  $("approveLead").innerHTML = `Rubric kind ${gateNow.kind}: ${gateNow.kind === "B" ? "items take points off; a unit's score never goes below zero" : "items add points from zero"}. <b>Read each unit, then type your name and approve them all at once.</b>`;
+  if (!$("intakeBy").value) $("intakeBy").value = byName();
+  approved(v1);
+}
+function approved(v1) {
+  const done = !!(v1 && v1.approval);
+  $("intakeBy").disabled = done; $("intakeApprove").disabled = done;
+  GLW.need($("intakeBy"), done ? "" : $("intakeBy").value.trim() ? "" : "need");
+  GLW.need($("intakeApprove"), done ? "isdone" : $("intakeBy").value.trim() ? "need" : "grey", "First type your name.");
+  $("approveMsg").innerHTML = done ? `<span class="ok">Approved by ${esc(v1.approval.by)} on ${esc(new Date(v1.approval.at).toLocaleString())}.</span>` : "";
+}
+$("intakeBy").oninput = () => approved(null);
+$("intakeApprove").onclick = async () => {
+  const by = $("intakeBy").value.trim(); if (!by) return;
+  if (await jsonOf(root, "record", "v1", "exam_record.json")) return;
+  const at = new Date().toISOString(), files = await copyFiles();
+  const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+  const exam_id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now());
+  const bin = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, typeof b === "string" ? new TextEncoder().encode(b) : b]));
+  const v = await GLI.makeVersion({ draft, gate: gateNow, ci, files: bin, approval: { by, at }, version: 1, based_on: null, exam_id, made_by, changes: draft.changes });
+  await writeVersion(v);
+  await step({ step: "approval", at, by, version: 1, made_by, result: "approved" });
+  await step({ step: "version", at, by, version: 1, made_by, result: await GLI.versionFingerprint(v.record) });
+  approved(v.record); setLast({ version: v.record });
+};
+// the shop files and the version's record, written as the version says (sections 2 and 3)
+async function writeVersion(v) {
+  for (const [p, b] of Object.entries(v.shop)) { const parts = p.split("/"); let d = root; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); await GLW.writeFile(d, parts.at(-1), b); }
+  const vd = await (await root.getDirectoryHandle("record", { create: true })).getDirectoryHandle("v" + v.record.version, { create: true });
+  await GLW.writeFile(vd, "exam_record.json", JSON.stringify(v.record, null, 2) + "\n");
+}
 </script>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 <script src="gl_version.js"></script>

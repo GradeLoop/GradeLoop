@@ -351,12 +351,16 @@
     for (const qn of deep) report("labels-deep", [ex], units.filter(u => u.q === qn && u.l4).map(u => u.label_as_written), `Question ${qn} goes four levels deep. GradeLoop's own labels go to three. Use your own labels as written, or change the question in your files.`);
 
     // the answer units, as the next screens use them (interface section 3.3)
+    // GradeLoop's own labels number the questions 1, 2, 3 in order (E44; interface section 3.1.2)
+    const place = new Map(); for (const u of units) if (!place.has(u.q)) place.set(u.q, String(place.size + 1));
+    for (const u of units) u.name = place.get(u.q) + u.name.slice(u.q.length);
     result.units = units.map((u, n) => {
       const f = formOf(u), so = S.get(u.key), r = R.get(u.key);
       const stemQ = E.all.find(x => x.q === u.q && x.part === null), stemP = u.sub ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === null) : null;
-      return { n, name: u.name, label_generic: u.name, label_as_written: u.label_as_written, question: u.q, part: u.part, sub: u.sub, level4: u.l4,
+      return { n, name: u.name, label_generic: u.name, label_as_written: u.label_as_written, question: place.get(u.q), part: u.part, sub: u.sub, level4: u.l4,
         points: u.points === null ? null : u.points / 1000, form: f.form, choices: f.choices, figure: f.figure,
         text: [stemQ && stemQ !== u ? stemQ.body.join("\n") : "", stemP ? stemP.body.join("\n") : "", u.body.join("\n")].filter(x => x.trim()).join("\n").trim(),
+        stem: stemQ && stemQ !== u ? stemQ.body.join("\n").trim() : "", stem_part: stemP ? stemP.body.join("\n").trim() : "", body: u.body.join("\n"),
         solution: so ? workedOf(so) : "", final_solutions: so ? finalOf(so) : null, final_rubric: r ? finalOf(r) : null,
         items: r ? itemsOf(r).map(i => ({ pts: i.pts / 1000, text: i.text })) : [], common_errors: r ? commonErrors(r) : "" };
     });
@@ -419,6 +423,76 @@
     return "";
   }
 
+  // --- the exam record and the shop files (interface sections 3 and 4; B4) ------------------------------------------
+  // A unit's words as Print prints them (section 3.1.1): the part's label and its points phrase taken out (N1), each figure
+  // placeholder turned into its figure line, a drawn-on figure left out (it prints inside the box, R5).
+  function printWords(t, figs, drawn) {
+    return t.replace(/^\s*(?:\*\*)?\([a-h]\)(?:\*\*)?\s*/, "").replace(new RegExp("\\s*" + PTS.source, "gi"), "")
+      .replace(/^[ \t]*\[FIGURE\s+(Q\d+_\d+)\s*:[^\]]*\][ \t]*$/gim, (m, nm) => nm === drawn ? "" : `![](figures/${base(figs[nm] || nm + ".png")})`)
+      .replace(/\n{3,}/g, "\n\n").trim();
+  }
+  // the author input Print reads (section 3.1.1), from the version and the gate's reading
+  function authorInput(rec, g, ci) {
+    const ex = (ci && ci.exam) || {}, d = g.details || {}, figs = Object.fromEntries((g.figures || []).filter(f => f.file).map(f => [f.name, f.file]));
+    const title = ex.title || d.title || "", course = ex.course || d.course || "", term = ex.term || d.term || "";
+    const instr = (g.instructions || "").split("\n").filter(l => !/\bthis exam has \w+ pages\b/i.test(l)).join("\n").trim();
+    const L = [`# ${course} ${title}: author input`, "", "## Exam details (required)", "", `exam title: ${title}  `, `course: ${course}  `, `term: ${term}  `, `labels: ${rec.labels}`, "",
+      "## Instructions for students (optional)", "", instr, "", "---", "", "## Questions (required)", ""];
+    const gu = new Map(g.units.map(u => [u.n, u]));
+    const lines = (u, w) => { const o = [`label: ${u.name}`, `points: ${u.points}`];
+      o.push(u.form === "mc" && u.choices.length ? `answer: mark one of ${u.choices.join(" ")}` : u.form === "draw_on_figure" && u.figure ? `answer: draw on figure ${u.figure}` : `answer space: ${u.space_cm} cm`);
+      return o.concat(["", w, ""]); };
+    let lastQ = null, lastP = null;
+    for (const u of rec.units) {
+      const r = gu.get(u.n), drawn = u.form === "draw_on_figure" ? u.figure : null;
+      if (u.question !== lastQ) {
+        lastQ = u.question; lastP = null;
+        const qName = rec.labels === "generic" ? u.question : (r.label_as_written.match(/^[^(]+/) || [u.question])[0];
+        L.push(`## Question ${u.question}`, `label: ${qName}`, "");
+        if (u.part === null) { L.push(...lines(u, printWords(r.body, figs, drawn)).slice(1)); continue; }
+        if (r.stem) L.push(printWords(r.stem, figs, drawn), "");
+      }
+      if (u.sub && u.part !== lastP && r.stem_part) L.push(`### (${u.part})`, "", printWords(r.stem_part, figs, drawn), "");
+      lastP = u.part;
+      L.push(`### (${u.part})${u.sub ? ` (${u.sub})` : ""}${u.level4 ? ` (${u.level4})` : ""}`, ...lines(u, printWords(r.body, figs, drawn)));
+    }
+    if (g.reference && g.reference.trim()) L.push("## Reference material (optional)", "", g.reference.trim(), "");
+    return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
+  }
+  const qid = n => "q" + String(n).padStart(2, "0");
+  // one rubric file per unit (section 3.2.1), named by number only for its version (revision 8)
+  function rubricFile(u, r, kind, approval, version) {
+    const items = (r.items || []).map((it, i) => ({ id: "i" + (i + 1), text: it.text, pts: it.pts }));
+    items.push({ id: "none", text: kind === "B" ? "Nothing to take off" : "Nothing worth credit", pts: 0 });
+    const answer = r.final_rubric || r.final_solutions || "";
+    const o = { question: u.name, points: u.points, mode: kind === "B" ? "subtract" : "add", items, answer, solution: r.solution || "" };
+    if (r.final_solutions && r.final_rubric && r.final_solutions !== r.final_rubric) o.answer_solutions = r.final_solutions;
+    if (r.common_errors) o.common_errors = r.common_errors;
+    Object.assign(o, { status: "approved", approved_by: approval.by, approved_at: approval.at, approved_with: "the whole exam, at once (intake)",
+      exam_record: { version }, history: [{ status: "approved", by: approval.by, at: approval.at, version }] });
+    return JSON.stringify(o, null, 1) + "\n";
+  }
+  // version k of the exam record and its shop files (sections 3.3, 4.1, 4.2). files: the pre-prepared copy (for figures and
+  // its fingerprint); returns { record, shop: { path: text or bytes } }; record.content holds each shop file's SHA-256.
+  async function makeVersion({ draft, gate: g, ci, files, approval, version = 1, based_on = null, exam_id, made_by, changes }) {
+    const ai = aiUse(ci), units = draft.units.map(u => ({ n: u.n, name: u.name, label_generic: u.label_generic, label_as_written: u.label_as_written,
+      question: u.question, part: u.part, sub: u.sub, level4: u.level4, points: u.points, space_cm: u.space_cm, space_defaulted: u.space_defaulted,
+      arrives: u.arrives, arrives_set_by: u.arrives_set_by, form: u.form, choices: u.choices || [], figure: u.figure || null, ai: ai.scope === "none" ? false : !!u.ai, flags: u.flags || [] }));
+    const rec = { gradeloop_exam_record: "1.0", exam_id, version, based_on, kind: (ci && ci.exam && ci.exam.kind) || "exam" };
+    const pf = {}; for (const p of Object.keys(files).sort(byName)) pf[p] = await sha256Hex(files[p]);
+    rec.pre_prepared = { fingerprint: await fingerprint(Object.fromEntries(Object.keys(files).sort(byName).map(p => [p, files[p]]))), files: pf };
+    Object.assign(rec, { labels: draft.labels, units, total: units.reduce((a, u) => a + Math.round(u.points * 1000), 0) / 1000, stated_total: g.stated_total, ai_use: ai, approval });
+    const shop = {}, gu = new Map(g.units.map(u => [u.n, u]));
+    shop["author/author_input.md"] = authorInput(rec, g, ci);
+    for (const f of g.figures || []) if (f.file) shop["author/figures/" + base(f.file)] = files[f.file];
+    for (const u of units) shop[`grading/rubric/${qid(u.n)}.json`] = rubricFile(u, gu.get(u.n), g.kind, approval, version);
+    shop["solutions_approval.json"] = JSON.stringify({ approved_by: approval.by, approved_at: approval.at, before_exam: true, questions: units.map(u => u.name), via: "intake", exam_record: { version } }, null, 1) + "\n";
+    rec.content = {}; for (const p of Object.keys(shop)) rec.content[p] = await sha256Hex(shop[p]);
+    rec.changes = changes || []; rec.made_by = made_by;
+    return { record: rec, shop };
+  }
+  const versionFingerprint = rec => sha256Hex(canonical(rec));
+
   // --- fingerprints (interface sections 4.2 and 4.3) ------------------------------------------------------------
   const enc = s => typeof s === "string" ? new TextEncoder().encode(s) : s;
   async function sha256Hex(data) {
@@ -446,6 +520,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

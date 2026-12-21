@@ -97,3 +97,23 @@ END OF FILE
 `;
 const folder = () => ({ "ZZ999_exam.md": EXAM, "ZZ999_solutions.md": SOL, "ZZ999_rubric.md": RUB, "figures/Q2_1.png": PNG });
 if (typeof module !== "undefined") module.exports = { PNG, EXAM, SOL, RUB, folder };
+
+// An exam folder in memory, with the File System Access calls GradeLoop's pages make (getDirectoryHandle, getFileHandle,
+// entries, getFile, text, arrayBuffer), for the Node tests that run gl_workspace.js's readers on files the intake wrote.
+function memDir(name, files) {
+  const kids = new Map();
+  const dir = { kind: "directory", name,
+    async getDirectoryHandle(n, o) { let d = kids.get(n); if (!d && o && o.create) { d = memDir(n, {}); kids.set(n, d); } if (!d || d.kind !== "directory") throw new DOMException("not found", "NotFoundError"); return d; },
+    async getFileHandle(n, o) { let f = kids.get(n); if (!f && o && o.create) { f = memFile(n, new Uint8Array()); kids.set(n, f); } if (!f || f.kind !== "file") throw new DOMException("not found", "NotFoundError"); return f; },
+    async *entries() { for (const [k, v] of kids) yield [k, v]; }, async *keys() { for (const k of kids.keys()) yield k; },
+    async queryPermission() { return "granted"; } };
+  dir._kids = () => kids;
+  for (const [p, data] of Object.entries(files)) { const parts = p.split("/"); let d = dir;
+    for (const x of parts.slice(0, -1)) { if (!d._kids().has(x)) d._kids().set(x, memDir(x, {})); d = d._kids().get(x); }
+    d._kids().set(parts.at(-1), memFile(parts.at(-1), typeof data === "string" ? new TextEncoder().encode(data) : data)); }
+  return dir;
+}
+function memFile(name, bytes) {
+  return { kind: "file", name, async getFile() { return { name, size: bytes.length, async text() { return new TextDecoder().decode(bytes); }, async arrayBuffer() { return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length); } }; } };
+}
+if (typeof module !== "undefined") Object.assign(module.exports, { memDir });

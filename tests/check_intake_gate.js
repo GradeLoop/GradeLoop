@@ -101,8 +101,28 @@ run("F2 draw on the figure that follows: proposed as draw on the figure", f => {
   check("U4 an answer space changed is no longer GradeLoop's value; the labels choice renames every unit; a points value below zero is refused with a sentence",
     d.units[0].space_cm === 6 && !d.units[0].space_defaulted && d.units.every(x => x.name === x.label_as_written) && /above zero/.test(bad) && d.units[0].points === 4); }
 
+// B4: version 1 and the shop files; Grade's own gate and the board read the intake's approval (coordinator, 18:21, proposal 2)
+const { memDir } = require("./intake_fixture.js");
+const ci = { persona: { name: "A. Tester99" }, exam: { title: "Quiz", course: "ZZ 999", term: "Fall 2026", source: "prepared_folder", kind: "exam" },
+  services: { grade: true, ai_grading: true, print: true, scan_in: true, return: true }, grading: { grade_in: "gradeloop" } };
+const versionDone = (async () => {
+  const draft = { labels: "generic", units: GLI.unitsFrom(clean, ci), changes: [] };
+  const v = await GLI.makeVersion({ draft, gate: clean, ci, files: folder(), approval: { by: "A. Tester99", at: "2026-12-20T18:30:00Z" }, exam_id: "x99", made_by: { gradeloop: "test", fingerprint: "0".repeat(64) } });
+  check("B1 version 1: the approval, the units, a version fingerprint over the canonical record; the rubric and approval files name the version by number only (revision 8)",
+    v.record.version === 1 && v.record.approval.by === "A. Tester99" && v.record.units.length === 3 && /^[0-9a-f]{64}$/.test(await GLI.versionFingerprint(v.record))
+    && Object.keys(v.shop).filter(k => /rubric|approval/.test(k)).every(k => /"exam_record": \{\s*"version": 1\s*\}/.test(v.shop[k]) && !/fingerprint/.test(v.shop[k])));
+  // the exam folder as Print leaves it: exam\exam.json's boxes (a stand-in here, one per unit, as Print names them; B5 tests Print's own)
+  const exam = { boxes: v.record.units.map(u => ({ name: u.name, points: u.points, people_only: !u.ai })) };
+  const W = require("../gl_workspace.js");
+  const ex = memDir("in99_exam", { ...v.shop, "checkin.json": JSON.stringify(ci), "exam/exam.json": JSON.stringify(exam) });
+  const st = await W.solutionsState(ex), gt = await W.solutionsGate(ex), S = await W.examStatus(ex), item = S.items.find(i => i.id === "solutions");
+  check("B2 Grade's gate opens on the intake's approval: GLW.solutionsState approved, GLW.solutionsGate ok with no line; the board's Solutions and rubrics item is done (S6, E25)",
+    st.approved && st.missing.length === 0 && gt.ok === true && gt.line === "" && item && item.done === true, JSON.stringify({ st, gt, item }));
+})();
+
 // fingerprints (interface section 4.3)
 (async () => {
+  await versionDone;
   const a = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "one" }), b = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "one" }), c = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "onf" });
   check("P1 the same files give the same fingerprint; one changed file changes it", a === b && a !== c && /^[0-9a-f]{64}$/.test(a));
   check("P2 canonical JSON: keys sorted, no spaces", GLI.canonical({ b: 1, a: [2, { d: null, c: "x" }] }) === '{"a":[2,{"c":"x","d":null}],"b":1}');

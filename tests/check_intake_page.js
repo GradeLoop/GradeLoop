@@ -165,6 +165,29 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("U5 the changes survive a reload: 7 cm, an image ticked for AI again, labels as written (B3)",
       R[0].space === "7" && R[2].arrives === "image" && R[2].ai && (await p.inputValue("#labelsChoice")) === "as written", JSON.stringify(R));
 
+    // B4: the approval, once
+    await p.click("#unitsContinue");
+    check("A1 the approval screen: one main button, Approve the solutions and rubrics; the approver's name from the check-in (#intakeBy, N10); each unit's final answer and items",
+      await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)')) && await marks() && (await p.inputValue("#intakeBy")) === "A. Tester99"
+      && (await p.evaluate(() => document.querySelectorAll("#approveBody tr").length)) === 3 && /12 W/.test(await p.textContent("#approveBody")));
+    const t0a = Date.now();
+    await p.click("#intakeApprove"); await until(() => /Approved by A\. Tester99/.test(document.getElementById("approveMsg").textContent));
+    const V = await readJSON("record/v1/exam_record.json"), steps2 = (await readJSON("record/steps.json")).steps;
+    let contentOk = !!V; for (const [rel, sha] of Object.entries((V && V.content) || {})) { const b = await readFile(EXAM, rel); if (!b || require("crypto").createHash("sha256").update(Buffer.from(b)).digest("hex") !== sha) contentOk = false; }
+    check("A2 version 1 of the exam record: who approved and when, the units as confirmed (7 cm, an image ticked again, labels as written), the screen's changes, made_by (sections 3.3, 4.1)",
+      V && V.version === 1 && V.based_on === null && V.approval.by === "A. Tester99" && Date.parse(V.approval.at) >= t0a - 5000 && V.labels === "as written" && V.units[0].space_cm === 7 && V.units[2].arrives === "image" && V.units[2].ai === true
+      && V.changes.length >= 4 && V.made_by && /^[0-9a-f]{64}$/.test(V.made_by.fingerprint) && V.exam_id && V.pre_prepared && Object.keys(V.pre_prepared.files).length === 5, JSON.stringify(V && { ...V, units: undefined, content: undefined }).slice(0, 600));
+    check("A3 its content names every shop file, each matching byte for byte: the author input, the figure, every rubric file and solutions_approval.json (revision 8)",
+      contentOk && ["author/author_input.md", "author/figures/Q2_1.png", "grading/rubric/q00.json", "grading/rubric/q01.json", "grading/rubric/q02.json", "solutions_approval.json"].every(k => k in V.content), JSON.stringify(V && V.content));
+    const q0 = await readJSON("grading/rubric/q00.json"), sa = await readJSON("solutions_approval.json"), ai = Buffer.from(await readFile(EXAM, "author/author_input.md")).toString("utf8");
+    check("A4 the rubric files: the unit's label, points, kind A as add, the rubric's final answer, approved by the approver, the version by number only, history (section 3.2.1)",
+      q0.question === "1(a)" && q0.points === 4 && q0.mode === "add" && q0.answer === "12 W" && q0.status === "approved" && q0.approved_by === "A. Tester99"
+      && JSON.stringify(q0.exam_record) === '{"version":1}' && q0.history[0].version === 1 && q0.items.at(-1).id === "none" && sa.via === "intake" && JSON.stringify(sa.exam_record) === '{"version":1}', JSON.stringify(q0));
+    check("A5 the author input: the labels line, each unit's label, points and answer space, the figure line; no points phrase in the words (section 3.1.1, N1)",
+      /^labels: as written$/m.test(ai) && /^label: 1\(a\)$/m.test(ai) && /^points: 4$/m.test(ai) && /^answer space: 7 cm$/m.test(ai) && /!\[\]\(figures\/Q2_1\.png\)/.test(ai) && !/\(4 points\)/.test(ai), ai);
+    check("A6 the approval and the version are steps in record\\steps.json, with the approver and the time (section 4.4)",
+      steps2.some(x => x.step === "approval" && x.by === "A. Tester99" && x.version === 1) && steps2.some(x => x.step === "version" && x.version === 1));
+
     // no mathematics typesetter: the gate refuses, plainly, as a stop on the gate screen (coordinator, 17:53)
     const p2 = await ctx.newPage(); const errs2 = [];
     p2.on("pageerror", e => errs2.push(e.message));
