@@ -1,16 +1,16 @@
 > **Internal: not for publication.** GradeLoop project working document.
 
-# The prepared-folder intake: interface, revision 7
+# The prepared-folder intake: interface, revision 8
 
-**Written:** Sunday 20 December 2026, by the GradeLoop Builder; section 12 by the GradeLoop Certifier. **Revision 7, the agreed interface, for the Certifier's seal:** adds two hook lines the Certifier asked for (sections 4.2 and 11) and this header. **Revision 6** (`2c6885a`) inserted the Certifier's own 12.4, renamed fixture V4 to the Certifier's name, and made a rubric changed and not approved stop the zip only, not Proof (E47 (5)). **Revision 5** (`075100e`) added the Certifier's section 12 (15:25) with the Builder's answers (now section 12.5), and André Knoesen's confirmation of 15:32 on rubric versions (section 4.1). **Revision 4** applied E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 4 is commit `9606dec`; revision 3 is `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
+**Written:** Sunday 20 December 2026, by the GradeLoop Builder; section 12 by the GradeLoop Certifier. **Revision 8** answers the Certifier's eight readings of its seal (16:44; section 12.6), takes the version fingerprint out of the rubric and approval files (section 3.2), names input spec 0.5, says the spec rules over the prototype (section 8), and says what happens when a unit is changed to an image answer (section 6.2). **Revision 7** (`6e0be60`, sealed by the Certifier at `d8bd2b3`): adds two hook lines the Certifier asked for (sections 4.2 and 11) and this header. **Revision 6** (`2c6885a`) inserted the Certifier's own 12.4, renamed fixture V4 to the Certifier's name, and made a rubric changed and not approved stop the zip only, not Proof (E47 (5)). **Revision 5** (`075100e`) added the Certifier's section 12 (15:25) with the Builder's answers (now section 12.5), and André Knoesen's confirmation of 15:32 on rubric versions (section 4.1). **Revision 4** applied E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 4 is commit `9606dec`; revision 3 is `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
 **Status:** agreed by the Builder and the Certifier in writing (sections 12.3 to 12.5). No code until the Certifier has sealed C1 to C4.
 **Order:** Order 2 of `DRAFT_WORKORDERS_NEXT_RELEASE_INTAKE_2026-12-19.md`, "First, the interface".
-**Governing:** rulings register E17 to E47, A1 to A6, S5 to S7; `GRADELOOP_EXAM_INPUT_SPEC_v0.4.md` (the input spec); `GRADELOOP_GATE_PROTOTYPE_v0.4.py` (the gate's reference); `GRADELOOP_1.2_WALK_FINDINGS_2026-12-20.md` (UI rules U-1 to U-14).
+**Governing:** rulings register E17 to E47, A1 to A6, S5 to S7; `GRADELOOP_INPUT_SPEC_v0.5.md` (the input spec, in `prompts\stage1\`; version 0.5 changes only the labels sentence, E44); `GRADELOOP_GATE_PROTOTYPE_v0.4.py` (the gate's reference); `GRADELOOP_1.2_WALK_FINDINGS_2026-12-20.md` (UI rules U-1 to U-14).
 **Base:** branch `work/intake` from `work/stepin` at `22f3770`. No code.
 
 ## Terms (E43)
 
-- **Pre-prepared folder:** the folder as the instructor brought it. It passes **the gate** (the input spec, version 0.4). GradeLoop never changes it.
+- **Pre-prepared folder:** the folder as the instructor brought it. It passes **the gate** (the input spec, version 0.5). GradeLoop never changes it.
 - **The gate:** GradeLoop's exact check of a pre-prepared folder (input spec, section 7). The same folder always gives the same result.
 - **Answer unit:** a question without parts, a part, or a sub-part; each has its own points and its own answer box.
 - **Exam record** (version 1, 2, ...): the pre-prepared folder, rubrics included, plus GradeLoop's metadata (units, labels, points, answer spaces, how each answer arrives and its form, AI ticks, the approval). For homework it is the assignment record. It is **certified** against **the exam record spec** (section 3) before anything leaves for a shop.
@@ -165,11 +165,13 @@ The form Grade, the AI reader and Return read today, with the fields marked **ne
   "common_errors": "<the rubric's \"Common errors to watch for\", if any>",
   "status": "approved", "approved_by": "<name>", "approved_at": "<ISO time>",
   "approved_with": "the whole exam, at once (intake)",
-  "exam_record": { "version": 1, "fingerprint": "<hex>" },
+  "exam_record": { "version": 1 },
   "history": [ { "status": "approved", "by": "<name>", "at": "<ISO time>", "version": 1 } ] }
 ```
 
 The new fields are `answer_solutions`, `common_errors`, `exam_record` and `history`.
+
+**Which version a rubric file belongs to (revision 8, the Certifier's reading 5):** a rubric file names its version by number only, `exam_record: { version: k }`, never by the version's fingerprint. The link runs one way: the version's `content` holds each rubric file's SHA-256, taken over the file's bytes as written, whole, with nothing left out; the version's fingerprint covers `content` (section 4.2). A file cannot carry the fingerprint of a record that holds the file's own hash, so revision 7's `fingerprint` here made a circle; the number is known before the file is written and hashed, so none remains. The print record, made after the version, still names both number and fingerprint (section 3.2.3).
 
 **The rules:**
 - **Kind A (add):** `mode: "add"`. The items are in the order written, ids `i1`, `i2`, and so on, each `pts` positive, adding up exactly to `points`.
@@ -179,7 +181,7 @@ The new fields are `answer_solutions`, `common_errors`, `exam_record` and `histo
 
 #### 3.2.2 `solutions_approval.json` in the exam folder
 
-As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version", "fingerprint" }`.
+As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version" }`, by number only, for the same reason as the rubric files (section 3.2.1). It is in `content` like them.
 
 #### 3.2.3 The answer units, for Check for names, the AI reader and Grade
 
@@ -197,7 +199,7 @@ As 1.2 writes it, with **new** `"via": "intake"` and `"exam_record": { "version"
   "labels": "generic",
   "units": [
     { "n": 0, "name": "1", "label_generic": "1", "label_as_written": "Question 1",
-      "question": "1", "part": null, "sub": null,
+      "question": "1", "part": null, "sub": null, "level4": null,
       "points": 20, "space_cm": 10, "space_defaulted": false,
       "arrives": "handwritten", "arrives_set_by": "default",
       "form": "written", "choices": [], "figure": null,
@@ -357,6 +359,7 @@ From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, th
 
 - **Where it is kept:** one AI tick per unit, in the exam record (`units[n].ai`).
 - **When it shows:** only with `scope` `"some"` or `"all"`. Every tick starts ticked, except a unit whose answer arrives as an `image`, which starts unticked (S5).
+- **A unit changed to `image` after its tick was set** (revision 8, S5, A6): the tick is taken off when `arrives` becomes `image`, and the screen says so beside the unit: "An image answer starts as people only." Ticking it again is a deliberate step, recorded in the version's `changes` with who and when (`units[n].ai`, `from` false, `to` true). Changing `arrives` back from `image` does not tick it again by itself. After certification each change makes a new version, as any change does (fixture `R4_image_people_only`).
 - **What a tick sends:** the kinds that are on, by how the answer arrives (section 3.3): a `handwritten` answer is read first, then categorized or suggested; a `typed` answer skips reading.
 - **A change:** after certification, a change makes a new version.
 - **At print:** `exam.json` `people_only` is set to `!ai`.
@@ -401,7 +404,8 @@ A failure stops before Proof, in plain words. Each check has a code. A run lists
 ## 8. The gate (B2)
 
 - **Where it runs:** in the browser, in a module of its own, `gl_intake.js` (`GLI`), read by the intake page and by Node tests. No Python and no model call.
-- **What it follows:** the prototype rule for rule, and input spec section 7.
+- **What it follows:** input spec section 7, and the prototype rule for rule where they agree. **Where they differ, the spec rules** (revision 8): a unit with no final answer in either file stops, `no-final-answer` (the prototype gives only notes, X13); an exam without `END OF FILE` is reported, `no-end-of-file`, not a stop (the prototype stops, X16).
+- **Depth (revision 8, the Certifier's reading 2):** depth is read from the headings' nesting, not from the label's style. A question is the top heading; a part is the next level (a heading `(a)`, or a paragraph starting `(a)`); a sub-part is a heading one level below its part (`i.`, `(ii)`). Any heading one level below a sub-part is a **fourth level**, whatever its label (`##### (A)` under `#### i.` in fixture L2). A sub-part with fourth-level headings is not an answer unit; each fourth-level item is. The gate reports `labels-deep` (no stop); the unit's place carries `level4` (section 3.3) and the answer-unit row `data-level4`; in `author\author_input.md` the item is `### (b) (iii) (A)`.
 - **What it returns:** `{ roles, units, findings, repairs, reports }`. Each finding is `{ kind: "stop" | "repair" | "report", code, files, units, text }`, where `text` is the plain sentence the instructor can paste to a chat assistant.
 - **Codes:**
   - stops: `no-exam`, `two-exams`, `no-solutions`, `two-solutions`, `no-rubric`, `two-rubrics`, `no-points`, `parts-sum`, `total-differs`, `labels-differ`, `points-differ`, `no-solution`, `no-final-answer`, `no-kind`, `mixed-kinds`, `kind-a-sum`, `kind-b-no-floor`, `figure-no-image`, `image-unused`, `solution-figure-in-exam`, `solution-figure-name`, `solution-figure-no-blank`, `reference-missing`, `math-error`;
@@ -417,7 +421,7 @@ A failure stops before Proof, in plain words. Each check has a code. A run lists
 - five units, in the demo's order;
 - points 20, 15, 15, 25, 25;
 - answer spaces Q1 10 cm, 2(a) 6 cm, 2(b) 6 cm, Q3 10 cm, Q4 10 cm, set on the answer-unit screen as an instructor would (the defaults give other boxes);
-- the figure `Q3.png`, byte for byte.
+- the figure, named `Q3_1.png` as the spec names figures (in the pre-prepared folder's `figures\` and in `author\figures\`), with the bytes of the demo's `Q3.png`.
 
 **Labels:** with the labels `generic`, the names are `1`, `2(a)`, `2(b)`, `3`, `4`; the demo's own record names them `Q1`, `2(a)`, `2(b)`, `Q3`, `Q4`. The match is by question, part and points, not by the printed name, unless the Certifier wants the fixture made with labels `as written` and the instructor's labels set to the demo's.
 
@@ -445,6 +449,7 @@ Also unchanged: the Author route (E27 (2)), every 1.2 test, and exams from 1.1 a
 - **The approval:** `#intakeApprove`. The certification list is `<ol id="certList">` with `data-code` and `data-ok`.
 - **The zip:** `#zipSave`. The pick-up checks' result is `<ol id="zipCheck">` with `data-code` (`zip-file-changed`, `zip-not-last`, `zip-other-exam`, `zip-ok`, and, when **Save your exam's zip** stops on a rubric changed in Grade and not approved again, `rubric-not-approved`, section 4.1). The question on resuming is `#givenToStudents`, with `data-answer="yes|no"` on its two buttons, neither preselected.
 - **Read-only state:** `window.GLI.last`, a frozen copy of the last gate result, version, certification run, zip check and GradeLoop's own fingerprint (`made_by`). Nothing in it can be written back, and no hook skips a screen.
+- **Going back to a screen:** every control that returns to an earlier intake screen carries `data-gl-goto="<that screen's data-gl-screen>"`; back to the answer units is `data-gl-goto="intake-units"` (the Certifier's reading 3).
 - **Required fields:** they carry the red outline (`need`) until filled, and the primary button waits (U-2).
 
 ## 12. What the Certifier's runner needs, and the fixtures
@@ -573,3 +578,13 @@ All are invented, with no real exam and no real instructor's wording. They live 
 
 **The Builder agrees to section 12 as above.** With the Certifier's agreement of 12.3, this is the agreed interface.
 
+### 12.6 The Builder's answers to the Certifier's eight readings of its seal (20 December 2026, 17:05)
+
+1. **`data-role`:** confirmed: `exam`, `solutions` or `rubric` for the three files used. A file used for none of them carries `data-role="unused"` and is reported `file-unused`.
+2. **A fourth level (L2):** confirmed. The gate reads `##### (A)` under `#### i.` as a fourth level, by nesting, not by label (section 8). Each fourth-level item is an answer unit, with `level4` in the record and `data-level4` on its row (an addition; `data-name`, `data-question`, `data-part` and `data-sub` are as sealed).
+3. **Back to the answer units:** confirmed: `data-gl-goto="intake-units"` (section 11).
+4. **`#certAgain`:** confirmed: it shows on the certification screen whenever a certification has run; elsewhere `data-gl-goto="intake-approve"` reaches it.
+5. **The circle:** the root cause is that revision 7 had each rubric file carry the fingerprint of a record that holds the file's own hash. Revision 8 removes it: rubric files and `solutions_approval.json` name their version by number only, and `content` hashes them whole, with nothing left out (section 3.2.1). **This changes one sealed expectation:** the runner's check that "each rubric file names the version's fingerprint" becomes "each rubric file names the version's number, and `content` matches each rubric file byte for byte". The stand-in's way (hashing without the `exam_record` field) is not used.
+6. **The demo's figure:** confirmed: `figures\Q3_1.png`, with the bytes of `Q3.png` (section 9 corrected).
+7. **A finding's words:** confirmed: every finding carries a full plain sentence, always longer than 20 characters.
+8. **L1's own labels:** confirmed: `Q1`, `2(a)`, `2(b)`, `Q3`, `Q4`.
