@@ -31,8 +31,8 @@
   };
 
   // The check-in's five protections (checkin.json, privacy), and the one rule for which are on: Maximum turns every
-  // protection on. gl_checkin.js uses the same rule, from here. "Hold back unsure pages" (hold_unsure) is gone: no code
-  // carried it out (André Knoesen, 20:47); a check-in that still carries it is read and the key ignored.
+  // protection on. gl_checkin.js uses the same rule, from here. The protection for pages the local model was unsure of
+  // (hold_unsure) is gone: no code carried it out (André Knoesen, 20:47); a check-in that still carries it is read and the key ignored.
   const PROTECTIONS = [
     ["check_questions", "Check the questions"], ["names_check", "Look for names in answers"],
     ["ai_keeps_nothing", "Only an AI service that keeps nothing"], ["one_class_list", "One copy of the class list"],

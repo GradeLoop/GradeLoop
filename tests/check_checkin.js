@@ -221,7 +221,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // changed on purpose (André Knoesen, 20:52): "keeps nothing" is the instructor's commitment, under You will; GradeLoop does not claim to enforce it
   check("8a the agreement lists the saved answers: 62 booklets on Legal, Bedrock us-west-2; keeping nothing is the instructor's own line, not GradeLoop's; no delete-date line",
     all.some(x => /print 62 booklets on Legal paper/.test(x.text)) && all.some(x => /^Use Amazon Bedrock \(us-west-2\), model us\.anthropic\.claude-opus-4-8, for AI-assisted grading\.$/.test(x.text))
-    && C.agreementLines(filled()).you.some(x => x.text === "Use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).")
+    && C.agreementLines(filled()).you.some(x => x.text === "I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).")
     && !C.agreementLines(filled()).will.some(x => /retention|keep nothing/.test(x.text))
     && !all.some(x => /Delete the full scans/.test(x.text)));
   // two protections made true (André Knoesen, 20:47 and 20:52)

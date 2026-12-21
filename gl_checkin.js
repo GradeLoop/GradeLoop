@@ -659,7 +659,7 @@ My change:
     if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
     if (s.grade && g.grade_in === "gradeloop") you.push({ text: gradersLine(c), page: "grading" });
     if (studentWork(c) && ps.on.ai_keeps_nothing && s.grade && g.grade_in === "gradeloop" && aiRows(c) && g.ai.service !== "none")
-      you.push({ text: "Use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).", page: "privacy" });
+      you.push({ text: "I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).", page: "privacy" });
     if (studentWork(c) && ps.count) you.push({ text: `Know that you turned off: ${ps.off.map(o => o.label).join(", ")}. Your record of use notes it.`, page: "privacy" });
     return { will, you, badge: ps.badge, shade: ps.shade, count: ps.count };
   }
