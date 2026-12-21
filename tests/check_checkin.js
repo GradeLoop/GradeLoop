@@ -28,7 +28,7 @@ const NOW = new Date("2026-12-15T21:20:00Z");
 function filled() {
   const c = C.blank();
   Object.assign(c.persona, { name: "A. Instructor", institution: "UC Davis", department: "ECE", chat_assistants: ["Claude", "Gemini"], learning_system: "canvas" });
-  Object.assign(c.exam, { file: "author/author_input.md", course: "Engineering 6", term: "Winter 2020", title: "Engineering 6 Final Examination", folder_name: "Engineering6_FinalExamination_WQ2020" });
+  Object.assign(c.exam, { source: "author", kind: "exam", file: "author/author_input.md", course: "Engineering 6", term: "Winter 2020", title: "Engineering 6 Final Examination", folder_name: "Engineering6_FinalExamination_WQ2020" });
   Object.assign(c.exam.printing, { students: 60, extra_copies: 2 });
   c.grading.graders = { count: 3, instructor_grades: true };
   return C.fillDefaults(C.settle(c));
@@ -94,8 +94,18 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const b0 = C.blank(), ui0 = {}, uiAll = { created: true, scans: true, classlist: true };
   const keys = (c, pg, u) => C.reds(c, pg, u).map(x => x.key).join(",");
   check("3a a new check-in: Name red on Persona, and the chat assistants (AI help with solutions and rubrics needs two, ruling of 16:52); the exam file, Create, students and extra copies red on Exam Profile; both Select this folder red on Before Scan in; Paper on Legal",
-    keys(b0, "persona", ui0) === "persona.name,persona.chat_assistants" && keys(b0, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
+    keys(b0, "persona", ui0) === "persona.name,persona.chat_assistants" && keys(b0, "exam", ui0) === "exam.source,exam.kind,exam.file,exam.printing.students,exam.printing.extra_copies,create"
     && keys(b0, "before", ui0) === "scans,classlist" && b0.exam.printing.paper === "legal" && !/<option value=""><\/option>/.test(page));
+  // 3a2 (André Knoesen, 18:36): 1.2's behaviour pinned. A check-in from before this release has no exam.source: it loads as
+  // Author and an exam, shows exactly 1.2's reds on the exam page, and its agreement's AI line is 1.2's, word for word.
+  { const old = JSON.parse(C.serialize(C.settle(C.blank()), { now: NOW })); delete old.exam.source; delete old.exam.kind; delete old.grading.ai_use;
+    const o = C.load(old), f12 = JSON.parse(C.serialize(filled(), { now: NOW })); delete f12.exam.source; delete f12.exam.kind; delete f12.grading.ai_use;
+    const line = l => l.text, ag = C.agreementLines(f12).will.map(line).find(t => /AI-assisted grading/.test(t));
+    const pf = v(c => { c.exam.source = "prepared_folder"; c.exam.file = ""; });
+    check("3a2 a check-in from before this release: Author and an exam; exactly 1.2's reds on the exam page; the agreement's AI line as 1.2 wrote it. On the prepared route, the exam file and the figures question are neither shown nor red",
+      o.exam.source === "author" && o.exam.kind === "exam" && keys(o, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
+      && ag === "Use Amazon Bedrock (us-west-2), model us.anthropic.claude-opus-4-8, for AI-assisted grading, only with retention set to none."
+      && !C.show.examFile(pf) && !C.reds(pf, "exam", uiAll).some(x => x.key === "exam.file") && C.show.examFile(filled()), keys(o, "exam", ui0) + " | " + ag); }
   const states = [b0, filled(), v(c => c.persona.name = ""), raw(c => c.grading.graders.count = 0), v(c => c.grading.rubric_items_by = c.grading.solutions_by), v(c => c.grading.ai.model = "x")];
   const uis = [{}, uiAll, { created: true }, { created: true, scans: true }, { fileChosen: true }];
   check("3b Next is available exactly when nothing on the page is red, on every page, in every state tried", states.every(c => uis.every(u => ["services", "persona", "privacy", "exam", "before", "grading", "format"]
@@ -109,6 +119,22 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && /const pg = sec\.dataset\.section, st = GLC\.pageState\(C, pg, ui\);/.test(page) && /GLW\.need\(el, k === "red" \? "need" : k === "green" \? "isdone" : ""\)/.test(page)
     && !/\(required\)|Choose one/.test(page), [...allRedKeys].filter(k => !reqs.has(k)).join(", "));
 
+  // 3d2 (coordinator, 18:41): a filled check-in on the prepared route has no red on any page, and Register the exam makes the
+  // folder with no exam file in it: the hidden fields are not still required
+  { const pf = v(c => { c.exam.source = "prepared_folder"; c.exam.file = ""; c.exam.figures = null; });
+    const pd = new Dir("GradeLoop exams"); let made = null; try { made = await C.createExam(pd, C.folderName(pf), pf, null, { now: NOW }); } catch (e) { made = { error: e }; }
+    const d = made && made.dir ? pd.items.get(made.dir.name) : null;
+    check("3d2 a filled check-in on the prepared route (no exam file, no figures answer): no red on any page; Register the exam makes the folder with no exam file",
+      ["services", "persona", "privacy", "exam", "before", "grading"].every(pg => !C.reds(pf, pg, uiAll).length) && !made.error && d && d.items.has("checkin.json")
+      && [...sub(d, "author").items.keys()].length === 0 && JSON.parse(d.items.get("checkin.json").data).exam.source === "prepared_folder", made && made.error && made.error.message); }
+  // 3e (B4c, André Knoesen 15:14 and 18:36): the AI choice per kind, kept in step with 1.2's fields
+  { const c = filled(); C.aiChange(c, "ai_categorizing_service", "ollama"); C.aiChange(c, "ai_reading", false);
+    const u = c.grading.ai_use, lines = C.agreementLines(c).will.map(x => x.text).filter(t => /model/.test(t));
+    const n = filled(); C.aiChange(n, "ai_scope", "none");
+    check("3e the AI choice: each kind on or off with its own service and model (grading.ai_use); a kind off names none; grading.ai the first kind on; the agreement one line per kind when the services differ; scope None turns AI off",
+      u.scope === "all" && JSON.stringify(u.reading) === '{"on":false}' && u.categorizing.service === "ollama" && u.categorizing.region === null && u.suggesting.service === "bedrock"
+      && c.grading.ai.service === "bedrock" && lines.length === 2 && /^Sort answers by the rubric's items: use Ollama on this computer, model qwen2\.5vl:7b\.$/.test(lines[0]) && /^Suggest scores: use Amazon Bedrock \(us-west-2\)/.test(lines[1])
+      && n.grading.ai_use.scope === "none" && n.services.ai_grading === false, JSON.stringify(u) + " | " + lines.join(" / ")); }
   // 4. Create makes nothing when refused; Select this folder turns green only for the right folder
   const tryCreate = async (...a) => { try { return await C.createExam(...a); } catch (e) { return { error: e }; } };
   const p1 = new Dir("GradeLoop exams"), r1 = await tryCreate(p1, C.folderName(filled()), filled(), file("author_input.md", "# exam"), { now: NOW });

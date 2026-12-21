@@ -149,10 +149,15 @@
 <section id="v-exam" data-view data-section="exam">
   <h1 tabindex="-1">Your exam</h1>
   <div class="box grid2">
+    <label for="e_source">How does your exam come in?</label><select id="e_source" data-p="exam.source" data-req="exam.source"><option value="" disabled>Choose</option><option value="prepared_folder">A prepared folder (exam, solutions and rubric, ready)</option><option value="author">Author, as before (GradeLoop formats it with you)</option></select>
+    <label for="e_kind">What is it?</label><select id="e_kind" data-p="exam.kind" data-req="exam.kind"><option value="" disabled>Choose</option><option value="exam">An exam</option><option value="homework">Homework</option><option value="lab">A lab assignment</option></select>
+  </div>
+  <p class="muted" data-show="notExam">Only an exam goes on to print in this release; homework and labs are recorded, and the student package comes later.</p>
+  <div class="box grid2" data-show="examFile">
     <span id="lab_file">Provide exam file</span><span><button class="small" id="bFile" data-req="exam.file" aria-labelledby="lab_file bFile">Choose</button> <button class="quiet small" data-info="fileInfo" aria-expanded="false" aria-controls="fileInfo">What file to provide</button> <span id="fileName" class="muted"></span></span>
   </div>
   <div class="box hide" id="fileInfo" data-fileinfo role="note"></div>
-  <div class="box grid2">
+  <div class="box grid2" data-show="examFile">
     <label for="e_figs">Does your exam have figures?</label><select id="e_figs"><option value="">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
   </div>
   <h2>Read from the file. Correct anything wrong.</h2>
@@ -213,6 +218,9 @@
       </div>
       <p class="muted">A folder on this computer that is not synced to the cloud.</p>
     </div>
+    <div data-show="aiScope" class="box grid2">
+      <label for="g_scope">Which answers may the AI see?</label><select id="g_scope" data-f="ai_scope"><option value="all">All of them</option><option value="some">Some: you choose them on the answer units</option><option value="none">None: people grade every answer</option></select>
+    </div>
     <div data-show="aiService">
       <h2>AI-assisted grading</h2>
       <div class="box grid2">
@@ -222,6 +230,8 @@
         <label for="g_mid" class="hide" id="lab_mid">Another model: type its ID</label><input type="text" id="g_mid" class="hide" data-req="grading.ai.model">
       </div>
       <p class="muted" id="aiLine"></p>
+      <div class="box" id="aiKinds"></div>
+      <p class="muted">What the AI may do, each with its own service and model. The service above sets all three; change one here to send it elsewhere (Ollama runs on this computer and sends nothing out). Nothing here is chosen per question: that is on the answer units.</p>
     </div>
     <div data-show="gradeloopRoute">
       <h2>Graders</h2>
@@ -379,6 +389,14 @@ function fill() {
   for (const el of document.querySelectorAll("[data-chat]")) el.checked = C.persona.chat_assistants.includes(el.dataset.chat);
   const max = C.privacy.level === "maximum";
   $("protSwitches").innerHTML = GLC.PROTECTIONS.map(([k, l]) => tog("pr_" + k, l, "privacy." + k, { plain: false, disabled: max || (k === "hold_unsure" && !C.privacy.names_check) })).join("");
+  if (!C.grading.ai_use) GLC.aiSettle(C);
+  const u = C.grading.ai_use || { scope: "none" }, opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(t)}</option>`;
+  $("g_scope").value = u.scope || "none";
+  $("aiKinds").innerHTML = GLC.AI_KINDS.map(([k, label]) => { const x = u[k] && u[k].on ? u[k] : { on: false, service: C.grading.ai.service, region: C.grading.ai.region, model: C.grading.ai.model };
+    return `<div class="grid2" data-kind="${k}"><label class="tk"><input type="checkbox" data-f="ai_${k}"${x.on ? " checked" : ""}><span>${esc(label)}</span></label><span>`
+      + `<select data-f="ai_${k}_service" aria-label="${esc(label)}: service"${x.on ? "" : " disabled"}>${Object.entries(GLC.AI_SERVICES).map(([v, t]) => opt(v, t, x.service)).join("")}</select> `
+      + (x.service === "bedrock" ? `<select data-f="ai_${k}_region" aria-label="${esc(label)}: Region"${x.on ? "" : " disabled"}>${["us-west-2", "us-east-1", "us-east-2"].map(r => opt(r, r, x.region)).join("")}</select> ` : "")
+      + `<input type="text" data-f="ai_${k}_model" data-req="grading.ai_use.${k}.model" value="${esc(x.model || "")}" aria-label="${esc(label)}: model" size="34"${x.on ? "" : " disabled"}></span></div>`; }).join("");
   $("page2").innerHTML = tog("e_sig", "Signed statement", "exam.page2.signed_statement") + tog("e_scr", "Scratch page", "exam.page2.scratch_page");
   $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
@@ -391,6 +409,7 @@ document.addEventListener("input", e => {
   const el = e.target, p = el.dataset && el.dataset.p;
   if (el.dataset && el.dataset.tick) { GLC.tick(C, el.dataset.tick, el.checked); fill(); return; }
   if (el.id === "e_figs") { C.exam.figures = el.value === "" ? null : el.value === "yes"; refresh(); return; }
+  if (el.dataset && el.dataset.f && /^ai_/.test(el.dataset.f)) { GLC.aiChange(C, el.dataset.f, el.type === "checkbox" ? el.checked : el.value); if (el.type !== "text") fill(); else refresh(); return; }
   if (el.dataset && el.dataset.chat) {
     const s = new Set(C.persona.chat_assistants); el.checked ? s.add(el.dataset.chat) : s.delete(el.dataset.chat);
     C.persona.chat_assistants = GLC.CHATS.filter(x => s.has(x)); refresh(); return;
@@ -403,14 +422,16 @@ document.addEventListener("input", e => {
   if (p === "grading.ai.service") { C.grading.ai.model = GLC.MODELS[v] || ""; if (v === "bedrock" && !C.grading.ai.region) C.grading.ai.region = "us-west-2"; }
   if (p === "grading.grade_in" && v === "gradescope" && !C.grading.gradescope) C.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
   if (/^exam\.(course|term|title)$/.test(p) && !dir) { $("e_folder").value = $("f_folder").value = suggestedName(); createSay(""); }
-  if (/^(privacy|grading\.ai)/.test(p)) fill(); else refresh();
+  if (/^grading\.ai\./.test(p)) GLC.aiFollow(C);
+  if (p === "services.ai_grading" || p === "grading.grade_in") GLC.settle(C);
+  if (/^(privacy|grading\.ai)/.test(p) || /^(services\.ai_grading|grading\.grade_in|exam\.source)$/.test(p)) fill(); else refresh();
 });
 // A change after typing (it fires when the field loses focus, that is, on the mouse going down on the next button) must not
 // redraw the page again: the input event already took the value. Redrawing then moved or replaced what the mouse went down
 // on, and the press was lost (addendum 2, A6: Register the exam needed two presses after typing a number). Only a control
 // whose value is not typed (a tick, a select) takes its value here.
 const TYPED = new Set(["text", "number", "search", "email", "url", "textarea"]);
-document.addEventListener("change", e => { if (TYPED.has(e.target.type)) return; if (e.target.id === "e_figs") return e.target.dispatchEvent(new Event("input", { bubbles: true })); if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat || e.target.dataset.tick)) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+document.addEventListener("change", e => { if (TYPED.has(e.target.type)) return; if (e.target.id === "e_figs") return e.target.dispatchEvent(new Event("input", { bubbles: true })); if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat || e.target.dataset.tick || (e.target.dataset.f && /^ai_/.test(e.target.dataset.f)))) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
 const PROT_TEXT = {
   check_questions: ["Before the exam can be printed, every question is checked for a request for personal information, by fixed rules and by your chat assistant, and you sign off on each flag.", "your chat assistant"],
   names_check: ["Before an answer goes to an AI service, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],

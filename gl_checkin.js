@@ -48,7 +48,7 @@
     const t = TICKS.find(x => x[0] === key); if (!t || key === "format") return c;
     for (const f of t[3]) c.services[f] = !!on;
     if (key === "grade") c.services.ai_grading = !!on;
-    return c;
+    return aiSettle(c);     // the AI choice follows (B4c)
   }
   const ticked = (c, key) => { const t = TICKS.find(x => x[0] === key); return key === "format" || (!!t && t[3].every(f => c.services[f])); };
   // The labels Review changes shows for the services' fields
@@ -63,10 +63,10 @@
       persona: { name: "", institution: "", department: "", chat_assistants: [], learning_system: "canvas", learning_system_other: "" },
       services: { format_only: false, print: true, ai_solutions: true, ai_rubrics: true, scan_in: true, grade: true, ai_grading: true, return: true },
       privacy: { level: "maximum", check_questions: true, names_check: true, hold_unsure: true, ai_keeps_nothing: true, one_class_list: true, keep_scans: true },
-      exam: { file: "", figures: null, course: "", term: "", title: "", folder_name: "",     // figures: "Does your exam have figures?" (true, false, or null: not sure); Print's Author reads it (phase 2b)
+      exam: { source: "", kind: "", file: "", figures: null, course: "", term: "", title: "", folder_name: "",     // source, kind: "How does your exam come in?", "What is it?" (B1, B4c; André Knoesen, 18:36): red until chosen     // figures: "Does your exam have figures?" (true, false, or null: not sure); Print's Author reads it (phase 2b)
         page2: { signed_statement: true, scratch_page: true },     // Instructions for students: asked by Print, as in 1.1 (ruling 11)
         printing: { students: null, extra_copies: null, paper: "legal", booklets: null } },    // Legal by default (ruling, finding 12)
-      grading: { grade_in: "gradeloop", gradescope: null, ai: { service: "bedrock", region: "us-west-2", model: MODELS.bedrock },
+      grading: { grade_in: "gradeloop", gradescope: null, ai: { service: "bedrock", region: "us-west-2", model: MODELS.bedrock }, ai_use: null,
         graders: { count: 1, instructor_grades: true }, graders_see: "reading_and_suggestions", scoring: "add", solutions_by: "", rubric_items_by: "" },
       return: { learning_system: "canvas" },
       agreement: null,
@@ -100,7 +100,14 @@
     u.format = FORMAT;
     return u;
   }
-  const load = text => settle(merge(blank(), upgrade(typeof text === "string" ? JSON.parse(text) : text)));
+  // A check-in saved before this release has no exam.source or exam.kind: it reads as Author and an exam (E15), so 1.2
+  // exams open as they did; a new check-in starts with neither chosen.
+  function load(text) {
+    const raw = upgrade(typeof text === "string" ? JSON.parse(text) : text), c = merge(blank(), raw), ex = isObj(raw) && isObj(raw.exam) ? raw.exam : {};
+    if (!("source" in ex)) c.exam.source = "author";
+    if (!("kind" in ex)) c.exam.kind = "exam";
+    return settle(c);
+  }
 
   // ------------------------------------------------------------------ the route: which pages this exam needs (design v2)
   const studentWork = c => !!(c.services.scan_in || c.services.grade || c.services.ai_grading || c.services.return);
@@ -138,12 +145,59 @@
     if (!aiRows(c)) c.grading.ai = { service: "none", region: "", model: "" };
     else if (c.grading.ai.service !== "bedrock") c.grading.ai.region = "";
     if (c.grading.ai.service === "none") c.grading.ai.model = "";
+    aiSettle(c);
     // Graders: never below 1 (André Knoesen: "graders must always be 1 or greater")
     const g = isObj(c.grading.graders) ? c.grading.graders : {};
     const n = Number.isFinite(+g.count) ? Math.floor(+g.count) : 1;
     c.grading.graders = { ...g, count: Math.max(1, n), instructor_grades: g.instructor_grades !== false };
     return c;
   }
+
+  // ------------------------------------------------------------------ the AI choice (interface section 6.1; B4c)
+  // grading.ai_use: the scope (all, some, none) and three kinds, each on or off, each with its own service, Region and
+  // model (André Knoesen, 15:14 and 18:36). It is kept in step with 1.2's fields: grading.ai is the first kind that is on;
+  // with no AI (the switch under Grade off, or the service None), every kind is off. Nothing per question here (A3).
+  const AI_KINDS = [["reading", "Read the handwriting"], ["categorizing", "Sort answers by the rubric's items"], ["suggesting", "Suggest scores"]];
+  const AI_SERVICES = { bedrock: "Amazon Bedrock", anthropic: "Anthropic", ollama: "Ollama, on this computer" };
+  function aiKind(k) {
+    if (!isObj(k) || !k.on) return { on: false };
+    const service = AI_SERVICES[k.service] ? k.service : "bedrock";
+    return { on: true, service, region: service === "bedrock" ? (REGIONS.includes(k.region) ? k.region : "us-west-2") : null, model: String(k.model || "") };
+  }
+  function aiSettle(c) {
+    const g = c.grading, base = () => ({ on: true, service: g.ai.service, region: g.ai.region, model: g.ai.model });
+    let u = isObj(g.ai_use) && ["all", "some", "none"].includes(g.ai_use.scope) ? g.ai_use : null;
+    if (!aiRows(c) || g.ai.service === "none") u = { scope: "none" };
+    else if (!u || u.scope === "none") u = { scope: "all", ...Object.fromEntries(AI_KINDS.map(([k]) => [k, base()])) };
+    for (const [k] of AI_KINDS) u[k] = u.scope === "none" ? { on: false } : aiKind(u[k]);
+    if (u.scope !== "none" && !AI_KINDS.some(([k]) => u[k].on)) { u.scope = "none"; }
+    g.ai_use = u;
+    return c;
+  }
+  // grading.ai, 1.2's one service (what 1.2's pages read): the first kind that is on, when a kind is changed here; a kind
+  // run by Ollama on this computer leaves it as it was (1.2's AI reader has no local service)
+  function aiToOne(c) {
+    const g = c.grading, u = g.ai_use, first = isObj(u) ? AI_KINDS.map(([k]) => u[k]).find(x => isObj(x) && x.on && x.service !== "ollama") : null;
+    if (first) g.ai = { service: first.service, region: first.service === "bedrock" ? first.region : "", model: first.model };
+    return c;
+  }
+  // One change on the grading page's AI rows (data-f): the scope, a kind's tick, or a kind's service, Region or model.
+  // The scope None turns the switch under Grade off, All or Some on; with every kind unticked, no AI is used.
+  function aiChange(c, f, v) {
+    const g = c.grading, u = isObj(g.ai_use) ? g.ai_use : { scope: "none" };
+    if (f === "ai_scope") { c.services.ai_grading = v !== "none"; if (v !== "none" && g.ai.service === "none") { g.ai = { service: "bedrock", region: "us-west-2", model: MODELS.bedrock }; } u.scope = v === "none" ? "none" : v; if (v !== "none") for (const [k] of AI_KINDS) if (!isObj(u[k]) || !u[k].on) u[k] = { on: true, service: g.ai.service, region: g.ai.region, model: g.ai.model }; }
+    const m = f.match(/^ai_(reading|categorizing|suggesting)(?:_(service|region|model))?$/);
+    if (m) {
+      const k = m[1], cur = isObj(u[k]) && u[k].on ? u[k] : { on: false, service: g.ai.service, region: g.ai.region, model: g.ai.model };
+      if (!m[2]) u[k] = v ? { ...cur, on: true } : { on: false };
+      else { u[k] = { ...cur, on: true, [m[2]]: v }; if (m[2] === "service") u[k].model = v === "ollama" ? "qwen2.5vl:7b" : MODELS[v] || ""; }
+      if (!AI_KINDS.some(([x]) => isObj(u[x]) && u[x].on)) { u.scope = "none"; c.services.ai_grading = false; }
+    }
+    g.ai_use = u;
+    return aiToOne(settle(c));
+  }
+  // the grading page's one service row (1.2's): every kind that is on follows it ("one service for all three", 15:14)
+  function aiFollow(c) { const g = c.grading; if (isObj(g.ai_use)) for (const [k] of AI_KINDS) if (isObj(g.ai_use[k]) && g.ai_use[k].on) g.ai_use[k] = { on: true, service: g.ai.service, region: g.ai.region, model: g.ai.model }; return settle(c); }
 
   // ------------------------------------------------------------------ which rows are shown (design rule 8)
   // The AI rows: only when AI-assisted grading is wanted and GradeLoop grades; 1.1's AI reader works on GradeLoop's
@@ -168,6 +222,11 @@
     rubricItemsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_rubrics,
     // the services: Grade's switch "with AI suggestions", shown only when Grade is ticked
     aiSuggestions: c => !!c.services.grade,
+    // the prepared-folder route: no exam file and no figures question (André Knoesen, 18:36)
+    examFile: c => c.exam.source !== "prepared_folder",
+    notExam: c => !!c.exam.kind && c.exam.kind !== "exam",
+    // the AI choice: its scope whenever GradeLoop grades; its kinds when AI is on (interface section 6.1)
+    aiScope: c => !!c.services.grade && c.grading.grade_in === "gradeloop",
   };
 
   // ------------------------------------------------------------------ red: an action still to take (design v2, rule 6)
@@ -175,7 +234,9 @@
   const REQUIRED = [
     // [path, page, label, applies(c)]
     ["persona.name", "persona", "Name", () => true],
-    ["exam.file", "exam", "Provide exam file", () => true],
+    ["exam.source", "exam", "How does your exam come in?", c => !c.services.format_only],
+    ["exam.kind", "exam", "What is it?", c => !c.services.format_only],
+    ["exam.file", "exam", "Provide exam file", c => c.exam.source !== "prepared_folder"],
     ["exam.folder_name", "exam", "Exam folder", () => true],
     ["exam.printing.students", "exam", "Number of students", c => !c.services.format_only && !!c.services.print],
     ["exam.printing.extra_copies", "exam", "Number of extra copies", c => !c.services.format_only && !!c.services.print],
@@ -196,6 +257,12 @@
       if (show.model(c) && c.grading.ai.service === "bedrock" && c.grading.ai.model && !/^us\./.test(c.grading.ai.model))
         out.push({ page: "grading", path: "grading.ai.model", text: 'On Amazon Bedrock, the model ID must start with "us.".' });
       if (show.region(c) && !REGIONS.includes(c.grading.ai.region)) out.push({ page: "grading", path: "grading.ai.region", text: "Choose the Region." });
+      const u = c.grading.ai_use;
+      if (show.aiService(c) && isObj(u) && u.scope !== "none") for (const [k, label] of AI_KINDS) {
+        const x = u[k]; if (!isObj(x) || !x.on) continue;
+        if (!String(x.model || "").trim()) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: type its model.` });
+        else if (x.service === "bedrock" && !/^us\./.test(x.model)) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: on Amazon Bedrock, the model ID must start with "us.".` });
+      }
       if (show.gradeloopRoute(c) && !(Number.isInteger(c.grading.graders.count) && c.grading.graders.count >= 1))
         out.push({ page: "grading", path: "grading.graders.count", text: "Graders: 1 or more." });
     }
@@ -478,7 +545,7 @@
     "persona.chat_assistants": ["Chat assistants you can use", "persona"], "persona.learning_system": ["Students see grades in", "persona"],
     "persona.learning_system_other": ["Students see grades in: other", "persona"],
     "privacy.level": ["Level", "privacy"],
-    "exam.file": ["Provide exam file", "exam"], "exam.figures": ["Does your exam have figures?", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
+    "exam.source": ["How does your exam come in?", "exam"], "exam.kind": ["What is it?", "exam"], "exam.file": ["Provide exam file", "exam"], "exam.figures": ["Does your exam have figures?", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
     "exam.folder_name": ["Exam folder", "exam"], "exam.page2.signed_statement": ["Signed statement", "exam"], "exam.page2.scratch_page": ["Scratch page", "exam"],
     "exam.printing.students": ["Number of students", "exam"],
     "exam.printing.extra_copies": ["Number of extra copies", "exam"], "exam.printing.paper": ["Paper size", "exam"], "exam.printing.booklets": ["GradeLoop prints", "exam"],
@@ -570,8 +637,15 @@ My change:
     if (s.grade && g.grade_in === "gradescope") will.push({ text: "Make one PDF per student for Gradescope.", page: "grading" });
     if (s.grade && g.grade_in === "paper") will.push({ text: "Leave the grading to the graders, on the booklets themselves.", page: "grading" });
     if (s.grade && g.grade_in === "gradeloop") {
-      if (aiRows(c) && g.ai.service !== "none")
-        will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading${ps.on.ai_keeps_nothing ? ", only with retention set to none" : ""}.`, page: "grading" });
+      // one line per kind that is on, naming its service and model; 1.2's one line, word for word, when every kind that
+      // is on uses one service and model (André Knoesen, 18:36)
+      const u = g.ai_use, on = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [];
+      const f0 = on.length ? u[on[0][0]] : null, one = on.every(([k]) => u[k].service === f0.service && u[k].model === f0.model && (u[k].region || "") === (f0.region || ""));
+      const keeps = ps.on.ai_keeps_nothing ? ", only with retention set to none" : "";
+      if (aiRows(c) && g.ai.service !== "none" && (!on.length || one))
+        will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading${keeps}.`, page: "grading" });
+      else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
+        will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : SERVICE_NAME[x.service]}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}${x.service === "ollama" ? "" : keeps}.`, page: "grading" }); }
       else will.push({ text: "Use no AI service: people grade every answer.", page: "grading" });
       will.push({ text: `Score with rubrics that ${g.scoring === "subtract" ? "start at full marks, items taking off points" : "start at 0, items adding points"}.`, page: "grading" });
     }
@@ -680,7 +754,7 @@ My change:
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
   const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
-    blank, load, upgrade, merge, settle, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
+    blank, load, upgrade, merge, settle, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };
