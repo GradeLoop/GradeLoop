@@ -194,8 +194,15 @@
   // --- the gate (spec section 7; interface section 8) -----------------------------------------------------------
   // files: { name: text or bytes }, the folder's files by their path inside it ("figures/Q1_1.png").
   // opts.roles: { name: "exam" | "solutions" | "rubric" | "unused" }, the instructor's choices on the roles table.
+  // A gate that could not check everything never passes a folder: with no typesetter it refuses, by name, and the
+  // page shows the sentence (coordinator, 17:40: no silent skips). opts.typesetter replaces KaTeX, for the tests.
   function gate(files, opts) {
     opts = opts || {};
+    const K = Object.prototype.hasOwnProperty.call(opts, "typesetter") ? opts.typesetter : typesetter();
+    if (!K || typeof K.renderToString !== "function") {
+      const e = new Error("GradeLoop could not load its mathematics typesetter, so it cannot check this folder. Run the starter again, then choose the folder again.");
+      e.name = "GLITypesetterMissing"; throw e;
+    }
     const names = Object.keys(files).sort(byName);
     const md = names.filter(n => /\.md$/i.test(n) && typeof files[n] === "string");
     const images = names.filter(n => IMAGE.test(n));
@@ -221,7 +228,7 @@
     const by = r => md.filter(n => roles[n] === r);
     const exams = by("exam"), sols = by("solutions"), rubs = by("rubric");
     const result = { roles, proposed, labelsMatch: {}, chosen: { exam: null, solutions: null, rubric: null }, units: [], findings, texts, kind: null,
-                     details: {}, instructions: "", reference: "", figures: [], images, total: null, stated_total: null, math_checked: false };
+                     details: {}, instructions: "", reference: "", figures: [], images, total: null, stated_total: null };
     if (!exams.length) { stop("no-exam", [], [], "There is no exam file: GradeLoop found no file with an \"Exam details\" section. Add the exam file, or choose it in the table."); return finish(); }
     const ex = exams[0]; result.chosen.exam = ex;
     if (exams.length > 1) stop("two-exams", exams, [], `${exams.length} files look like the exam: ${list(exams)}. Choose the one to use, and set the others to not used.`);
@@ -331,11 +338,7 @@
     if (refs.length && !result.reference.replace(/\s+/g, "")) stop("reference-missing", [ex], [], `The exam points to reference material (${refs[0].slice(0, 60)}) that is not in the folder. Add it under "Reference material" at the end of the exam, or write "handed out separately: ..."; if students draw on it, make it a figure in its question.`);
 
     // mathematics that does not typeset (spec section 7)
-    const K = typesetter();
-    if (K) {
-      result.math_checked = true;
-      for (const f of [ex, sol, rub]) if (f) { const bad = mathErrors(content(texts[f]), K); if (bad.length) stop("math-error", [f], [], `In ${f}, the mathematics ${list(bad.slice(0, 3).map(b => `"${b}"`))} cannot be typeset. Write it in standard LaTeX between dollar signs.`); }
-    }
+    for (const f of [ex, sol, rub]) if (f) { const bad = mathErrors(content(texts[f]), K); if (bad.length) stop("math-error", [f], [], `In ${f}, the mathematics ${list(bad.slice(0, 3).map(b => `"${b}"`))} cannot be typeset. Write it in standard LaTeX between dollar signs.`); }
 
     // what is pointed out without stopping (spec section 7)
     const ask = units.filter(u => /write your name|student (?:number|id)\b|signature|sign your name/i.test(u.body.join("\n"))).map(u => u.label_as_written);

@@ -109,6 +109,15 @@ const run = (title, change, want, extra) => {
   return r;
 };
 
+// T0: with no typesetter the gate refuses, by name, and never returns a pass (coordinator, 17:40)
+{ let err = null, r = null;
+  try { r = GLI.gate(folder(), { typesetter: null }); } catch (e) { err = e; }
+  check("T0 with no mathematics typesetter the gate refuses to pass the folder: a named error with the plain sentence, no result",
+    r === null && err && err.name === "GLITypesetterMissing" && /could not load its mathematics typesetter/.test(err.message), String(err)); }
+{ let err = null; try { GLI.gate(folder()); } catch (e) { err = e; }
+  if (err) { check("T1 KaTeX is in lib/katex (run python3 get_libraries.py first): the gate refuses without it, as T0 shows", false, String(err.message));
+    console.log(`\nFAIL (${ok} of ${n} checks; the rest need lib/katex)`); process.exit(1); } }
+
 // a clean folder
 const clean = GLI.gate(folder());
 check("G1 a clean folder: no finding, the three roles, three answer units with points, kind A, the figure found",
