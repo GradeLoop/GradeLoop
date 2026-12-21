@@ -164,20 +164,32 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     const ex = exam && await json(exam, "exam.json");
     // the check-in through GLW.checkin, the one reader (design phase 2, rule 1; addendum 13, L4), never the file itself
     return { logs, checkin: await root.GLW.checkin(examFolder), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
-      questionCheck: exam && await json(exam, "question_check.json"), solutionsApproval: await json(examFolder, "solutions_approval.json"), examCode: ex && ex.code || "" };
+      questionCheck: exam && await json(exam, "question_check.json"), solutionsApproval: await json(examFolder, "solutions_approval.json"), examCode: ex && ex.code || "",
+      intake: !!(await sub(examFolder, "record", "pre_prepared")), givenBack: await (async () => { const r = await sub(examFolder, "record"); return r && await json(r, "given_back.json"); })() };
+  }
+  // The exam's zip, for a problem report (interface section 5.7, E43 item 8): an exam brought in from a prepared folder
+  // has a zip that shows exactly what GradeLoop had, with no student data. The line names the last zip given and where
+  // it was saved; it is shown beside the button, never added to the summary (SUMMARY_FIELDS stays as it is).
+  function zipHint(r) {
+    if (!r || !r.intake) return "";
+    const z = r.givenBack && Array.isArray(r.givenBack.zips) ? r.givenBack.zips.at(-1) : null;
+    return z && z.name && !/^\(/.test(z.name)
+      ? `Also attach this exam's zip, ${z.name}, from where your browser saved it (usually Downloads): it shows exactly what GradeLoop had, with no student data. A newer one: Bring in your exam, Save your exam's zip.`
+      : "Also attach this exam's zip: on Bring in your exam, press Save your exam's zip, then attach the file (usually in Downloads). It holds no student data.";
   }
   const pageVersion = () => (root.GL_VERSION ? `${root.GL_VERSION.version} (${root.GL_VERSION.date})` : "unknown");   // gl_version.js, the one place
 
   // mount(el, getExamFolder, log): the "Your record of use" box, on the AI reader page and the Return page.
   function mount(el, getExamFolder, log = () => {}) {
     el.innerHTML = `<b>Your record of use.</b> What GradeLoop sent to an online AI service, when, and to which service, and every sign-off, in one page in the exam folder (<code>record_of_use.html</code>). The record stays on this computer: GradeLoop sends it nowhere.
-      <p style="margin:8px 0 0"><button class="quiet" data-glr="make">Make the record of use</button> <button class="quiet" data-glr="copy">Copy for a bug report</button> <span data-glr="msg" class="muted"></span></p>`;
+      <p style="margin:8px 0 0"><button class="quiet" data-glr="make">Make the record of use</button> <button class="quiet" data-glr="copy">Copy for a bug report</button> <span data-glr="msg" class="muted"></span></p>
+      <p class="muted hide" data-glr="zip" style="margin:6px 0 0"></p>`;
     const msg = t => { el.querySelector('[data-glr="msg"]').textContent = t; };
     const build = async () => {
       const dir = getExamFolder();
       if (!dir) { msg("Open the exam folder first: the record is made from it."); return null; }
-      const f = facts({ ...(await readAll(dir)), version: pageVersion(), browser: navigator.userAgent, madeAt: new Date().toISOString() });
-      return { dir, f };
+      const all = await readAll(dir), f = facts({ ...all, version: pageVersion(), browser: navigator.userAgent, madeAt: new Date().toISOString() });
+      return { dir, f, all };
     };
     el.querySelector('[data-glr="make"]').onclick = async () => {
       const b = await build(); if (!b) return;
@@ -191,10 +203,11 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
       const t = bugSummary(b.f);
       try { await navigator.clipboard.writeText(t); msg("Copied: the summary holds no answers, no AI replies, no names and no booklet numbers."); }
       catch (e) { msg("The browser did not allow copying: make the record of use and copy the summary at its end."); }
+      const z = zipHint(b.all), ze = el.querySelector('[data-glr="zip"]'); ze.textContent = z; ze.classList.toggle("hide", !z);
       log("bug-report summary copied");
     };
   }
 
-  const GLR = { SUMMARY_FIELDS, PROTECTIONS, protectionsOn, checkinFacts, humanDate, mask, facts, bugSummary, recordHTML, readAll, mount };
+  const GLR = { zipHint, SUMMARY_FIELDS, PROTECTIONS, protectionsOn, checkinFacts, humanDate, mask, facts, bugSummary, recordHTML, readAll, mount };
   if (typeof module !== "undefined" && module.exports) module.exports = GLR; else root.GLR = GLR;
 })(typeof window !== "undefined" ? window : globalThis);

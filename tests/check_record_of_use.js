@@ -89,6 +89,13 @@ try {
   if (process.env.GLR_KEEP) fs.copyFileSync(path.join(ex, "record_of_use.html"), process.env.GLR_KEEP);
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
+// interface section 5.7 (E43 item 8): Copy for a bug report points to the exam's zip, beside the button, never in the summary
+{ const named = GLR.zipHint({ intake: true, givenBack: { zips: [{ name: "zz99_exam_v2_gradeloop.zip", version: 2 }] } }), none = GLR.zipHint({ intake: true, givenBack: null }), author = GLR.zipHint({ intake: false });
+  const src = fs.readFileSync(path.join(ROOT, "gl_record_of_use.js"), "utf8");
+  check("Z1 an exam brought in from a prepared folder: Copy for a bug report names its last zip and where it was saved ([data-glr=zip]); with none saved yet, it says how to save one; an Author exam gets no line; the summary's fields are unchanged",
+    /Also attach this exam's zip, zz99_exam_v2_gradeloop\.zip, from where your browser saved it \(usually Downloads\)/.test(named) && /no student data/.test(named) && /press Save your exam's zip/.test(none) && author === ""
+    && /data-glr="zip"/.test(src) && JSON.stringify(GLR.SUMMARY_FIELDS.checkin) === JSON.stringify(["checkin_saved_at", "privacy_level", "protections_off", "agreement_signed_at"]), JSON.stringify([named, none, author])); }
+
 let pass = true;
 console.log("GradeLoop record of use test, from the files in", ROOT);
 for (const r of results) { console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.detail ? "\n        " + r.detail : ""}`); pass = pass && r.ok; }
