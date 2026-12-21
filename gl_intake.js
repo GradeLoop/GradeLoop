@@ -496,6 +496,82 @@
   }
   const versionFingerprint = rec => sha256Hex(canonical(rec));
 
+  // --- certification: GradeLoop checks its own files against the exam record spec (interface section 7; B4b) --------
+  // files: every file of the version as it is now on disk ({ path: text or bytes }), the record included at
+  // record/v<k>/exam_record.json. Every check is listed, passed or not, so a fault is found by its own code whatever else
+  // it disturbs. The word "certified" is never shown (input spec, section 7).
+  const CERT_OK = "GradeLoop checked its own files: everything is in place.";
+  // each check in plain words, for a run read back from record\certifications.json (which keeps codes only)
+  const CERT_WORDS = { "unit-missing": "A unit of the exam record is missing from the author input.", "unit-extra": "The author input has a unit the exam record does not.",
+    "points-sum": "The points do not add up as the exam record says.", "unit-incomplete": "A unit is missing points, an answer space or form, how its answer arrives, a label or its AI tick.",
+    "default-unmarked": "The exam record does not say which answer spaces are GradeLoop's values.", "figure-missing": "The author input names a figure that is not in its figures folder.",
+    "content-changed": "A file has changed since GradeLoop wrote it for this version.", "ai-use-incomplete": "The exam record's AI choice is incomplete.",
+    "rubric-missing": "A unit has no rubric file.", "items-sum": "A rubric's items do not add up to its unit's points, or it has no kind.", "final-answer-missing": "A rubric file has no final answer.",
+    "approval-missing": "A rubric is not approved.", "rubric-mismatch": "A rubric file names another unit or other points than the exam record.", "approval-incomplete": "The approval does not name every unit." };
+  // the units Print will read from the author input: each "label:" line with the points and the answer that follow it
+  function authorUnits(t) {
+    const out = [], L = t.replace(/\r\n?/g, "\n").split("\n");
+    let qHead = false, cur = null;
+    for (const ln of L) {
+      if (/^## Question \d+\s*$/.test(ln)) { qHead = true; cur = { label: null, points: null, answer: null, whole: true }; out.push(cur); continue; }
+      if (/^### /.test(ln)) { if (cur && cur.whole && cur.points === null) out.pop(); cur = { label: null, points: null, answer: null, whole: false }; out.push(cur); continue; }
+      if (/^## /.test(ln)) { if (cur && cur.whole && cur.points === null) out.pop(); cur = null; continue; }
+      if (!cur) continue;
+      let m;
+      if ((m = ln.match(/^label:\s*(.+?)\s*$/)) && cur.label === null) cur.label = m[1];
+      else if ((m = ln.match(/^points:\s*([\d.]+)\s*$/))) cur.points = parseFloat(m[1]);
+      else if ((m = ln.match(/^(answer space:\s*[\d.]+\s*cm|answer: .+?)\s*$/))) cur.answer = m[1];
+    }
+    if (cur && cur.whole && cur.points === null) out.pop();
+    return out.filter(u => u.points !== null || u.answer !== null || !u.whole);
+  }
+  async function certify(files, version) {
+    const dec = v => typeof v === "string" ? v : v ? new TextDecoder().decode(v) : null;
+    const rec = (() => { try { return JSON.parse(dec(files[`record/v${version}/exam_record.json`])); } catch (e) { return null; } })();
+    const checks = [], add = (code, ok, text) => checks.push({ code, ok: !!ok, text: ok ? "" : text });
+    if (!rec) { add("unit-missing", false, `GradeLoop could not read version ${version} of the exam record.`); return { ok: false, checks, record: null }; }
+    const units = rec.units || [], ai = dec(files["author/author_input.md"]) || "";
+    // the print shop's part
+    const au = authorUnits(ai), byLabel = new Map(au.map(u => [u.label, u]));
+    const miss = units.filter(u => !byLabel.has(u.name)).map(u => u.name), names = new Set(units.map(u => u.name)), extra = au.filter(u => !names.has(u.label)).map(u => u.label || "a unit with no label");
+    add("unit-missing", !miss.length, `The author input has no unit for ${list(miss)}.`);
+    add("unit-extra", !extra.length, `The author input has ${list(extra)}, which the exam record does not.`);
+    const mm = x => Math.round(Number(x) * 1000);
+    const offPts = units.filter(u => byLabel.has(u.name) && mm(byLabel.get(u.name).points) !== mm(u.points)).map(u => u.name);
+    const tot = units.reduce((a, u) => a + mm(u.points), 0);
+    const sumBad = offPts.length || tot !== mm(rec.total) || (rec.stated_total != null && mm(rec.stated_total) !== tot) || au.reduce((a, u) => a + mm(u.points || 0), 0) !== tot;
+    add("points-sum", !sumBad, offPts.length ? `The points in the author input differ from the exam record for ${list(offPts)}.` : `The points do not add up to the exam's total (${rec.total}${rec.stated_total != null ? `, stated ${rec.stated_total}` : ""}).`);
+    const inc = units.filter(u => !(u.points > 0) || !u.name || !["handwritten", "typed", "image"].includes(u.arrives) || typeof u.ai !== "boolean"
+      || !(u.form === "written" ? u.space_cm > 0 : u.form === "mc" ? (u.choices || []).length > 1 : u.form === "draw_on_figure" ? !!u.figure : false)).map(u => u.name || `unit ${u.n}`);
+    add("unit-incomplete", !inc.length, `${list(inc)} ${inc.length === 1 ? "is" : "are"} missing points, an answer space or answer form, how the answer arrives, a label or the AI tick.`);
+    const unm = units.filter(u => typeof u.space_defaulted !== "boolean").map(u => u.name);
+    add("default-unmarked", !unm.length, `The exam record does not say whether the answer space of ${list(unm)} is GradeLoop's value.`);
+    const figLines = [...ai.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map(m => m[1].trim()), noFig = figLines.filter(f => !files["author/" + f]);
+    add("figure-missing", !noFig.length, `The author input names ${list(noFig)}, which is not in the author's figures folder.`);
+    const changed = [];
+    for (const [p, sha] of Object.entries(rec.content || {})) { const b = files[p]; if (b == null || await sha256Hex(b) !== sha) changed.push(p); }
+    add("content-changed", !changed.length, `${list(changed)} ${changed.length === 1 ? "has" : "have"} changed since GradeLoop wrote ${changed.length === 1 ? "it" : "them"} for version ${version}.`);
+    const u = rec.ai_use || {}, gap = ["reading", "categorizing", "suggesting"].filter(k => { const x = u[k]; return !x || (x.on ? !(x.service && x.model) : !!(x.service || x.model)); });
+    add("ai-use-incomplete", !gap.length, `The exam record's AI choice is incomplete for ${list(gap)}: a kind that is on names its service and model; a kind that is off names none.`);
+    // the grading shop's part
+    const rub = units.map(x => { try { return [x, JSON.parse(dec(files[`grading/rubric/${qid(x.n)}.json`]))]; } catch (e) { return [x, null]; } });
+    const none = rub.filter(([, r]) => !r).map(([x]) => x.name);
+    add("rubric-missing", !none.length, `There is no rubric file for ${list(none)}.`);
+    const itemsBad = rub.filter(([x, r]) => r && r.mode === "add" && r.items.filter(i => i.id !== "none").reduce((a, i) => a + mm(i.pts), 0) !== mm(x.points)).map(([x]) => x.name);
+    const noMode = rub.filter(([, r]) => r && !["add", "subtract"].includes(r.mode)).map(([x]) => x.name);
+    add("items-sum", !itemsBad.length && !noMode.length, noMode.length ? `The rubric file of ${list(noMode)} has no kind (add or subtract).` : `The rubric items of ${list(itemsBad)} do not add up to the unit's points.`);
+    const noAns = rub.filter(([, r]) => r && !String(r.answer || "").trim()).map(([x]) => x.name);
+    add("final-answer-missing", !noAns.length, `The rubric file of ${list(noAns)} has no final answer.`);
+    const noAppr = rub.filter(([, r]) => r && r.status !== "approved").map(([x]) => x.name);
+    add("approval-missing", !noAppr.length, `The rubric of ${list(noAppr)} is not approved.`);
+    const mism = rub.filter(([x, r]) => r && (r.question !== x.name || mm(r.points) !== mm(x.points))).map(([x]) => x.name);
+    add("rubric-mismatch", !mism.length, `The rubric file of ${list(mism)} names another unit or other points than the exam record.`);
+    const sa = (() => { try { return JSON.parse(dec(files["solutions_approval.json"])); } catch (e) { return null; } })();
+    const notNamed = units.filter(x => !(sa && Array.isArray(sa.questions) && sa.questions.includes(x.name))).map(x => x.name);
+    add("approval-incomplete", !notNamed.length, sa ? `The approval does not name ${list(notNamed)}.` : "There is no record of the approval (solutions_approval.json).");
+    return { ok: checks.every(c => c.ok), checks, record: rec };
+  }
+
   // --- fingerprints (interface sections 4.2 and 4.3) ------------------------------------------------------------
   const enc = s => typeof s === "string" ? new TextEncoder().encode(s) : s;
   async function sha256Hex(data) {
@@ -523,6 +599,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

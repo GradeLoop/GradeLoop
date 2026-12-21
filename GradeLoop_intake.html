@@ -74,6 +74,10 @@
   <p class="lead" id="approveLead">Read each answer unit's final answer and grading items. <b>Then type your name and approve them all at once.</b></p>
   <div class="row"><label>Approved by (your name): <input type="text" id="intakeBy" autocomplete="name"></label> <button type="button" id="intakeApprove" data-gl-primary>Approve the solutions and rubrics</button> <span id="approveMsg"></span></div>
   <p class="muted" data-gl-oneline>The rubric's final answer is the one used for grading; one approval covers the whole exam, with your name and the time.</p>
+  <div id="certBox" class="hide"><h3>GradeLoop's check of its own files</h3>
+    <p id="certSay"></p>
+    <ol id="certList"></ol>
+    <div class="row"><button type="button" class="quiet" id="certAgain">Check again</button></div></div>
   <table><thead><tr><th>Unit</th><th>Points</th><th>Final answer (the rubric's)</th><th>Grading items</th></tr></thead><tbody id="approveBody"></tbody></table>
   <details data-gl-why><summary>What happens and why</summary>
     <p>The solutions and the rubric came with your folder. GradeLoop shows each unit's final answer as the rubric gives it, and, where the solutions word it differently, theirs beside it, for you to compare (E26). Kind A items add points from zero; kind B items take points off the unit's points, and a unit's score never goes below zero.</p>
@@ -118,6 +122,10 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   const source = ci && ci.exam && ci.exam.source;
   $("route").textContent = source === "prepared_folder" || !ci ? "" : "This exam's check-in chose Author. You can still bring in a prepared folder here.";
   const copy = await dirOf(h, "record", "pre_prepared");
+  const k = await lastVersion();
+  if (k) { roles = ((await jsonOf(h, "record", "gate.json")) || {}).choices || {};
+    try { await openVersion(k); } catch (e) { show("gate"); gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not open this exam's record: ${e.message || e}.`); }
+    return; }
   if (copy && !(await GLW.isEmptyDir(copy))) { const saved = await jsonOf(h, "record", "gate.json"); roles = (saved && saved.choices) || {}; await check(false); }
   else show("folder");
 } });
@@ -295,7 +303,48 @@ $("intakeApprove").onclick = async () => {
   await step({ step: "approval", at, by, version: 1, made_by, result: "approved" });
   await step({ step: "version", at, by, version: 1, made_by, result: await GLI.versionFingerprint(v.record) });
   approved(v.record); setLast({ version: v.record });
+  await certifyNow(1, by);
 };
+
+// ------------------------------------------------------------------ GradeLoop checks its own files (B4b; section 7)
+// Each version is checked as soon as it is made, and again on Check again, on the files as they are on disk; each run is
+// recorded in record\certifications.json and as a step. Nothing goes to Proof from a version whose last run failed.
+async function versionFiles(k) {
+  const rec = await jsonOf(root, "record", "v" + k, "exam_record.json"), out = {};
+  const f = await fileOf(root, "record", "v" + k, "exam_record.json"); if (f) out[`record/v${k}/exam_record.json`] = new Uint8Array(await f.arrayBuffer());
+  const paths = new Set([...Object.keys((rec && rec.content) || {}), "author/author_input.md", "solutions_approval.json"]);
+  for (const u of (rec && rec.units) || []) paths.add(`grading/rubric/${GLI.qid(u.n)}.json`);
+  const a = await fileOf(root, "author", "author_input.md"); if (a) for (const m of (await a.text()).matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) paths.add("author/" + m[1].trim());
+  for (const p of paths) { const fh = await fileOf(root, ...p.split("/")); if (fh) out[p] = new Uint8Array(await fh.arrayBuffer()); }
+  return out;
+}
+async function lastVersion() { let k = 0; while (await fileOf(root, "record", "v" + (k + 1), "exam_record.json")) k++; return k; }
+async function certifyNow(k, by) {
+  $("certBox").classList.remove("hide"); $("certList").removeAttribute("data-gl-done"); busy("sApprove", true);
+  const res = await GLI.certify(await versionFiles(k), k), at = new Date().toISOString();
+  const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+  const run = { at, version: k, fingerprint: res.record ? await GLI.versionFingerprint(res.record) : null, ok: res.ok, checks: res.checks.map(c => ({ code: c.code, ok: c.ok })), made_by };
+  const old = await jsonOf(root, "record", "certifications.json"), runs = Array.isArray(old && old.runs) ? old.runs : []; runs.push(run);
+  await GLW.writeFile(await root.getDirectoryHandle("record", { create: true }), "certifications.json", JSON.stringify({ gradeloop_certifications: 1, runs }, null, 2) + "\n");
+  await step({ step: "certification", at, by: by || byName(), version: k, made_by, result: res.ok ? "pass" : "fail" });
+  drawCert(res); setLast({ certification: run });
+  busy("sApprove", false); $("certList").setAttribute("data-gl-done", "");
+}
+function drawCert(res) {
+  $("certSay").innerHTML = res.ok ? `<span class="ok">${esc(GLI.CERT_OK)}</span>` : `<span class="bad">GradeLoop found a fault in its own files. Nothing goes to Proof until it is put right.</span>`;
+  $("certList").innerHTML = res.checks.map(c => `<li data-code="${esc(c.code)}" data-ok="${c.ok}">${c.ok ? "" : esc(c.text)}</li>`).join("");
+  $("certList").querySelectorAll("li[data-ok=true]").forEach(li => li.classList.add("hide"));
+}
+// an exam whose version is already made opens on the approval screen, with its last check (section 4)
+async function openVersion(k) {
+  const v = await jsonOf(root, "record", "v" + k, "exam_record.json");
+  draft = { labels: v.labels, units: v.units, changes: v.changes || [] };
+  last = null; setLast({ version: v });
+  await openApprove(); show("approve");
+  const c = await jsonOf(root, "record", "certifications.json"), run = c && c.runs && c.runs.filter(r => r.version === k).at(-1);
+  if (run) { drawCert({ ok: run.ok, checks: run.checks.map(c => ({ ...c, text: GLI.CERT_WORDS[c.code] || "" })) }); $("certBox").classList.remove("hide"); $("certList").setAttribute("data-gl-done", ""); }
+}
+$("certAgain").onclick = async () => { const k = await lastVersion(); if (k) await certifyNow(k); };
 // the shop files and the version's record, written as the version says (sections 2 and 3)
 async function writeVersion(v) {
   for (const [p, b] of Object.entries(v.shop)) { const parts = p.split("/"); let d = root; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); await GLW.writeFile(d, parts.at(-1), b); }

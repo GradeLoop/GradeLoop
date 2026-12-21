@@ -188,6 +188,29 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("A6 the approval and the version are steps in record\\steps.json, with the approver and the time (section 4.4)",
       steps2.some(x => x.step === "approval" && x.by === "A. Tester99" && x.version === 1) && steps2.some(x => x.step === "version" && x.version === 1));
 
+    // B4b: GradeLoop checks its own files after the approval, and on Check again
+    await until(() => document.querySelector("#certList[data-gl-done]"));
+    let C = await p.evaluate(() => [...document.querySelectorAll("#certList li")].map(li => li.dataset.code + ":" + li.dataset.ok));
+    let certs = await readJSON("record/certifications.json");
+    check("C1 version 1 is checked at once: every check of section 7 passes, \"GradeLoop checked its own files: everything is in place.\"; the run is recorded with its version, fingerprint and made_by, and as a step",
+      C.length === 14 && C.every(x => /:true$/.test(x)) && /GradeLoop checked its own files: everything is in place\./.test(await p.textContent("#certSay"))
+      && certs.runs.length === 1 && certs.runs[0].version === 1 && certs.runs[0].ok && /^[0-9a-f]{64}$/.test(certs.runs[0].fingerprint) && certs.runs[0].made_by
+      && (await readJSON("record/steps.json")).steps.some(x => x.step === "certification" && x.result === "pass"), C.join(" "));
+    await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");
+      const f = await d.getFileHandle("author_input.md"), t = await (await f.getFile()).text(), w = await f.createWritable(); await w.write(t.replace("points: 20", "points: 21")); await w.close(); }, EXAM);
+    await p.click("#certAgain"); await until(() => document.querySelector("#certList[data-gl-done]") && document.querySelectorAll("#certList li[data-ok=false]").length > 0);
+    C = await p.evaluate(() => [...document.querySelectorAll("#certList li[data-ok=false]")].map(li => li.dataset.code).sort().join(","));
+    certs = await readJSON("record/certifications.json");
+    check("C2 a planted fault (the author input's points changed on disk), then Check again: points-sum and content-changed shown with data-ok false, in plain words; the run recorded as failed (N11)",
+      C === "content-changed,points-sum" && certs.runs.length === 2 && certs.runs[1].ok === false && /changed since GradeLoop wrote it/.test(await p.textContent("#certList")), C);
+    check("C3 the word \"certified\" never appears on the page", !/certified/i.test(await p.evaluate(() => document.body.innerText)));
+    await p.reload(); await p.waitForTimeout(600);
+    await p.evaluate(e => { window.__pick.push(e); }, EXAM); await p.click("[data-choose]");
+    check("C4 the exam, opened again, opens on the approval screen with version 1 approved and its last check (failed: points-sum, content-changed), not checked again unasked",
+      await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"))
+      && /Approved by A\. Tester99/.test(await p.textContent("#approveMsg")) && (await p.evaluate(() => [...document.querySelectorAll("#certList li[data-ok=false]")].map(li => li.dataset.code).sort().join(","))) === "content-changed,points-sum"
+      && (await readJSON("record/certifications.json")).runs.length === 2);
+
     // no mathematics typesetter: the gate refuses, plainly, as a stop on the gate screen (coordinator, 17:53)
     const p2 = await ctx.newPage(); const errs2 = [];
     p2.on("pageerror", e => errs2.push(e.message));

@@ -107,6 +107,7 @@ const ci = { persona: { name: "A. Tester99" }, exam: { title: "Quiz", course: "Z
   services: { grade: true, ai_grading: true, print: true, scan_in: true, return: true }, grading: { grade_in: "gradeloop" } };
 const versionDone = (async () => {
   const draft = { labels: "generic", units: GLI.unitsFrom(clean, ci), changes: [] };
+  ci.grading.ai = { service: "bedrock", region: "us-west-2", model: "us.anthropic.claude-opus-4-8" };
   const v = await GLI.makeVersion({ draft, gate: clean, ci, files: folder(), approval: { by: "A. Tester99", at: "2026-12-20T18:30:00Z" }, exam_id: "x99", made_by: { gradeloop: "test", fingerprint: "0".repeat(64) } });
   check("B1 version 1: the approval, the units, a version fingerprint over the canonical record; the rubric and approval files name the version by number only (revision 8)",
     v.record.version === 1 && v.record.approval.by === "A. Tester99" && v.record.units.length === 3 && /^[0-9a-f]{64}$/.test(await GLI.versionFingerprint(v.record))
@@ -118,6 +119,23 @@ const versionDone = (async () => {
     const t = vv.shop["author/author_input.md"];
     check("B1b a part with sub-parts: no heading of its own in the author input; its words under its first sub-part's heading; each sub-part \"### (b) (i)\" with its points (section 3.1.1)",
       g2.ok && !/^### \(b\)\s*$/m.test(t) && /### \(b\) \(i\)\nlabel: 1\(b\)\(i\)\npoints: 3\nanswer space: 10 cm\n\nAt full heat\.\n\nIts resistance\./.test(t) && /### \(b\) \(ii\)\nlabel: 1\(b\)\(ii\)/.test(t), t); }
+  // B4b: GradeLoop checks its own files; each planted fault is found by its own code (section 7; V3, AI3)
+  { const base = { ...v.shop, "record/v1/exam_record.json": JSON.stringify(v.record) }, enc = t => new TextEncoder().encode(t), dec = b => typeof b === "string" ? b : new TextDecoder().decode(b);
+    const c0 = await GLI.certify(base, 1);
+    check("C1 the clean version passes every check of section 7", c0.ok && c0.checks.length === 14 && c0.checks.every(c => c.ok) && GLI.CERT_OK === "GradeLoop checked its own files: everything is in place.");
+    const plant = async (fn) => { const f = { ...base }; fn(f); const r = await GLI.certify(f, 1); return r.checks.filter(c => !c.ok).map(c => c.code).sort().join(","); };
+    const ai = dec(base["author/author_input.md"]);
+    const cases = [
+      ["unit-missing", f => { f["author/author_input.md"] = enc(ai.replace(/### \(b\)\nlabel: 1\(b\)[\s\S]*?(?=## Question 2)/, "")); }, "content-changed,points-sum,unit-missing"],
+      ["unit-extra", f => { f["author/author_input.md"] = enc(ai + "\n## Question 6\nlabel: 6\npoints: 5\nanswer space: 10 cm\n\nMore.\n"); }, "content-changed,points-sum,unit-extra"],
+      ["points-sum", f => { f["author/author_input.md"] = enc(ai.replace("points: 20", "points: 21")); }, "content-changed,points-sum"],
+      ["final-answer-missing", f => { const r = JSON.parse(dec(f["grading/rubric/q02.json"])); delete r.answer; f["grading/rubric/q02.json"] = enc(JSON.stringify(r)); }, "content-changed,final-answer-missing"],
+      ["approval-missing", f => { const r = JSON.parse(dec(f["grading/rubric/q01.json"])); r.status = "draft"; f["grading/rubric/q01.json"] = enc(JSON.stringify(r)); }, "approval-missing,content-changed"],
+      ["ai-use-incomplete", f => { const r = JSON.parse(dec(f["record/v1/exam_record.json"])); r.ai_use = { scope: "all", reading: { on: false }, categorizing: { on: true, service: "ollama", region: null }, suggesting: { on: true, service: "bedrock", region: "us-west-2", model: "m" } }; f["record/v1/exam_record.json"] = enc(JSON.stringify(r)); }, "ai-use-incomplete"],
+      ["rubric-missing", f => { delete f["grading/rubric/q00.json"]; }, "approval-incomplete,content-changed,rubric-missing".split(",").filter(c => c !== "approval-incomplete").join(",")],
+      ["figure-missing", f => { delete f["author/figures/Q2_1.png"]; }, "content-changed,figure-missing"] ];
+    const bad = []; for (const [nm, fn, want] of cases) { const got = await plant(fn); if (got !== want) bad.push(`${nm}: got ${got} want ${want}`); }
+    check("C2 each planted fault stops with its own code, every check listed (unit-missing, unit-extra, points-sum, final-answer-missing, approval-missing, ai-use-incomplete, rubric-missing, figure-missing; with content-changed where a shop file changed)", !bad.length, bad.join("; ")); }
   // the exam folder as Print leaves it: exam\exam.json's boxes (a stand-in here, one per unit, as Print names them; B5 tests Print's own)
   const exam = { boxes: v.record.units.map(u => ({ name: u.name, points: u.points, people_only: !u.ai })) };
   const W = require("../gl_workspace.js");
