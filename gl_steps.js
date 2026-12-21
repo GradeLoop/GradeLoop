@@ -280,7 +280,7 @@
   ];
   // The tasks each route leaves out (checkin.json exam.source: "prepared_folder", or "author", which a check-in from before
   // this release is read as, E15)
-  const ROUTE_SKIP = { author: ["bring", "units", "approve"], prepared_folder: ["format", "figures", "content"] };
+  const ROUTE_SKIP = { author: ["bring", "units", "approve"], prepared_folder: ["format", "figures", "content", "solutions"] };   // solutions: approved in the intake (interface section 1 item 4)
   const routeOf = c => c && c.exam && c.exam.source === "prepared_folder" ? "prepared_folder" : "author";
   const routeTasks = route => TASKS.filter(t => !(ROUTE_SKIP[route] || []).includes(t.id));
   // Screens that open a page and belong to no task (E11: choosing the folder)

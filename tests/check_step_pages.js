@@ -630,9 +630,9 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const INTAKE = ["Bringing in your exam", "Checking the answer units", "Approving the solutions and rubrics"], ORDER = [...INTAKE, ...ORDER_12];
   check("O1a gl_steps.js holds the tasks once, in the ruled order: the intake's three (interface section 1), then 1.2's (E4 as amended by E10)", JSON.stringify(GLS.TASKS.map(t => t.name)) === JSON.stringify(ORDER), GLS.TASKS.map(t => t.name).join(", "));
   const strip0 = h => h.replace(/<[^>]+>/g, "");
-  check("O1a2 an exam from Author shows exactly 1.2's 13 tasks, in 1.2's order (a check-in from before this release reads as Author, E15); a prepared-folder exam, the intake's three and none of Author's",
+  check("O1a2 an exam from Author shows exactly 1.2's 13 tasks, in 1.2's order (a check-in from before this release reads as Author, E15); a prepared-folder exam, the intake's three, then the personal-information check, Proof and Print file, with no Solutions and rubrics (approved in the intake) and none of Author's",
     JSON.stringify(GLS.routeTasks(GLS.routeOf(null)).map(t => t.name)) === JSON.stringify(ORDER_12) && JSON.stringify(GLS.routeTasks(GLS.routeOf({ exam: { source: "author" } })).map(t => t.name)) === JSON.stringify(ORDER_12)
-    && JSON.stringify(GLS.routeTasks(GLS.routeOf({ exam: { source: "prepared_folder" } })).map(t => t.name)) === JSON.stringify([...INTAKE, ...ORDER_12.slice(3)])
+    && JSON.stringify(GLS.routeTasks(GLS.routeOf({ exam: { source: "prepared_folder" } })).map(t => t.name)) === JSON.stringify([...INTAKE, ...ORDER_12.slice(3).filter(n => n !== "Solutions and rubrics")])
     && strip0(GLS.taskView("print", "v1").strip) === strip0(GLS.taskView("print", "v1", { skip: GLS.ROUTE_SKIP.author }).strip) && !/data-task="(bring|units|approve)"/.test(GLS.taskView("print", "v5").strip),
     GLS.routeTasks("author").map(t => t.name).join(", "));
   const OWN = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Solutions and rubrics", ...INTAKE];   // the names no page may type (the others are ordinary words a page uses)
