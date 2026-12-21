@@ -62,7 +62,7 @@
       format: FORMAT, saved_at: "", saved_by: "", started_from: null,
       persona: { name: "", institution: "", department: "", chat_assistants: [], learning_system: "canvas", learning_system_other: "" },
       services: { format_only: false, print: true, ai_solutions: true, ai_rubrics: true, scan_in: true, grade: true, ai_grading: true, return: true },
-      privacy: { level: "maximum", check_questions: true, names_check: true, hold_unsure: true, ai_keeps_nothing: true, one_class_list: true, keep_scans: true },
+      privacy: { level: "maximum", check_questions: true, names_check: true, ai_keeps_nothing: true, one_class_list: true, keep_scans: true },
       exam: { source: "", kind: "", file: "", figures: null, course: "", term: "", title: "", folder_name: "",     // source, kind: "How does your exam come in?", "What is it?" (B1, B4c; André Knoesen, 18:36): red until chosen     // figures: "Does your exam have figures?" (true, false, or null: not sure); Print's Author reads it (phase 2b)
         page2: { signed_statement: true, scratch_page: true },     // Instructions for students: asked by Print, as in 1.1 (ruling 11)
         printing: { students: null, extra_copies: null, paper: "legal", booklets: null } },    // Legal by default (ruling, finding 12)
@@ -139,7 +139,7 @@
     // Student privacy skipped by the route (no student work): saved at Maximum (design v2, page 3)
     if (!c.services.format_only && !studentWork(c)) c.privacy.level = "maximum";
     if (c.privacy.level === "maximum") for (const [k] of PROTECTIONS) c.privacy[k] = true;     // Maximum turns every protection on and locks them
-    if (!c.privacy.names_check) c.privacy.hold_unsure = false;                                  // Hold back needs Look for names
+    delete c.privacy.hold_unsure;                     // gone (André Knoesen, 20:47): an older check-in's key is read and not kept
     if (c.grading.grade_in !== "gradescope") c.grading.gradescope = null;
     else if (!isObj(c.grading.gradescope)) c.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
     if (!aiRows(c)) c.grading.ai = { service: "none", region: "", model: "" };
@@ -343,8 +343,8 @@
     const badge = n === 0 ? { kind: "maximum", text: "Maximum student privacy, every protection is on" }
       : n === PROTECTIONS.length ? { kind: "danger", text: "Danger zone: every protection is off. Student information can leave this computer unchecked." }
       : { kind: "custom", text: `Custom: ${n} of ${PROTECTIONS.length} protections off, noted in your record of use` };
-    // seven steps: all on, then one to six off; one shade per step, green to red
-    const SHADES = ["#266041", "#5a7d2a", "#8a8a1e", "#b8860b", "#c96a12", "#c8461d", "#C10230"];
+    // six steps: all on, then one to five off; one shade per step, green to red
+    const SHADES = ["#266041", "#5a7d2a", "#8a8a1e", "#c96a12", "#c8461d", "#C10230"];
     // the meter counts the protections on, full at Maximum (finding 6)
     const onCount = PROTECTIONS.length - n;
     return { on, off, count: n, onCount, meterText: `${onCount} of ${PROTECTIONS.length} protections on`, step: n, max: PROTECTIONS.length, badge, shade: SHADES[n], level: c.privacy.level };
@@ -633,7 +633,7 @@ My change:
     will.push({ text: s.print ? `Format the exam and print ${nB != null ? nB + " booklets" : "one booklet per student"}${paper ? ` on ${paper} paper` : ""}, with QR codes.` : "Format the exam.", page: "exam" });
     if (ps.on.check_questions) will.push({ text: "Check every question for personal information before the exam can be printed.", page: studentWork(c) ? "privacy" : null });
     if (s.scan_in) will.push({ text: "Put every scanned page back in its booklet and match each booklet to its student, on this computer.", page: "services" });
-    if (studentWork(c) && ps.on.names_check) will.push({ text: `Look for names in answers on this computer${ps.on.hold_unsure ? " and hold back unsure pages" : ""}.`, page: "privacy" });
+    if (studentWork(c) && ps.on.names_check) will.push({ text: "Look for names in answers on this computer.", page: "privacy" });
     if (s.grade && g.grade_in === "gradescope") will.push({ text: "Make one PDF per student for Gradescope.", page: "grading" });
     if (s.grade && g.grade_in === "paper") will.push({ text: "Leave the grading to the graders, on the booklets themselves.", page: "grading" });
     if (s.grade && g.grade_in === "gradeloop") {
@@ -641,7 +641,7 @@ My change:
       // is on uses one service and model (André Knoesen, 18:36)
       const u = g.ai_use, on = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [];
       const f0 = on.length ? u[on[0][0]] : null, one = on.every(([k]) => u[k].service === f0.service && u[k].model === f0.model && (u[k].region || "") === (f0.region || ""));
-      const keeps = ps.on.ai_keeps_nothing ? ", only with retention set to none" : "";
+      const keeps = "";     // "keeps nothing" is the instructor's commitment, under You will (André Knoesen, 20:52); not enforced in this release
       if (aiRows(c) && g.ai.service !== "none" && (!on.length || one))
         will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading${keeps}.`, page: "grading" });
       else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
@@ -658,6 +658,8 @@ My change:
     const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c);
     if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
     if (s.grade && g.grade_in === "gradeloop") you.push({ text: gradersLine(c), page: "grading" });
+    if (studentWork(c) && ps.on.ai_keeps_nothing && s.grade && g.grade_in === "gradeloop" && aiRows(c) && g.ai.service !== "none")
+      you.push({ text: "Use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).", page: "privacy" });
     if (studentWork(c) && ps.count) you.push({ text: `Know that you turned off: ${ps.off.map(o => o.label).join(", ")}. Your record of use notes it.`, page: "privacy" });
     return { will, you, badge: ps.badge, shade: ps.shade, count: ps.count };
   }

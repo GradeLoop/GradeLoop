@@ -128,9 +128,9 @@
 <section id="v-privacy" data-view data-section="privacy">
   <h1 tabindex="-1">Student privacy</h1>
   <div class="badge" id="badge" role="status"></div>
-  <meter id="meter" min="0" max="6" low="1" high="5" optimum="6" aria-label="Protections on"></meter> <span class="muted" id="meterText"></span>
+  <meter id="meter" min="0" max="5" low="1" high="4" optimum="5" aria-label="Protections on"></meter> <span class="muted" id="meterText"></span>
   <div class="box grid2"><label for="pr_level">Level</label><select id="pr_level" data-p="privacy.level"><option value="maximum">Maximum</option><option value="custom">Custom</option></select></div>
-  <div class="box togs" id="protSwitches" role="group" aria-label="The six protections"></div>
+  <div class="box togs" id="protSwitches" role="group" aria-label="The protections"></div>
   <p><button class="quiet small" data-go="protections">What the protections do</button></p>
   <div class="problems" data-problems="privacy"></div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button></div>
@@ -388,7 +388,7 @@ function fill() {
   $("chatSwitches").innerHTML = GLC.CHATS.map((c, i) => tog("ch" + i, c, "", { data: `data-chat="${esc(c)}"` })).join("");
   for (const el of document.querySelectorAll("[data-chat]")) el.checked = C.persona.chat_assistants.includes(el.dataset.chat);
   const max = C.privacy.level === "maximum";
-  $("protSwitches").innerHTML = GLC.PROTECTIONS.map(([k, l]) => tog("pr_" + k, l, "privacy." + k, { plain: false, disabled: max || (k === "hold_unsure" && !C.privacy.names_check) })).join("");
+  $("protSwitches").innerHTML = GLC.PROTECTIONS.map(([k, l]) => tog("pr_" + k, l, "privacy." + k, { plain: false, disabled: max })).join("");
   if (!C.grading.ai_use) GLC.aiSettle(C);
   const u = C.grading.ai_use || { scope: "none" }, opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(t)}</option>`;
   $("g_scope").value = u.scope || "none";
@@ -418,7 +418,6 @@ document.addEventListener("input", e => {
   const v = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? null : parseInt(el.value, 10)) : el.value;
   GLC.set(C, p, Number.isNaN(v) ? null : v);
   if (p === "privacy.level" && v === "maximum") for (const [k] of GLC.PROTECTIONS) C.privacy[k] = true;
-  if (p === "privacy.names_check" && !v) C.privacy.hold_unsure = false;
   if (p === "grading.ai.service") { C.grading.ai.model = GLC.MODELS[v] || ""; if (v === "bedrock" && !C.grading.ai.region) C.grading.ai.region = "us-west-2"; }
   if (p === "grading.grade_in" && v === "gradescope" && !C.grading.gradescope) C.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
   if (/^exam\.(course|term|title)$/.test(p) && !dir) { $("e_folder").value = $("f_folder").value = suggestedName(); createSay(""); }
@@ -435,8 +434,7 @@ document.addEventListener("change", e => { if (TYPED.has(e.target.type)) return;
 const PROT_TEXT = {
   check_questions: ["Before the exam can be printed, every question is checked for a request for personal information, by fixed rules and by your chat assistant, and you sign off on each flag.", "your chat assistant"],
   names_check: ["Before an answer goes to an AI service, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],
-  hold_unsure: ["An answer the local model is unsure about is held back until you clear it.", "Look for names in answers"],
-  ai_keeps_nothing: ["AI-assisted grading only with a service set to keep nothing.", "Amazon Bedrock set to keep nothing in every Region (HELP, Setting up Amazon Bedrock)"],
+  ai_keeps_nothing: ["I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).", "Amazon Bedrock set to keep nothing in every Region (HELP, Setting up Amazon Bedrock)"],
   one_class_list: ["The class list lives in the exam folder only; you delete every other copy.", "nothing extra"],
   keep_scans: ["The full scans stay in the exam folder for grade challenges. At Return, GradeLoop reminds you to delete them.", "nothing extra"],
 };

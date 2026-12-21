@@ -104,7 +104,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     const pf = v(c => { c.exam.source = "prepared_folder"; c.exam.file = ""; });
     check("3a2 a check-in from before this release: Author and an exam; exactly 1.2's reds on the exam page; the agreement's AI line as 1.2 wrote it. On the prepared route, the exam file and the figures question are neither shown nor red",
       o.exam.source === "author" && o.exam.kind === "exam" && keys(o, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
-      && ag === "Use Amazon Bedrock (us-west-2), model us.anthropic.claude-opus-4-8, for AI-assisted grading, only with retention set to none."
+      && ag === "Use Amazon Bedrock (us-west-2), model us.anthropic.claude-opus-4-8, for AI-assisted grading."   // changed on purpose (20:52): retention is the instructor's commitment, under You will
       && !C.show.examFile(pf) && !C.reds(pf, "exam", uiAll).some(x => x.key === "exam.file") && C.show.examFile(filled()), keys(o, "exam", ui0) + " | " + ag); }
   const states = [b0, filled(), v(c => c.persona.name = ""), raw(c => c.grading.graders.count = 0), v(c => c.grading.rubric_items_by = c.grading.solutions_by), v(c => c.grading.ai.model = "x")];
   const uis = [{}, uiAll, { created: true }, { created: true, scans: true }, { fileChosen: true }];
@@ -170,10 +170,10 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const st = JSON.parse(C.serialize(signed, { now: NOW })), f = GLR.facts({ checkin: st, version: "test", browser: "TestBrowser/1.0", madeAt: "2026-12-15T22:00:00Z" });
   const html = GLR.recordHTML(f), sum = GLR.bugSummary(f), tbl = (html.match(/<h2>Check-in<\/h2>[\s\S]*?<\/table>/) || [""])[0];
   check("6a record: the check-in saved (time, by whom), the privacy level, each protection off, the agreement signed (time, by whom), dates written for people",
-    tbl.includes(`Check-in saved</td><td>${GLR.humanDate(st.saved_at)}, by A. Instructor`) && /Privacy level<\/td><td>custom/.test(tbl) && /Protections off<\/td><td>Look for names in answers; Hold back unsure pages/.test(tbl)
+    tbl.includes(`Check-in saved</td><td>${GLR.humanDate(st.saved_at)}, by A. Instructor`) && /Privacy level<\/td><td>custom/.test(tbl) && /Protections off<\/td><td>Look for names in answers<\/td>/.test(tbl)
     && tbl.includes("Agreement signed</td><td>Tuesday 15 December 2026, 7:02 PM, by A. Instructor"));
   check("6b four rows and nothing else new; no delete date", tbl.split("<tr>").length - 1 === 4 && JSON.stringify(GLR.SUMMARY_FIELDS.checkin) === JSON.stringify(["checkin_saved_at", "privacy_level", "protections_off", "agreement_signed_at"]) && !/delete/i.test(tbl));
-  check("6c the summary: the four fields, no name", [`checkin_saved_at: ${st.saved_at}`, "privacy_level: custom", "protections_off: Look for names in answers | Hold back unsure pages", "agreement_signed_at: 2026-12-15T19:02:31-08:00"].every(x => sum.includes(x))
+  check("6c the summary: the four fields, no name", [`checkin_saved_at: ${st.saved_at}`, "privacy_level: custom", "protections_off: Look for names in answers\n", "agreement_signed_at: 2026-12-15T19:02:31-08:00"].every(x => sum.includes(x))
     && !/Instructor|by /.test(sum.split("check-in")[1] || "x") && /no names/.test(sum.split("\n")[0]));
   const offRec = GLR.checkinFacts(st).protections_off, wantOff = C.privacyState(C.load(st)).off.map(x => x.label);
   check("4b-record every protection that is off is noted in the record of use, and only those", JSON.stringify(offRec) === JSON.stringify(wantOff)
@@ -218,9 +218,20 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("7c-review Review keeps no change that empties a required field", C.applyChanges(saved, prop, rows.map(x => ({ ...x, keep: true }))).persona.name === "A. Instructor"
     && C.applyChanges(saved, prop, rows).persona.department === "EE");
   const L = C.agreementLines(filled()), all = [...L.will, ...L.you];
-  check("8a the agreement lists the saved answers: 62 booklets on Legal, Bedrock us-west-2 with retention none; no delete-date line",
-    all.some(x => /print 62 booklets on Legal paper/.test(x.text)) && all.some(x => /Amazon Bedrock \(us-west-2\), model us\.anthropic\.claude-opus-4-8, for AI-assisted grading, only with retention set to none/.test(x.text))
+  // changed on purpose (André Knoesen, 20:52): "keeps nothing" is the instructor's commitment, under You will; GradeLoop does not claim to enforce it
+  check("8a the agreement lists the saved answers: 62 booklets on Legal, Bedrock us-west-2; keeping nothing is the instructor's own line, not GradeLoop's; no delete-date line",
+    all.some(x => /print 62 booklets on Legal paper/.test(x.text)) && all.some(x => /^Use Amazon Bedrock \(us-west-2\), model us\.anthropic\.claude-opus-4-8, for AI-assisted grading\.$/.test(x.text))
+    && C.agreementLines(filled()).you.some(x => x.text === "Use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).")
+    && !C.agreementLines(filled()).will.some(x => /retention|keep nothing/.test(x.text))
     && !all.some(x => /Delete the full scans/.test(x.text)));
+  // two protections made true (André Knoesen, 20:47 and 20:52)
+  const oldC = C.load(JSON.stringify({ ...JSON.parse(C.serialize(filled(), { now: NOW })), privacy: { level: "custom", check_questions: true, names_check: true, hold_unsure: false, ai_keeps_nothing: true, one_class_list: true, keep_scans: true } }));
+  check("8d \"Hold back unsure pages\" is gone: not a protection, not on the check-in page, not in the agreement; a check-in saved with hold_unsure loads without error, counts five, and is saved again without the key",
+    !GLR.PROTECTIONS.some(([k]) => k === "hold_unsure") && GLR.PROTECTIONS.length === 5 && !/hold_unsure|Hold back unsure|unsure pages/i.test(page)
+    && !all.some(x => /unsure/i.test(x.text)) && !("hold_unsure" in oldC.privacy) && C.privacyState(oldC).onCount === 5 && !/hold_unsure/.test(C.serialize(oldC, { now: NOW })));
+  check("8e \"Only an AI service that keeps nothing\" is worded as the instructor's own commitment on the check-in, and not claimed as GradeLoop's in the agreement (enforcement follows in the next release)",
+    page.includes("I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).") && !L.will.some(x => /retention|keep nothing/.test(x.text))
+    && !C.agreementLines(v(c => { c.privacy.level = "custom"; c.privacy.ai_keeps_nothing = false; })).you.some(x => /keep nothing/.test(x.text)));
   check("8b each line links to the page that set it; the lines always true have no link", all.every(x => x.page === null ? /^Never send|^Keep a record of use/.test(x.text) : !!C.PAGE[x.page]));
   const sig = { signed_by: "A. Instructor", signed_at: "2026-12-15T19:02:31-08:00" }, ah = C.agreementHTML(filled(), sig), as = await C.sha256(ah);
   const a2 = filled(); a2.agreement = { ...sig, sha256: as }; const changed = C.load(C.serialize(a2, { now: NOW })); changed.exam.printing.students = 70;

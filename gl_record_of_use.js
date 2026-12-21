@@ -30,17 +30,17 @@
     checkin: ["checkin_saved_at", "privacy_level", "protections_off", "agreement_signed_at"],
   };
 
-  // The check-in's six protections (checkin.json, privacy), and the one rule for which are on: Maximum turns every
-  // protection on; "Hold back unsure pages" needs "Look for names in answers". gl_checkin.js uses the same rule, from here.
+  // The check-in's five protections (checkin.json, privacy), and the one rule for which are on: Maximum turns every
+  // protection on. gl_checkin.js uses the same rule, from here. "Hold back unsure pages" (hold_unsure) is gone: no code
+  // carried it out (André Knoesen, 20:47); a check-in that still carries it is read and the key ignored.
   const PROTECTIONS = [
-    ["check_questions", "Check the questions"], ["names_check", "Look for names in answers"], ["hold_unsure", "Hold back unsure pages"],
+    ["check_questions", "Check the questions"], ["names_check", "Look for names in answers"],
     ["ai_keeps_nothing", "Only an AI service that keeps nothing"], ["one_class_list", "One copy of the class list"],
     ["keep_scans", "Keep full scans safe for grade challenges"],
   ];
   function protectionsOn(privacy) {
     const p = privacy || {}, on = {};
     for (const [k] of PROTECTIONS) on[k] = p.level === "maximum" ? true : p[k] !== false;
-    if (!on.names_check) on.hold_unsure = false;
     return on;
   }
   // A time GradeLoop keeps as "2026-12-15T19:02:31-08:00", written for people: "Tuesday 15 December 2026, 7:02 PM", in
