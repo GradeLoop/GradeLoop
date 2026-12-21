@@ -238,6 +238,93 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       && V4r.approval.by === "A. Grader99" && (await readJSON("record/certifications.json")).runs.at(-1).version === 4 && (await readJSON("record/certifications.json")).runs.at(-1).ok
       && q1.items[0].text === "R = V / I, with the units" && JSON.stringify(q1.exam_record) === '{"version":4}', JSON.stringify(V4r && V4r.changes));
 
+    // B5d, section 5: the zip. Student data planted in the exam folder must never reach it (section 5.3)
+    await p.evaluate(async E => { const ex = await (await navigator.storage.getDirectory()).getDirectoryHandle(E);
+      const put = async (d, n, t) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(t); await w.close(); };
+      await put(await ex.getDirectoryHandle("classlist"), "roster.csv", "id,name\n99000001,Planted Student99\n"); await put(await ex.getDirectoryHandle("scans"), "scan_99.pdf", "%PDF-1.4 planted");
+      await put(ex, "grades.csv", "99000001,10\n"); }, EXAM);
+    const rubricRaw = await readFile(EXAM, "grading/rubric/q02.json");
+    const setRubric = text => p.evaluate(async ([E, t]) => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("grading")).getDirectoryHandle("rubric");
+      const w = await (await d.getFileHandle("q02.json")).createWritable(); await w.write(t); await w.close(); }, [EXAM, text]);
+    // V5: a rubric changed in Grade and not approved again stops the zip only, and makes no version
+    const q2 = JSON.parse(Buffer.from(rubricRaw).toString("utf8")); q2.items[0].text += " (edited)"; q2.status = "draft";
+    await setRubric(JSON.stringify(q2, null, 1));
+    await p.click("#toZip"); await until(() => document.querySelector('section[data-gl-screen="intake-zip"]:not(.hide)'));
+    const dl = []; p.on("download", d => dl.push(d));
+    await p.click("#zipSave"); await until(() => document.querySelector("#zipCheck li"));
+    check("V5 a rubric changed and not approved again: the zip stops, saying so (data-code rubric-not-approved), no zip, no new version (E47 (5))",
+      /rubric was changed in Grade and not approved again\./.test(await p.textContent('#zipCheck li[data-code="rubric-not-approved"]').catch(() => "")) && !dl.length && !(await readJSON("record/v5/exam_record.json")),
+      await p.textContent("#zipCheck"));
+    await setRubric(Buffer.from(rubricRaw).toString("utf8"));
+    check("Z0 the zip screen: one main button, Save your exam's zip; the one-line why; the details folded (N14); the sentence of section 5.1",
+      await marks() && (await p.textContent("#sZip .lead")).includes("Keep this zip in place of your prepared folder: it holds your exam as it now stands, with the print record, so you can pick it up again without going through the steps again."));
+    const saveZip = async () => { const w = p.waitForEvent("download", { timeout: 20000 }); await p.click("#zipSave"); const d = await w; return { name: d.suggestedFilename(), bytes: fs.readFileSync(await d.path()) }; };
+    const z4 = await saveZip(); await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.version === 4));
+    const unzip = bytes => p.evaluate(async b64 => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, new TextDecoder().decode(v)])); }, bytes.toString("base64"));
+    const zf = await unzip(z4.bytes), names = Object.keys(zf).sort(), man = JSON.parse(zf["gradeloop/manifest.json"]);
+    const want = ["in99_exam_exam.md", "in99_exam_solutions.md", "in99_exam_rubric.md", "gradeloop/manifest.json", "gradeloop/steps.json", "gradeloop/exam_record.json",
+      "gradeloop/versions/v1.json", "gradeloop/versions/v2.json", "gradeloop/versions/v3.json", "gradeloop/gate.json", "gradeloop/certifications.json", "gradeloop/checkin.json"];
+    const gb = await readJSON("record/given_back.json"), st4 = (await readJSON("record/steps.json")).steps.at(-1), v4fp = (await readJSON("record/certifications.json")).runs.at(-1).fingerprint;
+    check("S1 Save your exam's zip: in99_exam_v4_gradeloop.zip, the fixed list of section 5.2 and nothing else; its manifest lists every file with its SHA-256, the exam_id, version 4, the version's fingerprint and made_by",
+      z4.name === "in99_exam_v4_gradeloop.zip" && want.every(w => names.includes(w)) && names.filter(x => x.startsWith("gradeloop/pre_prepared/")).length === Object.keys((await readJSON("record/v4/exam_record.json")).pre_prepared.files).length
+      && names.filter(x => !want.includes(x) && !x.startsWith("gradeloop/pre_prepared/") && !x.startsWith("figures/")).length === 0
+      && man.gradeloop_post_prepared === 1 && man.version === 4 && man.fingerprint === v4fp && man.exam_id === V2.exam_id && man.made_by && /^[0-9a-f]{64}$/.test(man.made_by.fingerprint)
+      && Object.keys(man.files).length === names.length - 1 && zf["gradeloop/exam_record.json"] === Buffer.from(await readFile(EXAM, "record/v4/exam_record.json")).toString("utf8"),
+      JSON.stringify([z4.name, want.filter(w => !names.includes(w)), names.filter(x => x.startsWith("gradeloop/pre_prepared/")).length, Object.keys(files).length, names.filter(x => !want.includes(x) && !x.startsWith("gradeloop/pre_prepared/") && !x.startsWith("figures/")), man.version, man.fingerprint === v4fp, man.exam_id === V2.exam_id]));
+    check("S1b the zip is recorded: record\\given_back.json gains version 4, the version's fingerprint, the zip's own SHA-256 and the time; the step zip_given, with made_by (sections 4.4, 5.1)",
+      gb && gb.zips.length === 1 && gb.zips[0].version === 4 && gb.zips[0].version_fingerprint === v4fp && gb.zips[0].fingerprint === require("crypto").createHash("sha256").update(z4.bytes).digest("hex")
+      && st4.step === "zip_given" && st4.version === 4 && st4.result === z4.name && !!(st4.made_by && st4.made_by.fingerprint), JSON.stringify(st4));
+    const all = Object.values(zf).join("\n");
+    check("S2 no student data reaches the zip: not the planted class list, scan or grades file, nor the working file units_draft.json (section 5.3)",
+      !/Planted Student99|99000001|planted/.test(all) && !names.some(x => /roster|scan_99|grades|units_draft|record_of_use/.test(x)));
+    check("S5 the zip passes GradeLoop's own gate: its top-level files read back with no stop and the version's units and points (section 5.5)",
+      await p.evaluate(async b64 => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0))), top = {};
+        for (const [k, v] of Object.entries(f)) if (!k.startsWith("gradeloop/")) top[k] = /\.md$/.test(k) ? new TextDecoder().decode(v) : v;
+        const r = GLI.gate(top), rec = JSON.parse(new TextDecoder().decode(f["gradeloop/exam_record.json"]));
+        return r.ok && r.units.map(u => u.label_generic + ":" + u.points).join(" ") === rec.units.map(u => u.label_generic + ":" + u.points).join(" "); }, z4.bytes.toString("base64")));
+    // picking up again (section 5.4)
+    const pick = async bytes => { await p.evaluate(() => { document.querySelector("#zipCheck").innerHTML = ""; }); await p.setInputFiles("#zipPick", { name: "pick.zip", mimeType: "application/zip", buffer: bytes });
+      await until(() => document.querySelector("#zipCheck li[data-code]")); return p.evaluate(() => [...document.querySelectorAll("#zipCheck li")].map(li => li.dataset.code || "").join(",")); };
+    let codes = await pick(z4.bytes);
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"));
+    check("S3 the zip just given, chosen again: zip-ok; GradeLoop resumes in this exam folder at version 4 (step resumed), nothing copied back, on the solutions and rubrics screen",
+      codes === "zip-ok" && (await readJSON("record/steps.json")).steps.some(x => x.step === "resumed" && x.version === 4) && !(await readJSON("record/v5/exam_record.json")) && (await screenNow()) === "intake-approve", codes + " " + await screenNow());
+    const rezip = (bytes, how) => p.evaluate(async ([b64, how]) => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+      if (how === "exam") f["in99_exam_exam.md"] = new TextEncoder().encode(new TextDecoder().decode(f["in99_exam_exam.md"]) + "\nAn added line.\n");
+      if (how === "other") { const m = JSON.parse(new TextDecoder().decode(f["gradeloop/manifest.json"])); m.exam_id = "ZZ999-other"; f["gradeloop/manifest.json"] = new TextEncoder().encode(JSON.stringify(m)); }
+      const chunks = []; await GLW.writeZip({ write: async d => { chunks.push(d); } }, Object.entries(f).map(([name, data]) => ({ name, data })));
+      const u = new Uint8Array(await new Blob(chunks).arrayBuffer()); let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s); }, [bytes.toString("base64"), how]).then(x => Buffer.from(x, "base64"));
+    await p.click("#toZip");
+    codes = await pick(await rezip(z4.bytes, "exam"));
+    check("S4 a zip whose exam was changed after GradeLoop wrote it: zip-file-changed, naming the file; Take it in as a new prepared folder offered; nothing resumed",
+      codes === "zip-file-changed" && (await p.textContent('#zipCheck li[data-code="zip-file-changed"]')).includes("A file inside this zip was changed after GradeLoop wrote it: in99_exam_exam.md") && await p.isVisible("#zipAsNew")
+      && (await readJSON("record/steps.json")).steps.filter(x => x.step === "resumed").length === 1, codes);
+    codes = await pick(await rezip(z4.bytes, "other"));
+    check("S4b a zip for another exam: zip-other-exam, This zip is for another exam.", codes === "zip-other-exam" && (await p.textContent("#zipCheck")).includes("This zip is for another exam."), codes);
+    // a later version and its zip; the earlier zip is then not the last one given
+    await p.click("#zipUnits"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    await p.fill('tr[data-unit="2"] [data-f="space_cm"]', "10"); await p.press('tr[data-unit="2"] [data-f="space_cm"]', "Tab");
+    await until(() => !!(GLI.last && GLI.last.certification && GLI.last.certification.version === 5 && GLI.last.certification.ok), null, 20000);
+    await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && !document.querySelector("#toZip.hide"));
+    await p.click("#toZip"); const z5 = await saveZip(); await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.version === 5));
+    codes = await pick(z4.bytes);
+    check("S4c the zip of version 4, after version 5's was given: zip-not-last, This is not the last version GradeLoop gave you for this exam: it is version 4; the last is version 5.",
+      z5.name === "in99_exam_v5_gradeloop.zip" && codes === "zip-not-last" && (await p.textContent("#zipCheck")).includes("This is not the last version GradeLoop gave you for this exam: it is version 4; the last is version 5."), codes);
+    // in a new exam (or on another computer): the record restored, and the version checked again here
+    await p.evaluate(async E => { const o = await navigator.storage.getDirectory(); try { await o.removeEntry(E, { recursive: true }); } catch (e) {}
+      const ex = await o.getDirectoryHandle(E, { create: true }); for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
+      const c = GLC.blank(); c.persona.name = "B. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
+      const w = await (await ex.getFileHandle("checkin.json", { create: true })).createWritable(); await w.write(JSON.stringify(c)); await w.close(); }, "in99_exam2");
+    await p.reload(); await p.waitForTimeout(600); await p.evaluate(e => { window.__pick.push(e); }, "in99_exam2"); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)'));
+    await p.setInputFiles("#zipPick", { name: z5.name, mimeType: "application/zip", buffer: z5.bytes });
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"), null, 30000);
+    await until(() => document.querySelector('#zipCheckFolder li[data-code="zip-held"]'));
+    const held = await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("in99_exam2"); try { await d.getDirectoryHandle("record"); return "record made"; } catch (e) { return ""; } });
+    check("S3b held: the zip chosen in a new exam folder is recognised (zip-ok) but not yet taken up; GradeLoop says so plainly and writes nothing (proposal: the zip to carry the rubric and approval files)",
+      (await p.evaluate(() => [...document.querySelectorAll("#zipCheckFolder li")].map(li => li.dataset.code).join(","))) === "zip-ok,zip-held" && held === "", held);
+    await p.evaluate(async () => { try { await (await navigator.storage.getDirectory()).removeEntry("in99_exam2", { recursive: true }); } catch (e) {} });
+
     // B4c, the question check after the AI selection (E41; E45 (R7)): a part that asks for a student ID
     const EXQ = "in99_examq", PRQ = "in99_prepq";
     await p.evaluate(async ([EXQ, PRQ, B64]) => {

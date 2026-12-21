@@ -27,7 +27,9 @@
 <section id="sFolder" data-gl-screen="intake-folder" class="hide">
   <h2>Your prepared folder</h2>
   <p class="lead">Choose the folder that holds your exam, solutions and rubric. <b>GradeLoop checks it and keeps a copy in this exam's folder.</b></p>
-  <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button></div>
+  <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button> <button type="button" class="quiet" data-zip-pick>Or choose a zip GradeLoop gave you</button>
+    <input type="file" id="zipPick" accept=".zip" class="hide"></div>
+  <ol id="zipCheckFolder" class="hide"></ol>
   <p class="muted" data-gl-oneline>GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
   <p class="muted">No folder yet? <a href="help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>: one suggested route, with its prompts, in the GradeLoop folder under <code>prompts\stage1</code>.</p>
   <details data-gl-why><summary>What happens and why</summary>
@@ -77,11 +79,31 @@
   <div id="certBox" class="hide"><h3>GradeLoop's check of its own files</h3>
     <p id="certSay"></p>
     <ol id="certList"></ol>
-    <div class="row"><button type="button" class="quiet" id="certAgain">Check again</button> <button type="button" class="quiet" id="toUnits" data-gl-goto="intake-units">Change the answer units</button></div></div>
+    <div class="row"><button type="button" class="quiet" id="certAgain">Check again</button> <button type="button" class="quiet" id="toUnits" data-gl-goto="intake-units">Change the answer units</button> <button type="button" class="quiet hide" id="toZip" data-gl-goto="intake-zip">Continue: your exam's zip</button></div></div>
   <table><thead><tr><th>Unit</th><th>Points</th><th>Final answer (the rubric's)</th><th>Grading items</th></tr></thead><tbody id="approveBody"></tbody></table>
   <details data-gl-why><summary>What happens and why</summary>
     <p>The solutions and the rubric came with your folder. GradeLoop shows each unit's final answer as the rubric gives it, and, where the solutions word it differently, theirs beside it, for you to compare (E26). Kind A items add points from zero; kind B items take points off the unit's points, and a unit's score never goes below zero.</p>
     <p>When you approve, GradeLoop writes version 1 of the exam record and the files the print shop and the grading shop read, and records who approved and when. A later change makes a new version, never an edit in place.</p>
+  </details>
+</section>
+
+<section id="sZip" data-gl-screen="intake-zip" class="hide">
+  <h2>Your exam's zip</h2>
+  <p class="lead">Keep this zip in place of your prepared folder: it holds your exam as it now stands, with the print record, so you can pick it up again without going through the steps again. <b>Press Save your exam's zip.</b></p>
+  <div class="row"><button type="button" id="zipSave" data-gl-primary>Save your exam's zip</button> <span id="zipSaid"></span></div>
+  <p class="muted" data-gl-oneline>It holds your files, GradeLoop's records about this exam and booklet codes; never anything about a student.</p>
+  <ol id="zipCheck"></ol>
+  <div class="row"><button type="button" class="quiet hide" id="zipAsNew">Take it in as a new prepared folder</button></div>
+  <div id="givenBox" class="hide"><p id="givenSay"></p>
+    <p><b>Has this exam already been given to students?</b></p>
+    <div class="row" id="givenToStudents"><button type="button" class="quiet" data-answer="yes">Yes</button><button type="button" class="quiet" data-answer="no">No</button></div>
+    <div class="row hide" id="givenNo"><button type="button" class="quiet" id="keepPrint">Keep that print</button><button type="button" class="quiet" id="backToProof">Go back to Proof</button></div>
+    <p id="givenNext"></p></div>
+  <div class="row"><button type="button" class="quiet" data-zip-pick>Choose a zip GradeLoop gave you</button> <button type="button" class="quiet" data-gl-goto="intake-approve" id="zipBack">Back to the solutions and rubrics</button> <button type="button" class="quiet" data-gl-goto="intake-units" id="zipUnits">Change the answer units</button></div>
+  <details data-gl-why><summary>What happens and why</summary>
+    <p>The zip holds your exam, solutions and rubric as they now stand (the rubric with any edits), the figures, the folder you brought, and GradeLoop's records about this exam: the check, every version with what changed, by whom and when, every check of GradeLoop's own files, the approval and the print record. Each record names the GradeLoop that made it. It holds no class list, no scans, no names and no grades: it is written from a fixed list, never by copying the exam folder.</p>
+    <p>Before it gives you the zip, GradeLoop checks the zip's own exam, solutions and rubric again, as it checked your folder. When you choose a zip later, GradeLoop checks every file in it against the zip's own list, and against the last version it gave you for this exam.</p>
+    <p>It is also what to send with a problem report: it shows exactly what GradeLoop had, with nothing about any student.</p>
   </details>
 </section>
 
@@ -104,7 +126,7 @@ async function dirOf(d, ...path) { try { for (const x of path) d = await d.getDi
 async function fileOf(d, ...path) { const dir = await dirOf(d, ...path.slice(0, -1)); try { return dir ? await (await dir.getFileHandle(path.at(-1))).getFile() : null; } catch (e) { return null; } }
 async function jsonOf(d, ...path) { const f = await fileOf(d, ...path); try { return f ? JSON.parse(await f.text()) : null; } catch (e) { return null; } }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const SCREENS = { folder: "sFolder", gate: "sGate", units: "sUnits", approve: "sApprove" };
+const SCREENS = { folder: "sFolder", gate: "sGate", units: "sUnits", approve: "sApprove", zip: "sZip" };
 let root = null, src = null, ci = null, roles = {}, last = null;
 
 function show(which) {
@@ -282,7 +304,7 @@ function drawUnits() {
   GLW.need($("unitsContinue"), "need");
 }
 $("labelsChoice").onchange = async () => { const had = draft.changes.length; GLI.applyChange(draft, "labels", $("labelsChoice").value, byName(), new Date().toISOString()); await afterChange(draft.changes.slice(had)); drawUnits(); };
-$("unitsContinue").onclick = async () => { await openApprove(); show("approve"); };
+$("unitsContinue").onclick = async () => { const k = await lastVersion(); if (k) return openVersion(k); await openApprove(); show("approve"); };
 // Before the approval a change goes to the screen's working file; after it, every change makes a new version, never an
 // edit in place, certified again at once (section 4.1)
 async function afterChange(fresh) {
@@ -348,7 +370,7 @@ $("intakeApprove").onclick = async () => {
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const exam_id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now());
   const bin = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, typeof b === "string" ? new TextEncoder().encode(b) : b]));
-  const v = await GLI.makeVersion({ draft, gate: gateNow, ci, files: bin, approval: { by, at }, version: 1, based_on: null, exam_id, made_by, changes: draft.changes });
+  const v = await GLI.makeVersion({ draft, gate: gateNow, ci, files: bin, approval: { by, at }, version: 1, based_on: basedOnZip, exam_id, made_by, changes: draft.changes });
   await writeVersion(v);
   await step({ step: "approval", at, by, version: 1, made_by, result: "approved" });
   await step({ step: "version", at, by, version: 1, made_by, result: await GLI.versionFingerprint(v.record) });
@@ -384,6 +406,7 @@ function drawCert(res) {
   $("certSay").innerHTML = res.ok ? `<span class="ok">${esc(GLI.CERT_OK)}</span>` : `<span class="bad">GradeLoop found a fault in its own files. Nothing goes to Proof until it is put right.</span>`;
   $("certList").innerHTML = res.checks.map(c => `<li data-code="${esc(c.code)}" data-ok="${c.ok}">${c.ok ? "" : esc(c.text)}</li>`).join("");
   $("certList").querySelectorAll("li[data-ok=true]").forEach(li => li.classList.add("hide"));
+  $("toZip").classList.toggle("hide", !res.ok);
 }
 // an exam whose version is already made opens on the approval screen, with its last check (section 4)
 async function openVersion(k) {
@@ -395,6 +418,138 @@ async function openVersion(k) {
   const c = await jsonOf(root, "record", "certifications.json"), run = c && c.runs && c.runs.filter(r => r.version === k).at(-1);
   if (run) { drawCert({ ok: run.ok, checks: run.checks.map(c => ({ ...c, text: GLI.CERT_WORDS[c.code] || "" })) }); $("certBox").classList.remove("hide"); $("certList").setAttribute("data-gl-done", ""); }
 }
+$("toZip").onclick = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); };
+$("zipBack").onclick = async () => { const k = await lastVersion(); if (k) await openVersion(k); };
+$("zipUnits").onclick = () => $("toUnits").onclick();
+
+// ------------------------------------------------------------------ the zip GradeLoop gives back (B5d; section 5)
+const safeName = t => String(t || "exam").replace(/[^\p{L}\p{N} ._-]/gu, "").trim() || "exam";
+const enc = t => typeof t === "string" ? new TextEncoder().encode(t) : t;
+const say = (el, items) => { $(el).innerHTML = items.map(c => `<li${c.code ? ` data-code="${esc(c.code)}"` : ""}>${esc(c.text)}</li>`).join(""); $(el).classList.toggle("hide", !items.length); };
+async function dirFiles(dir, pre = "") { const out = {}; if (!dir) return out; for await (const [n, e] of dir.entries()) { if (e.kind === "directory") Object.assign(out, await dirFiles(e, pre + n + "/")); else out[pre + n] = new Uint8Array(await (await e.getFile()).arrayBuffer()); } return out; }
+async function rawOf(...path) { const f = await fileOf(root, ...path); return f ? new Uint8Array(await f.arrayBuffer()) : null; }
+// the zip's files, from a fixed list (section 5.2); never by copying the exam folder (section 5.3)
+async function zipEntries(rec) {
+  const k = rec.version, stem = safeName(root.name);
+  const pre = await dirFiles(await dirOf(root, "record", "pre_prepared")), gateRec = await jsonOf(root, "record", "gate.json") || {}, chosen = gateRec.chosen || {};
+  const rub = {}; for (const u of rec.units) rub[GLI.qid(u.n)] = await jsonOf(root, "grading", "rubric", GLI.qid(u.n) + ".json") || {};
+  const kind = Object.values(rub).some(r => r.mode === "subtract") ? "B" : "A";
+  const title = `${(ci && ci.exam && ci.exam.course) || ""} ${(ci && ci.exam && ci.exam.title) || ""}`.trim() || stem;
+  const files = {};
+  files[`${stem}_exam.md`] = pre[chosen.exam]; files[`${stem}_solutions.md`] = pre[chosen.solutions];
+  files[`${stem}_rubric.md`] = enc(GLI.rubricMd(rec, rub, kind, title));
+  for (const [p, b] of Object.entries(pre)) if (/\.(png|jpe?g)$/i.test(p)) files["figures/" + p.split("/").pop()] = b;
+  files["gradeloop/exam_record.json"] = await rawOf("record", "v" + k, "exam_record.json");
+  for (let j = 1; j < k; j++) files[`gradeloop/versions/v${j}.json`] = await rawOf("record", "v" + j, "exam_record.json");
+  for (const [n, path] of [["gate.json", ["record", "gate.json"]], ["certifications.json", ["record", "certifications.json"]], ["steps.json", ["record", "steps.json"]], ["checkin.json", ["checkin.json"]]]) { const b = await rawOf(...path); if (b) files["gradeloop/" + n] = b; }
+  const pr = await rawOf("exam", "exam.json"); if (pr) files["gradeloop/print_record.json"] = pr;
+  for (const [p, b] of Object.entries(pre)) files["gradeloop/pre_prepared/" + p] = b;
+  for (const [p, b] of Object.entries(files)) if (!b) delete files[p];
+  return { stem, files };
+}
+// the zip passes GradeLoop's own gate, with the version's units, points, rubric items and final answers (section 5.5)
+function zipGate(files, rec) {
+  const top = {}; for (const [p, b] of Object.entries(files)) if (!p.startsWith("gradeloop/")) top[p] = /\.md$/i.test(p) ? new TextDecoder().decode(b) : b;
+  const r = GLI.gate(top), diff = [];
+  if (!r.ok) diff.push(...r.findings.filter(f => f.kind === "stop").map(f => f.text));
+  else {
+    if (r.units.map(u => u.label_generic + ":" + u.points).join(" ") !== rec.units.map(u => u.label_generic + ":" + u.points).join(" ")) diff.push("Its answer units or points differ from the version's.");
+  }
+  return { diff, r };
+}
+$("zipSave").onclick = async () => {
+  say("zipCheck", []); $("zipSaid").textContent = ""; $("zipSave").setAttribute("data-gl-busy", "");
+  try {
+    let k = await lastVersion(), rec = await jsonOf(root, "record", "v" + k, "exam_record.json");
+    const made = await rubricsFromGrade(rec); if (made) { rec = made; k = rec.version; }
+    if (rubricPending.length) return say("zipCheck", rubricPending.map(nm => ({ code: "rubric-not-approved", text: `Question ${nm}'s rubric was changed in Grade and not approved again.` })));
+    const c = await jsonOf(root, "record", "certifications.json"), run = c && c.runs && c.runs.filter(x => x.version === k).at(-1);
+    if (!run || !run.ok) return say("zipCheck", [{ text: "GradeLoop's last check of its own files for this version did not pass. Check again on the solutions and rubrics screen first." }]);
+    const { stem, files } = await zipEntries(rec), zg = zipGate(files, rec);
+    // the rubric's items and final answers, read back from the zip's rubric file
+    for (const u of zg.r.units) { const j = await jsonOf(root, "grading", "rubric", GLI.qid(u.n) + ".json") || {}, it = (j.items || []).filter(i => i.id !== "none");
+      if ((u.final_rubric || "") !== (j.answer || "") || u.items.map(i => `${i.pts}|${i.text}`).join("\n") !== it.map(i => `${i.pts}|${i.text}`).join("\n")) { zg.diff.push(`${u.name}: the zip's rubric differs from the rubric file.`); } }
+    if (zg.diff.length) return say("zipCheck", zg.diff.map(t => ({ text: "GradeLoop did not give the zip: " + t })));
+    const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+    const sums = {}; for (const [p, b] of Object.entries(files)) sums[p] = await GLI.sha256Hex(b);
+    const vfp = await GLI.versionFingerprint(rec);
+    files["gradeloop/manifest.json"] = enc(JSON.stringify({ gradeloop_post_prepared: 1, exam_id: rec.exam_id, version: k, fingerprint: vfp, made_by, written_at: new Date().toISOString(), files: sums }, null, 2) + "\n");
+    const chunks = [], sink = { write: async d => { chunks.push(d); } };
+    await GLW.writeZip(sink, Object.entries(files).map(([name, data]) => ({ name, data })));
+    const zip = new Blob(chunks, { type: "application/zip" }), bytes = new Uint8Array(await zip.arrayBuffer()), name = `${stem}_v${k}_gradeloop.zip`;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(zip); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    const at = new Date().toISOString(), old = await jsonOf(root, "record", "given_back.json"), zips = Array.isArray(old && old.zips) ? old.zips : [];
+    zips.push({ name, version: k, version_fingerprint: vfp, fingerprint: await GLI.sha256Hex(bytes), at });
+    await GLW.writeFile(await root.getDirectoryHandle("record", { create: true }), "given_back.json", JSON.stringify({ gradeloop_given_back: 1, zips }, null, 2) + "\n");
+    await step({ step: "zip_given", at, by: byName(), version: k, made_by, result: name });
+    $("zipSaid").innerHTML = `<span class="ok">Saved: ${esc(name)}.</span>`; setLast({ zip: { name, version: k } });
+  } finally { $("zipSave").removeAttribute("data-gl-busy"); }
+};
+
+// choosing a zip GradeLoop gave (section 5.4): its own list first, then this exam folder; a changed zip is never resumed
+let zipNow = null;
+document.querySelectorAll("[data-zip-pick]").forEach(b => b.onclick = () => $("zipPick").click());
+$("zipPick").onchange = async () => {
+  const f = $("zipPick").files[0]; $("zipPick").value = ""; if (!f) return;
+  const onFolder = !$("sFolder").classList.contains("hide"), where = onFolder ? "zipCheckFolder" : "zipCheck";
+  let files; try { files = await GLI.readZip(new Uint8Array(await f.arrayBuffer())); } catch (e) { return say(where, [{ code: "zip-file-changed", text: `GradeLoop cannot read this zip: ${e.message || e}` }]); }
+  const k = await lastVersion(), rec = k ? await jsonOf(root, "record", "v" + k, "exam_record.json") : null, gb = await jsonOf(root, "record", "given_back.json");
+  const here = rec ? { exam_id: rec.exam_id, given: gb && gb.zips ? gb.zips.at(-1) : null } : null;
+  const res = await GLI.zipChecks(files, here); zipNow = { files, res };
+  if (!onFolder) show("zip");
+  say("zipCheck", res.checks); setLast({ zipCheck: res.checks.map(c => c.code) });
+  $("zipAsNew").classList.toggle("hide", res.checks.some(c => c.code === "zip-ok"));
+  if (res.checks.some(c => c.code === "zip-ok")) await resumeFromZip(files, res.manifest, !!here);
+};
+$("zipAsNew").onclick = async () => {
+  if (await lastVersion()) return say("zipCheck", [...zipNow.res.checks, { text: "This exam folder already holds an exam record. Register a new exam from the check-in, then choose this zip there to take it in as a new prepared folder." }]);
+  const files = zipNow.files, copyD = await (await root.getDirectoryHandle("record", { create: true })).getDirectoryHandle("pre_prepared", { create: true });
+  for (const [p, b] of Object.entries(files)) if (!p.startsWith("gradeloop/")) { const parts = p.split("/"); let d = copyD; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); await GLW.writeFile(d, parts.at(-1), b); }
+  basedOnZip = `a changed zip of ${zipNow.res.manifest ? zipNow.res.manifest.exam_id + " v" + zipNow.res.manifest.version : "an exam"}`;
+  await check(true);
+};
+let basedOnZip = null;
+// picking up again (section 5.4, E47 (1)): in the same exam folder, nothing is copied back; in a new one, the record is
+// restored and the version checked again here. With a print record, GradeLoop asks whether the exam was given.
+async function resumeFromZip(files, m, same) {
+  const dec = b => new TextDecoder().decode(b);
+  // held (B5d, 20 December): the zip does not yet carry the rubric and approval files, so a new folder cannot reproduce
+  // the version byte for byte; proposed to the coordinator. Until then GradeLoop says so and restores nothing.
+  if (!same) { const w = $("sFolder").classList.contains("hide") ? "zipCheck" : "zipCheckFolder"; say(w, [...zipNow.res.checks, { code: "zip-held", text: "GradeLoop cannot yet pick up a zip in a new exam folder: choose it in the exam folder it came from." }]); return; }
+  if (!same) {
+    const rec = await root.getDirectoryHandle("record", { create: true });
+    const put = async (d, p, b) => { const parts = p.split("/"); for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); await GLW.writeFile(d, parts.at(-1), b); };
+    for (const [p, b] of Object.entries(files)) {
+      if (p.startsWith("gradeloop/pre_prepared/")) await put(rec, "pre_prepared/" + p.slice("gradeloop/pre_prepared/".length), b);
+      else if (p.startsWith("gradeloop/versions/")) await put(rec, p.slice("gradeloop/versions/".length).replace(/\.json$/, "") + "/exam_record.json", b);
+      else if (["gradeloop/gate.json", "gradeloop/certifications.json", "gradeloop/steps.json"].includes(p)) await put(rec, p.slice("gradeloop/".length), b);
+    }
+    await put(rec, `v${m.version}/exam_record.json`, files["gradeloop/exam_record.json"]);
+    await put(rec, "given_back.json", enc(JSON.stringify({ gradeloop_given_back: 1, zips: [{ name: "(picked up)", version: m.version, version_fingerprint: m.fingerprint, fingerprint: null, at: new Date().toISOString() }] }, null, 2) + "\n"));
+    // the shop files, made again from the folder and the version; then the version is checked again on this computer
+    const v = JSON.parse(dec(files["gradeloop/exam_record.json"])), pre = await copyFiles(), saved = await jsonOf(root, "record", "gate.json"); roles = (saved && saved.choices) || {};
+    const g = GLI.gate(pre, { roles }), bin = Object.fromEntries(Object.entries(pre).map(([p, b]) => [p, enc(b)]));
+    const again = await GLI.makeVersion({ draft: { labels: v.labels, units: v.units, changes: [] }, gate: g, ci, files: bin, approval: v.approval, version: v.version, based_on: v.based_on, exam_id: v.exam_id, made_by: v.made_by, changes: v.changes });
+    for (const [p, b] of Object.entries(again.shop)) await put(root, p, b);
+  }
+  await step({ step: "resumed", at: new Date().toISOString(), by: byName(), version: m.version, made_by: m.made_by, result: same ? "same exam folder" : "restored" });
+  if (!same) await certifyNow(m.version);
+  if (files["gradeloop/print_record.json"]) {
+    const pr = JSON.parse(dec(files["gradeloop/print_record.json"])), st = files["gradeloop/steps.json"] ? JSON.parse(dec(files["gradeloop/steps.json"])).steps || [] : [];
+    const printed = st.filter(x => x.step === "print_file").at(-1);
+    $("givenSay").textContent = `Printed on ${printed ? new Date(printed.at).toLocaleDateString() : "an earlier day"}, ${GLW.count((pr.booklets || []).length, "booklet")}.`;
+    $("givenBox").classList.remove("hide"); $("givenNo").classList.add("hide"); $("givenNext").textContent = "";
+    zipNow.print = pr; show("zip");
+  } else { const k = await lastVersion(); if (k) await openVersion(k); }
+}
+$("givenToStudents").querySelectorAll("[data-answer]").forEach(b => b.onclick = async () => {
+  const yes = b.dataset.answer === "yes"; await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: null, result: yes ? "yes" : "no" });
+  if (yes) { await restorePrint(); $("givenNext").innerHTML = `The print record is restored. GradeLoop goes on at Exam day: <a href="GradeLoop_checkin.html#board">your board</a>. Printing again would need a deliberate choice: papers already given to students would no longer match a new print.`; $("givenNo").classList.add("hide"); }
+  else { $("givenNo").classList.remove("hide"); $("givenNext").textContent = "Keep that print, or go back to Proof to make a new one."; }
+});
+async function restorePrint() { const ex = await root.getDirectoryHandle("exam", { create: true }); await GLW.writeFile(ex, "exam.json", JSON.stringify(zipNow.print, null, 2)); }
+$("keepPrint").onclick = async () => { await restorePrint(); await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: null, result: "no: kept the print" }); $("givenNext").innerHTML = `The print record is kept. <a href="GradeLoop_checkin.html#board">Your board</a> shows what comes next.`; };
+$("backToProof").onclick = async () => { await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: null, result: "no: back to Proof" }); $("givenNext").innerHTML = `Open <a href="GradeLoop_print.html">Print</a> to make the proof again from this version.`; };
 $("toUnits").onclick = async () => { const r = GLI.gate(await copyFiles(), { roles }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); };
 $("certAgain").onclick = async () => { const k = await lastVersion(); if (k) await certifyNow(k); };
 // the shop files and the version's record, written as the version says (sections 2 and 3)
