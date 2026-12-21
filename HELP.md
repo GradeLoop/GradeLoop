@@ -88,6 +88,15 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 
 **Preparing the exam's files first, with chat assistants:** one suggested route, with its prompts, is in [Preparing an exam for GradeLoop](prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md). The guide and its prompts are in the GradeLoop folder, under `prompts\stage1`.
 
+**With a prepared folder (Bring in your exam):** if your exam, solutions and rubric are already Markdown files in the form of the input specification (`prompts\stage1\GRADELOOP_INPUT_SPEC_v0.6.md`), with any figures as images, answer "How does your exam come in?" at the check-in with the prepared folder. Your board then opens **Bring in your exam**:
+
+1. **Choose your prepared folder.** GradeLoop copies its Markdown files, images and any reference-sheet PDF, byte for byte, into the exam folder (`record\pre_prepared`) and never changes your folder. It checks the copy against the specification, exactly and the same way every time, and lists what stops it, each in a sentence you can paste to the chat assistant that made the files. Fix the folder and check it again.
+2. **The answer units.** Every place a student answers, with its points and its answer space (10 cm a part and 15 cm a question without parts, until you change it), how the answer arrives (handwritten, typed, or an image) and whether the AI reader may read it. An answer that arrives as an image starts as people only. A part whose words ask for a name or student ID carries the advice "Consider making this part non-AI (people only)."; you decide. Every change is recorded with your name and the time.
+3. **The solutions and rubrics.** Read each unit's final answer and grading items, then approve them all at once, with your name. GradeLoop writes version 1 of the exam's record and checks its own files against it. Print then lays out that version, with no Author screens; it stops, and says why, if the files changed since the check, if the check did not pass, or if an answer space cannot fit a page.
+4. **Your exam's zip.** Save it and keep it in place of your prepared folder: it holds your exam as it now stands, GradeLoop's records about the exam and, once printed, the booklet codes, and nothing about any student. Choose it again on the first screen to pick the exam up, on this computer or another; GradeLoop checks every file in it first.
+
+**After the approval,** any change on the answer units makes a new version, checked again at once; nothing is edited in place. A rubric changed and approved again in Grade becomes a new version the next time you open Bring in your exam; one changed and not approved again stops the zip until it is approved. **Reference material** (a table or a formula sheet) goes under "Reference material" at the end of the exam and prints after the questions; a formula sheet you already have as a PDF is named there as `[REFERENCE SHEET: <file>.pdf]` and prints page for page after the exam pages. One such PDF per exam: combine several into one.
+
 **With Author (a new exam):** choose a new, empty exam folder. Author opens at step 0:
 
 1. **Add your exam files.**
@@ -290,5 +299,7 @@ If you adapt GradeLoop, run the checks in VERIFYING.md on your copy, and say in 
 Stop and ask before pressing a filled button. Each screen has one main button, filled blue; outlined buttons go back, change something, or serve a special case. When you ask anyone for help (a colleague, IT support or a chat assistant), describe the problem in words, without student names or numbers, and never send a screenshot of a page that shows them.
 
 ## More help
+
+**Reporting a problem with an exam brought in from a prepared folder:** attach the exam's zip (Bring in your exam, Save your exam's zip). It shows exactly what GradeLoop had: your own files and GradeLoop's records about the exam, with booklet codes once printed, and no class list, scans, names or grades.
 
 The GradeLoop repository on GitHub, `https://github.com/GradeLoop/GradeLoop`, has the full description (README), worked examples from real exams (`examples`), and a demo exam with an invented class list and scans, to try every step from Sort and match to returned grades without a real class (`demo`, with step-by-step instructions in its README). GradeLoop is provided as is, without support.

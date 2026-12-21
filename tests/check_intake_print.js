@@ -218,6 +218,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await until(() => document.querySelector("#gateList[data-gl-done]") && !document.querySelector("#sGate[data-gl-busy]"));
     const gl2 = await p.evaluate(() => [...document.querySelectorAll("#gateList li")].map(li => li.dataset.kind + ":" + li.dataset.code).join(" "));
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    await p.uncheck('tr[data-unit="1"] [data-f="ai"]'); await p.waitForTimeout(400);   // 2(a) people only (claim 15)
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
     await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
     const ai2 = await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");
@@ -241,9 +242,10 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const pr2 = await printIt(EX2, "IP99RF");
     const ex2 = pr2 !== "printed" ? { boxes: [], uncoded_pages: [] } : await p.evaluate(async E => JSON.parse(await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), EX2);
     const rf = ex2.reference || {}, lastBox = Math.max(...ex2.boxes.map(b => b.page)), coded = ex2.pages + 0;
-    check("RM2 the print record's reference field (revision 10): the reference text on the exam pages at or after the last question's page; the PDF's two pages after every coded page, uncoded \"formula\" pages, in the PDF's order; the file named",
+    check("RM2 the print record's reference field (revision 10): the reference text on the exam pages at or after the last question's page; the PDF's two pages after every coded page, uncoded \"formula\" pages, in the PDF's order; the file named; 2(a), unticked for the AI, prints people only (claim 15)",
       pr2 === "printed" && rf.file === "formula_sheet.pdf" && JSON.stringify(rf.sheet_pages_in_file) === "[1,2]" && rf.sheet_pages.length === 2 && rf.sheet_pages.every(k => k > coded) && rf.sheet_pages[1] === rf.sheet_pages[0] + 1
-      && rf.text_pages.length >= 1 && rf.text_pages.every(k => k >= lastBox && k <= coded) && ex2.uncoded_pages.filter(r => r === "formula").length === 2,
+      && rf.text_pages.length >= 1 && rf.text_pages.every(k => k >= lastBox && k <= coded) && ex2.uncoded_pages.filter(r => r === "formula").length === 2
+      && JSON.stringify(ex2.boxes.map(b => b.people_only)) === "[false,true,false,false,false]",
       JSON.stringify({ pr2, rf, lastBox, coded, unc: ex2.uncoded_pages }));
     // section 4.2's two codes: the last check failed (not-certified); an answer space that cannot fit a page (layout-failed, 40 cm)
     await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("record"), f = await d.getFileHandle("certifications.json");

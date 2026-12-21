@@ -41,6 +41,8 @@ An exam can start as anything the instructor has: a Word file, a PDF, or, as her
 
 Every step is in [examples/5_EEC130B_handwritten](examples/5_EEC130B_handwritten/): the photos, the AI's first reply, GradeLoop's correction message, the corrected input, and [the whole printed booklet](examples/5_EEC130B_handwritten/print_sample.pdf) (PDF).
 
+**Or bring in a prepared folder.** An exam already written as Markdown (exam, solutions and rubric in the form of [the input specification](prompts/stage1/GRADELOOP_INPUT_SPEC_v0.6.md), figures as images) is brought in as it is: GradeLoop checks the folder, shows every answer unit for the instructor to confirm, takes one approval of the solutions and rubrics, and lays out the print file with no further steps. Each change after that is a new, checked version, and the instructor gets the exam back as a zip that holds the exam and GradeLoop's records about it, never anything about a student.
+
 ## On exam day, and after
 
 **Every booklet gets a front page.** The student fills in the ID as bubbles and writes the name in boxes; Sort and match reads the bubbles to match each booklet to its student. Here, filled in by hand for an invented student, and scanned.
