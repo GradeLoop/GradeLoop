@@ -113,6 +113,52 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("P6 the figure is the demo's Q3.png byte for byte; record\\steps.json records the proof and the print file, with the name and the time",
       fig && Buffer.compare(Buffer.from(fig), q3) === 0 && steps.some(x => x.step === "proof" && x.by === "A. Tester99") && steps.some(x => x.step === "print_file" && x.version === 1), JSON.stringify(steps.map(x => x.step)));
 
+    // B5d, section 5.4: the zip of a printed exam, chosen again in its exam folder: "Has this exam already been given to students?"
+    await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(800);
+    await p.evaluate(e => window.__pick.push(e), EXAM); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toZip.hide"));
+    await p.click("#toZip");
+    const dw = p.waitForEvent("download", { timeout: 30000 }); await p.click("#zipSave"); const dz = await dw;
+    const zip1 = { name: dz.suggestedFilename(), bytes: fs.readFileSync(await dz.path()) };
+    await until(() => !!(GLI.last && GLI.last.zip));
+    const zf = await p.evaluate(async b64 => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, new TextDecoder().decode(v)])); }, zip1.bytes.toString("base64"));
+    check("G0 the printed exam's zip carries the print record (gradeloop/print_record.json, exam\\exam.json byte for byte: booklet codes only)",
+      zf["gradeloop/print_record.json"] === Buffer.from(await readFile("exam/exam.json")).toString("utf8"), Object.keys(zf).join(" "));
+    const exBefore = Buffer.from(await readFile("exam/exam.json")).toString("utf8");
+    const pickZip = async () => { await p.evaluate(() => { document.querySelector("#zipCheck").innerHTML = ""; });
+      await p.setInputFiles("#zipPick", { name: zip1.name, mimeType: "application/zip", buffer: zip1.bytes }); await until(() => !document.querySelector("#givenBox.hide")); };
+    await pickZip();
+    const g1 = await p.evaluate(() => ({ say: document.getElementById("givenSay").textContent, q: document.getElementById("givenBox").textContent,
+      pressed: [...document.querySelectorAll("#givenToStudents [data-answer]")].map(x => x.getAttribute("aria-pressed") || x.className), focus: document.activeElement && document.activeElement.dataset.answer || "",
+      screen: [...document.querySelectorAll("section[data-gl-screen]")].filter(s => !s.classList.contains("hide")).map(s => s.dataset.glScreen).join() }));
+    const st0 = (await readJSON("record/steps.json")).steps;
+    check("G1 with a print record: GradeLoop says what it knows (Printed on <date>, 2 booklets) and asks \"Has this exam already been given to students?\"; Yes and No (data-answer), neither preselected; nothing moves until answered (section 5.4)",
+      /^Printed on .+, 2 booklets\.$/.test(g1.say) && g1.q.includes("Has this exam already been given to students?") && g1.pressed.every(x => x === "quiet") && !g1.focus
+      && g1.screen === "intake-zip" && !st0.some(x => x.step === "given_to_students") && st0.at(-1).step === "resumed", JSON.stringify(g1));
+    await p.click('#givenToStudents [data-answer="no"]'); await p.waitForTimeout(300);
+    const g2 = await p.evaluate(() => ({ no: !document.getElementById("givenNo").classList.contains("hide"), keep: document.getElementById("keepPrint").textContent, back: document.getElementById("backToProof").textContent }));
+    await p.click("#keepPrint"); await until(() => /kept/.test(document.getElementById("givenNext").textContent));
+    const st1 = (await readJSON("record/steps.json")).steps;
+    check("G2 No: the instructor chooses Keep that print or Go back to Proof; Keep records given_to_students (no: kept the print) with the name and time; the print record is the zip's",
+      g2.no && g2.keep === "Keep that print" && g2.back === "Go back to Proof" && st1.at(-1).step === "given_to_students" && st1.at(-1).result === "no: kept the print" && st1.at(-1).by === "A. Tester99" && !!st1.at(-1).at
+      && Buffer.from(await readFile("exam/exam.json")).toString("utf8") === exBefore, JSON.stringify(st1.at(-1)));
+    await pickZip(); await p.click('#givenToStudents [data-answer="yes"]'); await until(() => /restored/.test(document.getElementById("givenNext").textContent));
+    const st2 = (await readJSON("record/steps.json")).steps, gy = await p.textContent("#givenNext");
+    check("G3 Yes: given_to_students (yes) recorded; the print record restored as the print; GradeLoop goes on at Exam day, and says \"Papers already given to students would no longer match a new print.\"",
+      st2.at(-1).step === "given_to_students" && st2.at(-1).result === "yes" && gy.includes("Papers already given to students would no longer match a new print.") && /Exam day/.test(gy)
+      && Buffer.from(await readFile("exam/exam.json")).toString("utf8") === exBefore, gy);
+    // section 5.6: replay of the exam record from the zip's pre_prepared folder and the version's recorded choices (the print record's replay follows with Z1)
+    const rp = await p.evaluate(async b64 => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0))), dec = b => new TextDecoder().decode(b);
+      const pre = {}; for (const [k, v] of Object.entries(f)) if (k.startsWith("gradeloop/pre_prepared/")) { const q = k.slice(23); pre[q] = /\.md$/i.test(q) ? dec(v) : v; }
+      const rec = JSON.parse(dec(f["gradeloop/exam_record.json"])), gate = JSON.parse(dec(f["gradeloop/gate.json"])), ci = JSON.parse(dec(f["gradeloop/checkin.json"]));
+      const g = GLI.gate(pre, { roles: gate.choices || {} }), bin = Object.fromEntries(Object.entries(pre).map(([k, v]) => [k, typeof v === "string" ? new TextEncoder().encode(v) : v]));
+      const v = await GLI.makeVersion({ draft: { labels: rec.labels, units: rec.units, changes: [] }, gate: g, ci, files: bin, approval: rec.approval, version: rec.version, based_on: rec.based_on, exam_id: rec.exam_id, made_by: rec.made_by, changes: rec.changes });
+      const a = JSON.parse(JSON.stringify(v.record)), diff = [];
+      for (const k of new Set([...Object.keys(a), ...Object.keys(rec)])) if (JSON.stringify(a[k]) !== JSON.stringify(rec[k])) diff.push(k);
+      return { diff, fp: (await GLI.versionFingerprint(v.record)) === (await GLI.versionFingerprint(rec)) }; }, zip1.bytes.toString("base64"));
+    check("R1 replay (section 5.6): from the zip's pre_prepared folder and version 1's recorded choices, GradeLoop makes the same exam record, field for field, and the same version fingerprint",
+      !rp.diff.length && rp.fp, JSON.stringify(rp));
+
     // section 4.2: author\ changed after the check: Print stops before Proof, on Confirm, with content-changed
     await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");
       const f = await d.getFileHandle("author_input.md"), t = await (await f.getFile()).text(), w = await f.createWritable(); await w.write(t.replace("Find the equivalent resistance", "Find the resistance")); await w.close(); }, EXAM);

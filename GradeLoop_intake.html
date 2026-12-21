@@ -543,8 +543,9 @@ async function resumeFromZip(files, m, same) {
   } else { const k = await lastVersion(); if (k) await openVersion(k); }
 }
 $("givenToStudents").querySelectorAll("[data-answer]").forEach(b => b.onclick = async () => {
-  const yes = b.dataset.answer === "yes"; await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: null, result: yes ? "yes" : "no" });
-  if (yes) { await restorePrint(); $("givenNext").innerHTML = `The print record is restored. GradeLoop goes on at Exam day: <a href="GradeLoop_checkin.html#board">your board</a>. Printing again would need a deliberate choice: papers already given to students would no longer match a new print.`; $("givenNo").classList.add("hide"); }
+  const yes = b.dataset.answer === "yes";
+  if (yes) { await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: null, result: "yes" }); await restorePrint();
+    $("givenNext").innerHTML = `The print record is restored. GradeLoop goes on at Exam day: <a href="GradeLoop_checkin.html#board">your board</a>. Printing again needs a deliberate choice. Papers already given to students would no longer match a new print.`; $("givenNo").classList.add("hide"); }
   else { $("givenNo").classList.remove("hide"); $("givenNext").textContent = "Keep that print, or go back to Proof to make a new one."; }
 });
 async function restorePrint() { const ex = await root.getDirectoryHandle("exam", { create: true }); await GLW.writeFile(ex, "exam.json", JSON.stringify(zipNow.print, null, 2)); }
