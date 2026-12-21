@@ -369,6 +369,56 @@
     }
   }
 
+  // --- the answer units, as the answer-unit screen starts them (interface sections 3.3 and 6; B3) ---------------------
+  // The check-in's AI choice (section 6.1): grading.ai_use when the check-in has it; a check-in from before this release
+  // has none, and is read from services.ai_grading (all or none), each kind with grading.ai's service and model.
+  function aiUse(ci) {
+    const g = (ci && ci.grading) || {}, u = g.ai_use;
+    if (u && typeof u === "object" && ["all", "some", "none"].includes(u.scope)) return JSON.parse(JSON.stringify(u));
+    const on = !!(ci && ci.services && ci.services.ai_grading), ai = g.ai || {};
+    const kind = () => on ? { on: true, service: ai.service || null, region: ai.region || null, model: ai.model || null } : { on: false };
+    return { scope: on ? "all" : "none", reading: kind(), categorizing: kind(), suggesting: kind() };
+  }
+  const SPACE = { part: 10, whole: 15 };   // E26: 10 cm a part, 15 cm a question without parts
+  // the units from the gate's reading, every value at its default and marked so; kind: the check-in's kind of work
+  function unitsFrom(gateResult, ci) {
+    const scope = aiUse(ci).scope, arrives = "handwritten";   // an exam's answers are handwritten (A5; the only kind printed in this release)
+    return gateResult.units.map(u => ({
+      n: u.n, name: u.label_generic, label_generic: u.label_generic, label_as_written: u.label_as_written,
+      question: u.question, part: u.part, sub: u.sub, level4: u.level4,
+      points: u.points, space_cm: u.part !== null ? SPACE.part : SPACE.whole, space_defaulted: true,
+      arrives, arrives_set_by: "default", form: u.form, choices: u.choices || [], figure: u.figure || null,
+      ai: scope !== "none", flags: [] }));
+  }
+  // One change on the answer-unit screen, applied to a draft { labels, units, changes }: returns what the screen says, if
+  // anything. Every change is recorded with who and when (the version's changes, section 3.3). An answer that arrives as an
+  // image starts as people only (S5): changing a unit to image takes its tick off; ticking it again is the person's own
+  // step, recorded like any other; changing it back from image does not tick it again (revision 8, section 6.2).
+  function applyChange(draft, field, value, by, at) {
+    const rec = (f, from, to) => draft.changes.push({ field: f, from, to, by, at });
+    if (field === "labels") {
+      if (draft.labels === value || !["generic", "as written"].includes(value)) return "";
+      rec("labels", draft.labels, value); draft.labels = value;
+      for (const u of draft.units) u.name = value === "generic" ? u.label_generic : u.label_as_written;
+      return "";
+    }
+    const m = field.match(/^units\[(\d+)\]\.(points|space_cm|arrives|form|ai)$/); if (!m) return "";
+    const u = draft.units[+m[1]], k = m[2]; if (!u) return "";
+    let v = value;
+    if (k === "points" || k === "space_cm") { v = Number(value); if (!isFinite(v) || v <= 0) return k === "points" ? "Points must be a number above zero." : "The answer space must be a number of centimetres above zero."; }
+    if (k === "arrives" && !["handwritten", "typed", "image"].includes(v)) return "";
+    if (k === "form" && !["written", "mc", "draw_on_figure"].includes(v)) return "";
+    if (k === "ai") v = !!value;
+    if (u[k] === v) return "";
+    rec(field, u[k], v); u[k] = v;
+    if (k === "space_cm") u.space_defaulted = false;
+    if (k === "arrives") {
+      u.arrives_set_by = "instructor";
+      if (v === "image" && u.ai) { rec(`units[${u.n}].ai`, true, false); u.ai = false; return "An image answer starts as people only."; }
+    }
+    return "";
+  }
+
   // --- fingerprints (interface sections 4.2 and 4.3) ------------------------------------------------------------
   const enc = s => typeof s === "string" ? new TextEncoder().encode(s) : s;
   async function sha256Hex(data) {
@@ -396,6 +446,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { gate, parse, role, content, qnum, formOf, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

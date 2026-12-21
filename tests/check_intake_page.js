@@ -134,6 +134,37 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("I12b on the answer units: Now: Checking the answer units; Bringing in your exam done",
       st[0] === "Now: Checking the answer units" && /bring:done units:now approve:next/.test(st[1]), st.join(" | "));
 
+    // B3: the answer-unit screen
+    const rows = () => p.evaluate(() => [...document.querySelectorAll("#unitsBody tr")].map(t => ({ n: t.dataset.unit, name: t.dataset.name, q: t.dataset.question, part: t.dataset.part, sub: t.dataset.sub,
+      gen: t.dataset.labelGeneric, own: t.dataset.labelAsWritten, points: t.querySelector('[data-f="points"]').value, space: t.querySelector('[data-f="space_cm"]').value,
+      defaulted: t.querySelector('[data-f="space_cm"]').hasAttribute("data-defaulted"), arrives: t.querySelector('[data-f="arrives"]').value, form: t.querySelector('[data-f="form"]').value,
+      ai: t.querySelector('[data-f="ai"]').checked, line: t.querySelector("[data-line]").textContent })));
+    let R = await rows();
+    check("U1 the answer units: one row each, with its place (data-question, data-part, data-sub), both labels, points; 10 cm a part and 15 cm a question without parts, marked data-defaulted; handwritten; written; AI ticked (N8, E26, S5)",
+      R.map(r => [r.name, r.q, r.part, r.sub, r.gen, r.own, r.points, r.space, r.defaulted, r.arrives, r.form, r.ai].join("/")).join(" ")
+      === "1(a)/1/a//1(a)/1(a)/4/10/true/handwritten/written/true 1(b)/1/b//1(b)/1(b)/6/10/true/handwritten/written/true 2/2///2/2/20/15/true/handwritten/written/true" && await marks()
+      && (await p.textContent("[data-gl-screen=intake-units] [data-gl-primary]")).trim() === "These are right: continue", JSON.stringify(R));
+    await p.fill('tr[data-unit="0"] [data-f="space_cm"]', "7"); await p.press('tr[data-unit="0"] [data-f="space_cm"]', "Tab"); await p.waitForTimeout(400);
+    await p.selectOption('tr[data-unit="2"] [data-f="arrives"]', "image"); await p.waitForTimeout(400);
+    R = await rows(); let D = await readJSON("record/units_draft.json");
+    check("U2 a change is saved at once: 1(a) at 7 cm, no longer marked as GradeLoop's value; recorded with the check-in's name and the time",
+      R[0].space === "7" && !R[0].defaulted && D.units[0].space_cm === 7 && D.units[0].space_defaulted === false
+      && D.changes[0].field === "units[0].space_cm" && D.changes[0].from === 10 && D.changes[0].to === 7 && D.changes[0].by === "A. Tester99" && !isNaN(Date.parse(D.changes[0].at)), JSON.stringify(D && D.changes));
+    check("U3 an answer that arrives as an image starts as people only: its AI tick taken off, with the line beside it, both recorded (S5, section 6.2)",
+      R[2].arrives === "image" && !R[2].ai && R[2].line === "An image answer starts as people only." && D.units[2].arrives_set_by === "instructor"
+      && D.changes.some(c => c.field === "units[2].ai" && c.from === true && c.to === false), JSON.stringify(R[2]));
+    await p.check('tr[data-unit="2"] [data-f="ai"]'); await p.waitForTimeout(400);
+    await p.selectOption("#labelsChoice", "as written"); await p.waitForTimeout(400);
+    D = await readJSON("record/units_draft.json");
+    check("U4 ticking it again is the person's own step, recorded; the labels choice is one choice for the whole exam, recorded",
+      D.units[2].ai === true && D.changes.some(c => c.field === "units[2].ai" && c.from === false && c.to === true) && D.labels === "as written" && D.changes.some(c => c.field === "labels" && c.to === "as written"));
+    await p.reload(); await p.waitForTimeout(600);
+    await p.evaluate(e => { window.__pick.push(e); }, EXAM); await p.click("[data-choose]"); await gateDone();
+    await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    R = await rows();
+    check("U5 the changes survive a reload: 7 cm, an image ticked for AI again, labels as written (B3)",
+      R[0].space === "7" && R[2].arrives === "image" && R[2].ai && (await p.inputValue("#labelsChoice")) === "as written", JSON.stringify(R));
+
     // no mathematics typesetter: the gate refuses, plainly, as a stop on the gate screen (coordinator, 17:53)
     const p2 = await ctx.newPage(); const errs2 = [];
     p2.on("pageerror", e => errs2.push(e.message));

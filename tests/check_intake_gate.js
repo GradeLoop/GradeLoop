@@ -85,6 +85,22 @@ run("F2 draw on the figure that follows: proposed as draw on the figure", f => {
   for (const ch of [f => { f["ZZ999_exam_copy.md"] = EXAM; }, f => { delete f["figures/Q2_1.png"]; f["figures/Q9_1.png"] = PNG; }, f => { f["ZZ999_rubric.md"] = f["ZZ999_rubric.md"].replace("Rubric kind: A (add up the items).", "Rubric kind: B."); }]) { const f = folder(); ch(f); all = all.concat(GLI.gate(f).findings); }
   check("W1 every finding carries a full sentence over 20 characters (the Certifier's reading 7)", all.length >= 4 && all.every(f => typeof f.text === "string" && f.text.length > 20 && /[.]$/.test(f.text)), all.map(f => f.text).join(" | ")); }
 
+// the answer units as the screen starts them, and its changes (B3; sections 3.3 and 6.2)
+{ const u = GLI.unitsFrom(clean, { services: { ai_grading: true }, grading: {} });
+  check("U1 every unit at its default: 10 cm a part, 15 cm a question without parts, marked; handwritten by default; the gate's form; AI ticked when the check-in has AI",
+    u.map(x => `${x.name}:${x.space_cm}:${x.space_defaulted}:${x.arrives}:${x.arrives_set_by}:${x.form}:${x.ai}`).join(" ") === "1(a):10:true:handwritten:default:written:true 1(b):10:true:handwritten:default:written:true 2:15:true:handwritten:default:written:true");
+  check("U2 no AI in the check-in: no unit ticked (scope none)", GLI.unitsFrom(clean, { services: { ai_grading: false }, grading: {} }).every(x => !x.ai) && GLI.aiUse({ services: { ai_grading: false } }).scope === "none");
+  const d = { labels: "generic", units: u, changes: [] };
+  const s1 = GLI.applyChange(d, "units[1].arrives", "image", "A. Tester99", "2026-12-20T18:00:00Z");
+  const s2 = GLI.applyChange(d, "units[1].arrives", "handwritten", "A. Tester99", "2026-12-20T18:01:00Z");
+  check("U3 an image answer loses its tick with its line; changing it back does not tick it again; each change recorded with who and when (S5, section 6.2)",
+    s1 === "An image answer starts as people only." && !d.units[1].ai && d.units[1].arrives === "handwritten" && d.units[1].arrives_set_by === "instructor"
+    && d.changes.map(c => `${c.field}:${c.from}>${c.to}`).join(" ") === "units[1].arrives:handwritten>image units[1].ai:true>false units[1].arrives:image>handwritten" && d.changes.every(c => c.by === "A. Tester99" && c.at));
+  GLI.applyChange(d, "units[0].space_cm", "6", "A. Tester99", "2026-12-20T18:02:00Z"); GLI.applyChange(d, "labels", "as written", "A. Tester99", "2026-12-20T18:03:00Z");
+  const bad = GLI.applyChange(d, "units[0].points", "-2", "A. Tester99", "2026-12-20T18:04:00Z");
+  check("U4 an answer space changed is no longer GradeLoop's value; the labels choice renames every unit; a points value below zero is refused with a sentence",
+    d.units[0].space_cm === 6 && !d.units[0].space_defaulted && d.units.every(x => x.name === x.label_as_written) && /above zero/.test(bad) && d.units[0].points === 4); }
+
 // fingerprints (interface section 4.3)
 (async () => {
   const a = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "one" }), b = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "one" }), c = await GLI.fingerprint({ "gl_files.json": "[]", "x.js": "onf" });

@@ -55,9 +55,18 @@
 
 <section id="sUnits" data-gl-screen="intake-units" class="hide">
   <h2>The answer units</h2>
-  <p class="lead">The folder passed GradeLoop's check. <b>Its answer units are listed below.</b></p>
-  <p class="muted" data-gl-oneline>The answer-unit screen (points, answer spaces, how each answer arrives) comes in the next part of this build.</p>
-  <table><thead><tr><th>Unit</th><th>As written</th><th>Points</th></tr></thead><tbody id="unitsBody"></tbody></table>
+  <p class="lead">Every place a student answers, with its points and its answer box. <b>Change anything that is not right, then press These are right: continue.</b></p>
+  <div class="row"><button type="button" id="unitsContinue" data-gl-primary>These are right: continue</button></div>
+  <p class="muted" data-gl-oneline>What you set here is what the print shop lays out and what the graders grade; any one unit can be changed.</p>
+  <p id="unitsDeep" class="hide" data-code="labels-deep"></p>
+  <p><label>Labels printed on the exam: <select id="labelsChoice" data-f="labels"><option value="generic">GradeLoop's own (1, 1(a), 1(a)(i))</option><option value="as written">Your own, exactly as written</option></select></label></p>
+  <table class="units"><thead><tr><th>GradeLoop's label</th><th>Your label</th><th>Points</th><th>Answer space (cm)</th><th>How the answer arrives</th><th>How the student answers</th><th class="aiCol">AI may read it</th></tr></thead><tbody id="unitsBody"></tbody></table>
+  <p id="unitsTotal" class="muted"></p>
+  <details data-gl-why><summary>What happens and why</summary>
+    <p>An answer unit is one place where a student answers: a question without parts, a part, or a sub-part. Each gets its own points and its own answer box. GradeLoop gives each part 10 cm and each question without parts 15 cm; a value GradeLoop chose is marked until you change it.</p>
+    <p>How the answer arrives: handwritten on the printed exam (the usual case), typed, or as an image (a photo or screenshot). An image answer starts as people only. How the student answers: in a written box, by marking one of the lettered choices, or by drawing on the figure printed in the box.</p>
+    <p>Every change you make is recorded with your name and the time.</p>
+  </details>
 </section>
 
 <script src="lib/katex/katex.min.js"></script>
@@ -191,14 +200,55 @@ function draw(r) {
     <td><select data-f="role" aria-label="What ${esc(n)} is">${opt("exam", "The exam", r.roles[n])}${opt("solutions", "The solutions", r.roles[n])}${opt("rubric", "The rubric", r.roles[n])}${opt("unused", "Not used", r.roles[n])}</select></td></tr>`).join("");
   $("rolesBody").querySelectorAll("select[data-f=role]").forEach(s => s.onchange = () => { roles = { ...roles, [s.closest("tr").dataset.file]: s.value }; check(true); });
   primary(r.ok);
-  $("unitsBody").innerHTML = r.units.map(u => `<tr data-unit="${u.n}" data-name="${esc(u.name)}"><td>${esc(u.name)}</td><td>${esc(u.label_as_written)}</td><td>${u.points}</td></tr>`).join("");
 }
 $("gateCopy").onclick = async () => {
   const items = [...$("gateList").children].map(li => "- " + li.textContent.trim());
   const text = "GradeLoop checked my exam folder and lists these points. Please correct the files and give them back to me whole:\n" + (items.join("\n") || "- nothing");
   try { await navigator.clipboard.writeText(text); $("gateCopied").textContent = "Copied."; } catch (e) { $("gateCopied").textContent = "Select the list and copy it."; }
 };
-$("gateContinue").onclick = () => { if (last && last.gate && last.gate.ok) show("units"); };
+$("gateContinue").onclick = async () => { if (last && last.gate && last.gate.ok) { await openUnits(); show("units"); } };
+
+// ------------------------------------------------------------------ the answer units (B3; interface sections 3.3, 6.2)
+// The screen's values are kept as the person changes them, in record\units_draft.json, a working file of this screen:
+// it becomes version 1 of the exam record at the approval (section 4.1). A new gate result (another copy of the folder)
+// starts the draft again. Every change is recorded with the check-in's name and the time.
+let draft = null;
+const byName = () => (ci && ci.persona && ci.persona.name) || "";
+async function openUnits() {
+  const r = GLI.gate(await copyFiles(), { roles }), key = await GLI.sha256Hex(GLI.canonical(last.gate.files) + GLI.canonical(last.gate.choices || {}));
+  const kept = await jsonOf(root, "record", "units_draft.json");
+  draft = kept && kept.gate_key === key ? kept : { gradeloop_units_draft: 1, gate_key: key, labels: "generic", units: GLI.unitsFrom(r, ci), changes: [] };
+  draft.deep = r.findings.find(f => f.code === "labels-deep") || null;
+  if (!kept || kept.gate_key !== key) await saveDraft();
+  drawUnits();
+}
+async function saveDraft() { const rec = await root.getDirectoryHandle("record", { create: true }); const { deep, ...keep } = draft;
+  await GLW.writeFile(rec, "units_draft.json", JSON.stringify(keep, null, 2) + "\n"); setLast({ units: keep }); }
+const showAi = () => GLI.aiUse(ci).scope !== "none";
+function drawUnits() {
+  const sel = (f, cur, opts) => `<select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+  $("labelsChoice").value = draft.labels;
+  $("unitsDeep").classList.toggle("hide", !draft.deep); $("unitsDeep").textContent = draft.deep ? draft.deep.text : "";
+  document.querySelectorAll(".aiCol").forEach(e => e.classList.toggle("hide", !showAi()));
+  $("unitsBody").innerHTML = draft.units.map(u => `<tr data-unit="${u.n}" data-name="${esc(u.name)}" data-question="${esc(u.question)}" data-part="${esc(u.part || "")}" data-sub="${esc(u.sub || "")}"${u.level4 ? ` data-level4="${esc(u.level4)}"` : ""} data-label-generic="${esc(u.label_generic)}" data-label-as-written="${esc(u.label_as_written)}">
+    <td><b>${esc(u.label_generic)}</b></td><td>${esc(u.label_as_written)}</td>
+    <td><input type="number" min="0" step="any" data-f="points" value="${u.points ?? ""}" aria-label="Points for ${esc(u.name)}"></td>
+    <td><input type="number" min="0" step="any" data-f="space_cm" value="${u.space_cm}"${u.space_defaulted ? " data-defaulted" : ""} aria-label="Answer space for ${esc(u.name)}">${u.space_defaulted ? ' <span class="muted">GradeLoop\'s value</span>' : ""}</td>
+    <td>${sel("arrives", u.arrives, [["handwritten", "Handwritten"], ["typed", "Typed"], ["image", "An image"]])}</td>
+    <td>${sel("form", u.form, [["written", "A written box"], ["mc", "Marks one choice" + (u.choices && u.choices.length ? " (" + u.choices.join(" ") + ")" : "")], ["draw_on_figure", "Draws on the figure" + (u.figure ? " " + u.figure : "")]])}</td>
+    <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span></td></tr>`).join("");
+  const sum = draft.units.reduce((a, u) => a + (Number(u.points) || 0), 0);
+  $("unitsTotal").textContent = `${GLW.count(draft.units.length, "answer unit")}, ${Math.round(sum * 1000) / 1000} points in all.`;
+  $("unitsBody").querySelectorAll("[data-f]").forEach(el => el.onchange = async () => {
+    const tr = el.closest("tr"), n = +tr.dataset.unit, f = el.dataset.f, v = el.type === "checkbox" ? el.checked : el.value;
+    const say = GLI.applyChange(draft, `units[${n}].${f}`, v, byName(), new Date().toISOString());
+    await saveDraft(); drawUnits();
+    if (say && !/people only/.test(say)) document.querySelector(`tr[data-unit="${n}"] [data-line]`).textContent = say;
+  });
+  GLW.need($("unitsContinue"), "need");
+}
+$("labelsChoice").onchange = async () => { GLI.applyChange(draft, "labels", $("labelsChoice").value, byName(), new Date().toISOString()); await saveDraft(); drawUnits(); };
+$("unitsContinue").onclick = () => { /* the approval comes next (B4) */ };
 </script>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 <script src="gl_version.js"></script>
