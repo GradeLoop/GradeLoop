@@ -243,7 +243,7 @@ GradeLoop cannot see these settings from the browser; they are yours, and your i
 
 **Other AI services.** GradeLoop 1.1 connects to two online AI services only: the Anthropic API and Amazon Bedrock. The AI reader's security policy lists only these, the browser refuses any other, and no other page can reach an online service (VERIFYING.md, claim 1). Your institution may have agreements with others, for example Microsoft Azure AI, Google Vertex AI, or a model run on the institution's own computers. GradeLoop does not connect to these today.
 
-GradeLoop is open source under the MIT License, so an institution may adapt it to another service. If you do, the adaptation and its consequences are yours: GradeLoop's checks and certification cover GradeLoop as released, not a changed copy. Whatever service you use, with GradeLoop or anything else, these are the questions to settle first, with your institution's security and privacy offices:
+GradeLoop is open source under the MIT License, so an institution may adapt it to another service. If you do, the adaptation and its consequences are yours: GradeLoop's checks cover GradeLoop as released, not a changed copy. Whatever service you use, with GradeLoop or anything else, these are the questions to settle first, with your institution's security and privacy offices:
 
 1. **Whose account?** Your institution's own, under its agreement with the provider, not a personal one.
 2. **What does the service keep, and for how long?** Prefer a setting that keeps nothing, and read the provider's own documentation, not a summary.
