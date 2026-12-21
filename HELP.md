@@ -86,6 +86,8 @@ The last line of **Where am I?** is yours: **You: grades and graded exams to you
 
 **When:** before the exam. **Bring:** your exam as a PDF (and the Word file, if you wrote it in Word; a separate file of figures is fine), and your LLM chat assistant (ChatGPT, Gemini, Copilot, Claude or another; it sees the exam only, never student data). **You get:** in `print`, the print file to send to print, and the box map.
 
+**Preparing the exam's files first, with chat assistants:** one suggested route, with its prompts, is in [Preparing an exam for GradeLoop](prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md). The guide and its prompts are in the GradeLoop folder, under `prompts\stage1`.
+
 **With Author (a new exam):** choose a new, empty exam folder. Author opens at step 0:
 
 1. **Add your exam files.**
