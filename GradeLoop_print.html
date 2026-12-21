@@ -16,7 +16,7 @@
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 
-<section id="v1">
+<section id="v1" data-gl-screen="print-folder">
   <h2>Choose the exam folder</h2>
   <p class="lead">Choose this exam's folder. GradeLoop finds everything else in it.</p>
   <p class="muted"><b>New exam, with GradeLoop Author:</b> press the button below; in the window that opens, make a new folder for this exam (in Documents, never in a system folder such as AppData) and choose it. GradeLoop makes the folders it needs inside it, and everything for this exam stays in that one folder, through to Return: this is the <b>exam folder</b>, the only folder you ever choose. Every later step opens it by itself. Author takes you through each step, starting with your LLM chat assistant.</p>
@@ -25,7 +25,7 @@
   <p id="err1" class="err"></p>
 </section>
 
-<section id="vA" class="hide">
+<section id="vA" data-gl-screen="author-format" class="hide">
   <h2 id="aTitle">Author</h2>
   <p class="lead">Your chat assistant writes your exam in GradeLoop's format; <b>you check every question here</b>.</p>
   <p id="aText" class="muted"></p>
@@ -49,7 +49,7 @@
 </section>
 <div id="glHost" style="position:absolute;left:-30000px;top:0" aria-hidden="true"></div>
 
-<section id="v2" class="hide">
+<section id="v2" data-gl-screen="print-rules" class="hide">
   <h2 id="checkTitle">Checking your exam</h2>
   <p class="lead">GradeLoop checks your exam pages against the printing rules. <b>Fix anything red, or press Continue.</b></p>
   <p id="checkText" class="muted"></p>
@@ -58,9 +58,10 @@
   <button id="toConfirm" class="hide">Continue</button> <button id="recheck" class="quiet hide">Check again</button> <button id="toAuthor" class="quiet hide">Back to Author</button>
 </section>
 
-<section id="v3" class="hide">
+<section id="v3" data-gl-screen="print-confirm" class="hide">
   <h2>Confirm the exam</h2>
   <p class="lead">Check the exam's details, answer boxes and page 2. <b>Turn every coloured field green, then press Make the proof.</b></p>
+  <p class="err hide" id="intakeStop"></p>
   <div id="todo" style="position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:8px;margin-bottom:12px">
   <p class="legend" style="margin:0;font-size:17px"><b>To do: turn every coloured field green.</b><span style="background:var(--bad)"></span><b>Red</b>: fill it in.<span style="background:#F18A00"></span><b>Amber</b>: a suggestion; click into it to confirm it. Then press <b>Make the proof</b> at the bottom.</p>
   <p id="fieldStatus" style="margin:6px 0 0"></p>
@@ -88,7 +89,7 @@
   <button id="toProof">Make the proof</button>
 </section>
 
-<section id="vQ" class="hide">
+<section id="vQ" data-gl-screen="print-questions" class="hide">
   <h2>Check the questions</h2>
   <p class="lead">Your chat assistant checks that no question asks students for personal information. <b>Paste its reply below; you confirm.</b></p>
   <p class="muted">A question that asks students for personal information (a name, an ID, an email address, a phone number, an address, or their health, family, money or where they live) puts that information into the answers. Before the print file is made, every question is checked: GradeLoop's rules first, then your own chat assistant, then you sign off on every question either check flags. <span id="qSource"></span></p>
@@ -113,7 +114,7 @@
   <button id="qProof">Continue</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to choosing the folder</button>
 </section>
 
-<section id="v4" class="hide">
+<section id="v4" data-gl-screen="proof" class="hide">
   <h2>Proof: booklet 1, exactly as it will print</h2>
   <p class="lead">Booklet 1, exactly as it will print. <b>Read every page, type your name, then press Approve and make the print file.</b></p>
   <p class="muted">Read every page. At the bottom, type your name and approve. The coloured labels show each box's wording, points and who grades it; they are on this proof only, not on the print file.</p>
@@ -123,7 +124,7 @@
   <button id="approve">Approve and make the print file</button> <button id="back" class="quiet">Back to the boxes</button>
 </section>
 
-<section id="v5" class="hide">
+<section id="v5" data-gl-screen="print-file" class="hide">
   <h2 id="buildTitle">Making the print file</h2>
   <p class="lead">GradeLoop makes one booklet per student and checks every page of every booklet.</p>
   <div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
@@ -481,6 +482,7 @@ if (false && typeof module !== "undefined") module.exports = GL;
 <script src="lib/qrcode/qrcode.js"></script>
 <script src="lib/zxing/index.js"></script>
 <script src="lib/katex/katex.min.js"></script>
+<script src="gl_intake.js"></script>
 <script>
 // ================================================================ GradeLoop Author (step 0 of Print)
 // The instructor's own chat assistant turns the exam into one Markdown file, the author input (see examples\PROMPT_author_input.md).
@@ -544,20 +546,23 @@ const GLA = (() => {
         const units = parts.length ? parts.map(p => { const nl = p.indexOf("\n"); const head = (nl < 0 ? p : p.slice(0, nl)).trim(); const m = head.match(/^\((\w)\)(?:\s*\(([ivx]+)\))?\s*(.*)$/);
                                         return { label: m ? m[1] + (m[2] ? ")(" + m[2] : "") : head.replace(/[()]/g, ""), title: m ? m[3].trim() : "", text: nl < 0 ? "" : p.slice(nl + 1) }; })
                                    : [{ label: null, title: "", text: stem }];
-        const q = { qn, stem: parts.length ? stem.trim() : "", parts: [] };
+        const qLabel = (stem.match(/^label:\s*(.+?)\s*$/m) || [])[1] || null;
+        const q = { qn, label: qLabel, stem: parts.length ? stem.replace(/^label:.*$/gm, "").trim() : "", parts: [] };
         for (const u of units) {
           const name = u.label ? `Question ${qn} (${u.label})` : `Question ${qn}`;
           const pts = u.text.match(/^points:\s*([\d.]+)/m), space = u.text.match(/^answer space:\s*([\d.]+)\s*cm(?:, with `([^`]+)` inside the box)?(?:, labelled (.+))?\s*$/m);
           const mc = u.text.match(/^answer: mark one of ((?:[A-Z] ?)+)\s*$/m), circ = /^answer: mark one circle\s*$/m.test(u.text);
-          const missing = []; if (!pts) missing.push("points"); if (!space && !mc && !circ) missing.push("answer space");
+          // the intake's additions (interface section 3.1.1): the label to print (E44), and a figure drawn on (E45 (R5))
+          const lab = (u.text.match(/^label:\s*(.+?)\s*$/m) || [])[1] || null, draw = (u.text.match(/^answer: draw on figure (Q\d+_\d+)\s*$/m) || [])[1] || null;
+          const missing = []; if (!pts) missing.push("points"); if (!space && !mc && !circ && !draw) missing.push("answer space");
           if (missing.length) { problems.push(`${name}: no ${missing.join(" and no ")}. Add the lines "points: <number>" and "answer space: <number> cm" under the heading of ${name}.`); continue; }
           if (space && +space[1] > 24) { fixed.push(`${name}: answer space ${space[1]} cm is more than a page holds; 24 cm used`); space[1] = "24"; }
-          const words = u.text.replace(/^(points|answer space|answer):.*$/gm, "").replace(/^\n+|\s+$/g, "");
+          const words = u.text.replace(/^(points|answer space|answer|label):.*$/gm, "").replace(/^\n+|\s+$/g, "");
           // the points belong in the points line only (addendum 17, N1): printed twice otherwise
           const said = [...words.replace(/\$[^$]*\$/g, " ").matchAll(/\(?\b(\d+(?:\.\d+)?)\s*(?:points?|pts?\.?)\)?/gi)].find(m => +m[1] === +pts[1]);
           if (said) problems.push(`${name}: the text repeats its points ("${said[0].trim()}"), which the line "points: ${pts[1]}" already gives, so they would print twice. Remove them from the text, and any words about answer space (the "answer space" line gives that).`);
-          q.parts.push({ name, label: u.label, title: u.title, points: +pts[1], kind: mc ? "mc" : circ ? "circle" : "box",
-                         space: space ? +space[1] : 0, inside: space && space[2] ? space[2] : null,
+          q.parts.push({ name, label: u.label, title: u.title, points: +pts[1], kind: mc ? "mc" : circ ? "circle" : "box", printLabel: lab, draw,
+                         space: space ? +space[1] : 0, inside: space && space[2] ? space[2] : draw ? `figures/${draw}.png` : null,
                          labels: space && space[3] ? [...space[3].matchAll(/`([^`]+)`/g)].map(m => m[1]) : [], letters: mc ? mc[1].trim().split(/\s+/) : [], words });
         }
         questions.push(q);
@@ -673,7 +678,7 @@ const GLA = (() => {
         else if (p.kind === "circle") ({ stem: words, box } = choicesCircle(words, ctx));
         else box = answerBox(p, ctx);
         out.push({ newPage: out.length > 0 && (!isMC || !prevMC), gap: 5, name: p.name, boxes: 1,
-          html: `<div class="qh"><b>Question ${q.qn}</b><span>${ptsTxt(p.points)}</span></div>${md(words, ctx)}<div class="bname">Question ${q.qn}</div>${box}` });
+          html: `<div class="qh"><b>${q.label ? escH(q.label) : `Question ${q.qn}`}</b><span>${ptsTxt(p.points)}</span></div>${md(words, ctx)}<div class="bname">${p.printLabel ? escH(p.printLabel) : `Question ${q.qn}`}</div>${box}` });
         prevMC = isMC; continue;
       }
       const total = q.parts.reduce((s, p) => s + p.points, 0);
@@ -685,11 +690,11 @@ const GLA = (() => {
         else if (p.kind === "circle") ({ stem: words, box } = choicesCircle(words, ctx));
         else box = answerBox(p, ctx);
         const nm = `${q.qn}(${p.label})`;
-        const head = k === 0 ? (ctx.name = `Question ${q.qn}`, `<div class="qh"><b>Question ${q.qn}</b><span>(${fmt(total)} points)</span></div>${md(q.stem, ctx)}`) : "";
+        const head = k === 0 ? (ctx.name = `Question ${q.qn}`, `<div class="qh"><b>${q.label ? escH(q.label) : `Question ${q.qn}`}</b><span>(${fmt(total)} points)</span></div>${md(q.stem, ctx)}`) : "";
         ctx.name = p.name;
         const body = md(words, ctx).replace(/^<p>/, `<p><b>(${escH(p.label)})</b> ${ptsTxt(p.points)} `);
         out.push({ newPage: k === 0 && out.length > 0, gap: k === 0 ? 5 : 2.5, name: p.name, boxes: 1,
-          html: head + (body.startsWith("<p>") ? body : `<p><b>(${escH(p.label)})</b> ${ptsTxt(p.points)}</p>${body}`) + `<div class="bname">${escH((nm + " " + p.title).trim())}</div>${box}` });
+          html: head + (body.startsWith("<p>") ? body : `<p><b>(${escH(p.label)})</b> ${ptsTxt(p.points)}</p>${body}`) + `<div class="bname">${escH(p.printLabel || (nm + " " + p.title).trim())}</div>${box}` });
       });
     }
     return out;
@@ -829,7 +834,7 @@ const VIEWS = [1, 2, "Q", 3, 4, 5];   // in the order the instructor meets them;
 // An exam from the instructor's own pages (no author folder) has no Author tasks; the question check may be off at the check-in.
 // An Author screen is an Author exam's by itself: its tasks are never left out there, even while the author folder is
 // still being read (T3: the strip left Formatting out while AU was not yet set).
-const taskOpts = (id, o = {}) => ({ skip: [...(!root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"])], ...o });
+const taskOpts = (id, o = {}) => ({ skip: [...(INTAKE || GLS.routeOf(CK) === "prepared_folder" ? GLS.ROUTE_SKIP.prepared_folder : !root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"])], ...o });
 // A task is ticked only when its own record says it is done, never by its place before the task now (T2): the author
 // input present, figures_checked.json, the content approved, the question check signed off in exam\question_check.json,
 // the proof made, the print file. The strip is drawn once these are read, so no strip from a half-known state appears.
@@ -846,7 +851,8 @@ async function taskRecords() {
   return done;
 }
 let SCREEN_N = 0;
-function screen(id, o) { const n = ++SCREEN_N; taskRecords().then(done => { if (n === SCREEN_N) GLS.tasks("print", id, taskOpts(id, { ...o, done })); }); }
+function screen(id, o) { if (/^author-/.test(id)) $("vA").dataset.glScreen = id;   // the Author screens' marks (interface N15)
+  const n = ++SCREEN_N; taskRecords().then(done => { if (n === SCREEN_N) GLS.tasks("print", id, taskOpts(id, { ...o, done })); }); }
 function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAuthor").classList.toggle("hide", !(AU && AU.adir && !AU.step0)); VIEWS.forEach(v => $("v" + v).classList.toggle("hide", v !== n)); screen("v" + n); }
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "print").
 // PF: what is done and what is possible now, set where it happens; the fields' own state is read when painting.
@@ -866,6 +872,7 @@ GLS.watch("print", () => paintReq());   // every field in gl_steps.js repaints a
 const sha = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+let INTAKE = null;   // the prepared-folder route: { k, rec, fp } (see intakeOpen)
 let root, srcName, srcBytes, A, boxes = [], formulas = [], formulaNames = [], authorBoxes = null, authorInstr = "", authorHonor = "", authorDetails = {};
 
 $("choose").onclick = async () => {
@@ -997,11 +1004,13 @@ async function prepare() {
   { let ex = null; try { ex = JSON.parse(await (await (await (await root.getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()); } catch (e) { /* not printed yet */ }
     const back = restorePeople(boxes, ex, await readCheck());
     if (back.length) log(`people only, as kept in the exam folder: ${back.join(", ")}`); }
+  // the prepared-folder route: each box's people only is its unit's AI tick in the exam record, not changed here (section 2)
+  if (INTAKE) boxes.forEach((b, j) => { const u = INTAKE.rec.units[j]; if (u) b.people = !u.ai; });
   $("rows").innerHTML = boxes.map((b, j) => `<tr><td>${j + 1}</td><td>${b.page}</td>
     <td><input type="text" data-j="${j}" data-f="name" value="${esc(b.name)}"></td>
     <td><input type="text" data-j="${j}" data-f="wording" value="${esc(b.wording || b.name)}"></td>
     <td><input type="number" min="0" step="0.5" data-j="${j}" data-f="points" value="${b.points ?? 10}"></td>
-    <td><label><input type="checkbox" data-j="${j}" data-f="people" ${b.people ? "checked" : ""}> people only</label>${b.drawn ? ' <span class="muted">(drawing inside)</span>' : ""}</td></tr>`).join("");   // A2: a drawing is information, never a decision
+    <td><label><input type="checkbox" data-j="${j}" data-f="people" ${b.people ? "checked" : ""}${INTAKE ? " disabled" : ""}> people only</label>${b.drawn ? ' <span class="muted">(drawing inside)</span>' : ""}${INTAKE ? ' <a href="GradeLoop_intake.html" target="_blank" rel="noopener">change it on the answer units</a>' : ""}</td></tr>`).join("");   // A2: a drawing is information, never a decision
   const base = (authorDetails.title ? authorDetails.course + " " + authorDetails.title : srcName.replace(/\.pdf$/i, ""));   // GradeLoop Author's exam details, else the file name
   const fromCk = CK ? GLW.fill(CKV, ["f_title", "f_course", "f_term", "f_code", "f_n"]) : [];     // the check-in's answers first (addendum A1)
   if (CK && typeof CKV.f_scratch === "boolean") GLW.fill(CKV, ["f_scratch"]);
@@ -1066,6 +1075,7 @@ async function config() {
            table: boxes.map(b => ({ name: b.name, points: +b.points || 0 })) };
 }
 $("toProof").onclick = async () => {
+  if (INTAKE && !(await intakeCheck())) return;     // nothing goes to Proof from a version whose files changed (section 4.2)
   if (!window.fieldsReady()) { window.paintFields(); $("todo").scrollIntoView({ block: "start" }); $("fieldStatus").animate([{ background: "#fde2e1" }, { background: "transparent" }], 1500); return; }
   cfg = await config();
   const one = await GL.build(PDFLib, qrcode, srcBytes.slice(), { ...cfg, n: 1 });
@@ -1101,7 +1111,9 @@ $("approve").onclick = async () => {
     log("approval refused by the question check: " + g.problems.join(" "));
     return;
   }
+  if (INTAKE && !(await intakeCheck())) return;
   const release = await GLW.lockExam(root); if (!release) return;     // another tab is writing this exam: not started (addendum 6, D4)
+  if (INTAKE) await intakeStep("proof", $("f_by").value.trim(), "approved");
   show(5);
   GLW.busy(true); try {     // writing the print file into the exam folder: leaving now asks first (addendum 6, D2)
   const bar = f => { $("fill").style.width = (100 * f).toFixed(1) + "%"; $("pct").textContent = Math.floor(100 * f) + "%"; };
@@ -1162,8 +1174,11 @@ $("approve").onclick = async () => {
                  uncoded_pages: built.roles.filter(r => !GL.CODED.has(r)), printed_pages: built.N, course: cfg.course, term: cfg.term,
                  formula_sheets: formulaNames, instructions: cfg.instructions, statement: cfg.statement, statement_is_standard: cfg.statement === GL.STATEMENT, ...(cfg.noStatement ? { no_statement: "the check-in said no signed statement" } : {}),
                  digits: 9, paper: built.paper, booklets: built.tokens, printed_by: "GradeLoop print",
-                 boxes: boxes.map(b => ({ page: b.page + 2, rect_mm: [b.x0, b.y0, b.x1, b.y1].map(v => +v.toFixed(2)), name: b.name, wording: b.wording || b.name, points: +b.points, people_only: !!b.people, drawn: !!b.drawn })) };
+                 boxes: boxes.map((b, j) => ({ page: b.page + 2, rect_mm: [b.x0, b.y0, b.x1, b.y1].map(v => +v.toFixed(2)), name: b.name, wording: b.wording || b.name, points: +b.points, people_only: !!b.people, drawn: !!b.drawn,
+                   ...(INTAKE && INTAKE.rec.units[j] ? { arrives: INTAKE.rec.units[j].arrives, form: INTAKE.rec.units[j].form } : {}) })),
+                 ...(INTAKE ? { exam_record: { version: INTAKE.k, fingerprint: INTAKE.fp } } : {}) };   // the print record names its version (E43)
   await write(examDir, "exam.json", JSON.stringify(exam, null, 2));
+  if (INTAKE) await intakeStep("print_file", $("f_by").value.trim(), printName);
   // the exam record for the Sort and match app (Exam_Record_Specification.md, format exam-record-1): every printed page, its role
   // (front, content or notes) and whether it carries the QR code. The QR total counts the coded pages only.
   const handOnly = k => { const on = exam.boxes.filter(b => b.page === k); return on.length > 0 && on.every(b => b.people_only); };   // A2 (D6): people only alone, never the drawing
@@ -1353,10 +1368,73 @@ function insertFigure(text, qn, pi, line) {
 const sha8 = async b => (await sha(b)).slice(0, 16);
 const putFile = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
 const hasFile = async (dir, name) => { try { await dir.getFileHandle(name); return true; } catch (e) { return false; } };
+// ================================================================ the prepared-folder route (docs/INTAKE_INTERFACE.md, sections 2, 4.2, 4.4)
+// An exam brought in through the intake page has its exam record (record\v<k>\exam_record.json) and the author input
+// the intake wrote from it. Print lays it out with no Author screens: no format round, no figure screen, no content check
+// (E17). Before Proof, and again before the print file, it checks that author\ is what the latest version says (its
+// content fingerprints) and that GradeLoop's last check of that version passed; otherwise it stops on Confirm (#v3).
+async function bytesAt(dir, path) { try { const ps = path.split("/"); for (const x of ps.slice(0, -1)) dir = await dir.getDirectoryHandle(x); return new Uint8Array(await (await (await dir.getFileHandle(ps.at(-1))).getFile()).arrayBuffer()); } catch (e) { return null; } }
+async function intakeVersion() { let k = 0; while (await bytesAt(root, `record/v${k + 1}/exam_record.json`)) k++; return k; }
+async function intakeStep(step, by, result) {   // section 4.4: each step on the exam, with its date and time
+  const rec = await root.getDirectoryHandle("record", { create: true }); let old = null;
+  try { old = JSON.parse(new TextDecoder().decode(await bytesAt(root, "record/steps.json"))); } catch (e) { /* none yet */ }
+  const steps = old && Array.isArray(old.steps) ? old.steps : [];
+  const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+  steps.push({ step, at: new Date().toISOString(), by: by || (CK && CK.persona && CK.persona.name) || "", version: INTAKE ? INTAKE.k : null, made_by, result });
+  await putFile(rec, "steps.json", JSON.stringify({ gradeloop_steps: 1, steps }, null, 2) + "\n");
+}
+function intakeStopSay(text, code) {
+  show(3); const el = $("intakeStop"); el.textContent = text; el.classList.remove("hide");
+  if (code) el.dataset.code = code; else delete el.dataset.code;
+  GLW.need($("toProof"), "grey", text); log("intake: stopped: " + text);
+}
+async function intakeCheck() {
+  const k = await intakeVersion(); if (!k) return true;
+  const rec = JSON.parse(new TextDecoder().decode(await bytesAt(root, `record/v${k}/exam_record.json`)));
+  const changed = [];
+  for (const [p, h] of Object.entries(rec.content || {})) if (p.startsWith("author/")) { const b = await bytesAt(root, p); if (!b || await GLI.sha256Hex(b) !== h) changed.push(p); }
+  if (changed.length) { intakeStopSay(`The exam's files have changed since GradeLoop last checked them (${changed.join(", ")}). Open Bring in your exam to check them again.`, "content-changed"); return false; }
+  let runs = []; try { runs = JSON.parse(new TextDecoder().decode(await bytesAt(root, "record/certifications.json"))).runs || []; } catch (e) {}
+  const run = runs.filter(r => r.version === k).at(-1);
+  if (!run || !run.ok) { intakeStopSay("GradeLoop's last check of its own files for this version did not pass. Open Bring in your exam and check them again there.", null); return false; }
+  $("intakeStop").classList.add("hide"); INTAKE = { k, rec, fp: await GLI.versionFingerprint(rec) };
+  return true;
+}
+async function intakeOpen(adir) {
+  INTAKE = null;
+  if (!(await intakeCheck())) return;
+  const raw = new TextDecoder().decode(await bytesAt(adir, "author_input.md"));
+  const R = GLA.read(raw), figs = {}; let fdir = null;
+  try { fdir = await adir.getDirectoryHandle("figures"); for await (const [n, h] of fdir.entries())
+    if (h.kind === "file" && /\.(png|jpe?g)$/i.test(n)) { const d = await toDataURL(await fileBytes(h), /png$/i.test(n) ? "image/png" : "image/jpeg"); figs["figures/" + n] = d; figs[n] = d; } } catch (e) { /* no figures */ }
+  // a figure drawn on prints inside its box, and the box is the figure's height (E45 (R5)): the figure at the box's inner width
+  for (const q of R.questions) for (const p of q.parts) if (p.draw) {
+    const src = figs[(R.figures.find(f => f.split("/").pop().replace(/\.[^.]+$/, "") === p.draw) || "").split("/").pop()] || Object.entries(figs).find(([n]) => n.replace(/^figures\//, "").replace(/\.[^.]+$/, "") === p.draw)?.[1];
+    if (!src) continue;
+    const img = new Image(); img.src = src; await img.decode();
+    p.inside = Object.keys(figs).find(n => figs[n] === src && n.startsWith("figures/"));
+    p.space = Math.min(24, Math.round(((GLA.TEXT_W - 10) * img.naturalHeight / img.naturalWidth + 10) / 10 * 10) / 10);
+  }
+  const ctx = { name: "", figs, problems: [], missing: new Set() }, blks = GLA.blocks(R, ctx);
+  const problems = [...R.problems, ...ctx.problems, ...[...ctx.missing].map(f => `${f} is not in the author's figures folder.`)];
+  AU = { adir, fdir, R, raw, figs, pdfs: [], refBytes: null, refNote: "", fpPage: 1, backToFigs: false };
+  let laid = null;
+  if (!problems.length) { laid = await GLA.layout(blks, $("glHost")); for (const t of laid.tall) problems.push(`${t.name}: with its text it is ${(t.over / 10).toFixed(1)} cm taller than a page; reduce its answer space on the answer units by at least ${Math.ceil(t.over / 10 + 0.5)} cm.`); }
+  if (problems.length) { intakeStopSay("Print cannot lay out this version: " + problems.join(" "), null); return; }
+  const built = await buildExamPages(laid); AU.built = built;
+  const s = await root.getDirectoryHandle("source", { create: true });
+  await putFile(s, "exam_pages.pdf", built.bytes);
+  await putFile(s, "author_boxes.json", JSON.stringify(built.named, null, 1));
+  await putFile(s, "exam_details.json", JSON.stringify(R.examDetails, null, 1));
+  if (R.instructions) await putFile(s, "instructions.txt", R.instructions + "\n"); else try { await s.removeEntry("instructions.txt"); } catch (e) {}
+  log(`intake: version ${INTAKE.k} laid out (${built.pages} pages, ${built.boxes.length} boxes); no Author screens on this route`);
+  authorPassed = true; PF.contentApproved = true; await check();
+}
 // the folder choice: an author folder means Author; a new, empty exam folder gets one, and Author starts at step 0
 async function authorStart() {
   if (["author", "figures", "source", "formula"].includes(root.name.toLowerCase())) return false;   // refused by the check, one level up
   let a = null; try { a = await root.getDirectoryHandle("author"); } catch (e) { /* none */ }
+  if (a && await intakeVersion()) { await intakeOpen(a); return true; }   // the prepared-folder route: no Author screens (E17)
   if (a) { await openAuthor(a); return true; }
   // the check-in made this exam: its way on is Author, said plainly, never "This folder cannot be used" first (addendum 17, L6)
   if (CK && !(await root.getDirectoryHandle("source").then(() => true, () => false))) {
@@ -1568,8 +1646,8 @@ async function buildExamPages(laid) {
     }
   }
   // each box's name, wording and points, in reading order, for Print
-  const named = AU.R.questions.flatMap(q => q.parts.map(p => { const nm = p.label === null ? `Q${q.qn}` : `${q.qn}(${p.label})`;
-    return { name: nm, wording: p.label === null ? `Question ${q.qn}` : `${nm} ${p.title}`.trim(), points: p.points }; }));
+  const named = AU.R.questions.flatMap(q => q.parts.map(p => { const nm = p.printLabel || (p.label === null ? `Q${q.qn}` : `${q.qn}(${p.label})`);
+    return { name: nm, wording: p.printLabel || (p.label === null ? `Question ${q.qn}` : `${nm} ${p.title}`.trim()), points: p.points }; }));
   doc.setTitle("Exam pages"); doc.setProducer("GradeLoop Author"); doc.setCreator("GradeLoop Author");
   const bytes = await doc.save();
   if (named.length !== boxes.length) log(`author: ${named.length} boxes named, ${boxes.length} drawn`);
