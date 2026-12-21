@@ -1,8 +1,8 @@
 > **Internal: not for publication.** GradeLoop project working document.
 
-# The prepared-folder intake: interface, revision 8
+# The prepared-folder intake: interface, revision 9
 
-**Written:** Sunday 20 December 2026, by the GradeLoop Builder; section 12 by the GradeLoop Certifier. **Revision 8** answers the Certifier's eight readings of its seal (16:44; section 12.6), takes the version fingerprint out of the rubric and approval files (section 3.2), names input spec 0.5, says the spec rules over the prototype (section 8), and says what happens when a unit is changed to an image answer (section 6.2). **Revision 7** (`6e0be60`, sealed by the Certifier at `d8bd2b3`): adds two hook lines the Certifier asked for (sections 4.2 and 11) and this header. **Revision 6** (`2c6885a`) inserted the Certifier's own 12.4, renamed fixture V4 to the Certifier's name, and made a rubric changed and not approved stop the zip only, not Proof (E47 (5)). **Revision 5** (`075100e`) added the Certifier's section 12 (15:25) with the Builder's answers (now section 12.5), and André Knoesen's confirmation of 15:32 on rubric versions (section 4.1). **Revision 4** applied E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 4 is commit `9606dec`; revision 3 is `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
+**Written:** Sunday 20 December 2026, by the GradeLoop Builder; section 12 by the GradeLoop Certifier. **Revision 9** names one working file GradeLoop writes, `record\units_draft.json` (section 11 and N4; section 5.3), and cites the rulings register for the labels (E44) and for points R5 to R8 (E45) (coordinator, 18:28 and 17:29). **Revision 8** (`f18676b`) answered the Certifier's eight readings of its seal (16:44; section 12.6), takes the version fingerprint out of the rubric and approval files (section 3.2), names input spec 0.5, says the spec rules over the prototype (section 8), and says what happens when a unit is changed to an image answer (section 6.2). **Revision 7** (`6e0be60`, sealed by the Certifier at `d8bd2b3`): adds two hook lines the Certifier asked for (sections 4.2 and 11) and this header. **Revision 6** (`2c6885a`) inserted the Certifier's own 12.4, renamed fixture V4 to the Certifier's name, and made a rubric changed and not approved stop the zip only, not Proof (E47 (5)). **Revision 5** (`075100e`) added the Certifier's section 12 (15:25) with the Builder's answers (now section 12.5), and André Knoesen's confirmation of 15:32 on rubric versions (section 4.1). **Revision 4** applied E46 (André Knoesen, 15:24): this release stops at the print shop (sections 6 and 10). **Revision 3** applied André Knoesen's rulings of 15:11 to 15:16 on revision 2: the exam record spec is approved with four changes (resuming from the zip, which GradeLoop made a record, three AI kinds each with its own service, and how an answer arrives). Revision 4 is commit `9606dec`; revision 3 is `f4e714b`; revision 2 is `8052263` (rulings E42, E43, R4 to R8); revision 1 is `872590f`.
 **Status:** agreed by the Builder and the Certifier in writing (sections 12.3 to 12.5). No code until the Certifier has sealed C1 to C4.
 **Order:** Order 2 of `DRAFT_WORKORDERS_NEXT_RELEASE_INTAKE_2026-12-19.md`, "First, the interface".
 **Governing:** rulings register E17 to E47, A1 to A6, S5 to S7; `GRADELOOP_INPUT_SPEC_v0.5.md` (the input spec, in `prompts\stage1\`; version 0.5 changes only the labels sentence, E44); `GRADELOOP_GATE_PROTOTYPE_v0.4.py` (the gate's reference); `GRADELOOP_1.2_WALK_FINDINGS_2026-12-20.md` (UI rules U-1 to U-14).
@@ -35,19 +35,19 @@
 | Ruled (15:16) | How the answer arrives (`arrives`) and its form (`form`): two fields per unit (A5) | Section 3.3 |
 | Ruled (E42) | Certified up to the print shop; R3 withdrawn; the demo's part | Section 9 |
 | Ruled (E43) | The terms, versions, certification runs, the post-prepared folder | Sections 4 and 5 |
-| Ruled (R4) | Labels: GradeLoop's generic labels by default; the instructor's labels as written, one choice for the whole exam | Section 3.1.2 |
-| Ruled (R5) | Draw-on-the-figure answers print the figure inside the answer box | Section 3.1.1 |
-| Ruled (R6, 15:14); moved (E46) | Check for names skips units that are not AI, and covers every kind sent to an outside service: the following release | Section 6.3 |
+| Ruled (E44) | Labels: GradeLoop's generic labels by default; the instructor's labels as written, one choice for the whole exam | Section 3.1.2 |
+| Ruled (E45 (R5)) | Draw-on-the-figure answers print the figure inside the answer box | Section 3.1.1 |
+| Ruled (E45 (R6), 15:14); moved (E46) | Check for names skips units that are not AI, and covers every kind sent to an outside service: the following release | Section 6.3 |
 | Ruled (E46, 15:24) | This release stops at the print shop: the exam record carries every ruled field now; no page after the print shop changes | Section 10 |
-| Ruled (R7) | The question check of E41 uses GradeLoop's fixed rules, as advice; no AI call | Section 6.4 |
-| Ruled (R8) | Homework and labs recorded as the kind of work; only exams print in this release | Section 1 |
+| Ruled (E45 (R7)) | The question check of E41 uses GradeLoop's fixed rules, as advice; no AI call | Section 6.4 |
+| Ruled (E45 (R8)) | Homework and labs recorded as the kind of work; only exams print in this release | Section 1 |
 
 ## 1. Where the intake lives, and how the board names it
 
 **A new step page, `GradeLoop_intake.html`**, used when the check-in says the exam comes as a pre-prepared folder. Print's Author step is not changed; it stays for exams already in progress (E27 (2)).
 
 - **The check-in** gains one question, "How does your exam come in?": **A prepared folder** (the stage 1 files, or a post-prepared folder GradeLoop gave back) or **Author, as before**. It is stored as `checkin.json` `exam.source`: `"prepared_folder"` or `"author"`. A check-in from before this release has no `exam.source`, which is read as `"author"`, so 1.1 and 1.2 exams work as they do (E15).
-- **The kind of work** (exam, homework, lab assignment) is recorded from the check-in (E18) in `checkin.json` `exam.kind`. **In this release only an exam goes on to print (R8).** For homework or a lab, the intake runs to a certified record, then says plainly that the student package is not in this release.
+- **The kind of work** (exam, homework, lab assignment) is recorded from the check-in (E18) in `checkin.json` `exam.kind`. **In this release only an exam goes on to print (E45 (R8)).** For homework or a lab, the intake runs to a certified record, then says plainly that the student package is not in this release.
 - **The board and the strip (E5, `gl_steps.js` TASKS)** name the intake's tasks in plain words, in this order:
   1. **Bringing in your exam:** the folder and the gate.
   2. **Checking the answer units:** the answer-unit screen.
@@ -104,7 +104,7 @@ The author-input form Print reads today (`GLA.read`), with the additions marked 
 exam title: <from the check-in (E8)>
 course: <from the check-in>
 term: <from the check-in, "Fall 2026">
-labels: generic | as written                       <- new (R4): one choice for the whole exam
+labels: generic | as written                       <- new (E44): one choice for the whole exam
 
 ## Instructions for students (optional)
 
@@ -113,15 +113,15 @@ labels: generic | as written                       <- new (R4): one choice for t
 ## Questions (required)
 
 ## Question <n>
-label: <the label printed for this question>       <- new (R4)
+label: <the label printed for this question>       <- new (E44)
 <the question's stem, the instructor's words>
 
 ### (a)
-label: <the label printed for this part>           <- new (R4)
+label: <the label printed for this part>           <- new (E44)
 points: <p>
 answer space: <s> cm                               (a written answer)
 answer: mark one of A B C D                        (multiple choice, in place of answer space)
-answer: draw on figure Q<n>_<k>                    <- new (R5), in place of answer space
+answer: draw on figure Q<n>_<k>                    <- new (E45 (R5)), in place of answer space
 <the part's words, its points phrase "(5 pts.)" taken out (N1)>
 ![](figures/Q<n>_<k>.png)                          (each [FIGURE Qn_k: ...] placeholder, where it stood)
 
@@ -132,11 +132,11 @@ answer: draw on figure Q<n>_<k>                    <- new (R5), in place of answ
 **The rules:**
 - **Numbers:** `<n>` is the question's place in the exam, 1, 2, 3 in order, whatever its own label says.
 - **Sub-parts:** they are `### (a) (ii)`. A question without parts carries its own `points:` and `answer space:` under `## Question <n>`.
-- **Labels:** every `label:` line holds the label to print, from the choice in section 3.1.2. Print prints it in place of "Question <n>" (a Print change, R4).
-- **Draw on the figure (R5):** `answer: draw on figure Q<n>_<k>` prints that figure inside the unit's answer box, and the box's height is the figure's. The figure is not printed again elsewhere (a Print change).
+- **Labels:** every `label:` line holds the label to print, from the choice in section 3.1.2. Print prints it in place of "Question <n>" (a Print change, E44).
+- **Draw on the figure (E45 (R5)):** `answer: draw on figure Q<n>_<k>` prints that figure inside the unit's answer box, and the box's height is the figure's. The figure is not printed again elsewhere (a Print change).
 - **Text:** copied word for word, except that the points phrase is taken out, citation marks are removed (the gate's repairs), and each figure placeholder becomes a figure line.
 
-#### 3.1.2 Labels (R4, amends E6)
+#### 3.1.2 Labels (E44, amends E6)
 
 - **Default, `generic`:** GradeLoop's own labels, at the exam's own depth: `1`, `1(a)`, `1(a)(i)`, with questions numbered 1, 2, 3 in order, parts (a), (b), sub-parts (i), (ii).
 - **`as written`:** exactly the labels the instructor sent in, for the whole exam, even if the first is "Question 5" or "Problem I".
@@ -287,7 +287,7 @@ gradeloop\pre_prepared\...        the pre-prepared folder as brought, byte for b
 
 ### 5.3 What it never holds (E43 item 5)
 
-No student data, ever: no class list, scans, names, booklet-to-student matches, grades, record of use, Check for names' results, or who graded what. The zip is written from a fixed list of what may go in (section 5.2), never by copying the exam folder.
+No student data, ever: no class list, scans, names, booklet-to-student matches, grades, record of use, Check for names' results, or who graded what. Nor GradeLoop's working files, such as `record\units_draft.json`. The zip is written from a fixed list of what may go in (section 5.2), never by copying the exam folder.
 
 **A test** plants a class list, a scan and a grades file in the exam folder and checks that none reaches the zip.
 
@@ -364,14 +364,14 @@ From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, th
 - **A change:** after certification, a change makes a new version.
 - **At print:** `exam.json` `people_only` is set to `!ai`.
 
-### 6.3 Who reads the tick (R6, ruled 15:14; the following release, E46)
+### 6.3 Who reads the tick (E45 (R6), ruled 15:14; the following release, E46)
 
 **In this release:** the AI reader, Grade and Check for names keep their 1.2 behaviour. Of the exam record's AI fields they read only `people_only` in `exam.json`, from the AI tick, as 1.2 already does. **In the following release**, tested together with the page redesign:
 
 - **The AI reader and Grade:** they already skip `people_only` boxes; no change.
 - **Check for names:** it checks only units with `ai` true, and only for the kinds that go to an **outside** service; a kind run by a local service sends nothing out and needs no check. What it checks is what would be sent: the reading of a `handwritten` answer, the text of a `typed` answer (S4). Its record says how many answers it left out as people only, and which kinds it covered.
 
-### 6.4 The question check after the AI selection (E41, R7, ruled)
+### 6.4 The question check after the AI selection (E41; E45 (R7), ruled)
 
 - **When it runs:** as soon as the AI selection is made, and again whenever a unit is made non-AI.
 - **What it runs:** GradeLoop's fixed rules (`gl_question_check.js`, `QC.checkQuestion`), on the text of every unit still AI. There is no AI call.
@@ -410,7 +410,7 @@ A failure stops before Proof, in plain words. Each check has a code. A run lists
 - **Codes:**
   - stops: `no-exam`, `two-exams`, `no-solutions`, `two-solutions`, `no-rubric`, `two-rubrics`, `no-points`, `parts-sum`, `total-differs`, `labels-differ`, `points-differ`, `no-solution`, `no-final-answer`, `no-kind`, `mixed-kinds`, `kind-a-sum`, `kind-b-no-floor`, `figure-no-image`, `image-unused`, `solution-figure-in-exam`, `solution-figure-name`, `solution-figure-no-blank`, `reference-missing`, `math-error`;
   - repairs: `citation-marks`, `code-block`;
-  - reports: `asks-identity`, `page-reference`, `final-answers-differ`, `no-end-of-file`, `file-unused`, `labels-deep` (more than three levels, R4).
+  - reports: `asks-identity`, `page-reference`, `final-answers-differ`, `no-end-of-file`, `file-unused`, `labels-deep` (more than three levels, E44).
 - **It is exact:** the same folder gives the same result, in the same order, every time.
 
 ## 9. The demo, and what this release certifies (E42)
@@ -429,12 +429,12 @@ A failure stops before Proof, in plain words. Each check has a code. A run lists
 
 ## 10. What does not change (E46)
 
-**This release stops at the print shop.** No page after the print shop changes: exam day, scan-in, Sort and match, Check for names, the AI reader, Grade and Return stay as in 1.2. The changes in Print are R4 (labels) and R5 (the figure inside the answer box), named in their commits.
+**This release stops at the print shop.** No page after the print shop changes: exam day, scan-in, Sort and match, Check for names, the AI reader, Grade and Return stay as in 1.2. The changes in Print are E44 (labels) and E45 (R5) (the figure inside the answer box), named in their commits.
 
 **The exam record carries every ruled field now** (the three AI kinds each with its service and model, `arrives`, `form`, the labels choice, the steps record). Nothing after the print shop reads them yet, except what 1.2 already reads: `people_only` in `exam.json`, from the AI tick.
 
 **Moved to the following release**, tested there together with the page redesign:
-- R6: Check for names skipping non-AI units, and covering only the kinds sent to an outside service (section 6.3), and the blank-box skip (E35);
+- E45 (R6): Check for names skipping non-AI units, and covering only the kinds sent to an outside service (section 6.3), and the blank-box skip (E35);
 - the AI reader asking only for the kinds that are on, each from its own service and model (section 6.1);
 - Grade's rubric editor making a new version itself (section 4.1; in this release the intake makes it);
 - Grade's record and the bulk-accept wording (E36), and Return's stop (E37).
@@ -463,7 +463,7 @@ Written by the GradeLoop Certifier, 20 December 2026, 15:25, for revision 3 (`f4
 | N1 | **Choosing a folder.** The intake page takes the prepared folder only through `window.showDirectoryPicker()`, called when the person presses **Choose your prepared folder**. | The runner replaces that one function with the browser's private file system, as 1.2's tests do. A person still presses the button. |
 | N2 | **Choosing a zip.** The zip is chosen only through `<input type="file" id="zipPick" accept=".zip">`, opened by **Choose your prepared folder** or its own button. | The runner gives it a file the way a person would (Playwright `setInputFiles`). |
 | N3 | **Saving the zip.** **Save your exam's zip** (`#zipSave`) gives the zip as a browser download, with the suggested name of section 5.1. If GradeLoop uses `showSaveFilePicker`, it falls back to a download when that function is missing. | The runner catches the download and reads its bytes. It does not reach into GradeLoop's memory for them. |
-| N4 | **Files, not only memory.** Every record named in sections 2 to 5 is written as a plain file in the chosen exam folder, at the paths given: `record\pre_prepared\`, `record\gate.json`, `record\v<k>\exam_record.json`, `record\certifications.json`, `record\steps.json`, `record\given_back.json`, `author\author_input.md`, `author\figures\`, `grading\rubric\q<NN>.json`, `solutions_approval.json`, and, after Print, `exam\exam.json`. | The runner reads these files after each step. They are its main evidence; `GLI.last` is only a cross-check. |
+| N4 | **Files, not only memory.** Every record named in sections 2 to 5 is written as a plain file in the chosen exam folder, at the paths given: `record\pre_prepared\`, `record\gate.json`, `record\v<k>\exam_record.json`, `record\certifications.json`, `record\steps.json`, `record\given_back.json`, `author\author_input.md`, `author\figures\`, `grading\rubric\q<NN>.json`, `solutions_approval.json`, and, after Print, `exam\exam.json`. Also, added in revision 9: `record\units_draft.json`, the answer-unit screen's values and their changes before the approval; it starts again when the gate's result changes, and becomes version 1 of the exam record at the approval (section 4.1). | The runner reads these files after each step. They are its main evidence; `GLI.last` is only a cross-check. |
 | N5 | **Busy and done.** A screen that is working carries `data-gl-busy` on its `section` and drops it when done. When the gate finishes, `#gateList` carries `data-gl-done`, and so does `#certList` when the certification finishes. | The runner waits on what the page shows, not on a guessed time. |
 | N6 | **Each gate finding** (`#gateList li`) also carries `data-files` (the file names, comma-separated) and `data-units` (the unit labels it names, as written, comma-separated). Repairs and reports are in the same list, with `data-kind="repair"` or `data-kind="report"`. The list's order is the gate's order. | Each faulted fixture must stop on exactly its fault: the code, the file and the unit. The order is compared between two runs (N12). |
 | N7 | **Choosing between two candidates** (`two-exams`, `two-solutions`, `two-rubrics`). The roles table's `<select>` has `data-f="role"`. The candidate whose labels match the exam carries `data-labels-match` on its row. | The runner chooses as a person would, and checks that the gate names the matching one. |
