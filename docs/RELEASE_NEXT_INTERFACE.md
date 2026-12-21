@@ -1,6 +1,6 @@
 **Internal: not for publication.** GradeLoop project working document.
 
-# GradeLoop 1.4: the release interface (revision 2, no code)
+# GradeLoop 1.4: the release interface (revision 2, agreed; with the 12:43 readings)
 
 **Written:** Monday 21 December 2026, by the GradeLoop Builder, on branch `work/release-next` from `v1.3` (`d9a4251`).
 
@@ -14,6 +14,8 @@
   - the existing test set is used for E35 and E57;
   - section 8 lists the changed behaviours;
   - section 6 now holds only what is still open.
+- **Agreed:** revision 2, by the coordinator, 09:37, with C11 to C13. The Certifier sealed against it at `ade2e02` (12:38).
+- **This text, the first build commit:** C11 to C13 and the seal's readings 1 to 7 are written in (sections 6, P5, P6). Nothing else changes.
 
 **For:** the coordinator to agree in writing; the Certifier to seal against; André Knoesen to rule on what section 6 still holds.
 
@@ -190,21 +192,24 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 
 **Behaviour proposed (the 1.2 walk, 06:51):**
 - On the prepared route, the check-in does not ask rubric scoring or who solved and drafted.
-- The intake reads them from the folder: the rubric's kind A/B (`GLI.gate`'s `kind`) and the notes section's "solved by" / "drafted by" lines (input spec 0.6, section 2).
-- **The folder wins** over any earlier check-in answer on rubric kind (C4; E18, E49).
-- The intake shows them on the approval screen for the instructor to confirm.
-- **Where "solved by" or "drafted by" is missing from the folder,** the approval screen asks it, required (U-2, U-3): `#solvedBy` and `#draftedBy`, each a field that Approve waits on (`GLW.need`), with the reason "Say who solved the questions." / "Say who drafted the rubrics.". It is recorded with the approval.
+- The intake reads the rubric's kind A/B from the folder (`GLI.gate`'s `kind`). **The folder wins** over any earlier check-in answer (C4; E18, E49).
+- **Reading 4 (coordinator, 12:43; ruled):** input spec 0.6 defines no "solved by" or "drafted by" lines. So in 1.4 the approval screen **always** asks "Solved by" and "Drafted by" on the prepared route:
+  - the fields are `#solvedBy` and `#draftedBy`, both required (U-2, U-3);
+  - Approve waits on them (`GLW.need`), with the reasons "Say who solved the questions." and "Say who drafted the rubrics.";
+  - both are recorded with the approval.
+
+  Reading them from the folder waits for a later input spec version.
 - The check-in does not ask these on the prepared route.
 
 **Hooks:**
 - on the prepared route, the check-in page `grading` has no scoring row (`[data-p="grading.scoring"]` absent);
-- `#solvedBy`, `#draftedBy` on `intake-approve`, present only when the folder does not say;
+- `#solvedBy`, `#draftedBy` on `intake-approve`, always present on the prepared route;
 - `record\vN\exam_record.json` gains three fields:
   - `rubric_kind` (`"A"` or `"B"`);
   - `solved_by`;
   - `drafted_by`.
 
-  Each of the last two is `{ "name": <text>, "from": "folder" | "approval" }`.
+  Each of the last two is `{ "name": <text>, "from": "approval" }`.
 
 **Tests:** check_checkin (asked on Author, not on prepared); check_intake_page (kind and solver shown and recorded).
 
@@ -216,7 +221,16 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 - a reminder at the top, "Check every line and change what is wrong.";
 - "GradeLoop will send … with no names to <service>";
 - "Keep a record of use" says what it is and where it is written (`record_of_use.html` in the exam folder);
-- one name for the document, **agreement**, everywhere: the page, the board, HELP. There is no "service contract".
+- one name for the document, **agreement**, everywhere: the page, the board, HELP. There is no "service contract". The words that replace the 1.3 wording, exactly (reading 1, coordinator 12:43):
+
+  | 1.3 | 1.4 |
+  |---|---|
+  | "Update the service contract" | "Update the agreement" |
+  | "Your service contract" | "Your agreement" |
+  | "Open the signed service contract" | "Open the signed agreement" |
+  | "<Step> is not part of this exam's service contract." | "<Step> is not part of this exam's agreement." |
+
+  The board's signed line reads "Signed. Your agreement is saved with this exam.", and the reader's "From your signed agreement.".
 
 **The words, exactly (what the Certifier reads):**
 - **`#agreementReminder`**, above the lines: "Check every line and change what is wrong."
@@ -680,6 +694,15 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 ## 6. Rulings, and what is still open
 
+**Readings of the seal (coordinator, 12:43, R6), written in here as the first build commit:**
+1. **P6:** the agreement words of P6's table.
+2. **E59:** after the board's Continue on a certified version, Print's first screen is the question check (when the check-in's question check is on), Confirm or Proof. It is never Print's folder screen and never an Author screen.
+3. **G1:** the ink rule's verdict is `GLW.trimBlank(...).cut === "blank"`, unchanged from 1.3.
+4. **P5:** the approval screen always asks "Solved by" and "Drafted by" (P5 above).
+5. **P10:** checked by its fields, by equality on a reprint, and by change when one answer space changes.
+6. **Walk B:** Q4 is marked people only.
+7. **G1:** the drawn faint case is grey 160 on white, and the ink rule must call it "not blank".
+
 **Settled (written into the sections above):**
 
 | Choice | Ruling | Where |
@@ -695,7 +718,18 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 | C9 | One service for categorizing and suggesting | G4 |
 | C10 | One grader is decided by the check-in | G8 |
 
-**Still open:**
+**C11 to C13, ruled (coordinator, 09:37):**
+- **C11 (coordinator, R6): (a).** Booklet 005's Q3 carries B01's name line only, above its own working. The answer key's credit stays true.
+- **C12 (André Knoesen, 09:36):** set 2 was written by hand by André Knoesen.
+  - The rebuilt demo PDF and its manifest row name André Knoesen as author.
+  - The same author goes on set 2's 24 PNGs and in `tests/check_for_names/set2/MANIFEST.md`.
+  - Set 1 and the older demo scans are not changed in this release.
+- **C13 (coordinator, R6, subject to the Certifier's confirmation):**
+  - A mark under 4 by 4 pixels at 100 dpi counts as blank, so `QAF161_q1g` is blank and set 1 has 49 empty boxes.
+  - Every larger mark is "not blank".
+  - If the Certifier finds a planted or written box that the rule calls blank, the rule falls back to "any mark is not blank" (48 empty).
+
+**As first written in revision 2 (kept for the record):**
 - **C11, E57 (for André Knoesen, or the coordinator under R6):** booklet 005's Q3 carries:
   - **(a)** B01's name line only, above that booklet's own working, as proposed. The answer key's credit stays true.
   - **(b)** the whole B01 box in place of 005's Q3 answer. The answer key's Q3 credit for 005 then changes.
