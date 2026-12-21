@@ -55,8 +55,11 @@
       if (!nodes.has(key)) { nodes.set(key, Object.assign({ key, q: qq, part: pp || null, sub: ss || null, l4: ll || null, points: null, body: [] }, extra || {})); order.push(key); }
       return nodes.get(key);
     };
-    const setPts = (n, t) => { const m = t.match(PTS); if (m) n.points = milli(m[1]); return m; };
+    // where each points phrase was read (line and phrase), so the zip's Markdown can carry a changed value (revision 10)
+    let li = -1;
+    const setPts = (n, t) => { const m = t.match(PTS); if (m) { n.points = milli(m[1]); n.ptsAt = { line: li, phrase: m[0] }; } return m; };
     for (const ln of L) {
+      li++;
       if (EOF_LINE.test(ln)) continue;
       const h = ln.match(/^(#{1,6})\s+(.*)$/);
       if (h) {
@@ -95,7 +98,7 @@
       if (b) {
         p = b[1]; cur = node(q, p, null, null);
         const r = b[2].trim(), m = r.match(new RegExp("^" + PTS.source, "i")) || r.slice(0, 40).match(PTS);
-        if (m) cur.points = milli(m[1]);
+        if (m) { cur.points = milli(m[1]); cur.ptsAt = { line: li, phrase: m[0] }; }
         cur.body.push(ln); continue;
       }
       if (cur) cur.body.push(ln);
@@ -109,6 +112,31 @@
       n.name = n.q + tail; n.label_as_written = tok + tail;
     }
     return { all, leaves, qpts, qtok, sections, preamble };
+  }
+
+  // The zip's exam or solutions Markdown, as the version now stands (revision 10; coordinator, 20:22): only the points
+  // phrases change, in the instructor's own style ("(5 pts.)" stays "pts.", "(1 point)" singular); a question's or a
+  // part's own stated points become its units' sum, and a stated total the version's total. Every other byte is as
+  // brought. Returns { text, changed: [label...] }; a file whose units do not line up with the version is left as it is.
+  function rewritePoints(text, rec) {
+    const P = parse(text), lv = P.leaves, out = { text, changed: [] };
+    if (lv.length !== rec.units.length) return out;
+    const L = text.split("\n"), want = new Map();
+    lv.forEach((n, i) => want.set(n, milli(rec.units[i].points)));
+    for (const n of P.all) if (!want.has(n)) { const kids = lv.filter(c => c.q === n.q && (n.part === null || (c.part === n.part && (n.sub === null || (c.sub === n.sub && n.l4 === null)))));
+      if (kids.length) want.set(n, kids.reduce((a, c) => a + want.get(c), 0)); }
+    const fmtNum = m => String(m / 1000);
+    const phrase = (old, m) => { const v = fmtNum(m), one = m === 1000;
+      return old.replace(/\d+(?:\.\d+)?/, v).replace(/\b(points?|pts?)(\.?)(?=\s*\))/i, (w, word, dot) => {
+        const pl = /^points?$/i.test(word) ? (one ? "point" : "points") : (one ? "pt" : "pts"); return (word[0] === word[0].toUpperCase() ? pl[0].toUpperCase() + pl.slice(1) : pl) + dot; }); };
+    for (const [n, m] of want) if (n.ptsAt && n.points !== m) {
+      const ln = L[n.ptsAt.line], at = ln.indexOf(n.ptsAt.phrase); if (at < 0) continue;
+      L[n.ptsAt.line] = ln.slice(0, at) + phrase(n.ptsAt.phrase, m) + ln.slice(at + n.ptsAt.phrase.length); out.changed.push(n.label_as_written);
+    }
+    let t = L.join("\n");
+    const st = t.match(/total (?:number of )?points (?:is|:)\s*(\d+(?:\.\d+)?)/i), tot = milli(rec.total);
+    if (st && milli(st[1]) !== tot) { const i = st.index + st[0].lastIndexOf(st[1]); t = t.slice(0, i) + fmtNum(tot) + t.slice(i + st[1].length); out.changed.push("total"); }
+    out.text = t; return out;
   }
 
   // --- roles: what each file looks like (spec section 1: files are named as the instructor likes) ----------------
@@ -335,6 +363,15 @@
 
     // reference material (spec section 4)
     const refs = [...exC.matchAll(/\[REFERENCE:([^\]]*)\]/g)].map(m => m[1].trim());
+    // a reference sheet as a PDF (spec 0.6, section 4; interface revision 10, E48): one, named, present; another PDF is not used
+    const pdfs = names.filter(n => /\.pdf$/i.test(n)), sheets = [...result.reference.matchAll(/\[REFERENCE SHEET:\s*([^\]]+?)\s*\]/gi)].map(m => m[1].trim());
+    result.sheet = null;
+    if (sheets.length > 1) stop("reference-sheet-many", [ex], [], `The exam names ${sheets.length} reference-sheet PDFs (${list(sheets)}). GradeLoop prints one: combine the sheets into one PDF, put it in the folder, and name only that one.`);
+    else if (sheets.length) { const f = pdfs.find(n => base(n).toLowerCase() === sheets[0].toLowerCase());
+      if (!f) stop("reference-sheet-missing", [ex], [], `The exam names the reference sheet ${sheets[0]}, which is not in the folder. Put the PDF in the folder, or correct the name in "[REFERENCE SHEET: ...]".`);
+      else result.sheet = f; }
+    const named = new Set(sheets.map(x => x.toLowerCase()));
+    for (const n of pdfs) if (!named.has(base(n).toLowerCase())) report("file-unused", [n], [], `${n} is a PDF the exam does not name. It is left in the folder and never printed; to print it, name it under "Reference material" as [REFERENCE SHEET: ${base(n)}].`);
     if (refs.length && !result.reference.replace(/\s+/g, "")) stop("reference-missing", [ex], [], `The exam points to reference material (${refs[0].slice(0, 60)}) that is not in the folder. Add it under "Reference material" at the end of the exam, or write "handed out separately: ..."; if students draw on it, make it a figure in its question.`);
 
     // mathematics that does not typeset (spec section 7)
@@ -433,7 +470,7 @@
       .replace(/\n{3,}/g, "\n\n").trim();
   }
   // the author input Print reads (section 3.1.1), from the version and the gate's reading
-  function authorInput(rec, g, ci) {
+  function authorInput(rec, g, ci, sheetPages) {
     const ex = (ci && ci.exam) || {}, d = g.details || {}, figs = Object.fromEntries((g.figures || []).filter(f => f.file).map(f => [f.name, f.file]));
     const title = ex.title || d.title || "", course = ex.course || d.course || "", term = ex.term || d.term || "";
     const instr = (g.instructions || "").split("\n").filter(l => !/\bthis exam has \w+ pages\b/i.test(l)).join("\n").trim();
@@ -459,7 +496,11 @@
       lastP = u.part; lastS = `${u.part}|${u.sub}`;
       L.push(`### (${u.part})${u.sub ? ` (${u.sub})` : ""}${u.level4 ? ` (${u.level4})` : ""}`, ...lines(u, [...lead, printWords(r.body, figs, drawn)].join("\n\n")));
     }
-    if (g.reference && g.reference.trim()) L.push("## Reference material (optional)", "", g.reference.trim(), "");
+    // reference material (revision 10, E48): its text and figures, printed after the questions; the sheet's own line and
+    // what is handed out separately are not printed; a reference-sheet PDF in 1.2's form, every page
+    const refText = (g.reference || "").split("\n").filter(l => !/\[REFERENCE SHEET:/i.test(l) && !/^\s*(?:[-*]\s*)?(?:\*\*)?handed out separately(?:\*\*)?\s*:/i.test(l)).join("\n");
+    if (refText.trim()) L.push("## Reference material (optional)", "", printWords(refText, figs, null), "");
+    if (g.sheet && sheetPages) L.push("## Reference sheets (optional)", "", `pages: 1-${sheetPages}`, `file: ${base(g.sheet)}`, "");
     return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
   }
   const qid = n => "q" + String(n).padStart(2, "0");
@@ -479,7 +520,7 @@
   // its fingerprint); returns { record, shop: { path: text or bytes } }; record.content holds each shop file's SHA-256.
   // rubrics: for a version after the first, each unit's rubric file as it is now ({ qNN: object }): kept, with its label,
   // points and version brought up to date, so an edit made in Grade (and approved there) is carried, never redrawn
-  async function makeVersion({ draft, gate: g, ci, files, approval, version = 1, based_on = null, exam_id, made_by, changes, rubrics, prevApproval }) {
+  async function makeVersion({ draft, gate: g, ci, files, approval, version = 1, based_on = null, exam_id, made_by, changes, rubrics, prevApproval, sheetPages }) {
     const ai = aiUse(ci), units = draft.units.map(u => ({ n: u.n, name: u.name, label_generic: u.label_generic, label_as_written: u.label_as_written,
       question: u.question, part: u.part, sub: u.sub, level4: u.level4, points: u.points, space_cm: u.space_cm, space_defaulted: u.space_defaulted,
       arrives: u.arrives, arrives_set_by: u.arrives_set_by, form: u.form, choices: u.choices || [], figure: u.figure || null, ai: ai.scope === "none" ? false : !!u.ai, flags: u.flags || [] }));
@@ -488,7 +529,8 @@
     rec.pre_prepared = { fingerprint: await fingerprint(Object.fromEntries(Object.keys(files).sort(byName).map(p => [p, files[p]]))), files: pf };
     Object.assign(rec, { labels: draft.labels, units, total: units.reduce((a, u) => a + Math.round(u.points * 1000), 0) / 1000, stated_total: g.stated_total, ai_use: ai, approval });
     const shop = {}, gu = new Map(g.units.map(u => [u.n, u]));
-    shop["author/author_input.md"] = authorInput(rec, g, ci);
+    shop["author/author_input.md"] = authorInput(rec, g, ci, sheetPages);
+    if (g.sheet && sheetPages) shop["author/" + base(g.sheet)] = files[g.sheet];   // the reference-sheet PDF, byte for byte
     for (const f of g.figures || []) if (f.file) shop["author/figures/" + base(f.file)] = files[f.file];
     for (const u of units) {
       const now = rubrics && rubrics[qid(u.n)];
@@ -664,6 +706,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { rewritePoints, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

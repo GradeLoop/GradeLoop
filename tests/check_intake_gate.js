@@ -102,6 +102,32 @@ run("F2 draw on the figure that follows: proposed as draw on the figure", f => {
     d.units[0].space_cm === 6 && !d.units[0].space_defaulted && d.units.every(x => x.name === x.label_as_written) && /above zero/.test(bad) && d.units[0].points === 4); }
 
 // B4: version 1 and the shop files; Grade's own gate and the board read the intake's approval (coordinator, 18:21, proposal 2)
+
+// revision 10 (E48): reference material and the reference-sheet PDF
+const PDF0 = new TextEncoder().encode("%PDF-1.4 stand-in");
+const withRef = (f, ref) => { f["ZZ999_exam.md"] = f["ZZ999_exam.md"].replace("END OF FILE", `## Reference material\n\n${ref}\n\nEND OF FILE`); };
+run("RS1 a reference sheet named and present: no finding; the gate keeps it as the sheet", f => { withRef(f, "[REFERENCE SHEET: formula_sheet.pdf]"); f["formula_sheet.pdf"] = PDF0; }, "",
+  r => r.sheet === "formula_sheet.pdf");
+run("RS2 a reference sheet named and not in the folder: the stop reference-sheet-missing, naming it", f => withRef(f, "[REFERENCE SHEET: formula_sheet.pdf]"), "stop:reference-sheet-missing",
+  r => /formula_sheet\.pdf, which is not in the folder/.test(r.findings[0].text));
+run("RS3 two reference sheets named: the stop reference-sheet-many, telling the instructor to combine them into one PDF", f => { withRef(f, "[REFERENCE SHEET: a.pdf]\n[REFERENCE SHEET: b.pdf]"); f["a.pdf"] = PDF0; f["b.pdf"] = PDF0; },
+  "stop:reference-sheet-many", r => /combine the sheets into one PDF/.test(r.findings[0].text));
+run("RS4 a PDF the exam does not name: reported as file-unused, no stop", f => { f["old_sheet.pdf"] = PDF0; }, "report:file-unused", r => r.ok && r.findings[0].files[0] === "old_sheet.pdf");
+{ const f = folder(); withRef(f, "A table of resistor colours.\n\n[FIGURE Q5_1: the colour table]\n\nhanded out separately: a calculator rule sheet\n\n[REFERENCE SHEET: formula_sheet.pdf]");
+  f["formula_sheet.pdf"] = PDF0; f["figures/Q5_1.png"] = PNG;
+  const g = GLI.gate(f), t = GLI.authorInput({ labels: "generic", units: GLI.unitsFrom(g, {}).map(u => ({ ...u, form: u.form || "written" })) }, g, {}, 2);
+  check("RS5 the author input carries the reference text and its figure Q5_1 under \"## Reference material\", without the handed-out line or the sheet's own line, then \"## Reference sheets\" with pages 1-2 and the file (section 3.1.1)",
+    g.ok && /## Reference material \(optional\)\n\nA table of resistor colours\.\n\n!\[\]\(figures\/Q5_1\.png\)\n\n## Reference sheets \(optional\)\n\npages: 1-2\nfile: formula_sheet\.pdf\n/.test(t) && !/handed out separately|REFERENCE SHEET/.test(t), t.slice(t.indexOf("## Reference"))); }
+// the zip's Markdown as the version stands (revision 10, section 5.2): only the points phrases change
+{ const ex = folder()["ZZ999_exam.md"], g = GLI.gate(folder()), units = GLI.unitsFrom(g, {});
+  const rec = { units: units.map(u => ({ ...u, points: u.name === "1(a)" ? 5 : u.points })), total: 31 };
+  const r = GLI.rewritePoints(ex, rec), back = r.text.replace("**(a)** (5 points)", "**(a)** (4 points)").replace("## 1. Lamps (11 points)", "## 1. Lamps (10 points)").replace("is 31.", "is 30.");
+  const f2 = folder(); f2["ZZ999_exam.md"] = r.text;
+  for (const k of ["ZZ999_solutions.md", "ZZ999_rubric.md"]) f2[k] = GLI.rewritePoints(f2[k], rec).text;
+  const g2 = GLI.gate(f2);
+  check("RS6 a points change made in GradeLoop (1(a) 4 to 5): the exam's points phrases carry it in the instructor's style (1(a), question 1's own 11, the stated total 31); every other byte as brought; the gate reads the new points",
+    JSON.stringify(r.changed) === '["1(a)","1","total"]' && back === ex && g2.units.find(u => u.name === "1(a)").points === 5, JSON.stringify([r.changed, g2.findings.map(x => x.code)])); }
+
 const { memDir } = require("./intake_fixture.js");
 const ci = { persona: { name: "A. Tester99" }, exam: { title: "Quiz", course: "ZZ 999", term: "Fall 2026", source: "prepared_folder", kind: "exam" },
   services: { grade: true, ai_grading: true, print: true, scan_in: true, return: true }, grading: { grade_in: "gradeloop" } };

@@ -190,6 +190,98 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     });
     check("P8b draw on the figure: \"answer: draw on figure Q1_1\" needs no answer space; the figure prints inside the unit's box (E45 (R5))",
       !draw.problems.length && draw.draw === "Q1_1" && draw.inside === "figures/Q1_1.png" && draw.img, JSON.stringify(draw));
+
+    // revision 10 (E48): the reference material printed, as text and figure and as a reference-sheet PDF; the print record's reference field
+    const pdf2 = (() => { const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 1008] /Contents 5 0 R >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 1008] /Contents 6 0 R >>",
+        ...["0 0 m 100 100 l S", "0 0 m 200 100 l S"].map(c => `<< /Length ${c.length} >>\nstream\n${c}\nendstream`)];
+      let out = "%PDF-1.4\n", offs = []; objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+      const x = out.length; out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+      return Buffer.from(out, "latin1"); })();
+    const EX2 = "ip99_ref", PR2 = "ip99_refprep", files2 = demoPrepared(ROOT);
+    files2["DEMO101_exam.md"] = files2["DEMO101_exam.md"].replace("END OF FILE", "## Reference material\n\nA table of the standard capacitor values, for every question.\n\n[FIGURE Q5_1: the table of standard values]\n\nhanded out separately: a calculator rule card\n\n[REFERENCE SHEET: formula_sheet.pdf]\n\nEND OF FILE");
+    files2["figures/Q5_1.png"] = files2["figures/Q3_1.png"]; files2["formula_sheet.pdf"] = new Uint8Array(pdf2);
+    await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(600);
+    await p.evaluate(async ([EXAM, PREP, B64]) => {
+      const o = await navigator.storage.getDirectory(); for (const nm of [EXAM, PREP]) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {}
+      const put = async (d, path, data) => { const parts = path.split("/"); for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
+        const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
+      const ex = await o.getDirectoryHandle(EXAM, { create: true }); for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam";
+      Object.assign(c.exam, { course: "DEMO 101", title: "Demo Final (synthetic)", term: "Fall 2026", folder_name: EXAM }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 });
+      c.privacy.level = "custom"; c.privacy.check_questions = false; await put(ex, "checkin.json", GLC.serialize(c, { now: new Date() }));
+      const pr = await o.getDirectoryHandle(PREP, { create: true }); for (const [k, v] of Object.entries(B64)) await put(pr, k, Uint8Array.from(atob(v), ch => ch.charCodeAt(0)));
+    }, [EX2, PR2, Object.fromEntries(Object.entries(files2).map(([k, v]) => [k, Buffer.from(v).toString("base64")]))]);
+    await p.evaluate(e => window.__pick.push(e), EX2); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)'));
+    await p.evaluate(e => window.__pick.push(e), PR2); await p.click("#folderPick");
+    await until(() => document.querySelector("#gateList[data-gl-done]") && !document.querySelector("#sGate[data-gl-busy]"));
+    const gl2 = await p.evaluate(() => [...document.querySelectorAll("#gateList li")].map(li => li.dataset.kind + ":" + li.dataset.code).join(" "));
+    await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
+    await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
+    const ai2 = await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");
+      return { md: await (await (await d.getFileHandle("author_input.md")).getFile()).text(), pdf: await d.getFileHandle("formula_sheet.pdf").then(() => true, () => false) }; }, EX2);
+    check("RM1 a folder with reference text, a reference figure Q5_1 and a reference-sheet PDF: the gate passes; the version passes its check; the author input carries the text and figure, then \"## Reference sheets\" with pages 1-2 and the file, copied to author\\",
+      gl2 === "" && /everything is in place/.test(await p.textContent("#certSay")) && /## Reference material \(optional\)\n\nA table of the standard capacitor values, for every question\.\n\n!\[\]\(figures\/Q5_1\.png\)\n\n## Reference sheets \(optional\)\n\npages: 1-2\nfile: formula_sheet\.pdf/.test(ai2.md)
+      && !/handed out separately|REFERENCE SHEET/.test(ai2.md) && ai2.pdf, gl2 + " | " + ai2.md.slice(ai2.md.indexOf("## Reference")));
+    // Print, on that exam folder, to the print file
+    const printIt = async (E, code) => { await p.goto(B + "GradeLoop_print.html?noauto=1"); await p.waitForTimeout(1500);
+      await p.evaluate(e => window.__pick.push(e), E); await p.click("#choose");
+      if (!(await until(() => !document.getElementById("v2").classList.contains("hide") || !document.getElementById("intakeStop").classList.contains("hide"), null, 90000))) return "not reached";
+      if (!(await p.evaluate(() => document.getElementById("intakeStop").classList.contains("hide")))) return "stop:" + await p.evaluate(() => document.getElementById("intakeStop").dataset.code || "");
+      await p.click("#toConfirm"); await until(() => !document.getElementById("v3").classList.contains("hide"));
+      for (const id of ["f_title", "f_course", "f_term", "f_code", "f_n"]) await p.click("#" + id);
+      await p.fill("#f_code", code); await p.click("#total");
+      await p.click("#toProof"); if (!(await until(() => !document.getElementById("v4").classList.contains("hide"), null, 90000)))
+        return "no proof: " + await p.evaluate(() => [document.getElementById("fieldStatus") && document.getElementById("fieldStatus").textContent, document.getElementById("toProof").title, (document.getElementById("log") || {}).textContent].join(" | ").slice(-900));
+      await p.fill("#f_by", "A. Tester99"); await p.evaluate(() => { window.__t0 = Date.now(); }); await p.click("#approve");
+      return (await until(async name => { try { const e = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(name)).getDirectoryHandle("exam");
+        return (await (await e.getFileHandle("approval.json")).getFile()).lastModified >= window.__t0; } catch (x) { return false; } }, E, 180000)) ? "printed" : "not printed"; };
+    const pr2 = await printIt(EX2, "IP99RF");
+    const ex2 = pr2 !== "printed" ? { boxes: [], uncoded_pages: [] } : await p.evaluate(async E => JSON.parse(await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), EX2);
+    const rf = ex2.reference || {}, lastBox = Math.max(...ex2.boxes.map(b => b.page)), coded = ex2.pages + 0;
+    check("RM2 the print record's reference field (revision 10): the reference text on the exam pages at or after the last question's page; the PDF's two pages after every coded page, uncoded \"formula\" pages, in the PDF's order; the file named",
+      pr2 === "printed" && rf.file === "formula_sheet.pdf" && JSON.stringify(rf.sheet_pages_in_file) === "[1,2]" && rf.sheet_pages.length === 2 && rf.sheet_pages.every(k => k > coded) && rf.sheet_pages[1] === rf.sheet_pages[0] + 1
+      && rf.text_pages.length >= 1 && rf.text_pages.every(k => k >= lastBox && k <= coded) && ex2.uncoded_pages.filter(r => r === "formula").length === 2,
+      JSON.stringify({ pr2, rf, lastBox, coded, unc: ex2.uncoded_pages }));
+    // section 4.2's two codes: the last check failed (not-certified); an answer space that cannot fit a page (layout-failed, 40 cm)
+    await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("record"), f = await d.getFileHandle("certifications.json");
+      const c = JSON.parse(await (await f.getFile()).text()); c.runs.at(-1).ok = false; const w = await f.createWritable(); await w.write(JSON.stringify(c)); await w.close(); }, EX2);
+    const nc = await printIt(EX2, "IP99RF"), ncText = await p.textContent("#intakeStop");
+    check("RM3 the version's last check failed: Print stops on Confirm with not-certified and its sentence (section 4.2)", nc === "stop:not-certified" && /last check of its own files for this version did not pass/.test(ncText), nc);
+    await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(600);
+    await p.evaluate(e => window.__pick.push(e), EX2); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"));
+    await p.click("#toUnits"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    await p.fill('tr[data-unit="0"] [data-f="space_cm"]', "40"); await p.press('tr[data-unit="0"] [data-f="space_cm"]', "Tab");
+    await until(() => !!(GLI.last && GLI.last.certification && GLI.last.certification.version === 2 && GLI.last.certification.ok), null, 30000);
+    const lf = await printIt(EX2, "IP99RF"), lfText = await p.textContent("#intakeStop");
+    check("RM4 an answer space that cannot fit a page (40 cm): Print stops on Confirm with layout-failed, saying why (section 4.2)", lf === "stop:layout-failed" && /^Print cannot lay out this version: /.test(lfText), lf + " | " + lfText);
+    await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EX2, PR2]);
+
+    // section 5.6: replay of the print record. The printed demo's zip, taken up in a new exam folder, printed again with
+    // the same answers: the print record, field for field, except the layout code (it hashes the print file, which carries
+    // its save time: the layout-code fault, E42)
+    const EX3 = "ip99_replay";
+    await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(600);
+    await p.evaluate(async E => { const o = await navigator.storage.getDirectory(); try { await o.removeEntry(E, { recursive: true }); } catch (e) {}
+      const ex = await o.getDirectoryHandle(E, { create: true }); for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam";
+      Object.assign(c.exam, { course: "DEMO 101", title: "Demo Final (synthetic)", term: "Fall 2026", folder_name: E }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 });
+      c.privacy.level = "custom"; c.privacy.check_questions = false;
+      const w = await (await ex.getFileHandle("checkin.json", { create: true })).createWritable(); await w.write(GLC.serialize(c, { now: new Date() })); await w.close(); }, EX3);
+    await p.evaluate(e => window.__pick.push(e), EX3); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)'));
+    await p.setInputFiles("#zipPick", { name: zip1.name, mimeType: "application/zip", buffer: zip1.bytes });
+    await until(() => !document.querySelector("#givenBox.hide"), null, 30000);
+    const restoredOk = await until(() => !!(GLI.last && GLI.last.certification && GLI.last.certification.ok), null, 30000);
+    const rp2 = await printIt(EX3, "IP99FN");
+    const ex3 = await p.evaluate(async E => JSON.parse(await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), EX3);
+    const orig = JSON.parse(exBefore), diff = [...new Set([...Object.keys(orig), ...Object.keys(ex3)])].filter(k => JSON.stringify(orig[k]) !== JSON.stringify(ex3[k]));
+    check("R2 replay (section 5.6): the demo's zip, taken up in a new exam folder and checked again there, printed again with the same answers gives the same print record, field for field, except the layout code (listed: it hashes the print file, which carries its save time, E42)",
+      restoredOk && rp2 === "printed" && JSON.stringify(diff.filter(k => k !== "layout")) === "[]", JSON.stringify({ restoredOk, rp2, diff }));
+    await p.evaluate(async E => { try { await (await navigator.storage.getDirectory()).removeEntry(E, { recursive: true }); } catch (e) {} }, EX3);
     check("P9 no page error, and nothing sent off this computer", !errs.length && !away.length, [...errs, ...away].join(" | "));
     console.log("   (intake screens seen: " + intakeSeen.join(", ") + "; Print: " + seen.join(", ") + ")");
   } catch (e) { check("the run finished", false, e.stack || e.message); }

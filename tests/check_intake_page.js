@@ -271,7 +271,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const unzip = bytes => p.evaluate(async b64 => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, new TextDecoder().decode(v)])); }, bytes.toString("base64"));
     const zf = await unzip(z4.bytes), names = Object.keys(zf).sort(), man = JSON.parse(zf["gradeloop/manifest.json"]);
     const want = ["in99_exam_exam.md", "in99_exam_solutions.md", "in99_exam_rubric.md", "gradeloop/manifest.json", "gradeloop/steps.json", "gradeloop/exam_record.json",
-      "gradeloop/versions/v1.json", "gradeloop/versions/v2.json", "gradeloop/versions/v3.json", "gradeloop/gate.json", "gradeloop/certifications.json", "gradeloop/checkin.json"];
+      "gradeloop/versions/v1.json", "gradeloop/versions/v2.json", "gradeloop/versions/v3.json", "gradeloop/gate.json", "gradeloop/certifications.json", "gradeloop/checkin.json",
+      "gradeloop/rubric/q00.json", "gradeloop/rubric/q01.json", "gradeloop/rubric/q02.json", "gradeloop/solutions_approval.json"];
     const gb = await readJSON("record/given_back.json"), st4 = (await readJSON("record/steps.json")).steps.at(-1), v4fp = (await readJSON("record/certifications.json")).runs.at(-1).fingerprint;
     check("S1 Save your exam's zip: in99_exam_v4_gradeloop.zip, the fixed list of section 5.2 and nothing else; its manifest lists every file with its SHA-256, the exam_id, version 4, the version's fingerprint and made_by",
       z4.name === "in99_exam_v4_gradeloop.zip" && want.every(w => names.includes(w)) && names.filter(x => x.startsWith("gradeloop/pre_prepared/")).length === Object.keys((await readJSON("record/v4/exam_record.json")).pre_prepared.files).length
@@ -328,10 +329,16 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)'));
     await p.setInputFiles("#zipPick", { name: z5.name, mimeType: "application/zip", buffer: z5.bytes });
     await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"), null, 30000);
-    await until(() => document.querySelector('#zipCheckFolder li[data-code="zip-held"]'));
-    const held = await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("in99_exam2"); try { await d.getDirectoryHandle("record"); return "record made"; } catch (e) { return ""; } });
-    check("S3b held: the zip chosen in a new exam folder is recognised (zip-ok) but not yet taken up; GradeLoop says so plainly and writes nothing (proposal: the zip to carry the rubric and approval files)",
-      (await p.evaluate(() => [...document.querySelectorAll("#zipCheckFolder li")].map(li => li.dataset.code).join(","))) === "zip-ok,zip-held" && held === "", held);
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"), null, 30000);
+    const r2 = await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("in99_exam2"), rd = async (...q) => { try { let x = d; for (const y of q.slice(0, -1)) x = await x.getDirectoryHandle(y); return await (await (await x.getFileHandle(q.at(-1))).getFile()).text(); } catch (e) { return null; } };
+      const j = async (...q) => { const t = await rd(...q); return t ? JSON.parse(t) : null; };
+      return { v5: await j("record", "v5", "exam_record.json"), v6: await j("record", "v6", "exam_record.json"), v1: await j("record", "v1", "exam_record.json"), runs: ((await j("record", "certifications.json")) || {}).runs || [],
+        steps: ((await j("record", "steps.json")) || {}).steps || [], q01: await rd("grading", "rubric", "q01.json"), appr: await rd("solutions_approval.json") }; });
+    const z5f = await unzip(z5.bytes);
+    check("S3b the zip chosen in a new exam folder: the exam record restored with its versions, certifications and steps; the rubric and approval files restored byte for byte (Z1, with Grade's edit); version 5 checked again on this computer and passing; no new version made",
+      !!(r2.v5 && r2.v5.version === 5 && r2.v1 && !r2.v6 && r2.runs.at(-1) && r2.runs.at(-1).version === 5 && r2.runs.at(-1).ok && r2.steps.some(x => x.step === "resumed" && x.result === "restored")
+        && r2.q01 === z5f["gradeloop/rubric/q01.json"] && /R = V \/ I, with the units/.test(r2.q01) && r2.appr === z5f["gradeloop/solutions_approval.json"]),
+      JSON.stringify([!!r2.v5, !!r2.v6, r2.runs.map(r => r.version + ":" + r.ok), r2.steps.slice(-3).map(x => x.step + ":" + x.result)]));
     await p.evaluate(async () => { try { await (await navigator.storage.getDirectory()).removeEntry("in99_exam2", { recursive: true }); } catch (e) {} });
 
     // B4c, the question check after the AI selection (E41; E45 (R7)): a part that asks for a student ID

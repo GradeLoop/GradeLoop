@@ -162,12 +162,13 @@ $("gateAgain").onclick = async () => {
   // the original folder is not open in this tab: choose it again (GradeLoop never keeps a handle to it)
   show("folder"); };
 
-// the folder's Markdown files and images: at its top, and in a figures folder inside it (spec section 1)
+// the folder's Markdown files, images and PDFs (a reference sheet, spec 0.6): at its top, and images in a figures folder
+// inside it (spec section 1)
 async function readFolder(h) {
   const out = {};
   for await (const [n, e] of h.entries()) {
     if (n.startsWith(".")) continue;
-    if (e.kind === "file" && /\.(md|png|jpe?g)$/i.test(n)) out[n] = new Uint8Array(await (await e.getFile()).arrayBuffer());
+    if (e.kind === "file" && /\.(md|png|jpe?g|pdf)$/i.test(n)) out[n] = new Uint8Array(await (await e.getFile()).arrayBuffer());
     if (e.kind === "directory" && n.toLowerCase() === "figures") for await (const [m, f] of e.entries())
       if (f.kind === "file" && /\.(png|jpe?g)$/i.test(m)) out[n + "/" + m] = new Uint8Array(await (await f.getFile()).arrayBuffer());
   }
@@ -190,6 +191,11 @@ async function take() {
 }
 
 // ------------------------------------------------------------------ the gate (B2), on the copy
+// the pages of the reference-sheet PDF the gate found (revision 10, E48): every page is printed
+async function sheetPagesOf(g, bin) {
+  if (!g || !g.sheet || !bin[g.sheet]) return null;
+  const d = await GLW.openPdf({ data: bin[g.sheet].slice() }), n = d.numPages; await GLW.closePdf(d); return n;
+}
 async function copyFiles() {
   const copy = await dirOf(root, "record", "pre_prepared"), out = {};
   const walk = async (d, pre) => { for await (const [n, e] of d.entries()) {
@@ -318,7 +324,7 @@ async function makeNext(fresh, opts = {}) {
   const rubrics = {}; for (const u of draft.units) rubrics[GLI.qid(u.n)] = await jsonOf(root, "grading", "rubric", GLI.qid(u.n) + ".json");
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const approval = opts.approval || prev.approval;
-  const v = await GLI.makeVersion({ draft: { ...draft, changes: [] }, gate: g, ci, files: bin, approval, prevApproval: prev.approval, version: k + 1, based_on: k, exam_id: prev.exam_id, made_by, changes: fresh, rubrics });
+  const v = await GLI.makeVersion({ draft: { ...draft, changes: [] }, gate: g, ci, files: bin, approval, prevApproval: prev.approval, version: k + 1, based_on: k, exam_id: prev.exam_id, made_by, changes: fresh, rubrics, sheetPages: await sheetPagesOf(g, bin) });
   await writeVersion(v);
   await step({ step: "version", at: new Date().toISOString(), by: (fresh[0] && fresh[0].by) || byName(), version: k + 1, made_by, result: await GLI.versionFingerprint(v.record) });
   setLast({ version: v.record });
@@ -372,7 +378,7 @@ $("intakeApprove").onclick = async () => {
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const exam_id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now());
   const bin = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, typeof b === "string" ? new TextEncoder().encode(b) : b]));
-  const v = await GLI.makeVersion({ draft, gate: gateNow, ci, files: bin, approval: { by, at }, version: 1, based_on: basedOnZip, exam_id, made_by, changes: draft.changes });
+  const v = await GLI.makeVersion({ draft, gate: gateNow, ci, files: bin, approval: { by, at }, version: 1, based_on: basedOnZip, exam_id, made_by, changes: draft.changes, sheetPages: await sheetPagesOf(gateNow, bin) });
   await writeVersion(v);
   await step({ step: "approval", at, by, version: 1, made_by, result: "approved" });
   await step({ step: "version", at, by, version: 1, made_by, result: await GLI.versionFingerprint(v.record) });
@@ -447,9 +453,16 @@ async function zipEntries(rec) {
   const kind = Object.values(rub).some(r => r.mode === "subtract") ? "B" : "A";
   const title = `${(ci && ci.exam && ci.exam.course) || ""} ${(ci && ci.exam && ci.exam.title) || ""}`.trim() || stem;
   const files = {};
-  files[`${stem}_exam.md`] = pre[chosen.exam]; files[`${stem}_solutions.md`] = pre[chosen.solutions];
+  // the exam and the solutions as the version now stands: only their points phrases rewritten (revision 10, section 5.2)
+  const asNow = b => b ? enc(GLI.rewritePoints(new TextDecoder().decode(b), rec).text) : b;
+  files[`${stem}_exam.md`] = asNow(pre[chosen.exam]); files[`${stem}_solutions.md`] = asNow(pre[chosen.solutions]);
   files[`${stem}_rubric.md`] = enc(GLI.rubricMd(rec, rub, kind, title));
   for (const [p, b] of Object.entries(pre)) if (/\.(png|jpe?g)$/i.test(p)) files["figures/" + p.split("/").pop()] = b;
+  // the reference-sheet PDF the version prints, at the zip's top level (revision 10, the Certifier's reading 11)
+  for (const p of Object.keys(rec.content || {})) if (/^author\/[^/]+\.pdf$/i.test(p)) files[p.slice(7)] = await rawOf(...p.split("/"));
+  // Z1 (revision 10): the version's rubric files and approval file, byte for byte, with any edits and their history
+  for (const u of rec.units) files[`gradeloop/rubric/${GLI.qid(u.n)}.json`] = await rawOf("grading", "rubric", GLI.qid(u.n) + ".json");
+  files["gradeloop/solutions_approval.json"] = await rawOf("solutions_approval.json");
   files["gradeloop/exam_record.json"] = await rawOf("record", "v" + k, "exam_record.json");
   for (let j = 1; j < k; j++) files[`gradeloop/versions/v${j}.json`] = await rawOf("record", "v" + j, "exam_record.json");
   for (const [n, path] of [["gate.json", ["record", "gate.json"]], ["certifications.json", ["record", "certifications.json"]], ["steps.json", ["record", "steps.json"]], ["checkin.json", ["checkin.json"]]]) { const b = await rawOf(...path); if (b) files["gradeloop/" + n] = b; }
@@ -524,9 +537,6 @@ let basedOnZip = null;
 // restored and the version checked again here. With a print record, GradeLoop asks whether the exam was given.
 async function resumeFromZip(files, m, same) {
   const dec = b => new TextDecoder().decode(b);
-  // held (B5d, 20 December): the zip does not yet carry the rubric and approval files, so a new folder cannot reproduce
-  // the version byte for byte; proposed to the coordinator. Until then GradeLoop says so and restores nothing.
-  if (!same) { const w = $("sFolder").classList.contains("hide") ? "zipCheck" : "zipCheckFolder"; say(w, [...zipNow.res.checks, { code: "zip-held", text: "GradeLoop cannot yet pick up a zip in a new exam folder: choose it in the exam folder it came from." }]); return; }
   if (!same) {
     const rec = await root.getDirectoryHandle("record", { create: true });
     const put = async (d, p, b) => { const parts = p.split("/"); for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); await GLW.writeFile(d, parts.at(-1), b); };
@@ -540,8 +550,12 @@ async function resumeFromZip(files, m, same) {
     // the shop files, made again from the folder and the version; then the version is checked again on this computer
     const v = JSON.parse(dec(files["gradeloop/exam_record.json"])), pre = await copyFiles(), saved = await jsonOf(root, "record", "gate.json"); roles = (saved && saved.choices) || {};
     const g = GLI.gate(pre, { roles }), bin = Object.fromEntries(Object.entries(pre).map(([p, b]) => [p, enc(b)]));
-    const again = await GLI.makeVersion({ draft: { labels: v.labels, units: v.units, changes: [] }, gate: g, ci, files: bin, approval: v.approval, version: v.version, based_on: v.based_on, exam_id: v.exam_id, made_by: v.made_by, changes: v.changes });
+    const again = await GLI.makeVersion({ draft: { labels: v.labels, units: v.units, changes: [] }, gate: g, ci, files: bin, approval: v.approval, version: v.version, based_on: v.based_on, exam_id: v.exam_id, made_by: v.made_by, changes: v.changes, sheetPages: await sheetPagesOf(g, bin) });
     for (const [p, b] of Object.entries(again.shop)) await put(root, p, b);
+    // Z1 (revision 10): the rubric files and the approval file are restored as the zip carries them, byte for byte, with
+    // any edits made in Grade and their history; nothing is made again from the rubric's Markdown
+    for (const [p, b] of Object.entries(files)) if (p.startsWith("gradeloop/rubric/")) await put(root, "grading/rubric/" + p.slice("gradeloop/rubric/".length), b);
+    if (files["gradeloop/solutions_approval.json"]) await put(root, "solutions_approval.json", files["gradeloop/solutions_approval.json"]);
   }
   await step({ step: "resumed", at: new Date().toISOString(), by: byName(), version: m.version, made_by: m.made_by, result: same ? "same exam folder" : "restored" });
   if (!same) await certifyNow(m.version);

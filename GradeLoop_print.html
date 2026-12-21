@@ -571,7 +571,10 @@ const GLA = (() => {
     const figures = [...new Set([...t.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map(m => m[1].trim()))];
     const plain = s => s.replace(/\\(?:text|mathrm|textbf|emph)\{([^}]*)\}/g, "$1").replace(/\\times/g, "×").replace(/\\le(?![a-z])/g, "≤").replace(/\\ge(?![a-z])/g, "≥")
       .replace(/\\ /g, " ").replace(/\\%/g, "%").replace(/\$([^$]*)\$/g, "$1").replace(/(^|[^\w*])\*(\S[^*\n]*?)\*(?![\w*])/g, "$1$2").replace(/^\s*[*+]\s+/gm, "- ").replace(/\n{3,}/g, "\n\n").trim();
-    return { text: t, fixed, problems, examDetails, instructions: plain(instr), honor: plain(honor), refs, questions, figures };
+    // reference material (interface revision 10, E48): its text and figures, printed after the questions on the intake
+    // route only (ctx.reference); "handed out separately" lines are never printed
+    const reference = section("Reference material").split("\n").filter(l => !/^\s*(?:[-*]\s*)?(?:\*\*)?handed out separately(?:\*\*)?\s*:/i.test(l) && !/\[REFERENCE SHEET:/i.test(l)).join("\n").trim();
+    return { text: t, fixed, problems, examDetails, instructions: plain(instr), honor: plain(honor), refs, reference, questions, figures };
   }
 
   // ---------------------------------------------------------------- Markdown and mathematics to HTML
@@ -697,6 +700,9 @@ const GLA = (() => {
           html: head + (body.startsWith("<p>") ? body : `<p><b>(${escH(p.label)})</b> ${ptsTxt(p.points)}</p>${body}`) + `<div class="bname">${escH(p.printLabel || (nm + " " + p.title).trim())}</div>${box}` });
       });
     }
+    // reference material after the last question, on the exam pages, under its own heading, with no box (revision 10)
+    if (ctx.reference && R.reference) { ctx.name = "Reference material";
+      out.push({ newPage: false, gap: 5, name: "Reference material", boxes: 0, reference: true, html: `<div class="qh"><b>Reference material</b></div>${md(R.reference, ctx)}` }); }
     return out;
   }
 
@@ -1176,7 +1182,10 @@ $("approve").onclick = async () => {
                  digits: 9, paper: built.paper, booklets: built.tokens, printed_by: "GradeLoop print",
                  boxes: boxes.map((b, j) => ({ page: b.page + 2, rect_mm: [b.x0, b.y0, b.x1, b.y1].map(v => +v.toFixed(2)), name: b.name, wording: b.wording || b.name, points: +b.points, people_only: !!b.people, drawn: !!b.drawn,
                    ...(INTAKE && INTAKE.rec.units[j] ? { arrives: INTAKE.rec.units[j].arrives, form: INTAKE.rec.units[j].form } : {}) })),
-                 ...(INTAKE ? { exam_record: { version: INTAKE.k, fingerprint: INTAKE.fp } } : {}) };   // the print record names its version (E43)
+                 ...(INTAKE ? { exam_record: { version: INTAKE.k, fingerprint: INTAKE.fp } } : {}),   // the print record names its version (E43)
+                 // where the reference material printed (revision 10): booklet pages; read by nothing after the print shop (E46)
+                 ...(INTAKE ? { reference: { text_pages: (AU.refTextPages || []).map(k => k + 2), sheet_pages: built.roles.map((r, i) => r === "formula" ? i + 1 : 0).filter(Boolean),
+                   file: AU.refFile || null, sheet_pages_in_file: AU.refPages || [] } } : {}) };
   await write(examDir, "exam.json", JSON.stringify(exam, null, 2));
   if (INTAKE) await intakeStep("print_file", $("f_by").value.trim(), printName);
   // the exam record for the Sort and match app (Exam_Record_Specification.md, format exam-record-1): every printed page, its role
@@ -1396,7 +1405,7 @@ async function intakeCheck() {
   if (changed.length) { intakeStopSay(`The exam's files have changed since GradeLoop last checked them (${changed.join(", ")}). Open Bring in your exam to check them again.`, "content-changed"); return false; }
   let runs = []; try { runs = JSON.parse(new TextDecoder().decode(await bytesAt(root, "record/certifications.json"))).runs || []; } catch (e) {}
   const run = runs.filter(r => r.version === k).at(-1);
-  if (!run || !run.ok) { intakeStopSay("GradeLoop's last check of its own files for this version did not pass. Open Bring in your exam and check them again there.", null); return false; }
+  if (!run || !run.ok) { intakeStopSay("GradeLoop's last check of its own files for this version did not pass. Open Bring in your exam and check them again there.", "not-certified"); return false; }
   $("intakeStop").classList.add("hide"); INTAKE = { k, rec, fp: await GLI.versionFingerprint(rec) };
   return true;
 }
@@ -1415,18 +1424,36 @@ async function intakeOpen(adir) {
     p.inside = Object.keys(figs).find(n => figs[n] === src && n.startsWith("figures/"));
     p.space = Math.min(24, Math.round(((GLA.TEXT_W - 10) * img.naturalHeight / img.naturalWidth + 10) / 10 * 10) / 10);
   }
-  const ctx = { name: "", figs, problems: [], missing: new Set() }, blks = GLA.blocks(R, ctx);
+  const ctx = { name: "", figs, problems: [], missing: new Set(), reference: true }, blks = GLA.blocks(R, ctx);
   const problems = [...R.problems, ...ctx.problems, ...[...ctx.missing].map(f => `${f} is not in the author's figures folder.`)];
-  AU = { adir, fdir, R, raw, figs, pdfs: [], refBytes: null, refNote: "", fpPage: 1, backToFigs: false };
+  // the reference-sheet PDF named in the author input (1.2's "## Reference sheets" form; revision 10, E48): its pages,
+  // unchanged, after the exam pages, as 1.2 prints reference sheets
+  let refBytes = null, refFile = null, refPages = [];
+  if (R.refs) {
+    const pdfs = await pdfsIn(adir), want = R.refs.file ? pdfs.find(h => h.name.toLowerCase() === R.refs.file.toLowerCase()) : null;
+    if (!want) problems.push(`Reference sheets: ${R.refs.file || "the PDF"} is not in the author folder.`);
+    else { const src = await PDFLib.PDFDocument.load(await fileBytes(want), { ignoreEncryption: true }), n = src.getPageCount(), bad = R.refs.pages.filter(k => k < 1 || k > n);
+      if (bad.length) problems.push(`Reference sheets: ${bad.length === 1 ? "page" : "pages"} ${bad.join(", ")} ${bad.length === 1 ? "is" : "are"} not in ${want.name}, which has ${n} pages.`);
+      else { const out = await PDFLib.PDFDocument.create(); (await out.copyPages(src, R.refs.pages.map(k => k - 1))).forEach(p => out.addPage(p)); refBytes = await out.save(); refFile = want.name; refPages = R.refs.pages.slice(); } }
+  }
+  AU = { adir, fdir, R, raw, figs, pdfs: [], refBytes, refNote: "", refFile, refPages, fpPage: 1, backToFigs: false };
   let laid = null;
-  if (!problems.length) { laid = await GLA.layout(blks, $("glHost")); for (const t of laid.tall) problems.push(`${t.name}: with its text it is ${(t.over / 10).toFixed(1)} cm taller than a page; reduce its answer space on the answer units by at least ${Math.ceil(t.over / 10 + 0.5)} cm.`); }
-  if (problems.length) { intakeStopSay("Print cannot lay out this version: " + problems.join(" "), null); return; }
+  if (!problems.length) { laid = await GLA.layout(blks, $("glHost"));
+    // the intake prints the version as it stands: a box the layout would make smaller to fit a page is a stop, not a cut
+    // (section 4.2, layout-failed; the Certifier's reading 12)
+    for (const pg of laid.pages) for (const b of pg) if (b.cut) problems.push(`${b.name}: its answer space does not fit on one page with its words; it would print ${(b.cut / 10).toFixed(1)} cm shorter than the version says. Reduce its answer space on the answer units.`);
+    for (const t of laid.tall) problems.push(`${t.name}: with its text it is ${(t.over / 10).toFixed(1)} cm taller than a page; reduce its answer space on the answer units by at least ${Math.ceil(t.over / 10 + 0.5)} cm.`); }
+  if (problems.length) { intakeStopSay("Print cannot lay out this version: " + problems.join(" "), "layout-failed"); return; }
   const built = await buildExamPages(laid); AU.built = built;
   const s = await root.getDirectoryHandle("source", { create: true });
   await putFile(s, "exam_pages.pdf", built.bytes);
   await putFile(s, "author_boxes.json", JSON.stringify(built.named, null, 1));
   await putFile(s, "exam_details.json", JSON.stringify(R.examDetails, null, 1));
   if (R.instructions) await putFile(s, "instructions.txt", R.instructions + "\n"); else try { await s.removeEntry("instructions.txt"); } catch (e) {}
+  if (refBytes) await putFile(await s.getDirectoryHandle("formula", { create: true }), "reference_sheets.pdf", refBytes);
+  else try { await (await s.getDirectoryHandle("formula")).removeEntry("reference_sheets.pdf"); } catch (e) {}
+  // the exam pages that carry the reference text (revision 10: the print record's reference field)
+  AU.refTextPages = laid.pages.map((pg, i) => pg.some(b => b.reference) ? i + 1 : 0).filter(Boolean);
   log(`intake: version ${INTAKE.k} laid out (${built.pages} pages, ${built.boxes.length} boxes); no Author screens on this route`);
   authorPassed = true; PF.contentApproved = true; await check();
 }
