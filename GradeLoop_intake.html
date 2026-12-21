@@ -128,6 +128,7 @@
 // is kept in record\gate.json, and each run is a step in record\steps.json (section 4.4). Read-only state for the
 // Certifier's runner: window.GLI.last, frozen (section 11). No network, no model call, no student data.
 const $ = id => document.getElementById(id);
+GLW.pdfjs();   // pdf.js and its one worker, loaded now (gl_workspace.js): the reference-sheet PDF is read here (revision 10)
 // small readers of the exam folder (none of them writes)
 async function dirOf(d, ...path) { try { for (const x of path) d = await d.getDirectoryHandle(x); return d; } catch (e) { return null; } }
 async function fileOf(d, ...path) { const dir = await dirOf(d, ...path.slice(0, -1)); try { return dir ? await (await dir.getFileHandle(path.at(-1))).getFile() : null; } catch (e) { return null; } }
