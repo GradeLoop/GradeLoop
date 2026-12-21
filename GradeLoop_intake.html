@@ -58,7 +58,7 @@
 <section id="sUnits" data-gl-screen="intake-units" class="hide">
   <h2>The answer units</h2>
   <p class="lead">Every place a student answers, with its points and its answer box. <b>Change anything that is not right, then press These are right: continue.</b></p>
-  <div class="row"><button type="button" id="unitsContinue" data-gl-primary>These are right: continue</button></div>
+  <div class="row"><button type="button" id="unitsContinue" data-gl-primary>These are right: continue</button> <span id="unitsSaid" role="status"></span></div>
   <p id="frozenSay" class="hide"><b>This exam is printed. Its questions, points and answer spaces are fixed. Only a rubric can still change, in Grade.</b> <button type="button" class="quiet" id="goBackToProof">Go back to Proof</button></p>
   <p class="muted" data-gl-oneline>What you set here is what the print shop lays out and what the graders grade; any one unit can be changed.</p>
   <p id="unitsDeep" class="hide" data-code="labels-deep"></p>
@@ -346,7 +346,13 @@ async function makeNext(fresh, opts = {}) {
   await writeVersion(v);
   await step({ step: "version", at: new Date().toISOString(), by: (fresh[0] && fresh[0].by) || byName(), version: k + 1, made_by, result: await GLI.versionFingerprint(v.record) });
   setLast({ version: v.record });
+  $("unitsSaid").textContent = `Making version ${k + 1} and checking it.`;
   await certifyNow(k + 1);
+  // U-6: the confirmation names what was done, on the screen where it was done (coordinator, 21:26)
+  const run = last && last.certification;
+  $("unitsSaid").innerHTML = run && run.ok ? `<span class="ok">Version ${k + 1} made and checked: everything is in place.</span>`
+    : `<span class="bad">Version ${k + 1} made; GradeLoop found a fault in its own files.</span> <a href="#" data-gl-goto="intake-approve" id="unitsSaidOpen">See it on the solutions and rubrics screen</a>`;
+  const a = $("unitsSaidOpen"); if (a) a.onclick = e => { e.preventDefault(); openVersion(k + 1); };
   return v.record;
 }
 // A rubric changed in Grade since the last version (E47 (5); confirmed 15:32): approved again there, it makes a new
@@ -608,7 +614,7 @@ $("backToProofConfirm").onclick = async () => {
   else $("givenNext").innerHTML = `Recorded. The answer units can be changed again; open <a href="GradeLoop_print.html">Print</a> to make the proof again from this version.`;
 };
 $("backToProof").onclick = () => askBack("zip");
-$("toUnits").onclick = async () => { await refreshFrozen(); const r = GLI.gate(await copyFiles(), { roles }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); };
+$("toUnits").onclick = async () => { await refreshFrozen(); $("unitsSaid").textContent = ""; const r = GLI.gate(await copyFiles(), { roles }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); };
 $("certAgain").onclick = async () => { const k = await lastVersion(); if (k) await certifyNow(k); };
 // the shop files and the version's record, written as the version says (sections 2 and 3)
 async function writeVersion(v) {

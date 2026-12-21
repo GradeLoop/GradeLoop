@@ -223,6 +223,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#toUnits"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     await p.fill('tr[data-unit="2"] [data-f="space_cm"]', "12"); await p.press('tr[data-unit="2"] [data-f="space_cm"]', "Tab");
     await until(() => !!(window.GLI.last && GLI.last.version && GLI.last.version.version === 2 && GLI.last.certification && GLI.last.certification.version === 2), null, 20000);
+    check("US1 a change after the approval says on the answer-unit screen what was done: \"Version 2 made and checked: everything is in place.\" (#unitsSaid, U-6)",
+      await until(() => document.getElementById("unitsSaid").textContent === "Version 2 made and checked: everything is in place.") && await p.isVisible("#unitsSaid"), await p.textContent("#unitsSaid"));
     let V2 = await readJSON("record/v2/exam_record.json"), V1b = await readJSON("record/v1/exam_record.json"), runs = (await readJSON("record/certifications.json")).runs;
     check("V1 a change after the approval: version 2, based_on 1, the same exam_id, changes naming units[2].space_cm from 15 to 12 with who and when; version 1 unchanged; version 2 checked at once and passing (section 4.1)",
       V2 && V2.based_on === 1 && V2.exam_id === V1b.exam_id && V2.changes.length === 1 && V2.changes[0].field === "units[2].space_cm" && V2.changes[0].from === 15 && V2.changes[0].to === 12 && V2.changes[0].by === "A. Tester99"
