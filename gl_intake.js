@@ -357,10 +357,11 @@
     result.units = units.map((u, n) => {
       const f = formOf(u), so = S.get(u.key), r = R.get(u.key);
       const stemQ = E.all.find(x => x.q === u.q && x.part === null), stemP = u.sub ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === null) : null;
+      const stemS = u.l4 ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === u.sub && x.l4 === null) : null;
       return { n, name: u.name, label_generic: u.name, label_as_written: u.label_as_written, question: place.get(u.q), part: u.part, sub: u.sub, level4: u.l4,
         points: u.points === null ? null : u.points / 1000, form: f.form, choices: f.choices, figure: f.figure,
         text: [stemQ && stemQ !== u ? stemQ.body.join("\n") : "", stemP ? stemP.body.join("\n") : "", u.body.join("\n")].filter(x => x.trim()).join("\n").trim(),
-        stem: stemQ && stemQ !== u ? stemQ.body.join("\n").trim() : "", stem_part: stemP ? stemP.body.join("\n").trim() : "", body: u.body.join("\n"),
+        stem: stemQ && stemQ !== u ? stemQ.body.join("\n").trim() : "", stem_part: stemP ? stemP.body.join("\n").trim() : "", stem_sub: stemS ? stemS.body.join("\n").trim() : "", body: u.body.join("\n"),
         solution: so ? workedOf(so) : "", final_solutions: so ? finalOf(so) : null, final_rubric: r ? finalOf(r) : null,
         items: r ? itemsOf(r).map(i => ({ pts: i.pts / 1000, text: i.text })) : [], common_errors: r ? commonErrors(r) : "" };
     });
@@ -442,19 +443,21 @@
     const lines = (u, w) => { const o = [`label: ${u.name}`, `points: ${u.points}`];
       o.push(u.form === "mc" && u.choices.length ? `answer: mark one of ${u.choices.join(" ")}` : u.form === "draw_on_figure" && u.figure ? `answer: draw on figure ${u.figure}` : `answer space: ${u.space_cm} cm`);
       return o.concat(["", w, ""]); };
-    let lastQ = null, lastP = null;
+    let lastQ = null, lastP = null, lastS = null;
     for (const u of rec.units) {
       const r = gu.get(u.n), drawn = u.form === "draw_on_figure" ? u.figure : null;
       if (u.question !== lastQ) {
-        lastQ = u.question; lastP = null;
+        lastQ = u.question; lastP = null; lastS = null;
         const qName = rec.labels === "generic" ? u.question : (r.label_as_written.match(/^[^(]+/) || [u.question])[0];
         L.push(`## Question ${u.question}`, `label: ${qName}`, "");
         if (u.part === null) { L.push(...lines(u, printWords(r.body, figs, drawn)).slice(1)); continue; }
         if (r.stem) L.push(printWords(r.stem, figs, drawn), "");
       }
-      if (u.sub && u.part !== lastP && r.stem_part) L.push(`### (${u.part})`, "", printWords(r.stem_part, figs, drawn), "");
-      lastP = u.part;
-      L.push(`### (${u.part})${u.sub ? ` (${u.sub})` : ""}${u.level4 ? ` (${u.level4})` : ""}`, ...lines(u, printWords(r.body, figs, drawn)));
+      // a part with sub-parts (or a sub-part with fourth-level items) is not an answer unit: its own words go before its
+      // first unit's words, under that unit's heading (Print reads only the units' headings, section 3.1.1)
+      const lead = [u.sub && u.part !== lastP ? r.stem_part : "", u.level4 && `${u.part}|${u.sub}` !== lastS ? r.stem_sub : ""].filter(Boolean).map(t => printWords(t, figs, drawn));
+      lastP = u.part; lastS = `${u.part}|${u.sub}`;
+      L.push(`### (${u.part})${u.sub ? ` (${u.sub})` : ""}${u.level4 ? ` (${u.level4})` : ""}`, ...lines(u, [...lead, printWords(r.body, figs, drawn)].join("\n\n")));
     }
     if (g.reference && g.reference.trim()) L.push("## Reference material (optional)", "", g.reference.trim(), "");
     return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";

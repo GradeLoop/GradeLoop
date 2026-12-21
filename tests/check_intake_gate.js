@@ -111,6 +111,13 @@ const versionDone = (async () => {
   check("B1 version 1: the approval, the units, a version fingerprint over the canonical record; the rubric and approval files name the version by number only (revision 8)",
     v.record.version === 1 && v.record.approval.by === "A. Tester99" && v.record.units.length === 3 && /^[0-9a-f]{64}$/.test(await GLI.versionFingerprint(v.record))
     && Object.keys(v.shop).filter(k => /rubric|approval/.test(k)).every(k => /"exam_record": \{\s*"version": 1\s*\}/.test(v.shop[k]) && !/fingerprint/.test(v.shop[k])));
+  // a part with sub-parts is not a unit: its words go under its first sub-part's heading, and no heading of its own (B4)
+  { const f = folder(); f["ZZ999_exam.md"] = f["ZZ999_exam.md"].replace("**(a)** (4 points) Find its power.\n\n**(b)** (6 points) Find its resistance.", "### (a) (4 points)\n\nFind its power.\n\n### (b)\n\nAt full heat.\n\n#### i. (3 points)\n\nIts resistance.\n\n#### ii. (3 points)\n\nIts current.");
+    for (const k of ["ZZ999_solutions.md", "ZZ999_rubric.md"]) f[k] = f[k].replace("**(a)** (4 points)", "### (a) (4 points)").replace(/\*\*\(b\)\*\* \(6 points\)[\s\S]*?(?=## 2)/, "### (b)\n\n#### i. (3 points)\n\nSolution: worked out in full for the lamp here.\n\nFinal answer: 3 ohm\n\n- (3 pts) right\n\n#### ii. (3 points)\n\nSolution: worked out in full for the lamp here.\n\nFinal answer: 2 A\n\n- (3 pts) right\n\n");
+    const g2 = GLI.gate(f), vv = await GLI.makeVersion({ draft: { labels: "generic", units: GLI.unitsFrom(g2, ci), changes: [] }, gate: g2, ci, files: f, approval: { by: "A", at: "2026-12-20T18:40:00Z" }, exam_id: "x", made_by: {} });
+    const t = vv.shop["author/author_input.md"];
+    check("B1b a part with sub-parts: no heading of its own in the author input; its words under its first sub-part's heading; each sub-part \"### (b) (i)\" with its points (section 3.1.1)",
+      g2.ok && !/^### \(b\)\s*$/m.test(t) && /### \(b\) \(i\)\nlabel: 1\(b\)\(i\)\npoints: 3\nanswer space: 10 cm\n\nAt full heat\.\n\nIts resistance\./.test(t) && /### \(b\) \(ii\)\nlabel: 1\(b\)\(ii\)/.test(t), t); }
   // the exam folder as Print leaves it: exam\exam.json's boxes (a stand-in here, one per unit, as Print names them; B5 tests Print's own)
   const exam = { boxes: v.record.units.map(u => ({ name: u.name, points: u.points, people_only: !u.ai })) };
   const W = require("../gl_workspace.js");
