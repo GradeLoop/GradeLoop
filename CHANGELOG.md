@@ -79,6 +79,10 @@
 - **Home:** the check-in is a button, **Open the check-in**, at the top of "This exam", with "Start a new exam, pick up an earlier one, or change a few entries." under it. The line "For a new exam, choose a new, empty folder." is gone: the check-in makes the exam folder.
 - **Check-in:** after "Start from the answers of", a banner on About you, Student privacy and Grading says what was filled, and no other page shows one. The suggested exam folder name adds `_2`, `_3`, and so on when a folder of that name is already in the exams folder. Create's refusals appear under the Exam folder box. "Add nothing now: just press Select Folder." is in bold.
 
+## 1.1.1, Thursday 17 December 2026
+
+- **Security.** A crafted PDF could run code in a GradeLoop page through the PDF library pdf.js (advisory GHSA-wgrm-67xf-hhpq, CVE-2024-4367, https://github.com/advisories/GHSA-wgrm-67xf-hhpq). 1.1.1 sets the advisory's workaround on every page that opens a PDF. Everyone on 1.1 or earlier should update. 1.2 upgrades the library itself. Safe to take mid-term: yes; nothing in the exam folder changes.
+
 ## 1.1, Tuesday 15 December 2026
 
 - **The privacy sentence, one wording everywhere:** the Home page, the README and the video page now state the privacy promise in the canonical sentence, word for word. Root cause: the sentence was typed by hand in each place and nothing checked that the places agreed, so each edit let the wordings drift apart; `tests/check_privacy_sentence.py` now holds the canonical sentence once and fails on any place that states the promise in other words, and also fails when a required place (the README twice, the Home page, principle 2) no longer states the promise. Wording only, no change to screens, steps or files: safe to take mid-term.
