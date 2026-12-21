@@ -90,6 +90,7 @@
 <script src="gl_record_of_use.js"></script>
 <script src="gl_checkin.js"></script>
 <script src="gl_steps.js"></script>
+<script src="gl_question_check.js"></script>
 <script src="gl_intake.js"></script>
 <script>
 // GradeLoop's intake (docs/INTAKE_INTERFACE.md, revision 8, sections 1, 2, 8, 11 and 12): this part, B1 and B2, is the
@@ -232,14 +233,27 @@ $("gateContinue").onclick = async () => { if (last && last.gate && last.gate.ok)
 // The screen's values are kept as the person changes them, in record\units_draft.json, a working file of this screen:
 // it becomes version 1 of the exam record at the approval (section 4.1). A new gate result (another copy of the folder)
 // starts the draft again. Every change is recorded with the check-in's name and the time.
-let draft = null;
+let draft = null, unitText = new Map();
+// The question check after the AI selection (E41; E45 (R7)): GradeLoop's fixed rules (gl_question_check.js), no AI call, on
+// every unit still AI, as soon as the screen opens and again after every change; advice only (A6), kept in units[n].flags.
+const ADVICE = "Consider making this part non-AI (people only).";
+function flagUnits() {
+  let changed = false;
+  for (const u of draft.units) {
+    const want = u.ai && QC.checkQuestion(unitText.get(u.n) || "").flag !== "none" ? ["asks-identity"] : [];
+    if (JSON.stringify(u.flags || []) !== JSON.stringify(want)) { u.flags = want; changed = true; }
+  }
+  return changed;
+}
 const byName = () => (ci && ci.persona && ci.persona.name) || "";
 async function openUnits() {
   const r = GLI.gate(await copyFiles(), { roles }), key = await GLI.sha256Hex(GLI.canonical(last.gate.files) + GLI.canonical(last.gate.choices || {}));
   const kept = await jsonOf(root, "record", "units_draft.json");
   draft = kept && kept.gate_key === key ? kept : { gradeloop_units_draft: 1, gate_key: key, labels: "generic", units: GLI.unitsFrom(r, ci), changes: [] };
   draft.deep = r.findings.find(f => f.code === "labels-deep") || null;
-  if (!kept || kept.gate_key !== key) await saveDraft();
+  unitText = new Map(r.units.map(u => [u.n, u.text]));
+  const flagged = flagUnits();
+  if (!kept || kept.gate_key !== key || flagged) await saveDraft();
   drawUnits();
 }
 async function saveDraft() { const rec = await root.getDirectoryHandle("record", { create: true }); const { deep, ...keep } = draft;
@@ -256,13 +270,13 @@ function drawUnits() {
     <td><input type="number" min="0" step="any" data-f="space_cm" value="${u.space_cm}"${u.space_defaulted ? " data-defaulted" : ""} aria-label="Answer space for ${esc(u.name)}">${u.space_defaulted ? ' <span class="muted">GradeLoop\'s value</span>' : ""}</td>
     <td>${sel("arrives", u.arrives, [["handwritten", "Handwritten"], ["typed", "Typed"], ["image", "An image"]])}</td>
     <td>${sel("form", u.form, [["written", "A written box"], ["mc", "Marks one choice" + (u.choices && u.choices.length ? " (" + u.choices.join(" ") + ")" : "")], ["draw_on_figure", "Draws on the figure" + (u.figure ? " " + u.figure : "")]])}</td>
-    <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span></td></tr>`).join("");
+    <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`).join("");
   const sum = draft.units.reduce((a, u) => a + (Number(u.points) || 0), 0);
   $("unitsTotal").textContent = `${GLW.count(draft.units.length, "answer unit")}, ${Math.round(sum * 1000) / 1000} points in all.`;
   $("unitsBody").querySelectorAll("[data-f]").forEach(el => el.onchange = async () => {
     const tr = el.closest("tr"), n = +tr.dataset.unit, f = el.dataset.f, v = el.type === "checkbox" ? el.checked : el.value;
     const say = GLI.applyChange(draft, `units[${n}].${f}`, v, byName(), new Date().toISOString());
-    await saveDraft(); drawUnits();
+    flagUnits(); await saveDraft(); drawUnits();
     if (say && !/people only/.test(say)) document.querySelector(`tr[data-unit="${n}"] [data-line]`).textContent = say;
   });
   GLW.need($("unitsContinue"), "need");

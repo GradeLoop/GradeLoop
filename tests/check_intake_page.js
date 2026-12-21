@@ -211,6 +211,36 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       && /Approved by A\. Tester99/.test(await p.textContent("#approveMsg")) && (await p.evaluate(() => [...document.querySelectorAll("#certList li[data-ok=false]")].map(li => li.dataset.code).sort().join(","))) === "content-changed,points-sum"
       && (await readJSON("record/certifications.json")).runs.length === 2);
 
+    // B4c, the question check after the AI selection (E41; E45 (R7)): a part that asks for a student ID
+    const EXQ = "in99_examq", PRQ = "in99_prepq";
+    await p.evaluate(async ([EXQ, PRQ, B64]) => {
+      const o = await navigator.storage.getDirectory();
+      for (const nm of [EXQ, PRQ]) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {}
+      const put = async (d, path, data) => { const parts = path.split("/"); for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
+        const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
+      const ex = await o.getDirectoryHandle(EXQ, { create: true });
+      for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam";
+      await put(ex, "checkin.json", JSON.stringify(c, null, 2));
+      const pr = await o.getDirectoryHandle(PRQ, { create: true }), dec = v => Uint8Array.from(atob(v), ch => ch.charCodeAt(0));
+      for (const [k, v] of Object.entries(B64)) await put(pr, k, k === "ZZ999_exam.md" ? new TextEncoder().encode(new TextDecoder().decode(dec(v)).replace("Find its resistance.", "Write your student ID number, then find its resistance.")) : dec(v));
+    }, [EXQ, PRQ, B64]);
+    await p.reload(); await p.waitForTimeout(600);
+    await p.evaluate(e => { window.__pick.push(e); }, EXQ); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)'));
+    await p.evaluate(e => { window.__pick.push(e); }, PRQ); await p.click("#folderPick"); await gateDone();
+    const gq = await list();
+    await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    const flagged = () => p.evaluate(() => [...document.querySelectorAll('#unitsBody tr')].filter(t => t.querySelector('[data-flag="asks-identity"]')).map(t => t.dataset.name + ":" + t.querySelector('[data-flag]').textContent).join(" | "));
+    let fl = await flagged();
+    check("Q1 a part that asks for a student ID: the gate reports asks-identity; on the answer units, that unit alone carries \"Consider making this part non-AI (people only).\" (data-flag, N9), kept in its flags",
+      gq.some(x => x[1] === "asks-identity" && x[0] === "report") && fl === "1(b):Consider making this part non-AI (people only)." && JSON.stringify((await (async () => { const a = await readFile(EXQ, "record/units_draft.json"); return JSON.parse(Buffer.from(a).toString()); })()).units.map(u => u.flags)) === '[[],["asks-identity"],[]]', fl);
+    await p.uncheck('tr[data-unit="0"] [data-f="ai"]'); await p.waitForTimeout(400);
+    fl = await flagged();
+    check("Q2 after another unit is made non-AI, the check runs again and 1(b) still carries the advice; unticking 1(b) itself clears it (advice only, A6)",
+      fl === "1(b):Consider making this part non-AI (people only)." && await (async () => { await p.uncheck('tr[data-unit="1"] [data-f="ai"]'); await p.waitForTimeout(400); return (await flagged()) === ""; })(), fl);
+    await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EXQ, PRQ]);
+
     // no mathematics typesetter: the gate refuses, plainly, as a stop on the gate screen (coordinator, 17:53)
     const p2 = await ctx.newPage(); const errs2 = [];
     p2.on("pageerror", e => errs2.push(e.message));
