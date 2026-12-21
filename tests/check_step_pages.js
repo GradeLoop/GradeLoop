@@ -267,12 +267,12 @@ check("A6 the check-in: a typed value is taken as it is typed; its change (on th
   const C = require(path.join(ROOT, "gl_checkin.js")), r = read("GradeLoop_reader.html");
   const c = C.blank(); c.persona.name = "A. Instructor"; c.grading.ai = { service: "bedrock", region: "us-west-2", model: "us.anthropic.claude-opus-4-8" };
   const v = GLS.prefill("reader", C.load(C.serialize(C.fillDefaults(C.settle(c)))));
-  check("A7 the AI reader shows the signed service, region and model, read only, with a link to update the service contract; it never offers another service",
+  check("A7 the AI reader shows the signed service, region and model, read only, with a link to update the agreement; it never offers another service",
     v.prov === "bedrock" && v.region === "us-west-2" && v.model === "us.anthropic.claude-opus-4-8"
     && /else if \(v\.prov\) \{ GLW\.fill\(v, \["prov"\]\); provChanged\(false\); GLW\.fill\(v, \["region", "model"\], \{ force: true \}\); provChanged\(false\);/.test(r)
     && /for \(const el of document\.querySelectorAll\("\.svcPick"\)\) el\.classList\.add\("hide"\);/.test(r)
     && ["prov", "region", "model"].every(id => new RegExp(`id="${id}" class="[^"]*svcPick`).test(r))
-    && /<a href="GradeLoop_checkin\.html#change">Update the service contract<\/a>/.test(r) && /if \(want === "change"\) go\("change"\);/.test(read("GradeLoop_checkin.html")));
+    && /<a href="GradeLoop_checkin\.html#change">Update the agreement<\/a>/.test(r) && /if \(want === "change"\) go\("change"\);/.test(read("GradeLoop_checkin.html")));
 }
 
 {
@@ -337,9 +337,9 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     !tabs.length && ptsOf(bar).length === 8 && W.STEPS.every(s => bar.includes(`>${s.name}<`)) && !/class="n"[^>]*>\d/.test(bar)
     && /<g class="st off mine" id="lp-grade"[^>]*aria-current="page">/.test(bar) && />You are here<\/text>/.test(bar) && /if \(here\(\)\) stepBar\(null\);/.test(ws) && /stepBar\(S\);/.test(ws)
     && /drawLoop\(bar, \{ mode: "step", S, page: PAGE_STEP\[page\] \}\);/.test(ws) && /\.loop-step \{ max-width:/.test(css), tabs.join(", "));
-  check("A19b a format-only exam's Grade page: Grade is grey and no link, the page says \"Grade is not part of this exam's service contract.\" with Update the service contract, and nothing else on it acts",
+  check("A19b a format-only exam's Grade page: Grade is grey and no link, the page says \"Grade is not part of this exam's agreement.\" with Update the agreement, and nothing else on it acts",
     JSON.stringify(path0) === '["checkin","author"]' && !/href="GradeLoop_grade\.html"/.test(bar) && /<g class="st next" id="lp-author"[^>]*><a href="GradeLoop_print\.html">/.test(bar)
-    && W.offLine("grade") === `Grade is not part of this exam's service contract. <a href="GradeLoop_checkin.html#change">Update the service contract</a>`
+    && W.offLine("grade") === `Grade is not part of this exam's agreement. <a href="GradeLoop_checkin.html#change">Update the agreement</a>`
     && /for \(const el of document\.body\.children\) if \(!\["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"\]\.includes\(el\.tagName\) && el\.id !== "offLine" && el\.id !== "glStepBar" && !el\.inert\) \{ el\.inert = true;/.test(ws)
     && /body\.offpath > \[data-offinert\] \{ display:none !important; \}/.test(css) && /offPath\(PAGE_STEP\[page\], !!\(S && S\.path && !S\.path\.includes\(PAGE_STEP\[page\]\)\)\);/.test(ws));
   const all = W.loopSVG({ mode: "step", S: { items: [], name: "x" }, page: "author" });
@@ -385,7 +385,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /class="loopsvg loop-step"/.test(step) && !/class="d"/.test(step) && /<g class="st off mine" id="lp-grade"/.test(step) && !/foreignObject|class="mark"/.test(step)
     && !pts(old).some(x => x.cls.includes("off")) && /\.loop-step \{ max-width:760px; margin:4px auto 10px; \}/.test(read("gl_style.css")));
   const LB = (ck.match(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/) || [""])[0];
-  check("C2a an exam made before the check-in (no checkin.json) opens on its board, from Your exams and from a step page's Your board: the loop with every step lit, You are here and Continue from its folder; no service contract",
+  check("C2a an exam made before the check-in (no checkin.json) opens on its board, from Your exams and from a step page's Your board: the loop with every step lit, You are here and Continue from its folder; no agreement",
     /await openLegacy\(before\[\+i\]\);/.test(ck) && /if \(\(await GLW\.kind\(ex\)\)\.kind === "exam"\) \{ await openLegacy\(\{ name: ex\.name, h: ex \}\); return; \}/.test(ck)
     && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board", S: \{ items: S\.items \|\| \[\], name: dir\.name \} \}\);/.test(LB) && /`Continue: \$\{GLW\.STEP\[go\]\.name\}`/.test(LB)
     && /for \(const id of \["contract", "bToChange"\]\) \$\(id\)\.classList\.toggle\("hide", mode === "legacy"\);/.test(ck) && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(ck));

@@ -56,9 +56,9 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     page.indexOf('id="bNew">A new exam') < page.indexOf('id="examList"') && page.indexOf('id="examList"') < page.indexOf('id="bFormat">Only format an exam')
     && /if \(v === "which"\) listExams\(\);/.test(page) && /withCheckin\.sort\(\(a, b\) => b\.at - a\.at\)/.test(fs.readFileSync(path.join(ROOT, "gl_checkin.js"), "utf8")) && page.includes("No exams in this folder yet.")
     && /Your exams are in <b id="parentName"><\/b> <button class="quiet small" id="bChangeParent">Change<\/button>/.test(page));
-  // the board (design 2a, section 4) renames Change a few entries "Update the service contract"
-  check("1c state c: an exam with a checkin.json opens its board, you are here from the exam folder's state, with Update the service contract",
-    /h\.getFileHandle\("checkin\.json"\)/.test(page) && /async function openExam[\s\S]*?GLW\.examStatus\(dir\)[\s\S]*?go\("board"\)/.test(page) && page.includes('id="bToChange">Update the service contract'));
+  // the board (design 2a, section 4) renames Change a few entries "Update the agreement"
+  check("1c state c: an exam with a checkin.json opens its board, you are here from the exam folder's state, with Update the agreement",
+    /h\.getFileHandle\("checkin\.json"\)/.test(page) && /async function openExam[\s\S]*?GLW\.examStatus\(dir\)[\s\S]*?go\("board"\)/.test(page) && page.includes('id="bToChange">Update the agreement'));
   check("1d state d: Only format an exam is the one-page path", /\$\("bFormat"\)\.onclick[\s\S]*?format_only: true[\s\S]*?go\("format"\)/.test(page) && JSON.stringify(C.route(v(c => c.services.format_only = true))) === '["format"]');
 
   // 2. Routes; every answer survives Save and reopening

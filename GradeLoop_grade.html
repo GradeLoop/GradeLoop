@@ -1424,7 +1424,7 @@ async function rubricQ(i) {
   if (!$("sWho").value && !rEdit.solved && !rEdit.ec.solve) GLW.fill(GVAL, ["sWho"]);
   if (!$("dWho").value && !rEdit.drafted && !rEdit.ec.draft && normChat(GVAL.dWho) !== normChat($("sWho").value)) GLW.fill(GVAL, ["dWho"]);
   draftList("chatNamesD", $("sWho").value);
-  if (me && me === GVAL.rBy) GLW.fromCheckin($("rBy"));
+  if (!GLW.nameFromCheckin($("rBy"), GVAL && GVAL.rBy) && me && me === GVAL.rBy) GLW.fromCheckin($("rBy"));
   // a reply pasted before for this question, kept in the folder (A2): shown again, with what it did
   for (const [box, key, out, used] of [["sReply", "solve_", "sOut", rEdit.solved], ["dReply", "draft_", "dOut", rEdit.drafted]]) {
     const kept = await GLW.pastedOf(root, key + qid(i)); if (!kept) continue; $(box).value = kept;

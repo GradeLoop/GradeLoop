@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop: bring in your exam</title>
 <link rel="stylesheet" href="gl_style.css">
+<link rel="stylesheet" href="lib/katex/katex.min.css">
 <style>
   #gateList { padding-left:22px; } #gateList li { margin:6px 0; }
   #gateList li[data-kind="stop"] { color:var(--bad); } #gateList li[data-kind="repair"], #gateList li[data-kind="report"] { color:var(--fg); }
@@ -21,6 +22,7 @@
 <div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 <div id="wsBar"></div>
 <p id="route" class="muted"></p>
+<div id="intakeNext" class="hide"></div>
 
 <!-- The intake (docs/INTAKE_INTERFACE.md, revision 8): the folder, the gate, then the answer units and the approval.
      Each screen: one sentence, one main button near the top, a one-line why, the rest folded (walk findings, U-1 to U-14). -->
@@ -75,7 +77,9 @@
 <section id="sApprove" data-gl-screen="intake-approve" class="hide">
   <h2>The solutions and rubrics</h2>
   <p class="lead" id="approveLead">Read each answer unit's final answer and grading items. <b>Then type your name and approve them all at once.</b></p>
-  <div class="row"><label>Approved by (your name): <input type="text" id="intakeBy" autocomplete="name"></label> <button type="button" id="intakeApprove" data-gl-primary>Approve the solutions and rubrics</button> <span id="approveMsg"></span></div>
+  <div class="row" id="whoRow"><label>Solved by: <input type="text" id="solvedBy" autocomplete="off" placeholder="who solved the questions"></label> <span class="whyline" id="solvedByWhy">Say who solved the questions.</span>
+    <label>Drafted by: <input type="text" id="draftedBy" autocomplete="off" placeholder="who drafted the rubrics"></label> <span class="whyline" id="draftedByWhy">Say who drafted the rubrics.</span></div>
+  <div class="row"><label>Approved by: <input type="text" id="intakeBy" autocomplete="name"></label> <button type="button" id="intakeApprove" data-gl-primary>Approve the solutions and rubrics</button> <span id="approveMsg"></span></div>
   <p class="muted" data-gl-oneline>The rubric's final answer is the one used for grading; one approval covers the whole exam, with your name and the time.</p>
   <div id="certBox" class="hide"><h3>GradeLoop's check of its own files</h3>
     <p id="certSay"></p>
@@ -91,7 +95,7 @@
 <section id="sZip" data-gl-screen="intake-zip" class="hide">
   <h2>Your exam's zip</h2>
   <p class="lead">Keep this zip in place of your prepared folder: it holds your exam as it now stands, with the print record, so you can pick it up again without going through the steps again. <b>Press Save your exam's zip.</b></p>
-  <div class="row"><button type="button" id="zipSave" data-gl-primary>Save your exam's zip</button> <span id="zipSaid"></span></div>
+  <div class="row"><button type="button" id="zipSave" data-gl-primary>Save your exam's zip</button> <span id="zipSaid"></span> <a id="toPrint" href="GradeLoop_print.html">Go on to Proof</a></div>
   <p class="muted" data-gl-oneline>It holds your files, GradeLoop's records about this exam and booklet codes; never anything about a student.</p>
   <ol id="zipCheck"></ol>
   <div class="row"><button type="button" class="quiet hide" id="zipAsNew">Take it in as a new prepared folder</button></div>
@@ -155,8 +159,9 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   const copy = await dirOf(h, "record", "pre_prepared");
   const k = await lastVersion();
   if (k) { roles = ((await jsonOf(h, "record", "gate.json")) || {}).choices || {};
-    try { await openVersion(k); } catch (e) { show("gate"); gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not open this exam's record: ${e.message || e}.`); }
+    try { await openVersion(k); drawNext(); } catch (e) { show("gate"); gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not open this exam's record: ${e.message || e}.`); }
     return; }
+  drawNext();
   if (copy && !(await GLW.isEmptyDir(copy))) { const saved = await jsonOf(h, "record", "gate.json"); roles = (saved && saved.choices) || {}; await check(false); }
   else show("folder");
 } });
@@ -252,7 +257,7 @@ function draw(r) {
   const stops = r.findings.filter(f => f.kind === "stop").length;
   $("gateLead").innerHTML = stops ? `${stops === 1 ? "One thing stops" : stops + " things stop"} your folder. <b>Fix ${stops === 1 ? "it" : "them"} in your own folder, then check it again.</b>`
     : `Nothing stops your folder. <b>Press Continue.</b>`;
-  $("gateList").innerHTML = r.findings.map(f => `<li data-kind="${f.kind}" data-code="${esc(f.code)}" data-files="${esc(f.files.join(","))}" data-units="${esc(f.units.join(","))}"><span class="kind">${KIND[f.kind]}</span>${esc(f.text)}</li>`).join("");
+  $("gateList").innerHTML = r.findings.map(f => `<li data-kind="${f.kind}" data-code="${esc(f.code)}" data-files="${esc(f.files.join(","))}" data-units="${esc(f.units.join(","))}"><span class="kind">${KIND[f.kind]}</span>${M(f.text)}</li>`).join("");
   const opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`;
   $("rolesBody").innerHTML = Object.keys(r.roles).map(n => `<tr data-file="${esc(n)}" data-role="${r.roles[n]}"${r.labelsMatch[n] ? " data-labels-match" : ""}><td><code>${esc(n)}</code>${r.labelsMatch[n] && r.roles[n] !== "exam" ? ' <span class="muted">same answer units as the exam</span>' : ""}</td>
     <td><select data-f="role" aria-label="What ${esc(n)} is">${opt("exam", "The exam", r.roles[n])}${opt("solutions", "The solutions", r.roles[n])}${opt("rubric", "The rubric", r.roles[n])}${opt("unused", "Not used", r.roles[n])}</select></td></tr>`).join("");
@@ -310,7 +315,7 @@ function drawUnits() {
   $("unitsDeep").classList.toggle("hide", !draft.deep); $("unitsDeep").textContent = draft.deep ? draft.deep.text : "";
   document.querySelectorAll(".aiCol").forEach(e => e.classList.toggle("hide", !showAi()));
   $("unitsBody").innerHTML = draft.units.map(u => `<tr data-unit="${u.n}" data-name="${esc(u.name)}" data-question="${esc(u.question)}" data-part="${esc(u.part || "")}" data-sub="${esc(u.sub || "")}"${u.level4 ? ` data-level4="${esc(u.level4)}"` : ""} data-label-generic="${esc(u.label_generic)}" data-label-as-written="${esc(u.label_as_written)}">
-    <td><b>${esc(u.label_generic)}</b></td><td>${esc(u.label_as_written)}</td>
+    <td><b>${M(u.label_generic)}</b></td><td>${M(u.label_as_written)}</td>
     <td><input type="number" min="0" step="any" data-f="points" value="${u.points ?? ""}" aria-label="Points for ${esc(u.name)}"></td>
     <td><input type="number" min="0" step="any" data-f="space_cm" value="${u.space_cm}"${u.space_defaulted ? " data-defaulted" : ""} aria-label="Answer space for ${esc(u.name)}">${u.space_defaulted ? ' <span class="muted">GradeLoop\'s value</span>' : ""}</td>
     <td>${sel("arrives", u.arrives, [["handwritten", "Handwritten"], ["typed", "Typed"], ["image", "An image"]])}</td>
@@ -376,34 +381,43 @@ async function rubricsFromGrade(v) {
 
 // ------------------------------------------------------------------ the approval, once (B4; E25 point 4, E2, S6, E26)
 let gateNow = null;
-const sentenceList = it => it.map(i => `${i.pts > 0 ? "+" : ""}${i.pts}: ${esc(i.text)}`).join("<br>");
+const M = t => GLI.mathHTML(t);   // P3: formulas typeset wherever exam text is shown here (display only)
+const sentenceList = it => it.map(i => `${i.pts > 0 ? "+" : ""}${i.pts}: ${M(i.text)}`).join("<br>");
 async function openApprove() {
   gateNow = GLI.gate(await copyFiles(), { roles });
   const gu = new Map(gateNow.units.map(u => [u.n, u])), v1 = await jsonOf(root, "record", "v1", "exam_record.json");
   $("approveBody").innerHTML = draft.units.map(u => { const r = gu.get(u.n), fa = r.final_rubric || r.final_solutions || "";
-    const other = r.final_solutions && r.final_rubric && r.final_solutions !== r.final_rubric ? `<br><span class="muted">The solutions word it: ${esc(r.final_solutions)}</span>` : "";
-    return `<tr data-unit="${u.n}"><td><b>${esc(u.name)}</b></td><td>${u.points}</td><td>${esc(fa)}${other}</td><td>${sentenceList(r.items)}</td></tr>`; }).join("");
+    const other = r.final_solutions && r.final_rubric && r.final_solutions !== r.final_rubric ? `<br><span class="muted">The solutions word it: ${M(r.final_solutions)}</span>` : "";
+    return `<tr data-unit="${u.n}"><td><b>${esc(u.name)}</b></td><td>${u.points}</td><td>${M(fa)}${other}</td><td>${sentenceList(r.items)}</td></tr>`; }).join("");
   $("approveLead").innerHTML = `Rubric kind ${gateNow.kind}: ${gateNow.kind === "B" ? "items take points off; a unit's score never goes below zero" : "items add points from zero"}. <b>Read each unit, then type your name and approve them all at once.</b>`;
-  if (!$("intakeBy").value) $("intakeBy").value = byName();
+  // P9: the approver's name is the check-in's, once, read-only; an exam with no check-in keeps a typed field (E15)
+  if (byName()) { $("intakeBy").value = byName(); $("intakeBy").readOnly = true; $("intakeBy").setAttribute("data-from", "checkin"); GLW.fromCheckin($("intakeBy"), "From your check-in. Not you? Change it at the check-in."); }
+  else if (!$("intakeBy").value) $("intakeBy").value = "";
+  if (v1 && v1.approval) { $("solvedBy").value = v1.approval.solved_by || ""; $("draftedBy").value = v1.approval.drafted_by || ""; }
   approved(v1);
 }
+// P5 (reading 4 of 12:43): who solved and who drafted, asked here on the prepared route, both required (U-2, U-3)
+const whoMissing = () => [["solvedBy", "Say who solved the questions."], ["draftedBy", "Say who drafted the rubrics."]].filter(([id]) => !$(id).value.trim());
 function approved(v1) {
-  const done = !!(v1 && v1.approval);
-  $("intakeBy").disabled = done; $("intakeApprove").disabled = done;
+  const done = !!(v1 && v1.approval), miss = whoMissing();
+  $("intakeBy").disabled = done; $("intakeApprove").disabled = done; $("solvedBy").disabled = done; $("draftedBy").disabled = done;
+  for (const id of ["solvedBy", "draftedBy"]) { const m = !done && !$(id).value.trim(); GLW.need($(id), done ? "" : m ? "need" : ""); $(id + "Why").classList.toggle("hide", !m); }
   GLW.need($("intakeBy"), done ? "" : $("intakeBy").value.trim() ? "" : "need");
-  GLW.need($("intakeApprove"), done ? "isdone" : $("intakeBy").value.trim() ? "need" : "grey", "First type your name.");
+  const why = !$("intakeBy").value.trim() ? "First type your name." : miss.length ? miss[0][1] : "";
+  GLW.need($("intakeApprove"), done ? "isdone" : why ? "grey" : "need", why);
   approvePrimary();
   $("approveMsg").innerHTML = done ? `<span class="ok">Approved by ${esc(v1.approval.by)} on ${esc(new Date(v1.approval.at).toLocaleString())}.</span>` : "";
 }
 $("intakeBy").oninput = () => approved(null);
+$("solvedBy").oninput = () => approved(null); $("draftedBy").oninput = () => approved(null);
 $("intakeApprove").onclick = async () => {
-  const by = $("intakeBy").value.trim(); if (!by) return;
+  const by = $("intakeBy").value.trim(); if (!by || whoMissing().length) return;
   if (await jsonOf(root, "record", "v1", "exam_record.json")) return;
   const at = new Date().toISOString(), files = await copyFiles();
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const exam_id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now());
   const bin = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, typeof b === "string" ? new TextEncoder().encode(b) : b]));
-  const v = await GLI.makeVersion({ draft, gate: gateNow, ci, files: bin, approval: { by, at }, version: 1, based_on: basedOnZip, exam_id, made_by, changes: draft.changes, sheetPages: await sheetPagesOf(gateNow, bin) });
+  const v = await GLI.makeVersion({ draft, gate: gateNow, ci, files: bin, approval: { by, at, solved_by: $("solvedBy").value.trim(), drafted_by: $("draftedBy").value.trim() }, version: 1, based_on: basedOnZip, exam_id, made_by, changes: draft.changes, sheetPages: await sheetPagesOf(gateNow, bin) });
   await writeVersion(v);
   await step({ step: "approval", at, by, version: 1, made_by, result: "approved" });
   await step({ step: "version", at, by, version: 1, made_by, result: await GLI.versionFingerprint(v.record) });
@@ -433,7 +447,7 @@ async function certifyNow(k, by) {
   const old = await jsonOf(root, "record", "certifications.json"), runs = Array.isArray(old && old.runs) ? old.runs : []; runs.push(run);
   await GLW.writeFile(await root.getDirectoryHandle("record", { create: true }), "certifications.json", JSON.stringify({ gradeloop_certifications: 1, runs }, null, 2) + "\n");
   await step({ step: "certification", at, by: by || byName(), version: k, made_by, result: res.ok ? "pass" : "fail" });
-  drawCert(res); setLast({ certification: run });
+  drawCert(res); setLast({ certification: run }); drawNext();
   busy("sApprove", false); $("certList").setAttribute("data-gl-done", "");
 }
 function drawCert(res) {
@@ -459,6 +473,12 @@ async function openVersion(k) {
   await openApprove(); show("approve");
   const c = await jsonOf(root, "record", "certifications.json"), run = c && c.runs && c.runs.filter(r => r.version === k).at(-1);
   if (run) { drawCert({ ok: run.ok, checks: run.checks.map(c => ({ ...c, text: GLI.CERT_WORDS[c.code] || "" })) }); $("certBox").classList.remove("hide"); $("certList").setAttribute("data-gl-done", ""); }
+}
+// The page's own Continue (P1, E59): shown once it leads elsewhere, that is once version 1 is certified (then: Proof)
+async function drawNext() {
+  if (!root) return; const el = $("intakeNext"); let n = null;
+  try { n = await GLW.continueBar(el, root); } catch (e) { n = null; }
+  el.classList.toggle("hide", !n || n.href === "GradeLoop_intake.html");
 }
 $("toZip").onclick = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); };
 $("zipBack").onclick = async () => { const k = await lastVersion(); if (k) await openVersion(k); };

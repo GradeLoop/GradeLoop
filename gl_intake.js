@@ -219,6 +219,21 @@
     return bad;
   }
 
+  // P3 (C3): exam text shown with its formulas typeset, display only; the stored text never changes. Each $$...$$ and
+  // $...$ is drawn by KaTeX in Print's options (as mathErrors reads them); a formula KaTeX cannot read is shown as written.
+  // Root cause in 1.3: the intake screens wrote this text escaped, and KaTeX was used only inside the gate's check.
+  const escH = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function mathHTML(text, K = typesetter()) {
+    const t = String(text ?? ""); if (!K) return escH(t);
+    const re = /\$\$([\s\S]+?)\$\$|(?<!\\)\$((?:\\\$|[^$])+?)\$/g; let out = "", i = 0, m;
+    while ((m = re.exec(t))) {
+      out += escH(t.slice(i, m.index)); const disp = m[1] != null;
+      try { out += K.renderToString(disp ? m[1] : m[2], { displayMode: disp, throwOnError: true, output: "html", strict: "ignore", trust: false }); } catch (e) { out += escH(m[0]); }
+      i = re.lastIndex;
+    }
+    return out + escH(t.slice(i));
+  }
+
   // --- the gate (spec section 7; interface section 8) -----------------------------------------------------------
   // files: { name: text or bytes }, the folder's files by their path inside it ("figures/Q1_1.png").
   // opts.roles: { name: "exam" | "solutions" | "rubric" | "unused" }, the instructor's choices on the roles table.
@@ -528,6 +543,12 @@
     const pf = {}; for (const p of Object.keys(files).sort(byName)) pf[p] = await sha256Hex(files[p]);
     rec.pre_prepared = { fingerprint: await fingerprint(Object.fromEntries(Object.keys(files).sort(byName).map(p => [p, files[p]]))), files: pf };
     Object.assign(rec, { labels: draft.labels, units, total: units.reduce((a, u) => a + Math.round(u.points * 1000), 0) / 1000, stated_total: g.stated_total, ai_use: ai, approval });
+    // P5 (E49, C4, reading 4 of 12:43): the rubric's kind, from the folder (the folder wins), and who solved and who drafted,
+    // asked on the approval screen (input spec 0.6 has no such lines) and carried in the approval, so a replay from the
+    // recorded approval makes the same record
+    rec.rubric_kind = g.kind || null;
+    if (approval && approval.solved_by) rec.solved_by = { name: approval.solved_by, from: "approval" };
+    if (approval && approval.drafted_by) rec.drafted_by = { name: approval.drafted_by, from: "approval" };
     const shop = {}, gu = new Map(g.units.map(u => [u.n, u]));
     shop["author/author_input.md"] = authorInput(rec, g, ci, sheetPages);
     if (g.sheet && sheetPages) shop["author/" + base(g.sheet)] = files[g.sheet];   // the reference-sheet PDF, byte for byte
@@ -706,6 +727,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { rewritePoints, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { rewritePoints, mathHTML, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

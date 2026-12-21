@@ -296,7 +296,7 @@ const GL = (() => {
     for (const [cx, cy] of MARK.centres)
       page.drawRectangle({ x: X(cx - MARK.size / 2), y: Y(cy + MARK.size / 2), width: X(MARK.size), height: X(MARK.size), color: PDFLib.rgb(0, 0, 0) });
     page.drawText(`${token}   page ${k} of ${N}   ${cfg.code}${note ? "   " + note : ""}`, { x: X(13), y: Y(9.5), size: 8, font });
-    drawQR(page, qrcode, payload(cfg.code, token, k, N, cfg.layout));
+    drawQR(page, qrcode, payload(cfg.code, token, k, N, cfg.layout_code || cfg.layout));
     // the staple strip: cut along the dashed line before scanning
     page.drawText("staple here; cut along the dashed line before scanning", { x: X(60), y: SHEET_H_PT - X(12), size: 7, font, color: PDFLib.rgb(0.45, 0.45, 0.45) });
     page.drawLine({ start: { x: 0, y: Y(0) }, end: { x: SHEET_W_PT, y: Y(0) }, thickness: 0.4, dashArray: [4, 3], color: PDFLib.rgb(0.45, 0.45, 0.45) });
@@ -1064,6 +1064,28 @@ async function prepare() {
   boxes.forEach(b => { b.points ??= 10; b.people = !!b.people; }); tot();   // people only: the instructor's tick, the question check's "never send", or what exam.json kept (restorePeople)
   PF.proofMade = false; paintReq();
 }
+// The inputs of the layout code (P10, C6), each a SHA-256: the version (its fingerprint on the prepared route; on the Author
+// route the author input and its figures; an instructor's own exam PDF, its bytes, which Print never rewrites), the
+// box geometry, the page roles, the reference sheets' bytes and Print's settings
+async function layoutInputs(code) {
+  const out = {};
+  if (INTAKE) out.version_fingerprint = INTAKE.fp;
+  else {
+    let md = null, figs = [];
+    if (srcName === "exam_pages.pdf") try {
+      const adir = await root.getDirectoryHandle("author"); md = await (await (await adir.getFileHandle("author_input.md")).getFile()).arrayBuffer();
+      try { const fd = await adir.getDirectoryHandle("figures"); for await (const [n, h] of fd.entries()) if (h.kind === "file") figs.push([n, new Uint8Array(await (await h.getFile()).arrayBuffer())]); } catch (e) { /* no figures */ }
+    } catch (e) { md = null; }
+    figs.sort((a, b) => a[0] < b[0] ? -1 : 1);
+    out.source_sha256 = md ? await sha(new Uint8Array([...new Uint8Array(md), ...figs.flatMap(([n, b]) => [...new TextEncoder().encode("\n" + n + "\n"), ...b])])) : await sha(srcBytes);
+  }
+  out.boxes_sha256 = await shaText(JSON.stringify(boxes.map(b => [b.page, b.x0, b.y0, b.x1, b.y1])));
+  out.roles_sha256 = await shaText(JSON.stringify({ exam_pages: A && A.pages ? A.pages.length : null, scratch: $("f_scratch").checked, statement: !noStatement() }));
+  out.references_sha256 = await sha(new Uint8Array(formulas.flatMap(f => [...f])));
+  out.settings_sha256 = await shaText(JSON.stringify({ code, title: $("f_title").value.trim(), course: $("f_course").value.trim(), term: $("f_term").value.trim().toUpperCase(),
+    statement: $("f_statement").value.trim(), instructions: $("f_instr").value.trim(), scratch: $("f_scratch").checked }));
+  return out;
+}
 // Proof, the page check's Continue: on to Confirm (the personal-information check has run before it: E11)
 $("toConfirm").onclick = async () => { if (!boxes.length) await prepare(); PF.confirmOpen = true; show(3); paintReq(); };
 
@@ -1073,10 +1095,12 @@ const nOf = () => Math.max(1, Math.min(999, +$("f_n").value || 1));
 async function config() {
   const termCode = $("f_term").value.trim().toUpperCase();
   const termPrinted = ({ FQ: "Fall", WQ: "Winter", SQ: "Spring", SS: "Summer" }[termCode.slice(0, 2)] || termCode.slice(0, 2)) + " " + termCode.slice(3);
-  const layout = (await sha(new Uint8Array([...srcBytes, ...formulas.flatMap(f => [...f]), ...new TextEncoder().encode(JSON.stringify([boxes.map(b => [b.page, b.x0, b.y0, b.x1, b.y1]), $("f_scratch").checked]))]))).slice(0, 8).toUpperCase();
-  const code = codeOf();
+  // P10 (E42, C6): the layout code is a hash of what decides the layout, never of a saved file's bytes. Root cause in 1.3:
+  // it hashed the exam pages PDF Print had just saved, whose bytes carry the save time, so the same layout got a new code.
+  const code = codeOf(), layout_inputs = await layoutInputs(code);
+  const layout = await shaText(JSON.stringify(layout_inputs)), layout_code = layout.slice(0, 8).toUpperCase();   // the page codes carry the short code (QR form, unchanged)
   return { code, title: $("f_title").value.trim(),
-           course: $("f_course").value.trim(), term: termCode, termPrinted, n: nOf(), prefix: "", layout,          // booklet numbers are plain: the page code carries the exam code
+           course: $("f_course").value.trim(), term: termCode, termPrinted, n: nOf(), prefix: "", layout, layout_code, layout_inputs,          // booklet numbers are plain: the page code carries the exam code
            statement: $("f_statement").value.trim() || (noStatement() ? "" : GL.STATEMENT), noStatement: noStatement(), instructions: $("f_instr").value.trim(), formulas: formulas.map(f => f.slice()), scratch: $("f_scratch").checked,
            table: boxes.map(b => ({ name: b.name, points: +b.points || 0 })) };
 }
@@ -1097,7 +1121,7 @@ $("toProof").onclick = async () => {
 };
 let proofParts = null;
 async function drawProof() {
-  show(4); PF.proofShown = true; PF.printMade = false; if (GLW.fill(CKV, ["f_by"]).length) $("f_by").oninput(); paintReq();
+  show(4); PF.proofShown = true; PF.printMade = false; if (GLW.nameFromCheckin($("f_by"), CKV && CKV.f_by) || GLW.fill(CKV, ["f_by"]).length) $("f_by").oninput(); paintReq();
   const labels = {}; for (const b of boxes) (labels[b.page + 2] ||= []).push({ ...b });   // now: the question check may have marked boxes people only
   await drawPages($("proof"), proofParts.one.printBytes.slice(), null, 1.6, labels, GL.STRIP);
   log(`proof made: ${cfg.code}, layout ${cfg.layout}`);
@@ -1143,7 +1167,7 @@ $("approve").onclick = async () => {
       if (r.length) bad.push(`${tok} page ${k} (${built.roles[k - 1]}): a code was found on a page that should carry none`);
       page.cleanup(); continue;
     }
-    if (!r.length || r[0].text !== GL.payload(cfg.code, tok, k, built.C, cfg.layout)) bad.push(`${tok} page ${k}: the page code does not read back`);
+    if (!r.length || r[0].text !== GL.payload(cfg.code, tok, k, built.C, cfg.layout_code || cfg.layout)) bad.push(`${tok} page ${k}: the page code does not read back`);
     for (const [cx, cy] of GL.MARK.centres) {                   // the centre 2 x 2 mm of each mark must be solid black
       const d = ctx.getImageData(Math.round((cx - 1) * mm), Math.round((GL.STRIP + cy - 1) * mm), Math.round(2 * mm), Math.round(2 * mm)).data;
       let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 80) dark++;
@@ -1176,7 +1200,7 @@ $("approve").onclick = async () => {
   await write(printDir, printName, built.printBytes);
   await write(printDir, `boxmap_${cfg.code}_NOT_FOR_STUDENTS.pdf`, keyBytes);
   await write(examDir, "front_blank.pdf", built.blankBytes);
-  const exam = { code: cfg.code, title: cfg.title, layout: cfg.layout, pages: built.C, identity: [1, 2], page_roles: built.roles.filter(r => GL.CODED.has(r)),
+  const exam = { code: cfg.code, title: cfg.title, layout: cfg.layout, layout_code: cfg.layout_code, layout_inputs: cfg.layout_inputs, pages: built.C, identity: [1, 2], page_roles: built.roles.filter(r => GL.CODED.has(r)),
                  uncoded_pages: built.roles.filter(r => !GL.CODED.has(r)), printed_pages: built.N, course: cfg.course, term: cfg.term,
                  formula_sheets: formulaNames, instructions: cfg.instructions, statement: cfg.statement, statement_is_standard: cfg.statement === GL.STATEMENT, ...(cfg.noStatement ? { no_statement: "the check-in said no signed statement" } : {}),
                  digits: 9, paper: built.paper, booklets: built.tokens, printed_by: "GradeLoop print",
@@ -1271,7 +1295,7 @@ async function questionCheck() {
           (owned[i].length ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.never}" style="width:auto"> keep the question, but never send its answers</label> <span class="muted">(marks ${owned[i].map(esc).join(", ")} people only)</span>`
                            : '<span class="muted">keep, but never send its answers: no answer box found for this question</span>') : '<span class="muted">no flag</span>'}</td></tr>`; }).join("");
     document.querySelectorAll("#qRows input[type=radio]").forEach(x => x.onchange = () => { decisions[+x.name.slice(2)] = x.value; paintSign(); });
-    GLW.fill(CKV, ["q_by"]); $("q_by").oninput = paintSign; $("qSignBlock").classList.remove("hide"); paintSign();
+    if (!GLW.nameFromCheckin($("q_by"), CKV && CKV.q_by)) GLW.fill(CKV, ["q_by"]); $("q_by").oninput = paintSign; $("qSignBlock").classList.remove("hide"); paintSign();
     log(`question check: reply read, ${qs.length} items`);
   };
   $("qSign").onclick = async () => {

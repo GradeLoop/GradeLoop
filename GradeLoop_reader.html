@@ -167,9 +167,9 @@ async function openFolder(h, kind) {
     GLW.notOnRoute($("routeLine"), c, "reader", "AI-assisted grading");
     if (v.prov === "none") { $("routeLine").classList.remove("hide"); $("routeLine").textContent = "This exam's check-in chose no online AI service. You can still use this page."; }
     else if (v.prov) { GLW.fill(v, ["prov"]); provChanged(false); GLW.fill(v, ["region", "model"], { force: true }); provChanged(false);
-      // the signed service, read only (addendum 2, A7): the page never offers another; a change goes through the service contract
+      // the signed service, read only (addendum 2, A7): the page never offers another; a change goes through the agreement
       for (const el of document.querySelectorAll(".svcPick")) el.classList.add("hide");
-      $("signedSvc").innerHTML = `<b>Service:</b> ${esc(GLS.SERVICE_NAME[v.prov])}${v.prov === "bedrock" ? `, ${esc(v.region)}` : ""} · <b>Model:</b> <code>${esc(v.model)}</code> <span class="fromci">From your signed service contract.</span> <a href="GradeLoop_checkin.html#change">Update the service contract</a>`;
+      $("signedSvc").innerHTML = `<b>Service:</b> ${esc(GLS.SERVICE_NAME[v.prov])}${v.prov === "bedrock" ? `, ${esc(v.region)}` : ""} · <b>Model:</b> <code>${esc(v.model)}</code> <span class="fromci">From your signed agreement.</span> <a href="GradeLoop_checkin.html#change">Update the agreement</a>`;
       $("signedSvc").classList.remove("hide");
       // the service is fixed by the contract: the line asks only for the key (addendum 7, E7)
       $("youdoKey").textContent = GLS.keyLine(v); } }

@@ -132,13 +132,23 @@
   // The other graders: everyone who grades, less the instructor when the instructor grades.
   const otherGraders = c => Math.max(0, (c.grading.graders.count | 0) - (c.grading.graders.instructor_grades ? 1 : 0));
   // Everything that is derived, made true before every save, so a saved file never disagrees with itself.
+  // One protection switched (E53): Level follows, Custom when any is off, Maximum when all five are on. No lock (A6).
+  function privacySwitch(c, k, on) {
+    c.privacy[k] = !!on;
+    c.privacy.level = PROTECTIONS.every(([x]) => c.privacy[x] === true) ? "maximum" : "custom";
+    return c;
+  }
   function settle(c) {
     c.format = FORMAT;
     c.exam.printing.booklets = booklets(c);
     c.return = { ...(isObj(c.return) ? c.return : {}), learning_system: c.persona.learning_system };
     // Student privacy skipped by the route (no student work): saved at Maximum (design v2, page 3)
     if (!c.services.format_only && !studentWork(c)) c.privacy.level = "maximum";
-    if (c.privacy.level === "maximum") for (const [k] of PROTECTIONS) c.privacy[k] = true;     // Maximum turns every protection on and locks them
+    // Level and the five protections, both ways (E53, E34): Maximum is exactly every protection on. Maximum turns every
+    // protection on; every protection on shows Maximum. Switching one off is privacySwitch's (it moves Level to Custom).
+    // Root cause of P2 in 1.3: the rule was one way only, and the page disabled the switches under Maximum.
+    if (c.privacy.level === "maximum") for (const [k] of PROTECTIONS) c.privacy[k] = true;
+    else if (PROTECTIONS.every(([k]) => c.privacy[k] === true)) c.privacy.level = "maximum";
     delete c.privacy.hold_unsure;                     // gone (André Knoesen, 20:47): an older check-in's key is read and not kept
     if (c.grading.grade_in !== "gradescope") c.grading.gradescope = null;
     else if (!isObj(c.grading.gradescope)) c.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
@@ -647,11 +657,18 @@ My change:
       else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
         will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : SERVICE_NAME[x.service]}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}${x.service === "ollama" ? "" : keeps}.`, page: "grading" }); }
       else will.push({ text: "Use no AI service: people grade every answer.", page: "grading" });
+      // P6: for each online service the exam uses, what is sent and to whom (the 1.2 walk, 07:00 to 07:05)
+      if (aiRows(c) && g.ai.service !== "none") {
+        const used = on.length ? on.map(([k]) => u[k]) : [g.ai], seen = new Set();
+        for (const x of used) { if (!x || !x.service || x.service === "ollama" || x.service === "none") continue;
+          const name = x.service === "bedrock" ? `Amazon Bedrock (${x.region})` : x.service === "anthropic" ? "the Anthropic API" : SERVICE_NAME[x.service];
+          if (seen.has(name)) continue; seen.add(name); will.push({ text: `Send answers, with no names, to ${name}.`, page: "grading" }); }
+      }
       will.push({ text: `Score with rubrics that ${g.scoring === "subtract" ? "start at full marks, items taking off points" : "start at 0, items adding points"}.`, page: "grading" });
     }
     if (s.return && g.grade_in !== "paper") will.push({ text: `Return one graded PDF per student${c.persona.learning_system !== "paper" ? `, and the grades file for ${LS_NAME(c)}` : ""}.`, page: "persona" });
     will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI service.", page: null });
-    will.push({ text: "Keep a record of use.", page: null });
+    will.push({ text: "Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which service, and when.", page: null });
 
     if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
     if (studentWork(c) && ps.on.names_check) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
@@ -720,6 +737,8 @@ My change:
     const at = here === "done" ? path.length : path.indexOf(here);
     const steps = path.map((id, i) => ({ id, name: GLW.STEP[id].name, state: i < at ? "done" : i === at ? "here" : "later" }));
     const go = here === "done" ? null : GLW.continueStep(here), sol = status && Array.isArray(status.items) ? GLW.solutionsNext(status, path) : null;   // the solutions and rubrics: Continue opens Grade (addendum 18)
+    // the step's page and name by the exam's route (P1): a prepared folder goes to Bring in your exam until version 1 is certified
+    const tg = go ? GLW.stepTarget(status && Array.isArray(status.items) ? status : { route: c.exam.source === "prepared_folder" ? "prepared_folder" : "author", items: [] }, here) : null;
     const aiGrade = s.grade && aiRows(c) && g.ai.service !== "none";
     const tokens = [...(show.chats(c) ? chatsOf(c) : [])];
     if (s.return) { if (c.persona.learning_system === "canvas") tokens.push("Canvas"); else if (c.persona.learning_system === "other" && c.persona.learning_system_other) tokens.push(c.persona.learning_system_other); }
@@ -728,7 +747,8 @@ My change:
     if (aiGrade) tokens.push(g.ai.service === "bedrock" ? "Bedrock" : "Anthropic");
     if (s.grade && g.grade_in === "gradeloop") tokens.push(gradersToken(c));
     return { title: examTitle(c) || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
-      hereName: here === "done" ? "" : GLW.STEP[here].name, continueTo: go, continueName: sol ? sol.name : go ? GLW.STEP[go].name : "", page: sol ? sol.href : go ? GLW.STEP[go].page : null,
+      hereName: here === "done" ? "" : GLW.STEP[here].name, continueTo: go, continueName: sol ? sol.name : tg ? tg.name : "", page: sol ? sol.href : tg ? tg.page : null,
+      continueScreen: sol ? "solutions" : tg ? tg.screen : null,
       needs: here === "done" ? "" : GLW.STEP[here].needs, tokens };
   }
 
@@ -756,7 +776,7 @@ My change:
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
   const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
-    blank, load, upgrade, merge, settle, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
+    blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };

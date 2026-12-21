@@ -134,7 +134,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     check("E14 an edit to an approved question's rubric, saved, leaves that question not approved, and the gate names it alone",
       e0.ok && r1.status === "draft" && !r1.approved_by && !e1.ok && /Not yet approved: Q1\./.test(e1.line), `${JSON.stringify(e0)} | ${r1.status} | ${e1.line}`);
     await p.evaluate(() => rubricQ(0)); await until(() => !!document.querySelector("[data-rt]"));
-    await p.fill("#rBy", "Dr. Test99"); await p.waitForTimeout(300);
+    await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["rBy", "Dr. Test99"]); await p.waitForTimeout(300);
     await p.click("#rApprove"); await p.waitForTimeout(800);
     const r2 = (await rubrics("sr99_stage"))[0], e2 = await gateOf(), ap2 = JSON.parse(await fileOf("sr99_stage", "solutions_approval.json") || "null");
     check("E14 approved again: by name and time, on the question alone, and the gate opens",

@@ -256,6 +256,7 @@
   <h1 tabindex="-1">Your exam's agreement</h1>
   <div class="badge" id="agBadge"></div>
   <p class="err" id="agStale"></p>
+  <p id="agreementReminder" class="lead"><b>Check every line and change what is wrong.</b></p>
   <h2>GradeLoop will</h2><ul id="agWill"></ul>
   <h2>You will</h2><ul id="agYou"></ul>
   <!-- Before you sign (addendum 9, ruling of André Knoesen, 17 December 2026): what GradeLoop is and lacks, true whether or not an institution has reviewed it -->
@@ -280,10 +281,10 @@
   <p class="needs" id="bdNeeds"></p>
   <div class="actions"><button class="big" id="bContinue"></button></div>
   <p class="muted" id="contLine">Opens on this exam. Nothing to choose.</p>
-  <details id="contract"><summary>Your service contract</summary>
+  <details id="contract"><summary>Your agreement</summary>
     <div class="box"><h3>GradeLoop will</h3><ul id="bdWill"></ul><h3>You will</h3><ul id="bdYou"></ul>
       <div class="tokrow" id="bdTokens" aria-label="Your answers that set the path"></div>
-      <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open the signed service contract</button></div></details>
+      <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open the signed agreement</button></div></details>
   <details id="folderInfo"><summary>What is in it?</summary>
     <div class="box"><p><b>One folder for each exam: the exam folder.</b> GradeLoop makes every folder inside it, and every step opens it by itself.</p>
     <table class="folders">
@@ -296,7 +297,7 @@
       <tr><td><code>return</code></td><td>Return: graded PDFs and the grades file (names)</td></tr>
     </table>
     <p class="muted">Other graders never get the exam folder: they get a grader package from Grade. More in <a href="help.html#one-folder-for-each-exam" target="_blank" rel="noopener">Help: one folder for each exam</a>.</p></div></details>
-  <div class="actions"><button class="quiet small" id="bToChange">Update the service contract</button><button class="quiet small" data-go="which">Your exams</button></div>
+  <div class="actions"><button class="quiet small" id="bToChange">Update the agreement</button><button class="quiet small" data-go="which">Your exams</button></div>
 </section>
 
 <!-- 7 Only format an exam -->
@@ -387,8 +388,8 @@ function fill() {
     + (k === "grade" ? `<div class="sw" data-show="aiSuggestions">${tog("s_ai_grading", GLC.AI_SUGGESTIONS, "services.ai_grading")}</div>` : "") + `</div>`).join("");
   $("chatSwitches").innerHTML = GLC.CHATS.map((c, i) => tog("ch" + i, c, "", { data: `data-chat="${esc(c)}"` })).join("");
   for (const el of document.querySelectorAll("[data-chat]")) el.checked = C.persona.chat_assistants.includes(el.dataset.chat);
-  const max = C.privacy.level === "maximum";
-  $("protSwitches").innerHTML = GLC.PROTECTIONS.map(([k, l]) => tog("pr_" + k, l, "privacy." + k, { plain: false, disabled: max })).join("");
+  // E53: the switches are always enabled; Level follows them (GLC.privacySwitch)
+  $("protSwitches").innerHTML = GLC.PROTECTIONS.map(([k, l]) => tog("pr_" + k, l, "privacy." + k, { plain: false })).join("");
   if (!C.grading.ai_use) GLC.aiSettle(C);
   const u = C.grading.ai_use || { scope: "none" }, opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(t)}</option>`;
   $("g_scope").value = u.scope || "none";
@@ -416,7 +417,8 @@ document.addEventListener("input", e => {
   }
   if (!p) return;
   const v = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? null : parseInt(el.value, 10)) : el.value;
-  GLC.set(C, p, Number.isNaN(v) ? null : v);
+  const prot = /^privacy\./.test(p) && GLC.PROTECTIONS.some(([k]) => "privacy." + k === p);
+  if (prot) GLC.privacySwitch(C, p.slice(8), v); else GLC.set(C, p, Number.isNaN(v) ? null : v);
   if (p === "privacy.level" && v === "maximum") for (const [k] of GLC.PROTECTIONS) C.privacy[k] = true;
   if (p === "grading.ai.service") { C.grading.ai.model = GLC.MODELS[v] || ""; if (v === "bedrock" && !C.grading.ai.region) C.grading.ai.region = "us-west-2"; }
   if (p === "grading.grade_in" && v === "gradescope" && !C.grading.gradescope) C.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
@@ -536,7 +538,7 @@ async function openExam(x) {
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   fill(); drawBoard(); go("board");
 }
-// an exam made before the check-in (no checkin.json): its board, from the exam folder's own state; no service contract
+// an exam made before the check-in (no checkin.json): its board, from the exam folder's own state; no agreement
 async function openLegacy(x) {
   C = GLC.blank(); dir = x.h; mode = "legacy"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; await rememberExamFolder(dir);
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
@@ -708,7 +710,8 @@ async function drawAgreement() {
   let signedHTML = null;
   if (C.agreement && dir) { try { signedHTML = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); } catch (e) { /* none on disk */ } }
   const changed = GLC.changedLines(signedHTML, L);
-  const li = x => `<li${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}</li>`;
+  let nLine = 0;
+  const li = x => `<li id="agreeLine-${++nLine}"${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}</li>`;
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
   $("agName").textContent = C.persona.name; $("agree").checked = false; $("bSign").disabled = true;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
@@ -735,11 +738,11 @@ $("bSign").onclick = async () => {
   await GLW.writeFile(dir, "checkin.json", text); C = GLC.load(text);
   const b = $("booklet"); b.classList.add("stapled", "staple-now"); setTimeout(() => b.classList.remove("staple-now"), 600);
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
-  drawBoard(); go("board"); say("Signed. Your service contract is saved with this exam.");
+  drawBoard(); go("board"); say("Signed. Your agreement is saved with this exam.");
   } finally { release(); }
 };
 // The board: the exam's title and term; its path, done steps filled, "you are here" outlined; one Continue, which hands
-// this exam to the step page (exam-folder, as Create does) and opens it; the service contract and what this step needs
+// this exam to the step page (exam-folder, as Create does) and opens it; the agreement and what this step needs
 // behind closed boxes. "You are here" is GLW.hereStep, the answer Where am I? gives.
 let boardB = null;
 function drawBoard() {
@@ -753,6 +756,7 @@ function drawBoard() {
   drawTasks();
   $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");
   $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : "";
+  if (B.continueScreen) $("bContinue").setAttribute("data-gl-continue", B.continueScreen); else $("bContinue").removeAttribute("data-gl-continue");
   $("bdWill").innerHTML = L.will.map(x => `<li>${esc(x.text)}</li>`).join(""); $("bdYou").innerHTML = L.you.map(x => `<li>${esc(x.text)}</li>`).join("");
   $("bdTokens").innerHTML = B.tokens.map(t => `<span class="token">${esc(t)}</span>`).join("");
   $("bdSig").textContent = C.agreement ? `Signed by ${C.agreement.signed_by}, ${GLC.humanDate(C.agreement.signed_at)}.` : C.services.format_only ? "Only format an exam: nothing to sign." : "Not signed yet.";
@@ -766,7 +770,9 @@ function drawTasks() { $("boardTasks").innerHTML = GLW.tasksOf(status).map(it =>
 // the board of an exam made before the check-in: the loop with every step lit, "You are here" from the folder (as 1.1)
 function drawLegacyBoard() {
   const S = status || { items: [], name: dir.name }, at = GLW.hereStep(S, null), go = at === "done" ? null : GLW.continueStep(at === "checkin" ? "author" : at);
-  boardB = { legacy: true, here: at, continueTo: go, page: go ? GLW.STEP[go].page : null };
+  const tg = go ? GLW.stepTarget(S, go) : null;
+  boardB = { legacy: true, here: at, continueTo: go, page: tg ? tg.page : null };
+  if (tg) $("bContinue").setAttribute("data-gl-continue", tg.screen); else $("bContinue").removeAttribute("data-gl-continue");
   $("boardTitle").textContent = dir.name;
   GLW.drawLoop($("boardPath"), { mode: "board", S: { items: S.items || [], name: dir.name } });
   $("boardHere").textContent = at === "done" ? "Every step is done." : `You are here: ${GLW.STEP[at].name}`;
@@ -783,10 +789,10 @@ $("bContinue").onclick = async () => {
   if (boardB.continueTo === "checkin") { mode = "change"; returnTo = null; fill(); const pg = GLC.route(C).find(p => GLC.reds(C, p, { ...ui, scans: true, classlist: true }).length); go(pg || "agreement"); return; }
   await rememberExamFolder(dir); location.href = boardB.page;
 };
-// the signed service contract (agreement.html, as signed), from the exam folder (it holds no script)
+// the signed agreement (agreement.html, as signed), from the exam folder (it holds no script)
 $("bAgreement").onclick = async () => {
   try { const t = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); window.open(URL.createObjectURL(new Blob([t], { type: "text/html" })), "_blank"); }
-  catch (e) { say("The signed service contract is not in the exam folder.", true); }
+  catch (e) { say("The signed agreement is not in the exam folder.", true); }
 };
 
 // "What file to provide" (ruling 10): information only; it starts closed, and its button opens and closes it
@@ -802,7 +808,7 @@ for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("cl
   const held = await GLW.DB.get("exams-parent");
   fill();
   if (held && await allowed(held)) { parent = held; await readTaken(); }
-  // #board: this exam's board; #change: its board, then Update the service contract (a step page's link, addendum 2, A7 and
+  // #board: this exam's board; #change: its board, then Update the agreement (a step page's link, addendum 2, A7 and
   // A19). An exam made before the check-in opens on its board too (addendum 5, C2).
   if (want === "board" || want === "change") {
     const ex = await GLW.DB.get("exam-folder");

@@ -177,7 +177,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)')) && await marks() && (await p.inputValue("#intakeBy")) === "A. Tester99"
       && (await p.evaluate(() => document.querySelectorAll("#approveBody tr").length)) === 3 && /12 W/.test(await p.textContent("#approveBody")));
     const t0a = Date.now();
-    await p.click("#intakeApprove"); await until(() => /Approved by A\. Tester99/.test(document.getElementById("approveMsg").textContent));
+    await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove"); await until(() => /Approved by A\. Tester99/.test(document.getElementById("approveMsg").textContent));
     const V = await readJSON("record/v1/exam_record.json"), steps2 = (await readJSON("record/steps.json")).steps;
     let contentOk = !!V; for (const [rel, sha] of Object.entries((V && V.content) || {})) { const b = await readFile(EXAM, rel); if (!b || require("crypto").createHash("sha256").update(Buffer.from(b)).digest("hex") !== sha) contentOk = false; }
     check("A2 version 1 of the exam record: who approved and when, the units as confirmed (7 cm, an image ticked again, labels as written), the screen's changes, made_by (sections 3.3, 4.1)",
@@ -362,7 +362,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     await p.selectOption("#labelsChoice", "as written"); await p.waitForTimeout(300);
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
-    await p.fill("#intakeBy", "A. Tester99"); await p.click("#intakeApprove");
+    await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["intakeBy", "A. Tester99"]); await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove");
     await until(() => document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toZip.hide"), null, 30000);
     await p.click("#toZip"); const wa = p.waitForEvent("download", { timeout: 20000 }).catch(() => null); await p.click("#zipSave"); const da = await wa;
     const za = da ? await unzip(fs.readFileSync(await da.path())) : {};

@@ -70,9 +70,12 @@ function examFolder(name, c, { signed = false } = {}) {
   const hereOf = S => (W.hereLine(S).match(/You are here: <a [^>]*>([^<]+)<\/a>/) || [])[1];
   check("S2 the board and Where am I? give the same \"you are here\", by the same name: Check-in before signing, Author and Print after",
     B0.hereName === "Check-in" && hereOf(S0) === "Check-in" && B1.hereName === "Author and Print" && hereOf(S1) === "Author and Print", `${B0.hereName}/${hereOf(S0)} ${B1.hereName}/${hereOf(S1)}`);
-  const heads = [...W.renderStatus(S1, null, true).matchAll(/<li class="glw-steph">([^<]+)<\/li>/g)].map(m => m[1]);
-  check("S3 Where am I? keeps every line, grouped under the step names, in the table's order", heads.length >= 6 && heads.every(h => TABLE.includes(h))
-    && heads.every((h, i) => !i || TABLE.indexOf(h) > TABLE.indexOf(heads[i - 1])) && (W.renderStatus(S1, null, true).match(/class="glw-(done|next|later|opt|info)/g) || []).length === S1.items.length, heads.join(", "));
+  // 1.4 (E58, section 8 #3): Solutions and rubrics is a stage of its own, between Author and Print and Exam day
+  const heads = [...W.renderStatus(S1, null, true).matchAll(/<li class="glw-steph" data-gl-stage="[a-z]+"(?: data-gl-here="true")?>([^<]+)<\/li>/g)].map(m => m[1]);
+  const TABLE14 = [...TABLE.slice(0, 2), "Solutions and rubrics", ...TABLE.slice(2)];
+  check("S3 Where am I? keeps every line, grouped under the stage names, in the table's order, with Solutions and rubrics between Author and Print and Exam day (E58)", heads.length >= 7 && heads.every(h => TABLE14.includes(h))
+    && heads.every((h, i) => !i || TABLE14.indexOf(h) > TABLE14.indexOf(heads[i - 1])) && heads.indexOf("Solutions and rubrics") === heads.indexOf("Author and Print") + 1
+    && (W.renderStatus(S1, null, true).match(/class="glw-(done|next|later|opt|info)/g) || []).length === S1.items.length, heads.join(", "));
   check("S3b the board's steps carry the table's names, for every route tried", [() => {}, c => c.services.print = false, c => c.services.format_only = true, c => c.services.grade = false]
     .every(f => { const b = C.board(filled(f)); return b.steps.every(x => x.name === W.STEP[x.id].name); }));
   const OLD = ["Check questions", "Solutions and rubrics", "Grade AI-assisted", "Next exam", "Check names"];
@@ -204,9 +207,9 @@ function examFolder(name, c, { signed = false } = {}) {
   check("B4 the AI reader comes before Grade when it is on the path; Return after Grade; every step done ends the path",
     Brd.hereName === "AI reader" && Brd.page === "GradeLoop_reader.html" && Bdone.here === "done" && Bdone.continueTo === null
     && C.board(filled(c => c.services.ai_grading = false), mkS("names")).hereName === "Grade");
-  check("B5 the closed box Your service contract (with agreement.html), What this step needs from you, Update the service contract and Your exams",
-    /<details id="contract"><summary>Your service contract<\/summary>/.test(checkin) && /<p class="needs" id="bdNeeds"><\/p>/.test(checkin)
-    && /id="bAgreement">Open the signed service contract<\/button>/.test(checkin) && /id="bToChange">Update the service contract<\/button><button class="quiet small" data-go="which">Your exams<\/button>/.test(checkin)
+  check("B5 the closed box Your agreement (with agreement.html), What this step needs from you, Update the agreement and Your exams",
+    /<details id="contract"><summary>Your agreement<\/summary>/.test(checkin) && /<p class="needs" id="bdNeeds"><\/p>/.test(checkin)
+    && /id="bAgreement">Open the signed agreement<\/button>/.test(checkin) && /id="bToChange">Update the agreement<\/button><button class="quiet small" data-go="which">Your exams<\/button>/.test(checkin)
     && W.STEPS.every(x => x.needs && x.needs.length > 20) && B1.needs === W.STEP.author.needs);
   const hereName = S => (W.hereLine(S).match(/You are here: <a [^>]*>([^<]+)<\/a>/) || [])[1];
   const withPath = (S, c) => Object.assign(S, { path: C.pathOf(c) });
@@ -244,7 +247,7 @@ function examFolder(name, c, { signed = false } = {}) {
   check("X3 signing again: each line that changed since the last signature is marked \"changed\" (gold edge); unchanged lines plain (finding 9)",
     ch.size === 1 && [...ch][0].startsWith("Format the exam and print 52 booklets") && C.changedLines(null, C.agreementLines(after9)).size === 0
     && C.changedLines(C.agreementHTML(before9, sig), C.agreementLines(before9)).size === 0
-    && /<li\$\{changed\.has\(x\.text\) \? ' class="changed"' : ""\}>/.test(checkin) && /li\.changed \{ border-left:4px solid #FFBF00;/.test(checkin));
+    && /<li id="agreeLine-\$\{\+\+nLine\}"\$\{changed\.has\(x\.text\) \? ' class="changed"' : ""\}>/.test(checkin) && /li\.changed \{ border-left:4px solid #FFBF00;/.test(checkin));
   const ws8 = read("gl_workspace.js");
   check("X4 Where am I? on every check-in page, for the exam the check-in has open (finding 10)",
     /if \(\(!here\(\) && !onCheckin\(\)\) \|\| document\.getElementById\("glwBtn"\)\) return;/.test(ws8) && /const h = onCheckin\(\) \? whereH : await DB\.get\("exam-folder"\);/.test(ws8)
@@ -262,9 +265,9 @@ function examFolder(name, c, { signed = false } = {}) {
   const ckHtml = checkin.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<!--[\s\S]*?-->/g, "");
   let replyErr = ""; for (const t of ["no json here", "{ not json }"]) { try { C.parseReply(t); } catch (e) { replyErr += e.message; } }
   const fileNames = /agreement\.html|checkin\.json/;
-  check("N1 no page text in the check-in names agreement.html or checkin.json: \"Signed. Your service contract is saved with this exam.\", \"Open the signed service contract\"",
+  check("N1 no page text in the check-in names agreement.html or checkin.json: \"Signed. Your agreement is saved with this exam.\", \"Open the signed agreement\"",
     !fileNames.test(ckHtml) && !fileNames.test(ckScript) && !fileNames.test(replyErr) && !fileNames.test(C.reds(filled(c => c.exam.title = "sk-ant-api03-" + "x".repeat(40)), "exam", { created: true }).map(r => r.text).join(" "))
-    && checkin.includes('say("Signed. Your service contract is saved with this exam.");') && checkin.includes(">Open the signed service contract</button>"),
+    && checkin.includes('say("Signed. Your agreement is saved with this exam.");') && checkin.includes(">Open the signed agreement</button>"),
     [fileNames.test(ckHtml) && "html", fileNames.test(ckScript) && "script", fileNames.test(replyErr) && "reply"].filter(Boolean).join(", "));
 
   // ------------------------------------------------------------------ the Certifier's run of f12d9a6, fault 2
@@ -291,7 +294,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const boardSec = checkin.slice(checkin.indexOf('<section id="v-board"'), checkin.indexOf("</section>", checkin.indexOf('<section id="v-board"')));
   const order = ['id="boardTitle"', 'id="boardPath"', 'id="boardHere"', 'id="bdNeeds"', 'id="bContinue"', 'id="contLine"', '<details id="contract">', 'id="bToChange"'].map(t => boardSec.indexOf(t));
   const beforeNeeds = boardSec.slice(0, boardSec.indexOf('id="bdNeeds"'));
-  check("K3 the board, top to bottom: heading, path, You are here, the step's needs (plain, no box), Continue, its line, the service contract box, then the two links, smaller",
+  check("K3 the board, top to bottom: heading, path, You are here, the step's needs (plain, no box), Continue, its line, the agreement box, then the two links, smaller",
     order.every((x, i) => x >= 0 && (!i || x > order[i - 1])) && (beforeNeeds.match(/<details/g) || []).length === (beforeNeeds.match(/<\/details>/g) || []).length
     && !boardSec.includes("needsBox") && /<button class="quiet small" id="bToChange">/.test(boardSec), order.join(","));
   check("K4 Author and Print's needs line, as written", W.STEP.author.needs === "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file.");

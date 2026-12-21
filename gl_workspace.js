@@ -74,7 +74,7 @@
   }
   // The step each line of Where am I? belongs to (examStatus's ids). The instructor's part between Print and Scan in is
   // Exam day when Print booklets is on the path, else part of Sort and match.
-  const ITEM_STEP = { checkin: "checkin", author: "author", print: "author", inputs: "examday", scan: "scan", match: "scan", gs: "grade", names: "names",
+  const ITEM_STEP = { checkin: "checkin", intake: "author", author: "author", print: "author", inputs: "examday", scan: "scan", match: "scan", gs: "grade", names: "names",
     reader: "reader", rubric: "grade", grade: "grade", return: "return", sent: "return" };
   function itemStep(it, path) {
     if (it.id === "solutions") return it.atGrade ? "grade" : "author";   // put off and scanned in: drawn at Grade (E16)
@@ -200,6 +200,20 @@
   }
   // The page Continue opens for a step: Exam day has none, so its Continue goes on to Sort and match (coordinator, 12:55).
   const continueStep = id => id === "examday" ? "scan" : id;
+  // Where a step's Continue goes, and what it is called (P1, E19, E25, E59). The authoring step's page depends on the
+  // exam's route: on a prepared folder it is Bring in your exam until version 1 is certified, then Proof on Print; on the
+  // Author route, Print. Every Continue (the board's, Where am I?'s link, each page's #stepNext) reads this one answer.
+  // Root cause of P1 in 1.3: the step's page was fixed to Print in STEPS, and nothing read the route or the intake's record.
+  function stepTarget(S, at) {
+    const id = continueStep(at);
+    if (id === "author" && S && S.route === "prepared_folder") {
+      const it = ((S && S.items) || []).find(x => x.id === "intake");
+      return it && it.done ? { page: "GradeLoop_print.html", name: "Proof", screen: "proof" } : { page: "GradeLoop_intake.html", name: "Bring in your exam", screen: "intake-folder" };
+    }
+    return { page: STEP[id].page, name: STEP[id].name, screen: CONTINUE_SCREEN[id] || id };
+  }
+  // the screen a step's page opens on, for data-gl-continue (interface section 0)
+  const CONTINUE_SCREEN = { checkin: "checkin", author: "print-folder", scan: "scan", names: "names-check", reader: "reader", grade: "grade", return: "return" };
 
   // ------------------------------------------------------------------ the door: the folder that holds the exams
   // (design 2a, section 1; coordinator's ruling 6 of 12:55). The browser's own window refuses the system folders; GradeLoop
@@ -439,12 +453,12 @@
   // ------------------------------------------------------------------ "Where am I?": this exam's punch list, read from the exam folder
   // One list for the instructor, on every page: what is done (green), the one thing to do next (red), what comes later (grey).
   // Everything is worked out from the files in the exam folder; nothing is stored for it. Graders working from a package never see it.
-  const PAGES = { print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
-  const PAGE_NAME = { [PAGES.print]: "Author and Print", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.names]: "Check for names", [PAGES.reader]: "AI reader", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
+  const PAGES = { intake: "GradeLoop_intake.html", print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
+  const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Author and Print", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.names]: "Check for names", [PAGES.reader]: "AI reader", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
   // The step each page belongs to (Name kept exams is part of Sort and match)
-  const PAGE_STEP = { [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
+  const PAGE_STEP = { [PAGES.intake]: "author", [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
   // what kind of data each page holds, in plain words: one place for the badge on every page and the tags in Where am I
-  const DATA = { [PAGES.print]: ["none", "No student work on this page", "the exam only"],
+  const DATA = { [PAGES.intake]: ["none", "No student work on this page", "the exam only"], [PAGES.print]: ["none", "No student work on this page", "the exam only"],
     [PAGES.scan]: ["names", "This page holds names", "student records: the scans with their front pages, and the class list"],
     [PAGES.match]: ["names", "This page holds names", "student records: front pages and the class list"],
     [PAGES.names]: ["names", "This page may hold names", "answers by booklet number, not yet checked for a name, ID or email a student wrote inside one: student records until checked"],
@@ -542,10 +556,18 @@
       add({ id: "checkin", step: "", title: "Agreement signed", href: "GradeLoop_checkin.html#board", done: signed,
         detail: signed ? "your answers and your signature" : ck.agreement ? "your answers changed since you signed: sign again" : "your answers, then your signature" });
     }
-    // 1 Author and Print
+    // 1 Author and Print. The route decides the first line (P1): a prepared folder is brought in and certified on Bring in
+    // your exam (record\v1 and the last run of the latest version in record\certifications.json, interface 4.3); the
+    // Author route writes and checks the exam on Print.
+    S.route = ck && ck.exam && ck.exam.source === "prepared_folder" ? "prepared_folder" : ck ? "author" : null;
     const src = await fileOf(ex, "source", "exam_pages.pdf");
     let printFile = null; const pd = await dirOf(ex, "print"); if (pd) for (const [n] of await names(pd)) if (/^print_.*\.pdf$/i.test(n)) printFile = n;
-    add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
+    if (S.route === "prepared_folder") {
+      let k = 0; while (await fileOf(ex, "record", "v" + (k + 1), "exam_record.json")) k++;
+      const cf = k ? await jsonOf(ex, "record", "certifications.json") : null, run = cf && Array.isArray(cf.runs) ? cf.runs.filter(r => r.version === k).at(-1) : null, cert = !!(run && run.ok);
+      add({ id: "intake", step: "1a", title: "Exam brought in and approved", href: PAGES.intake, done: cert || !!printFile,
+        detail: cert ? `version ${k} approved and checked` : k ? `version ${k}: GradeLoop's check of its own files has not passed` : "Bring in your exam: the folder, the answer units, one approval" });
+    } else add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
     add({ id: "print", step: "1b", title: "Print file made", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Print: one booklet per student" });
     // the solutions stage, before Exam day (E10); put off, it is not where you are until Sort and match is done (E3)
     const SL = await solutionsState(ex), scanned = !!(await jsonOf(ex, "output", "record.json"));
@@ -653,18 +675,41 @@
     for (const it of S.items) it.state = it.done ? "done" : it === nx ? "next" : it.task ? "task" : it.info ? "info" : it.optional ? "opt" : "later";
     S.next = nx || null; return S;
   }
+  // The stages Where am I? lists, in the loop's order (E58, E10, E16): the steps of the exam's path, with Solutions and
+  // rubrics as a stage of its own between Author and Print and Exam day when the exam is graded in GradeLoop. Root cause
+  // of E58 in 1.3: the panel grouped its lines under STEPS only, which has no solutions stage, so the solutions line sat
+  // under Author and Print. An exam made before the check-in (no path) lists every stage.
+  function panelStages(S) {
+    const path = S && S.path ? S.path : STEPS.map(x => x.id), out = [];
+    for (const id of path) { out.push(id); if (id === "author" && (!S || !S.path || path.includes("grade"))) out.push("solutions"); }
+    return out;
+  }
+  function stageName(id, S) {
+    if (id === "solutions") return GLSx().taskName("solutions");
+    if (id === "author" && S && S.route === "prepared_folder") return "Bring in your exam and Print";
+    return STEP[id].name;
+  }
+  // the stage a line is drawn under: as itemStep, except that the solutions line has a stage of its own until the exam
+  // is scanned in (then Grade, E16)
+  const panelStage = (it, path) => it.id === "solutions" ? (it.atGrade ? "grade" : "solutions") : itemStep(it, path);
+  // the stage the exam is at, for data-gl-here: the board's answer (hereStep), or the solutions stage when its line is
+  // the first still to do and the exam is not yet scanned in
+  function hereStage(S) {
+    const at = hereStep(S, S.path || null), f = firstOpen(S, S.path || null);
+    return f && f.id === "solutions" && !f.atGrade ? "solutions" : at;
+  }
   function renderStatus(S, here, full) {
     const icon = { done: "✓", next: "●", later: "○", opt: "○", info: "●", task: "●" };
-    // every line, grouped under its step's name (coordinator's ruling 2, 16 December, 12:55)
-    let last = null;
-    return `<ol class="glw-list">${S.items.map(it => {
-      const st = itemStep(it, S.path || null), head = st && st !== last ? `<li class="glw-steph">${esc(STEP[st].name)}</li>` : "";
-      if (st) last = st;
+    // every stage, in order, each line under its stage's name (coordinator's ruling 2, 16 December, 12:55; E58)
+    const path = S.path || null, stages = panelStages(S), at = hereStage(S);
+    const line = it => {
       const open = it.sub && (full ? it.state === "next" || (here && it.href === here) : it.href === here);
       const sub = open ? `<ul class="glw-sub">${it.sub.map(s => `<li class="${s.done ? "done" : "later"}"><span class="glw-i">${s.done ? "✓" : "○"}</span><b>${esc(s.name)}</b> ${s.detail}</li>`).join("")}</ul>` : "";
-      return `${head}<li class="glw-${it.state}${it.href === here ? " glw-here" : ""}"><span class="glw-i">${icon[it.state]}</span><div>
+      return `<li class="glw-${it.state}${it.href === here ? " glw-here" : ""}"><span class="glw-i">${icon[it.state]}</span><div>
         <a href="${it.href}">${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : it.state === "task" ? ' <span class="glw-tag glw-tag-next">to do</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
-        <div class="glw-d">${it.detail}</div>${sub}</div></li>`; }).join("")}</ol>`;
+        <div class="glw-d">${it.detail}</div>${sub}</div></li>`; };
+    return `<ol class="glw-list">${stages.map(st => `<li class="glw-steph" data-gl-stage="${st}"${st === at ? ' data-gl-here="true"' : ""}>${esc(stageName(st, S))}</li>`
+      + S.items.filter(it => panelStage(it, path) === st).map(line).join("")).join("")}</ol>`;
   }
   // The header's line, in one place (rulings of 20 December 2026, W2 and (b)): with no exam open (the door, Help, the
   // check-in before an exam exists) the page's own line, HEADER_LINE; with an exam open, when the header also carries
@@ -713,8 +758,8 @@
   function hereLine(S) {
     const at = hereStep(S, S.path || null);
     if (at === "done") return `<p class="glw-nextline glw-alldone">${FINISHED}</p>`;
-    const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), pg = STEP[continueStep(at)].page;
-    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(STEP[at].name)}</a>${it ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
+    const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), pg = stepTarget(S, at).page;
+    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(stageName(at, S))}</a>${it ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
   }
   function whereInit() {
     if ((!here() && !onCheckin()) || document.getElementById("glwBtn")) return;
@@ -945,14 +990,16 @@
     const S = await examStatus(dir), at = hereStep(S, S.path || null);
     if (at === "done") return { id: "done", name: "", href: BOARD, path: S.path || null };
     const sol = solutionsNext(S, S.path || null); if (sol) return { ...sol, path: S.path || null };
-    return { id: at, name: STEP[at].name, href: STEP[continueStep(at)].page || BOARD, path: S.path || null };
+    const t = stepTarget(S, at);
+    return { id: at, name: t.name, href: t.page || BOARD, screen: t.screen, path: S.path || null };
   }
   async function continueBar(el, dir) {
     if (!el || !dir) return null;
     let n = null; try { n = await nextStep(dir); } catch (e) { /* unreadable: the board only */ }
     const board = BOARD;     // every exam has a board, one made before the check-in too (addendum 5, C2)
     el.innerHTML = `<button type="button" id="stepNext">${n && n.id !== "done" ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${board}" class="boardlink">Your board</a>`;
-    el.querySelector("#stepNext").onclick = () => { location.href = n && n.id !== "done" ? n.href : board; };
+    const sn = el.querySelector("#stepNext"); if (n && n.id !== "done") sn.setAttribute("data-gl-continue", n.screen || n.id);
+    sn.onclick = () => { location.href = n && n.id !== "done" ? n.href : board; };
     need(el.querySelector("#stepNext"), "need"); return n;
   }
   // Fill a page's fields from the check-in (design phase 2, rules 3 and 5): vals is GLS.prefill(page, checkin); each value
@@ -985,9 +1032,9 @@
   // built on the one loop, addendum 5, C3; ruling R2 of André Knoesen, 16 December 2026, 22:16: the steps and the loop
   // match). The loop, smaller: this exam's steps lit (done, next, later, as on the board), the page open marked "You are
   // here", a lit step opening its page; a step not on the exam's path grey, not a link. An exam with no check-in has no
-  // path: every step lit, as 1.1. A page whose step is off the path says so, with a link to update the service contract,
+  // path: every step lit, as 1.1. A page whose step is off the path says so, with a link to update the agreement,
   // and nothing else on it acts.
-  const offLine = step => `${esc(STEP[step].name)} is not part of this exam's service contract. <a href="GradeLoop_checkin.html#change">Update the service contract</a>`;
+  const offLine = step => `${esc(STEP[step].name)} is not part of this exam's agreement. <a href="GradeLoop_checkin.html#change">Update the agreement</a>`;
   function offPath(step, off) {
     if (!BROWSER || !document.body) return;
     let p = document.getElementById("offLine");
@@ -1003,6 +1050,13 @@
     drawLoop(bar, { mode: "step", S, page: PAGE_STEP[page] });
     offPath(PAGE_STEP[page], !!(S && S.path && !S.path.includes(PAGE_STEP[page])));
   }
+  // P9: the approver's name, once, from the check-in: read-only, with the way to change it. A page with no check-in name
+  // (an exam made before the check-in, E15) keeps its typed field. Returns whether the name was set.
+  function nameFromCheckin(el, name) {
+    if (!el || !String(name || "").trim()) return false;
+    el.value = String(name).trim(); el.readOnly = true; el.setAttribute("data-from", "checkin");
+    fromCheckin(el, "From your check-in. Not you? Change it at the check-in."); return true;
+  }
   // "From your check-in." in grey beside a field the check-in filled (rule 5); once only.
   function fromCheckin(el, text = "From your check-in.") {
     if (!el) return; const at = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type) ? (el.closest("label") || el) : el;
@@ -1012,7 +1066,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

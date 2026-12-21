@@ -75,7 +75,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     for (const [j, cm] of [[0, "10"], [1, "6"], [2, "6"], [3, "10"], [4, "10"]]) { await p.fill(`tr[data-unit="${j}"] [data-f="space_cm"]`, cm); await p.press(`tr[data-unit="${j}"] [data-f="space_cm"]`, "Tab"); await p.waitForTimeout(250); }
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
-    await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
+    await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
     check("P0 the demo, brought in as a prepared folder: the gate passes, version 1 is approved and passes GradeLoop's check of its own files",
       /everything is in place/.test(await p.textContent("#certSay")), await p.textContent("#certSay"));
     const intakeSeen = await p.evaluate(() => window.__seen);
@@ -94,7 +94,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#total");
     await p.fill("#f_code", "IP99FN"); await p.click("#total");
     await p.click("#toProof"); const proofShown = await until(() => !document.getElementById("v4").classList.contains("hide"), null, 90000);
-    await p.fill("#f_by", "A. Tester99"); await p.evaluate(() => { window.__t0 = Date.now(); }); await p.click("#approve");
+    await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["f_by", "A. Tester99"]); await p.evaluate(() => { window.__t0 = Date.now(); }); await p.click("#approve");
     const printed = await until(async name => { try { const e = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(name)).getDirectoryHandle("exam");
       const f = await (await e.getFileHandle("approval.json")).getFile(); return f.lastModified >= window.__t0; } catch (x) { return false; } }, EXAM, 180000);
     const seen = await p.evaluate(() => window.__seen);
@@ -267,7 +267,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     await p.uncheck('tr[data-unit="1"] [data-f="ai"]'); await p.waitForTimeout(400);   // 2(a) people only (claim 15)
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
-    await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
+    await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
     const ai2 = await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");
       return { md: await (await (await d.getFileHandle("author_input.md")).getFile()).text(), pdf: await d.getFileHandle("formula_sheet.pdf").then(() => true, () => false) }; }, EX2);
     check("RM1 a folder with reference text, a reference figure Q5_1 and a reference-sheet PDF: the gate passes; the version passes its check; the author input carries the text and figure, then \"## Reference sheets\" with pages 1-2 and the file, copied to author\\",
@@ -283,7 +283,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       await p.fill("#f_code", code); await p.click("#total");
       await p.click("#toProof"); if (!(await until(() => !document.getElementById("v4").classList.contains("hide"), null, 90000)))
         return "no proof: " + await p.evaluate(() => [document.getElementById("fieldStatus") && document.getElementById("fieldStatus").textContent, document.getElementById("toProof").title, (document.getElementById("log") || {}).textContent].join(" | ").slice(-900));
-      await p.fill("#f_by", "A. Tester99"); await p.evaluate(() => { window.__t0 = Date.now(); }); await p.click("#approve");
+      await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["f_by", "A. Tester99"]); await p.evaluate(() => { window.__t0 = Date.now(); }); await p.click("#approve");
       return (await until(async name => { try { const e = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(name)).getDirectoryHandle("exam");
         return (await (await e.getFileHandle("approval.json")).getFile()).lastModified >= window.__t0; } catch (x) { return false; } }, E, 180000)) ? "printed" : "not printed"; };
     const pr2 = await printIt(EX2, "IP99RF");
@@ -311,8 +311,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EX2, PR2]);
 
     // section 5.6: replay of the print record. The printed demo's zip, taken up in a new exam folder, printed again with
-    // the same answers: the print record, field for field, except the layout code (it hashes the print file, which carries
-    // its save time: the layout-code fault, E42)
+    // the same answers: the print record, field for field, the layout code included (1.4, P10; E42)
     const EX3 = "ip99_replay";
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(600);
     await p.evaluate(async E => { const o = await navigator.storage.getDirectory(); try { await o.removeEntry(E, { recursive: true }); } catch (e) {}
@@ -329,8 +328,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const rp2 = await printIt(EX3, "IP99FN");
     const ex3 = await p.evaluate(async E => JSON.parse(await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), EX3);
     const orig = JSON.parse(exBefore), diff = [...new Set([...Object.keys(orig), ...Object.keys(ex3)])].filter(k => JSON.stringify(orig[k]) !== JSON.stringify(ex3[k]));
-    check("R2 replay (section 5.6): the demo's zip, taken up in a new exam folder and checked again there, printed again with the same answers gives the same print record, field for field, except the layout code (listed: it hashes the print file, which carries its save time, E42)",
-      restoredOk && rp2 === "printed" && JSON.stringify(diff.filter(k => k !== "layout")) === "[]", JSON.stringify({ restoredOk, rp2, diff }));
+    check("R2 replay (section 5.6): the demo's zip, taken up in a new exam folder and checked again there, printed again with the same answers gives the same print record, field for field, the layout code included (1.4, P10: it hashes what decides the layout, not the print file)",
+      restoredOk && rp2 === "printed" && JSON.stringify(diff) === "[]" && /^[0-9a-f]{64}$/.test(ex3.layout) && ex3.layout_inputs && ex3.layout_inputs.version_fingerprint, JSON.stringify({ restoredOk, rp2, diff }));
     await p.evaluate(async E => { try { await (await navigator.storage.getDirectory()).removeEntry(E, { recursive: true }); } catch (e) {} }, EX3);
     check("P9 no page error, and nothing sent off this computer", !errs.length && !away.length, [...errs, ...away].join(" | "));
     console.log("   (intake screens seen: " + intakeSeen.join(", ") + "; Print: " + seen.join(", ") + ")");

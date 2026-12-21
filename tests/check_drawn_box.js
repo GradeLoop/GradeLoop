@@ -78,7 +78,7 @@ const CASE = "db99_exam";
       for (const [id, v] of [["f_title", "Final Exam"], ["f_course", "DEMO 101"], ["f_term", "WQ 2027"], ["f_code", "DB99FN"], ["f_n", "3"]]) { await p.fill("#" + id, v); await p.click("#" + id); }
       await p.click("#total");
       await p.click("#toProof"); await until(() => !document.getElementById("v4").classList.contains("hide"), null, 90000);
-      await p.fill("#f_by", "Dr. Test99"); await p.evaluate(() => { window.__t0 = Date.now(); }); await p.click("#approve");
+      await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["f_by", "Dr. Test99"]); await p.evaluate(() => { window.__t0 = Date.now(); }); await p.click("#approve");
       // the print file is built after the screen shows; done once approval.json (written last) is in exam\
       return until(async name => { try { const e = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(name)).getDirectoryHandle("exam");
         const f = await (await e.getFileHandle("approval.json")).getFile(); return f.lastModified >= window.__t0; } catch (x) { return false; } }, CASE, 150000);
