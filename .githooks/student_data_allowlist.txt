@@ -30,6 +30,7 @@ path G6 examples/*/reference_sheets.pdf # reference pages taken unchanged from t
 path G6 examples/*/figures/*.png       # figures cut from the exam file
 path G6 templates/*.pdf                # blank exam templates
 path G6 examples/*/original/*.jpg      # phone photos of an instructor's handwritten draft
+path G6 prompts/stage1/STAGE1_STEPS.png   # diagram of the stage 1 steps, drawn by the coordinator; no student work (approved by André Knoesen, 20 December 2026, 17:00)
 
 # G1: strings that match the email pattern but are not anyone's address
 path G1 lib/fonts/LICENSE_LiberationSans_OFL-1.1.txt              # the font authors' contact addresses in the published licence
