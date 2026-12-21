@@ -97,6 +97,17 @@
   "absent_students": [
    "Testfam10, Testgiv10",
    "Testfam11, Testgiv11"
-  ]
+  ],
+  "planted_name": {
+   "booklet": "005",
+   "unit": "Q3",
+   "page": "page 5 of 6 (scan_batch1, PDF page 28)",
+   "source": "tests/check_for_names/set2/B01",
+   "truth": [
+    "name"
+   ],
+   "placement": "name line only, top right of the Q3 box, above the working's second line",
+   "written_by": "André Knoesen"
+  }
  }
 }
