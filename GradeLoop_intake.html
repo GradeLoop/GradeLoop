@@ -212,6 +212,7 @@ function primary(ok) {
 }
 async function check(fresh) {
   busy("sGate", true); show("gate"); $("gateList").removeAttribute("data-gl-done"); $("gateError").classList.add("hide");
+  $("gateLead").textContent = "Checking your folder: GradeLoop copies it, then reads every file.";   // U-9: running is visibly running
   let files, r;
   try { files = await copyFiles(); r = GLI.gate(files, { roles }); }
   catch (e) { busy("sGate", false); return gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not check your folder: ${e.message || e}.`); }
@@ -360,6 +361,7 @@ function approved(v1) {
   $("intakeBy").disabled = done; $("intakeApprove").disabled = done;
   GLW.need($("intakeBy"), done ? "" : $("intakeBy").value.trim() ? "" : "need");
   GLW.need($("intakeApprove"), done ? "isdone" : $("intakeBy").value.trim() ? "need" : "grey", "First type your name.");
+  approvePrimary();
   $("approveMsg").innerHTML = done ? `<span class="ok">Approved by ${esc(v1.approval.by)} on ${esc(new Date(v1.approval.at).toLocaleString())}.</span>` : "";
 }
 $("intakeBy").oninput = () => approved(null);
@@ -393,6 +395,7 @@ async function versionFiles(k) {
 async function lastVersion() { let k = 0; while (await fileOf(root, "record", "v" + (k + 1), "exam_record.json")) k++; return k; }
 async function certifyNow(k, by) {
   $("certBox").classList.remove("hide"); $("certList").removeAttribute("data-gl-done"); busy("sApprove", true);
+  $("certSay").textContent = `Checking GradeLoop's own files for version ${k}.`; $("certList").innerHTML = "";
   const res = await GLI.certify(await versionFiles(k), k), at = new Date().toISOString();
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const run = { at, version: k, fingerprint: res.record ? await GLI.versionFingerprint(res.record) : null, ok: res.ok, checks: res.checks.map(c => ({ code: c.code, ok: c.ok })), made_by };
@@ -407,6 +410,14 @@ function drawCert(res) {
   $("certList").innerHTML = res.checks.map(c => `<li data-code="${esc(c.code)}" data-ok="${c.ok}">${c.ok ? "" : esc(c.text)}</li>`).join("");
   $("certList").querySelectorAll("li[data-ok=true]").forEach(li => li.classList.add("hide"));
   $("toZip").classList.toggle("hide", !res.ok);
+  approvePrimary();
+}
+// U-1, U-8: once the exam is approved, the one main button is what to do now: the zip when the check passes, Check again
+// when not; before the approval it is Approve
+function approvePrimary() {
+  const done = $("intakeApprove").disabled, ok = !$("toZip").classList.contains("hide");
+  for (const b of [$("intakeApprove"), $("toZip"), $("certAgain")]) b.removeAttribute("data-gl-primary");
+  (!done ? $("intakeApprove") : ok ? $("toZip") : $("certAgain")).setAttribute("data-gl-primary", "");
 }
 // an exam whose version is already made opens on the approval screen, with its last check (section 4)
 async function openVersion(k) {
@@ -458,7 +469,7 @@ function zipGate(files, rec) {
   return { diff, r };
 }
 $("zipSave").onclick = async () => {
-  say("zipCheck", []); $("zipSaid").textContent = ""; $("zipSave").setAttribute("data-gl-busy", "");
+  say("zipCheck", []); $("zipSaid").textContent = "Writing the zip, then checking it before it is given."; $("zipSave").setAttribute("data-gl-busy", "");
   try {
     let k = await lastVersion(), rec = await jsonOf(root, "record", "v" + k, "exam_record.json");
     const made = await rubricsFromGrade(rec); if (made) { rec = made; k = rec.version; }
@@ -483,7 +494,7 @@ $("zipSave").onclick = async () => {
     await GLW.writeFile(await root.getDirectoryHandle("record", { create: true }), "given_back.json", JSON.stringify({ gradeloop_given_back: 1, zips }, null, 2) + "\n");
     await step({ step: "zip_given", at, by: byName(), version: k, made_by, result: name });
     $("zipSaid").innerHTML = `<span class="ok">Saved: ${esc(name)}.</span>`; setLast({ zip: { name, version: k } });
-  } finally { $("zipSave").removeAttribute("data-gl-busy"); }
+  } finally { $("zipSave").removeAttribute("data-gl-busy"); if (/^Writing the zip/.test($("zipSaid").textContent)) $("zipSaid").textContent = ""; }
 };
 
 // choosing a zip GradeLoop gave (section 5.4): its own list first, then this exam folder; a changed zip is never resumed

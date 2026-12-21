@@ -67,6 +67,10 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const marks = () => p.evaluate(() => { const s = [...document.querySelectorAll("section[data-gl-screen]")].find(x => !x.classList.contains("hide"));
       const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
       return s && [...s.querySelectorAll("[data-gl-primary]")].filter(vis).length === 1 && !!s.querySelector("[data-gl-oneline]") && !!s.querySelector("details[data-gl-why]"); });
+    // B5b, the UI rules per screen (N14, U-1, U-8): exactly one visible main button, enabled, and it is the given one
+    const primaryIs = id => p.evaluate(id => { const s = [...document.querySelectorAll("section[data-gl-screen]")].find(x => !x.classList.contains("hide"));
+      const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length), b = [...s.querySelectorAll("[data-gl-primary]")].filter(vis);
+      return b.length === 1 && b[0].id === id && !b[0].disabled; }, id);
     const gateDone = () => until(() => document.querySelector("#gateList[data-gl-done]") && !document.querySelector("#sGate[data-gl-busy]"));
     const list = () => p.evaluate(() => [...document.querySelectorAll("#gateList li")].map(li => [li.dataset.kind, li.dataset.code, li.dataset.files, li.dataset.units, li.textContent]));
 
@@ -128,6 +132,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("I11 the person sets the second file to not used: the stop clears, the file is reported, Continue is offered; the choice is kept in record\\gate.json",
       L.length === 1 && L[0][0] === "report" && L[0][1] === "file-unused" && await p.isVisible("#gateContinue") && g.ok && g.choices["ZZ999_solutions_old.md"] === "unused", JSON.stringify(L));
     await p.click("#gateContinue");
+    await p.waitForTimeout(0);
     check("I12 Continue opens the answer units, as the gate read them", await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'))
       && (await p.evaluate(() => [...document.querySelectorAll("#unitsBody tr")].map(t => t.dataset.name).join(" "))) === "1(a) 1(b) 2");
     st = await strip();
@@ -161,6 +166,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.reload(); await p.waitForTimeout(600);
     await p.evaluate(e => { window.__pick.push(e); }, EXAM); await p.click("[data-choose]"); await gateDone();
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    check("N14a the answer-unit screen keeps the UI rules: one main button (These are right: continue), the one-line why, the details folded (N14)", await marks() && await primaryIs("unitsContinue"));
     R = await rows();
     check("U5 the changes survive a reload: 7 cm, an image ticked for AI again, labels as written (B3)",
       R[0].space === "7" && R[2].arrives === "image" && R[2].ai && (await p.inputValue("#labelsChoice")) === "as written", JSON.stringify(R));
@@ -212,6 +218,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       && (await readJSON("record/certifications.json")).runs.length === 2);
 
     // B5d, section 4.1: after the approval, each change makes a new version, never an edit in place, checked again at once
+    check("N14b once approved, with the last check failing, the one main button is Check again; the approval button stays, done and greyed, not a second main button (U-1, U-8)",
+      await marks() && !(await p.isVisible("#toZip")) && await primaryIs("certAgain") && await p.isDisabled("#intakeApprove") && (await p.getAttribute("#intakeApprove", "data-gl-primary")) === null);
     await p.click("#toUnits"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     await p.fill('tr[data-unit="2"] [data-f="space_cm"]', "12"); await p.press('tr[data-unit="2"] [data-f="space_cm"]', "Tab");
     await until(() => !!(window.GLI.last && GLI.last.version && GLI.last.version.version === 2 && GLI.last.certification && GLI.last.certification.version === 2), null, 20000);
@@ -306,6 +314,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.fill('tr[data-unit="2"] [data-f="space_cm"]', "10"); await p.press('tr[data-unit="2"] [data-f="space_cm"]', "Tab");
     await until(() => !!(GLI.last && GLI.last.certification && GLI.last.certification.version === 5 && GLI.last.certification.ok), null, 20000);
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && !document.querySelector("#toZip.hide"));
+    check("N14c once approved, with the last check passing, the one main button is what to do now, Continue: your exam's zip (U-1, U-8)", await marks() && await primaryIs("toZip"));
     await p.click("#toZip"); const z5 = await saveZip(); await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.version === 5));
     codes = await pick(z4.bytes);
     check("S4c the zip of version 4, after version 5's was given: zip-not-last, This is not the last version GradeLoop gave you for this exam: it is version 4; the last is version 5.",
