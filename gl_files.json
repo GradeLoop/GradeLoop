@@ -30,7 +30,7 @@
  "prompts/solve.md",
  "prompts/solve_all.md",
  "prompts/suggest.md",
- "prompts/stage1/GRADELOOP_INPUT_SPEC_v0.5.md",
+ "prompts/stage1/GRADELOOP_INPUT_SPEC_v0.6.md",
  "prompts/stage1/GRADELOOP_PROMPT_A_EXAM_v0.16.md",
  "prompts/stage1/GRADELOOP_PROMPT_B_FIGURE_v0.16.md",
  "prompts/stage1/GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.16.md",

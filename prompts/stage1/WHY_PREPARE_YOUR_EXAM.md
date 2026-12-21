@@ -20,7 +20,7 @@ GradeLoop lays out your exam, prints the booklets, reads in the scanned pages af
 
 ## How
 
-**If you already have your own way** of producing these files, use it. The files must end up in GradeLoop's form, though: it reads the exam, solutions and rubric as Markdown files laid out in a set way, described in the specification (`prompts\stage1\GRADELOOP_INPUT_SPEC_v0.5.md`). So, as the last step before you bring them to GradeLoop, give your files to the chat assistant of your choice with **prompt S** (`prompts\stage1\GRADELOOP_PROMPT_S_TO_SPEC`). It changes the form only, copies your words exactly, and asks you about anything it cannot place.
+**If you already have your own way** of producing these files, use it. The files must end up in GradeLoop's form, though: it reads the exam, solutions and rubric as Markdown files laid out in a set way, described in the specification (`prompts\stage1\GRADELOOP_INPUT_SPEC_v0.6.md`). So, as the last step before you bring them to GradeLoop, give your files to the chat assistant of your choice with **prompt S** (`prompts\stage1\GRADELOOP_PROMPT_S_TO_SPEC`). It changes the form only, copies your words exactly, and asks you about anything it cannot place.
 
 **Otherwise, use the prompts that come with GradeLoop**, which produce that form directly (folder `prompts\stage1`), with the chat assistant you already use. Each prompt is a file you attach, with one line typed:
 

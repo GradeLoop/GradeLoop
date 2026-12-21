@@ -89,5 +89,5 @@
 <text x="1110" y="125" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#3C4048">every exam</text>
 <rect x="1210" y="108" width="40" height="22" rx="5" fill="white" stroke="#0F2A4A" stroke-width="2" stroke-dasharray="7 5"/>
 <text x="1260" y="125" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" fill="#3C4048">recommended</text>
-<text x="40" y="622" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6B7280">Each prompt is a file: attach it, type one line, answer its questions. The prompts and the specification (version 0.5) come with GradeLoop, in prompts\stage1.</text>
+<text x="40" y="622" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6B7280">Each prompt is a file: attach it, type one line, answer its questions. The prompts and the specification (version 0.6) come with GradeLoop, in prompts\stage1.</text>
 </svg>

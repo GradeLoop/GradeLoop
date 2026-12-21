@@ -1,6 +1,6 @@
 # The GradeLoop exam folder: specification
 
-**Version 0.5, 20 December 2026.** (Version 0.5 changes one sentence from 0.4: how questions are labelled.) For instructors, and for anyone preparing an exam for GradeLoop by their own route. The prompts in this folder produce files in this form; prompt S brings files made any other way into it.
+**Version 0.6, 20 December 2026.** (Version 0.6 adds one thing to 0.5: a reference sheet may be a PDF. Version 0.5 changed how questions are labelled.) For instructors, and for anyone preparing an exam for GradeLoop by their own route. The prompts in this folder produce files in this form; prompt S brings files made any other way into it.
 
 ## What this is
 
@@ -19,6 +19,7 @@ GradeLoop lays out, prints, scans in and grades an exam. It does not write it. I
 | The solutions | yes | A Markdown file: a worked solution for every answer unit |
 | The rubric | yes | A Markdown file: a final answer and grading items for every answer unit |
 | The figures | when the exam has figures | One image per figure, PNG or JPEG, named as the exam names it (`Q4_1.png`), in the folder or in a `figures` folder inside it |
+| A reference sheet as a PDF | no | A PDF in the folder, named in the exam's "Reference material" (section 4); printed page for page |
 
 File names are your choice: GradeLoop goes by what each file contains, shows you what it takes each file to be, and lets you change it. Other files in the folder (such as an "as written" copy) are left alone and never printed. Nothing about any student is ever in this folder.
 
@@ -50,7 +51,7 @@ From the top:
 
 **A solution drawn on a figure** (a sketched curve on a blank grid) appears only in the solutions file, as `[SOLUTION FIGURE Q6_2_solution: what it shows]`, named after the exam's figure with `_solution` added. When more than one part draws on the same figure, add the part: `Q4_2_solution_a`, `Q4_2_solution_b`. An image of it is optional; a description is enough. It is never printed in the exam.
 
-**Reference material** (a formula sheet, a graph, a table) goes under "Reference material" at the end of the exam, and is printed after the questions. A question may point to it with `[REFERENCE: what it is]`. Material you hand out separately is written `handed out separately: <what it is>`, and is not printed. **A chart students draw on** (such as a Smith chart) is not reference material: it is a figure in its own question.
+**Reference material** (a formula sheet, a graph, a table) goes under "Reference material" at the end of the exam, and is printed after the questions. A question may point to it with `[REFERENCE: what it is]`. A reference sheet you already have as a PDF (a formula sheet, say) can go in the folder as it is: under "Reference material" write `[REFERENCE SHEET: formula_sheet.pdf]`, and GradeLoop prints its pages, unchanged, after the questions. Material you hand out separately is written `handed out separately: <what it is>`, and is not printed. **A chart students draw on** (such as a Smith chart) is not reference material: it is a figure in its own question.
 
 ## 5. The solutions file
 
