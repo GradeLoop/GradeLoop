@@ -1,0 +1,391 @@
+// GradeLoop: the prepared-folder intake. This file holds the gate: GradeLoop's exact check of a pre-prepared folder.
+//
+// Step: 1 Author and Print (the intake route, E17, E25). The contract is docs/INTAKE_INTERFACE.md (revision 8);
+// the rules are the input spec, prompts/stage1/GRADELOOP_INPUT_SPEC_v0.5.md, section 7, and the coordinator's
+// prototype GRADELOOP_GATE_PROTOTYPE_v0.4.py where the two agree. Where they differ, the spec rules (interface
+// section 8): no final answer in either file stops (no-final-answer); no END OF FILE is only reported.
+//
+// What it does: it reads the folder's Markdown files and images as they come, proposes a role for each file by
+// its content, reads the answer units of the exam, the solutions and the rubric, and lists what stops the folder,
+// what it repaired, and what it points out. Each finding is { kind, code, files, units, text }, where text is one
+// plain sentence the instructor can paste to a chat assistant. It never changes the folder: repairs are made to the
+// copy it reads, and the repaired texts are returned for the next steps.
+//
+// It is exact: the same folder gives the same result, in the same order, every time (E23). It makes no network
+// call and no model call. It reads no student data: a prepared folder holds none (spec section 1).
+//
+// In the browser it is window.GLI; in Node, require("./gl_intake.js") (interface 12.1, N16).
+(function (root) {
+  "use strict";
+
+  // --- small helpers -------------------------------------------------------------------------------------------
+  const CITE = /\[cite(?:_start|_end)?(?::[^\]]*)?\]/g;
+  const SKIP = /^(notes for the instructor|changes made|exam details|instructions|reference material|grading rubric|honor code)\b/i;
+  const PTS = /\((\d+(?:\.\d+)?)\s*(?:points?|pts?\.?)\)/i;
+  const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
+  const FIG = /\[(SOLUTION FIGURE|FIGURE)\s+(Q\d+_\d+(?:_solution(?:_[a-h])?)?)\s*:/gi;
+  const IMGLINK = /!\[[^\]]*\]\(([^)]+)\)/g;
+  const IMAGE = /\.(png|jpe?g)$/i;
+  const SOLNAME = /_solution(_[a-h])?$/;
+  const EOF_LINE = /^\s*END OF FILE\s*$/;
+  // points are compared exactly: decimals are held as thousandths
+  const milli = s => Math.round(parseFloat(s) * 1000);
+  const show = m => String(m / 1000);
+  const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const base = p => p.split(/[\\/]/).pop();
+  const stem = p => base(p).replace(/\.[^.]+$/, "");
+  const list = a => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+
+  // the question's number as GradeLoop counts it, and its label as the instructor wrote it
+  function qnum(t) {
+    const m = t.trim().match(/^((?:problem|question|q)?\s*([0-9]+|[ivx]+))(?![a-z0-9])/i);
+    if (!m) return null;
+    const v = m[2].toLowerCase();
+    const n = /^\d+$/.test(v) ? String(parseInt(v, 10)) : ROMAN[v] ? String(ROMAN[v]) : null;
+    return n ? { n, tok: m[1].trim() } : null;
+  }
+
+  // --- reading one file into its answer units (spec sections 3 and 5; interface section 8, depth by nesting) ----
+  function parse(text) {
+    const L = text.replace(/\r\n?/g, "\n").split("\n");
+    const nodes = new Map(), order = [], qpts = new Map(), qtok = new Map(), sections = { details: [], instructions: [], reference: [] };
+    let q = null, p = null, s = null, cur = null, qLevel = 0, pLevel = 0, sLevel = 0, skipping = false, section = null, preamble = [];
+    const node = (qq, pp, ss, ll, extra) => {
+      const key = [qq, pp || "", ss || "", ll || ""].join("|");
+      if (!nodes.has(key)) { nodes.set(key, Object.assign({ key, q: qq, part: pp || null, sub: ss || null, l4: ll || null, points: null, body: [] }, extra || {})); order.push(key); }
+      return nodes.get(key);
+    };
+    const setPts = (n, t) => { const m = t.match(PTS); if (m) n.points = milli(m[1]); return m; };
+    for (const ln of L) {
+      if (EOF_LINE.test(ln)) continue;
+      const h = ln.match(/^(#{1,6})\s+(.*)$/);
+      if (h) {
+        const lev = h[1].length, t = h[2].trim();
+        const sk = t.match(SKIP);
+        if (sk) { skipping = true; cur = null; section = /details/i.test(sk[1]) ? "details" : /instructions/i.test(sk[1]) ? "instructions" : /reference/i.test(sk[1]) ? "reference" : null; continue; }
+        if (q && lev > qLevel) {
+          const pm = t.match(/^\(?([a-h])\)\s*(.*)$/), sm = t.match(/^\(?([ivx]+)[.)]\s*(.*)$/i);
+          if (pm && !(s && lev > sLevel) && !(p && pLevel && lev > pLevel)) {
+            skipping = false; p = pm[1]; s = null; pLevel = lev; sLevel = 0; cur = node(q, p, null, null); setPts(cur, pm[2]); continue;
+          }
+          if (sm && p && (!pLevel || lev > pLevel) && !(s && lev > sLevel)) {
+            skipping = false; s = sm[1].toLowerCase(); sLevel = lev; cur = node(q, p, s, null); setPts(cur, sm[2]); continue;
+          }
+          if (s && lev > sLevel) {
+            const lm = t.match(/^\(?([A-Za-z0-9]+)[.)]\s*(.*)$/);
+            const tok = lm ? lm[1] : t.split(/\s+/)[0];
+            skipping = false; cur = node(q, p, s, tok, { l4tok: tok }); setPts(cur, lm ? lm[2] : t); continue;
+          }
+          if (cur && !skipping) cur.body.push(ln);
+          continue;
+        }
+        const qn = qnum(t);
+        if (qn) {
+          skipping = false; q = qn.n; p = s = null; qLevel = lev; pLevel = sLevel = 0;
+          if (!qtok.has(q)) qtok.set(q, qn.tok);
+          cur = node(q, null, null, null);
+          const m = setPts(cur, t); if (m) qpts.set(q, milli(m[1]));
+          continue;
+        }
+        continue;
+      }
+      if (skipping) { if (section) sections[section].push(ln); continue; }
+      if (!q) { preamble.push(ln); continue; }
+      const b = !pLevel && !s && ln.match(/^\s*(?:\*\*)?\(([a-h])\)(?:\*\*)?\s*(.*)$/);
+      if (b) {
+        p = b[1]; cur = node(q, p, null, null);
+        const r = b[2].trim(), m = r.match(new RegExp("^" + PTS.source, "i")) || r.slice(0, 40).match(PTS);
+        if (m) cur.points = milli(m[1]);
+        cur.body.push(ln); continue;
+      }
+      if (cur) cur.body.push(ln);
+    }
+    const all = order.map(k => nodes.get(k));
+    const hasChild = n => all.some(c => c !== n && c.q === n.q && (n.part === null ? c.part !== null : n.sub === null ? c.part === n.part && c.sub !== null : n.l4 === null ? c.part === n.part && c.sub === n.sub && c.l4 !== null : false));
+    const leaves = all.filter(n => !hasChild(n));
+    for (const n of all) {
+      const tok = qtok.get(n.q) || n.q;
+      const tail = (n.part ? `(${n.part})` : "") + (n.sub ? `(${n.sub})` : "") + (n.l4 ? `(${n.l4})` : "");
+      n.name = n.q + tail; n.label_as_written = tok + tail;
+    }
+    return { all, leaves, qpts, qtok, sections, preamble };
+  }
+
+  // --- roles: what each file looks like (spec section 1: files are named as the instructor likes) ----------------
+  function role(name, text) {
+    const low = text.toLowerCase(), n = name.toLowerCase();
+    const rub = /rubric kind|grading rubric|kind:\s*[ab]\b|deductions:/.test(low) || (/deductions:|kind:\s*[ab]\b|rubric kind|kind [ab]\b|subtract|start at \*\*/.test(low) && n.includes("rubric"));
+    const sol = /worked solution|^\s*\**solution:?\**/m.test(low);
+    const exam = /^#+\s*exam details/m.test(low);
+    if (rub && n.includes("rubric")) return "rubric";
+    if (rub && !sol) return "rubric";
+    if (sol) return "solutions";
+    if (exam) return /as_?written|as written/.test(n) ? "unused" : "exam";
+    return "unused";
+  }
+
+  // the exam's content: what is printed or graded, without the record sections
+  function content(text) {
+    const keep = []; let skip = false;
+    for (const ln of text.split("\n")) {
+      const h = ln.match(/^#{1,6}\s+(.*)$/);
+      if (h) skip = /^(notes for the instructor|changes made)\b/i.test(h[1].trim());
+      if (!skip) keep.push(ln);
+    }
+    return keep.join("\n");
+  }
+
+  // the final answer under a unit, and the rubric's items (spec section 6)
+  function finalOf(n) { const m = n.body.join("\n").match(/final answer:?\**\s*(.+)/i); return m ? m[1].trim() : null; }
+  function itemsOf(n) {
+    const out = [];
+    for (const ln of n.body) {
+      let m = ln.match(/^\s*-\s*\(?\+?(\d+(?:\.\d+)?)\s*(?:pts?\.?|points?)\)?\s*:?\s*(.*)$/i);
+      if (m) { out.push({ pts: milli(m[1]), text: m[2].trim() }); continue; }
+      m = ln.match(/^\s*-\s*[\u2212\u2013-]\s*(\d+(?:\.\d+)?)\s*(?:pts?\.?|points?)?\s*:\s*(.*)$/i);
+      if (m) out.push({ pts: -milli(m[1]), text: m[2].trim() });
+    }
+    return out;
+  }
+  function commonErrors(n) {
+    const t = n.body.join("\n"), i = t.search(/common errors to watch for/i);
+    return i < 0 ? "" : t.slice(i).replace(/^.*common errors to watch for:?\**\s*/i, "").trim();
+  }
+  function workedOf(n) {
+    return n.body.filter(l => !/final answer/i.test(l))
+      .map(l => l.replace(/^\s*(?:\*\*)?\([a-h]\)(?:\*\*)?\s*/, "").replace(PTS, "").replace(/\**\s*(worked )?solution:?\s*\**/i, ""))
+      .join("\n").replace(/\s+/g, " ").trim();
+  }
+
+  // the answer form proposed for a unit (spec section 3, "How the student answers")
+  function formOf(n) {
+    const lines = n.body;
+    for (let i = 0; i < lines.length; i++) {
+      if (!/^\s*A\)\s+\S/.test(lines[i])) continue;
+      const ch = []; let j = i;
+      while (j < lines.length && (lines[j].match(/^\s*([A-H])\)\s+\S/) || [])[1] === "ABCDEFGH"[ch.length]) { ch.push("ABCDEFGH"[ch.length]); j++; }
+      if (ch.length >= 2) return { form: "mc", choices: ch, figure: null };
+    }
+    const body = lines.join("\n"), w = body.search(/\b(sketch|draw|mark)\b/i);
+    if (w >= 0) {
+      FIG.lastIndex = 0; let m;
+      while ((m = FIG.exec(body))) if (m.index > w && m[1].toUpperCase() === "FIGURE") return { form: "draw_on_figure", choices: [], figure: m[2] };
+    }
+    return { form: "written", choices: [], figure: null };
+  }
+
+  // KaTeX, as Print typesets it (GradeLoop_print.html, math()): the same options, so what passes here prints
+  function typesetter() {
+    if (root.katex) return root.katex;
+    try { if (typeof require === "function") return require((typeof __dirname !== "undefined" ? __dirname + "/" : "./") + "lib/katex/katex.min.js"); } catch (e) {}
+    return null;
+  }
+  function mathErrors(text, K) {
+    const bad = [], tryIt = (tex, display) => {
+      try { K.renderToString(tex, { displayMode: display, throwOnError: true, output: "html", strict: "ignore", trust: false }); }
+      catch (e) { bad.push(tex.length > 60 ? tex.slice(0, 57) + "..." : tex); }
+    };
+    let t = text.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]+`/g, "");
+    t = t.replace(/\$\$([\s\S]+?)\$\$/g, (m, x) => { tryIt(x, true); return " "; });
+    t.replace(/(?<!\\)\$((?:\\\$|[^$])+?)\$/g, (m, x) => { tryIt(x, false); return " "; });
+    return bad;
+  }
+
+  // --- the gate (spec section 7; interface section 8) -----------------------------------------------------------
+  // files: { name: text or bytes }, the folder's files by their path inside it ("figures/Q1_1.png").
+  // opts.roles: { name: "exam" | "solutions" | "rubric" | "unused" }, the instructor's choices on the roles table.
+  function gate(files, opts) {
+    opts = opts || {};
+    const names = Object.keys(files).sort(byName);
+    const md = names.filter(n => /\.md$/i.test(n) && typeof files[n] === "string");
+    const images = names.filter(n => IMAGE.test(n));
+    const findings = [], add = (kind, code, f, u, text) => findings.push({ kind, code, files: f || [], units: u || [], text });
+    const stop = (c, f, u, t) => add("stop", c, f, u, t), repair = (c, f, u, t) => add("repair", c, f, u, t), report = (c, f, u, t) => add("report", c, f, u, t);
+
+    // repairs first: what is read is the repaired copy (the folder itself is never changed)
+    const texts = {};
+    for (const n of md) {
+      let t = files[n].replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+      const fence = t.trim().match(/^```[^\n]*\n([\s\S]*)\n```$/);
+      if (fence) { t = fence[1] + "\n"; repair("code-block", [n], [], `${n} was wrapped in a code block; GradeLoop read it without the wrapping.`); }
+      const c = (t.match(CITE) || []).length;
+      if (c) { t = t.replace(CITE, ""); repair("citation-marks", [n], [], `${c} citation mark${c === 1 ? "" : "s"} such as [cite: 2], left by a chat assistant, removed from ${n}.`); }
+      texts[n] = t;
+    }
+
+    // roles: proposed by content, then the instructor's choices
+    const proposed = {}, roles = {};
+    for (const n of md) { proposed[n] = role(n, texts[n]); roles[n] = (opts.roles && opts.roles[n]) || proposed[n]; }
+    const parsed = {}; for (const n of md) parsed[n] = parse(texts[n]);
+    const keys = n => parsed[n].leaves.map(u => u.key).join("\n");
+    const by = r => md.filter(n => roles[n] === r);
+    const exams = by("exam"), sols = by("solutions"), rubs = by("rubric");
+    const result = { roles, proposed, labelsMatch: {}, chosen: { exam: null, solutions: null, rubric: null }, units: [], findings, texts, kind: null,
+                     details: {}, instructions: "", reference: "", figures: [], images, total: null, stated_total: null, math_checked: false };
+    if (!exams.length) { stop("no-exam", [], [], "There is no exam file: GradeLoop found no file with an \"Exam details\" section. Add the exam file, or choose it in the table."); return finish(); }
+    const ex = exams[0]; result.chosen.exam = ex;
+    if (exams.length > 1) stop("two-exams", exams, [], `${exams.length} files look like the exam: ${list(exams)}. Choose the one to use, and set the others to not used.`);
+    for (const n of md) result.labelsMatch[n] = n !== ex && keys(n) === keys(ex) && parsed[n].leaves.length > 0;
+    const pick = (cands, code0, code2, kind) => {
+      if (!cands.length) { stop(code0, [], [], `There is no ${kind} file. Add it to the folder, or choose it in the table.`); return null; }
+      const same = cands.filter(c => result.labelsMatch[c]);
+      if (cands.length > 1) stop(code2, cands, [], `${cands.length} files look like the ${kind}: ${list(cands)}.${same.length ? ` The one${same.length === 1 ? "" : "s"} with the same answer units as the exam: ${list(same)}.` : ""} Choose the one to use, and set the others to not used.`);
+      return (same.length ? same : cands)[0];
+    };
+    const sol = pick(sols, "no-solutions", "two-solutions", "solutions");
+    const rub = pick(rubs, "no-rubric", "two-rubrics", "rubric");
+    result.chosen.solutions = sol; result.chosen.rubric = rub;
+
+    // the exam's answer units and points (spec section 3)
+    const E = parsed[ex], units = E.leaves;
+    const other = f => f ? new Map(parsed[f].leaves.map(u => [u.key, u])) : new Map();
+    const S = other(sol), R = other(rub);
+    const det = {};
+    for (const ln of E.sections.details) { const m = ln.match(/^\s*(?:[-*]\s*)?\**(title|course|term|instructor)\**\s*:\s*(.+)$/i); if (m) det[m[1].toLowerCase()] = m[2].trim(); }
+    result.details = det;
+    result.instructions = E.sections.instructions.join("\n").trim();
+    result.reference = E.sections.reference.join("\n").trim();
+    const noPts = [];
+    for (const u of units) {
+      if (u.points === null) { const r = R.get(u.key), s = S.get(u.key); u.points = r && r.points !== null ? r.points : s && s.points !== null ? s.points : null; }
+      if (u.points === null) noPts.push(u.label_as_written);
+    }
+    if (noPts.length) stop("no-points", [ex], noPts, `No points are given for ${list(noPts)}. Write the points in brackets in the heading or right after the label, such as (5 points).`);
+    for (const qn of E.all.filter(n => n.part === null)) {
+      const under = units.filter(u => u.q === qn.q && u.part !== null);
+      if (!under.length || !E.qpts.has(qn.q) || under.some(u => u.points === null)) continue;   // a missing point is one finding, not three
+      const sum = under.reduce((a, u) => a + (u.points || 0), 0);
+      if (sum !== E.qpts.get(qn.q)) stop("parts-sum", [ex], [qn.label_as_written], `Question ${qn.label_as_written} states ${show(E.qpts.get(qn.q))} points, but its answer units add up to ${show(sum)}.`);
+    }
+    for (const pn of E.all.filter(n => n.part !== null && n.sub === null && n.points !== null)) {
+      const under = units.filter(u => u.q === pn.q && u.part === pn.part && u.sub !== null);
+      if (!under.length || under.some(u => u.points === null)) continue;
+      const sum = under.reduce((a, u) => a + (u.points || 0), 0);
+      if (sum !== pn.points) stop("parts-sum", [ex], [pn.label_as_written], `Part ${pn.label_as_written} states ${show(pn.points)} points, but its sub-parts add up to ${show(sum)}.`);
+    }
+    const total = units.reduce((a, u) => a + (u.points || 0), 0);
+    result.total = total / 1000;
+    const st = texts[ex].match(/total (?:number of )?points (?:is|:)\s*(\d+(?:\.\d+)?)/i);
+    if (st && !noPts.length) { result.stated_total = parseFloat(st[1]); if (milli(st[1]) !== total) stop("total-differs", [ex], [], `The exam states a total of ${st[1]} points, but its answer units add up to ${show(total)}.`); }
+
+    // the same answer units, and the same points, in all three files (spec sections 5 and 6)
+    for (const [f, M, kind] of [[sol, S, "solutions"], [rub, R, "rubric"]]) {
+      if (!f) continue;
+      const miss = units.filter(u => !M.has(u.key)).map(u => u.label_as_written);
+      const ek = new Set(units.map(u => u.key)), extra = parsed[f].leaves.filter(u => !ek.has(u.key)).map(u => u.label_as_written);
+      if (miss.length || extra.length) stop("labels-differ", [f], miss.concat(extra), `The ${kind} file does not have the same answer units as the exam: ${miss.length ? `missing ${list(miss)}` : "none missing"}; ${extra.length ? `extra ${list(extra)}` : "none extra"}.`);
+      const diff = units.filter(u => M.has(u.key) && M.get(u.key).points !== null && u.points !== null && M.get(u.key).points !== u.points);
+      if (diff.length) stop("points-differ", [f], diff.map(u => u.label_as_written), `The ${kind} file gives different points from the exam for ${list(diff.map(u => `${u.label_as_written} (${show(M.get(u.key).points)}, the exam ${show(u.points)})`))}.`);
+    }
+
+    // worked solutions and final answers (spec sections 5, 6 and 7)
+    if (sol) {
+      const empty = units.filter(u => S.has(u.key) && workedOf(S.get(u.key)).length < 20).map(u => u.label_as_written);
+      if (empty.length) stop("no-solution", [sol], empty, `The solutions file has no worked solution for ${list(empty)}. Write one after "Solution:" under each.`);
+    }
+    const noFinal = units.filter(u => !(S.get(u.key) && finalOf(S.get(u.key))) && !(R.get(u.key) && finalOf(R.get(u.key)))).map(u => u.label_as_written);
+    if (noFinal.length && (sol || rub)) stop("no-final-answer", [sol, rub].filter(Boolean), noFinal, `There is no final answer for ${list(noFinal)} in either the solutions or the rubric. Add a "Final answer:" line under each.`);
+    if (sol && rub) {
+      const norm = s => s.replace(/[\s*$`.]/g, "").toLowerCase();
+      const dif = units.filter(u => S.get(u.key) && R.get(u.key) && finalOf(S.get(u.key)) && finalOf(R.get(u.key)) && norm(finalOf(S.get(u.key))) !== norm(finalOf(R.get(u.key)))).map(u => u.label_as_written);
+      if (dif.length) report("final-answers-differ", [sol, rub], dif, `The solutions and the rubric word the final answer differently for ${list(dif)}. The rubric's is used for grading; you see both when you approve.`);
+    }
+
+    // the rubric's kind (spec section 6)
+    if (rub) {
+      const rt = texts[rub].toLowerCase(), kinds = new Set();
+      for (const m of rt.matchAll(/kind:?\s*\**\s*([ab])\b/g)) kinds.add(m[1]);
+      if (/subtract|deductions:/.test(rt)) kinds.add("b");
+      if (!kinds.size) stop("no-kind", [rub], [], `The rubric does not state its kind. Write "Kind: A" (items add points) or "Kind: B" (items take points off) at the top.`);
+      else if (kinds.size > 1) stop("mixed-kinds", [rub], [], `The rubric mixes kinds A and B. Use one kind for the whole exam.`);
+      else result.kind = [...kinds][0].toUpperCase();
+      if (kinds.has("b") && !/(never|not) (goes|go|fall|falls) below zero|floor/.test(rt)) stop("kind-b-no-floor", [rub], [], `The rubric is kind B but does not state that a unit's score never goes below zero. Add that sentence at the top.`);
+      if (result.kind === "A") {
+        const bad = units.filter(u => { const r = R.get(u.key); if (!r || u.points === null) return false; const it = itemsOf(r).filter(i => i.pts > 0); return it.length && it.reduce((a, i) => a + i.pts, 0) !== u.points; });
+        if (bad.length) stop("kind-a-sum", [rub], bad.map(u => u.label_as_written), `The rubric's items do not add up to the points for ${list(bad.map(u => `${u.label_as_written} (${show(itemsOf(R.get(u.key)).filter(i => i.pts > 0).reduce((a, i) => a + i.pts, 0))} of ${show(u.points)})`))}.`);
+      }
+    }
+
+    // figures (spec section 4)
+    const exC = content(texts[ex]);
+    const figsIn = t => { const o = []; FIG.lastIndex = 0; let m; while ((m = FIG.exec(t))) o.push({ kind: m[1].toUpperCase(), name: m[2] }); return o; };
+    const exFigs = [...new Set(figsIn(exC).map(f => f.name))];
+    const solRefs = [];
+    for (const f of [sol, rub]) if (f) { for (const g of figsIn(content(texts[f]))) solRefs.push({ file: f, ...g }); for (const m of texts[f].matchAll(IMGLINK)) solRefs.push({ file: f, kind: "LINK", name: stem(m[1]) }); }
+    const have = new Map(images.map(i => [stem(i), i]));
+    result.figures = exFigs.filter(n => !SOLNAME.test(n)).map(n => ({ name: n, file: have.get(n) || null }));
+    const missing = exFigs.filter(n => !SOLNAME.test(n) && !have.has(n));
+    if (missing.length) stop("figure-no-image", [ex], [], `There is no image for ${list(missing)}. Put ${missing.length === 1 ? "it" : "each"} in the figures folder, named as the exam names it (${missing[0]}.png).`);
+    const used = new Set(exFigs.concat(solRefs.map(r => r.name)));
+    const unused = images.filter(i => !used.has(stem(i)));
+    if (unused.length) stop("image-unused", unused.map(base), [], `${list(unused.map(base))} ${unused.length === 1 ? "is" : "are"} used by neither the exam nor the solutions. Remove ${unused.length === 1 ? "it" : "them"} from the folder, or name ${unused.length === 1 ? "it" : "them"} in a placeholder.`);
+    const inExam = exFigs.filter(n => SOLNAME.test(n));
+    if (inExam.length) stop("solution-figure-in-exam", [ex], [], `The exam names the solution figure ${list(inExam)}. A solution figure goes in the solutions file only.`);
+    const badName = [...new Set(solRefs.filter(r => r.kind.startsWith("SOLUTION") && !SOLNAME.test(r.name)).map(r => `${r.file}|${r.name}`))];
+    for (const k of badName) { const [f, n] = k.split("|"); stop("solution-figure-name", [f], [], `${f} names a solution figure ${n}; it should be ${n}_solution (the blank figure in the exam keeps ${n}).`); }
+    const noBlank = [...new Set(solRefs.filter(r => SOLNAME.test(r.name) && !exFigs.includes(r.name.replace(SOLNAME, ""))).map(r => r.name))];
+    if (noBlank.length) stop("solution-figure-no-blank", [sol || rub], [], `The solution figure ${list(noBlank)} has no blank figure ${list(noBlank.map(n => n.replace(SOLNAME, "")))} in the exam.`);
+
+    // reference material (spec section 4)
+    const refs = [...exC.matchAll(/\[REFERENCE:([^\]]*)\]/g)].map(m => m[1].trim());
+    if (refs.length && !result.reference.replace(/\s+/g, "")) stop("reference-missing", [ex], [], `The exam points to reference material (${refs[0].slice(0, 60)}) that is not in the folder. Add it under "Reference material" at the end of the exam, or write "handed out separately: ..."; if students draw on it, make it a figure in its question.`);
+
+    // mathematics that does not typeset (spec section 7)
+    const K = typesetter();
+    if (K) {
+      result.math_checked = true;
+      for (const f of [ex, sol, rub]) if (f) { const bad = mathErrors(content(texts[f]), K); if (bad.length) stop("math-error", [f], [], `In ${f}, the mathematics ${list(bad.slice(0, 3).map(b => `"${b}"`))} cannot be typeset. Write it in standard LaTeX between dollar signs.`); }
+    }
+
+    // what is pointed out without stopping (spec section 7)
+    const ask = units.filter(u => /write your name|student (?:number|id)\b|signature|sign your name/i.test(u.body.join("\n"))).map(u => u.label_as_written);
+    const askTop = /write your name|student (?:number|id)\b|signature|sign your name/i.test(E.sections.instructions.join("\n"));
+    if (ask.length || askTop) report("asks-identity", [ex], ask, `The exam asks for a name, a student ID or a signature${ask.length ? ` (${list(ask)})` : " (in the instructions)"}. GradeLoop makes its own front page; consider taking this out.`);
+    if (/\bon page \d+|\bsee page \d+|\bpage \d+ of\b/i.test(exC)) report("page-reference", [ex], [], `The exam refers to a page of the original paper (such as "see page 9"). The printed pages will differ; consider naming the question or figure instead.`);
+    for (const f of [ex, sol, rub]) if (f && !/END OF FILE\s*$/.test(texts[f])) report("no-end-of-file", [f], [], `${f} does not end with the line END OF FILE, so it may have been cut off. Check its end against your original.`);
+    for (const n of md) if (roles[n] === "unused") report("file-unused", [n], [], `${n} is not used as the exam, the solutions or the rubric. It is left in the folder and never printed.`);
+    const deep = [...new Set(units.filter(u => u.l4).map(u => u.q))];
+    for (const qn of deep) report("labels-deep", [ex], units.filter(u => u.q === qn && u.l4).map(u => u.label_as_written), `Question ${qn} goes four levels deep. GradeLoop's own labels go to three. Use your own labels as written, or change the question in your files.`);
+
+    // the answer units, as the next screens use them (interface section 3.3)
+    result.units = units.map((u, n) => {
+      const f = formOf(u), s = S.get(u.key), r = R.get(u.key);
+      const stemQ = E.all.find(x => x.q === u.q && x.part === null), stemP = u.sub ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === null) : null;
+      return { n, name: u.name, label_generic: u.name, label_as_written: u.label_as_written, question: u.q, part: u.part, sub: u.sub, level4: u.l4,
+        points: u.points === null ? null : u.points / 1000, form: f.form, choices: f.choices, figure: f.figure,
+        text: [stemQ && stemQ !== u ? stemQ.body.join("\n") : "", stemP ? stemP.body.join("\n") : "", u.body.join("\n")].filter(x => x.trim()).join("\n").trim(),
+        solution: s ? workedOf(s) : "", final_solutions: s ? finalOf(s) : null, final_rubric: r ? finalOf(r) : null,
+        items: r ? itemsOf(r).map(i => ({ pts: i.pts / 1000, text: i.text })) : [], common_errors: r ? commonErrors(r) : "" };
+    });
+    return finish();
+
+    function finish() {
+      result.stops = findings.filter(f => f.kind === "stop").map(f => f.code);
+      result.ok = result.stops.length === 0;
+      return result;
+    }
+  }
+
+  // --- fingerprints (interface sections 4.2 and 4.3) ------------------------------------------------------------
+  const enc = s => typeof s === "string" ? new TextEncoder().encode(s) : s;
+  async function sha256Hex(data) {
+    const c = (root.crypto && root.crypto.subtle) ? root.crypto : (typeof require === "function" ? require("crypto").webcrypto : null);
+    const h = await c.subtle.digest("SHA-256", enc(data));
+    return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  // one line per file, "<path> <sha256>", in the map's order (the fixed list's order), hashed together
+  async function fingerprint(files) {
+    let lines = "";
+    for (const p of Object.keys(files)) lines += `${p} ${await sha256Hex(files[p])}\n`;
+    return sha256Hex(lines);
+  }
+  // JSON written canonically: keys sorted, no spaces (interface section 4.2)
+  function canonical(v) {
+    if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+    if (v && typeof v === "object") return "{" + Object.keys(v).sort(byName).map(k => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
+    return JSON.stringify(v === undefined ? null : v);
+  }
+
+  const GLI = { gate, parse, role, content, qnum, formOf, sha256Hex, fingerprint, canonical, last: null };
+  if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
+})(typeof window !== "undefined" ? window : globalThis);
