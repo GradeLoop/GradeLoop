@@ -477,7 +477,9 @@
   }
   // version k of the exam record and its shop files (sections 3.3, 4.1, 4.2). files: the pre-prepared copy (for figures and
   // its fingerprint); returns { record, shop: { path: text or bytes } }; record.content holds each shop file's SHA-256.
-  async function makeVersion({ draft, gate: g, ci, files, approval, version = 1, based_on = null, exam_id, made_by, changes }) {
+  // rubrics: for a version after the first, each unit's rubric file as it is now ({ qNN: object }): kept, with its label,
+  // points and version brought up to date, so an edit made in Grade (and approved there) is carried, never redrawn
+  async function makeVersion({ draft, gate: g, ci, files, approval, version = 1, based_on = null, exam_id, made_by, changes, rubrics, prevApproval }) {
     const ai = aiUse(ci), units = draft.units.map(u => ({ n: u.n, name: u.name, label_generic: u.label_generic, label_as_written: u.label_as_written,
       question: u.question, part: u.part, sub: u.sub, level4: u.level4, points: u.points, space_cm: u.space_cm, space_defaulted: u.space_defaulted,
       arrives: u.arrives, arrives_set_by: u.arrives_set_by, form: u.form, choices: u.choices || [], figure: u.figure || null, ai: ai.scope === "none" ? false : !!u.ai, flags: u.flags || [] }));
@@ -488,13 +490,76 @@
     const shop = {}, gu = new Map(g.units.map(u => [u.n, u]));
     shop["author/author_input.md"] = authorInput(rec, g, ci);
     for (const f of g.figures || []) if (f.file) shop["author/figures/" + base(f.file)] = files[f.file];
-    for (const u of units) shop[`grading/rubric/${qid(u.n)}.json`] = rubricFile(u, gu.get(u.n), g.kind, approval, version);
-    shop["solutions_approval.json"] = JSON.stringify({ approved_by: approval.by, approved_at: approval.at, before_exam: true, questions: units.map(u => u.name), via: "intake", exam_record: { version } }, null, 1) + "\n";
+    for (const u of units) {
+      const now = rubrics && rubrics[qid(u.n)];
+      shop[`grading/rubric/${qid(u.n)}.json`] = now ? JSON.stringify({ ...now, question: u.name, points: u.points, exam_record: { version } }, null, 1) + "\n" : rubricFile(u, gu.get(u.n), g.kind, approval, version);
+    }
+    const pa = prevApproval || approval;
+    shop["solutions_approval.json"] = JSON.stringify({ approved_by: pa.by, approved_at: pa.at, before_exam: true, questions: units.map(u => u.name), via: "intake", exam_record: { version } }, null, 1) + "\n";
     rec.content = {}; for (const p of Object.keys(shop)) rec.content[p] = await sha256Hex(shop[p]);
     rec.changes = changes || []; rec.made_by = made_by;
     return { record: rec, shop };
   }
   const versionFingerprint = rec => sha256Hex(canonical(rec));
+
+  // --- the zip GradeLoop gives back (interface section 5) ----------------------------------------------------------------
+  // A zip GradeLoop wrote is stored (GLW.writeZip); one compressed again elsewhere is read with the browser's own
+  // DecompressionStream. Returns { name: bytes }.
+  async function readZip(bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = {};
+    let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("This is not a zip file.");
+    const count = dv.getUint16(e + 10, true); let c = dv.getUint32(e + 16, true);
+    for (let i = 0; i < count; i++) {
+      if (dv.getUint32(c, true) !== 0x02014b50) throw new Error("The zip's directory cannot be read.");
+      const method = dv.getUint16(c + 10, true), csize = dv.getUint32(c + 20, true), nlen = dv.getUint16(c + 28, true), xlen = dv.getUint16(c + 30, true), klen = dv.getUint16(c + 32, true), off = dv.getUint32(c + 42, true);
+      const name = new TextDecoder().decode(u8.subarray(c + 46, c + 46 + nlen)); c += 46 + nlen + xlen + klen;
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = u8.slice(start, start + csize);
+      if (name.endsWith("/")) continue;
+      if (method === 0) out[name] = raw;
+      else if (method === 8) out[name] = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+      else throw new Error(`${name} is packed in a way GradeLoop cannot read.`);
+    }
+    return out;
+  }
+  // the rubric in the input spec's form, from the version's rubric files (spec section 6): its edits carried
+  function rubricMd(rec, rubrics, kind, title) {
+    const L = [`# ${title}: rubric`, "", kind === "B" ? "Rubric kind: B (subtract from the unit's points)." : "Rubric kind: A (add up the items).", ""];
+    if (kind === "B") L.push("A unit's score never goes below zero.", "");
+    let lastQ = null, lastP = null, lastS = null;
+    for (const u of rec.units) {
+      const r = rubrics[qid(u.n)] || {}, qTok = (u.label_as_written.match(/^[^(]+/) || [u.question])[0].trim();
+      const pts = x => `(${x} point${x === 1 ? "" : "s"})`;
+      if (u.question !== lastQ) { lastQ = u.question; lastP = lastS = null; L.push(u.part === null ? `## ${qTok} ${pts(u.points)}` : `## ${qTok}`, ""); }
+      if (u.part !== null && u.sub === null) L.push(`### (${u.part}) ${pts(u.points)}`, "");
+      if (u.sub !== null) { if (u.part !== lastP) L.push(`### (${u.part})`, ""); if (u.level4 === null) L.push(`#### ${u.sub}. ${pts(u.points)}`, ""); else { if (`${u.part}|${u.sub}` !== lastS) L.push(`#### ${u.sub}.`, ""); L.push(`##### (${u.level4}) ${pts(u.points)}`, ""); } }
+      lastP = u.part; lastS = `${u.part}|${u.sub}`;
+      L.push(`Final answer: ${r.answer || ""}`, "");
+      const items = (r.items || []).filter(i => i.id !== "none");
+      if (kind === "B") { L.push("Deductions:"); for (const i of items) L.push(`- \u2212${Math.abs(i.pts)}: ${i.text}`); }
+      else for (const i of items) L.push(`- (${i.pts} pt${i.pts === 1 ? "" : "s"}) ${i.text}`);
+      L.push("");
+      if (r.common_errors) L.push("Common errors to watch for:", r.common_errors, "");
+    }
+    L.push("END OF FILE", "");
+    return L.join("\n");
+  }
+  // the zip's own checks when it comes back (section 5.4): against its own list, then against this exam folder.
+  // here: { exam_id, given } for the exam folder it is chosen in (given: the last zip given back), or null for a new one.
+  async function zipChecks(files, here) {
+    const out = [], m = (() => { try { return JSON.parse(new TextDecoder().decode(files["gradeloop/manifest.json"])); } catch (e) { return null; } })();
+    if (!m || m.gradeloop_post_prepared !== 1) return { checks: [{ code: "zip-file-changed", ok: false, files: ["gradeloop/manifest.json"], text: "This zip has no GradeLoop manifest: it is not a zip GradeLoop gave you, or it was changed." }], manifest: null };
+    const listed = m.files || {}, have = Object.keys(files).filter(p => p !== "gradeloop/manifest.json");
+    const bad = [];
+    for (const p of Object.keys(listed)) if (!files[p] || await sha256Hex(files[p]) !== listed[p]) bad.push(p);
+    for (const p of have) if (!(p in listed)) bad.push(p);
+    if (bad.length) out.push({ code: "zip-file-changed", ok: false, files: bad, text: `A file inside this zip was changed after GradeLoop wrote it: ${list(bad)}.` });
+    else if (here && here.exam_id && here.exam_id !== m.exam_id) out.push({ code: "zip-other-exam", ok: false, text: "This zip is for another exam." });
+    else if (here && here.exam_id && (!here.given || here.given.version !== m.version || here.given.version_fingerprint !== m.fingerprint))
+      out.push({ code: "zip-not-last", ok: false, text: `This is not the last version GradeLoop gave you for this exam: it is version ${m.version}${here.given ? `; the last is version ${here.given.version}` : ""}.` });
+    if (!out.length) out.push({ code: "zip-ok", ok: true, text: "This is the exam GradeLoop gave you, unchanged." });
+    return { checks: out, manifest: m };
+  }
 
   // --- certification: GradeLoop checks its own files against the exam record spec (interface section 7; B4b) --------
   // files: every file of the version as it is now on disk ({ path: text or bytes }), the record included at
@@ -599,6 +664,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

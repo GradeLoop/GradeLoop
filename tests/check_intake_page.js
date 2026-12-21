@@ -211,6 +211,33 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       && /Approved by A\. Tester99/.test(await p.textContent("#approveMsg")) && (await p.evaluate(() => [...document.querySelectorAll("#certList li[data-ok=false]")].map(li => li.dataset.code).sort().join(","))) === "content-changed,points-sum"
       && (await readJSON("record/certifications.json")).runs.length === 2);
 
+    // B5d, section 4.1: after the approval, each change makes a new version, never an edit in place, checked again at once
+    await p.click("#toUnits"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
+    await p.fill('tr[data-unit="2"] [data-f="space_cm"]', "12"); await p.press('tr[data-unit="2"] [data-f="space_cm"]', "Tab");
+    await until(() => !!(window.GLI.last && GLI.last.version && GLI.last.version.version === 2 && GLI.last.certification && GLI.last.certification.version === 2), null, 20000);
+    let V2 = await readJSON("record/v2/exam_record.json"), V1b = await readJSON("record/v1/exam_record.json"), runs = (await readJSON("record/certifications.json")).runs;
+    check("V1 a change after the approval: version 2, based_on 1, the same exam_id, changes naming units[2].space_cm from 15 to 12 with who and when; version 1 unchanged; version 2 checked at once and passing (section 4.1)",
+      V2 && V2.based_on === 1 && V2.exam_id === V1b.exam_id && V2.changes.length === 1 && V2.changes[0].field === "units[2].space_cm" && V2.changes[0].from === 15 && V2.changes[0].to === 12 && V2.changes[0].by === "A. Tester99"
+      && V1b.units[2].space_cm === 15 && runs.at(-1).version === 2 && runs.at(-1).ok && JSON.stringify((await readJSON("grading/rubric/q00.json")).exam_record) === '{"version":2}', JSON.stringify(V2 && V2.changes) + JSON.stringify(runs.at(-1)));
+    await p.selectOption('tr[data-unit="0"] [data-f="arrives"]', "typed");
+    await until(() => !!(GLI.last && GLI.last.version && GLI.last.version.version === 3 && GLI.last.certification && GLI.last.certification.version === 3), null, 20000);
+    const V3r = await readJSON("record/v3/exam_record.json");
+    check("R3 how an answer arrives changed after the approval: version 3, typed, arrives_set_by instructor (A5)", V3r && V3r.based_on === 2 && V3r.units[0].arrives === "typed" && V3r.units[0].arrives_set_by === "instructor");
+    // V4: a rubric edited and approved again in Grade (as Grade's editor writes it): the intake makes the next version on opening
+    await p.evaluate(async E => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("grading")).getDirectoryHandle("rubric");
+      const f = await d.getFileHandle("q01.json"), r = JSON.parse(await (await f.getFile()).text());
+      r.items[0].text = "R = V / I, with the units"; r.edited_by = "A. Grader99"; r.edited_at = "2026-12-20T19:00:00.000Z"; r.status = "approved"; r.approved_by = "A. Grader99"; r.approved_at = "2026-12-20T19:00:00.000Z";
+      r.history = [...(r.history || []), { status: "approved", by: "A. Grader99", at: "2026-12-20T19:00:00.000Z" }];
+      const w = await f.createWritable(); await w.write(JSON.stringify(r, null, 1)); await w.close(); }, EXAM);
+    await p.reload(); await p.waitForTimeout(600);
+    await p.evaluate(e => { window.__pick.push(e); }, EXAM); await p.click("[data-choose]");
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"), null, 30000);
+    const V4r = await readJSON("record/v4/exam_record.json"), q1 = await readJSON("grading/rubric/q01.json");
+    check("V4 a rubric approved again in Grade: on opening, version 4, based_on 3, changes naming q01's rubric with who and when from its history, the approval from it; checked and passing; the edit carried",
+      V4r && V4r.based_on === 3 && V4r.changes.length === 1 && V4r.changes[0].field === "grading/rubric/q01.json" && V4r.changes[0].by === "A. Grader99" && V4r.changes[0].at === "2026-12-20T19:00:00.000Z"
+      && V4r.approval.by === "A. Grader99" && (await readJSON("record/certifications.json")).runs.at(-1).version === 4 && (await readJSON("record/certifications.json")).runs.at(-1).ok
+      && q1.items[0].text === "R = V / I, with the units" && JSON.stringify(q1.exam_record) === '{"version":4}', JSON.stringify(V4r && V4r.changes));
+
     // B4c, the question check after the AI selection (E41; E45 (R7)): a part that asks for a student ID
     const EXQ = "in99_examq", PRQ = "in99_prepq";
     await p.evaluate(async ([EXQ, PRQ, B64]) => {
