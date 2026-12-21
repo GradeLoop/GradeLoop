@@ -221,8 +221,8 @@ const LATER = new Set();
   check("W6 no page says GradeLoop ensures two chat assistants; Grade says \"You choose two different chat assistants, and you confirm that each reply came from the one named.\" (16:53)",
     !claims.length && (g.match(/You choose two different chat assistants, and you confirm that each reply came from the one named\./g) || []).length >= 2);
   // changed on purpose (B7, coordinator 22:30): the release is 1.3; 1.2's heading stays, below it
-  check("W7 GradeLoop 1.3: gl_version.js, and a CHANGELOG heading 1.3 above 1.2's, which gathers the check-in release",
-    require(path.join(ROOT, "gl_version.js")).version === "1.3" && /^## 1\.3, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.3, ") < read("CHANGELOG.md").indexOf("## 1.2, ")
+  check("W7 GradeLoop 1.4: gl_version.js, and a CHANGELOG heading 1.4 above 1.3's, and 1.3 above 1.2's, which gathers the check-in release",
+    require(path.join(ROOT, "gl_version.js")).version === "1.4" && /^## 1\.4, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.4, ") < read("CHANGELOG.md").indexOf("## 1.3, ") && read("CHANGELOG.md").indexOf("## 1.3, ") < read("CHANGELOG.md").indexOf("## 1.2, ")
     && read("CHANGELOG.md").indexOf("## 1.2, ") < read("CHANGELOG.md").indexOf("## 1.1, "));
   const SECTIONS = { print: ["v1", "vA", "v2", "v3", "vQ", "v4", "v5"], scan: ["v1", "v2", "v3", "v4"], names: ["v2"], reader: ["v2", "v3", "v4"], grade: ["v6", "v2", "v3", "v5"] };
   const noLead = [];
@@ -581,15 +581,15 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   // V1 (H1 of 18 December 2026): VERIFYING.md names the candidate commit, and the browser test's result line is for that
   // same commit. No date or wording that changes with each candidate is pinned here.
   const candidate = t => {
-    const named = (t.match(/\*\*The final GradeLoop 1\.3 candidate is commit `([0-9a-f]{7,40})`\*\*/) || [])[1];
+    const named = (t.match(/\*\*The final GradeLoop \d+(?:\.\d+)* candidate is commit `([0-9a-f]{7,40})`\*\*/) || [])[1];
     const result = (t.match(/^Result for that candidate, [^(\n]*\(commit `([0-9a-f]{7,40})`/m) || [])[1];
     return !named ? { ok: false, why: "no candidate commit named" } : !result ? { ok: false, why: "no result line for the candidate" }
       : result !== named ? { ok: false, why: `the result line is for ${result}, the candidate is ${named}` } : { ok: true, why: named };
   };
   const vc = candidate(v);
-  check("V1 VERIFYING.md names the 1.3 candidate commit, and the browser test's result line is for that commit", vc.ok, vc.why);
+  check("V1 VERIFYING.md names the candidate commit, and the browser test's result line is for that commit", vc.ok, vc.why);
   check("V1 the check itself refuses a result line for another commit, and a VERIFYING.md with no candidate named",
-    !candidate("**The final GradeLoop 1.3 candidate is commit `1111111`**\nResult for that candidate, 1 January 2027 (commit `2222222`, in a browser)").ok
+    !candidate("**The final GradeLoop 1.4 candidate is commit `1111111`**\nResult for that candidate, 1 January 2027 (commit `2222222`, in a browser)").ok
     && !candidate("Result for that candidate, 1 January 2027 (commit `2222222`, in a browser)").ok);
   check("V2 to V4 VERIFYING.md: claim 4 names the folder that holds your exams and the handles kept for each tab, checked by the script and the browser test; the reviewers' question on SOC 2, HECVAT and approval; check L, the two-tab test",
     !/no session storage, cookies/i.test(v) && !/GradeLoop 1\.0\.0, 12 December/.test(v)

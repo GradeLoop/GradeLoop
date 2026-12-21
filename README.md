@@ -143,7 +143,7 @@ For handwriting no check is perfect, which is why the first two layers matter.
 
 ## What is in this release
 
-GradeLoop 1.3, 21 December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
+GradeLoop 1.4, 21 December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
 
 | Step | Status |
 |---|---|
@@ -152,7 +152,7 @@ GradeLoop 1.3, 21 December 2026. What changed, release by release: [CHANGELOG.md
 | Sort and match, with the hand-off to Gradescope (good practice for the upload: [GRADESCOPE.md](GRADESCOPE.md)) | In use since Fall 2026 |
 | AI reader: read, then suggest | New in this release; tested against a simulated service, and with the Anthropic API on the demo exam. Two services: the Anthropic API, and Amazon Bedrock in the institution's own AWS account (tested against a simulated Bedrock) |
 | Rubric, Grade and Return | New in this release; tried on one exam and on the demo exam |
-| Check for names: a local model looks for names before anything is sent, behind a switch the instructor sets | New in this release; needs Ollama. Tested on invented exams |
+| Check for names: a local model looks for names before anything is sent, behind a switch the instructor sets; blank answer boxes confirmed once and skipped | Blank boxes new in 1.4; needs Ollama. Tested on invented exams and on GradeLoop's own test set (92 handwritten boxes) |
 | Learning systems (class list in, grades out) | New in this release: generic files, and a transformer for Canvas, tested on Canvas sandbox courses with a few students |
 
 With the AI reader's suggestions on, the grading page puts similar answers next to each other (all correct, right idea, no credit, unsure), so a grader can mark a run of alike answers in a row.

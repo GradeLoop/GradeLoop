@@ -74,7 +74,8 @@ Planned:
 | 1.1.1 | Thursday 17 December 2026 | Security fix: the PDF library's fault (GHSA-wgrm-67xf-hhpq) |
 | 1.2 | Sunday 20 December 2026 | The release for terms starting in January 2027 |
 | 1.3 | Monday 21 December 2026 | The prepared-folder intake, before terms start in January 2027 |
-| 1.4 | Late March 2027 | The release for terms starting in spring 2027 |
+| 1.4 | Monday 21 December 2026 | The way through: Continue on a prepared folder, the blank-box page, the keep-nothing protection carried out, grading by kind |
+| 1.5 | Late March 2027 | The release for terms starting in spring 2027 |
 
 ## Before any release goes out
 

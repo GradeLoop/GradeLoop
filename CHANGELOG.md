@@ -4,6 +4,27 @@
 
 **What changed in each release.**
 
+## 1.4, Monday 21 December 2026
+
+**The way-through release,** brought forward (E56), before terms start in January 2027. "Safe to take mid-term: yes" marks a change that alters nothing for an exam already in progress.
+
+- **Continue on a prepared folder:** the board's Continue, Where am I?'s link and every step page's Continue now open **Bring in your exam** until version 1 is approved and checked, then go straight to **Proof** (E59). Root cause: the authoring step's page was fixed to Print, and nothing read the exam's route or the intake's record. The zip screen gains "Go on to Proof". Safe to take mid-term: yes.
+- **Where am I?** is on Bring in your exam, and lists **Solutions and rubrics** as a stage of its own, between Author and Print and Exam day (E58). Safe to take mid-term: yes.
+- **Level and the protections, both ways (E53):** the five switches are always enabled; switching one off moves Level to Custom, and all five on shows Maximum. Safe to take mid-term: yes.
+- **Formulas typeset on Bring in your exam:** on the approval screen, the answer units and the gate's findings; the stored text is unchanged. Safe to take mid-term: yes.
+- **Who solved and who drafted** are asked on the approval screen of a prepared folder, and recorded with the version. Safe to take mid-term: yes.
+- **The agreement:** a reminder to check every line, a line naming each online service answers are sent to (with no names), the record of use said in full, and one name, "agreement", everywhere ("service contract" is gone). An agreement signed with 1.3 asks to be signed again, since its lines changed. Safe to take mid-term: yes, after signing again.
+- **The approver's name, once:** the intake, Print and Grade take the check-in's name, read-only. Safe to take mid-term: yes.
+- **The layout code** is a hash of what decides the layout (the version, the box geometry, the page roles, the reference sheets and Print's settings), recorded with its inputs; the same layout gives the same code (E42). Exams printed with 1.3 keep their own code. Safe to take mid-term: yes.
+- **Model lists from the service (E61):** Test the connection fetches the AI service's own list of models; the check-in offers the last list fetched in that browser. HELP gains "Choosing an AI service". Safe to take mid-term: yes.
+- **Blank boxes (E35):** Check for names opens on the blank answer boxes, to look over or go ahead without looking, recorded with name and time; blank boxes and units graded by people only are neither checked nor sent. The ink rule now counts a thin stroke as writing (C13, A1). Check for names starts by itself after the confirmation, with an estimate from the real count. Safe to take mid-term: no; finish an exam already in Check for names with 1.3.
+- **The keep-nothing protection carried out (E54):** with it on, the AI reader refuses the Anthropic API and waits for the instructor's own confirmation of the five points of the Bedrock setup, recorded in the record of use. Safe to take mid-term: yes.
+- **Grading by kind (E40, C9):** reading goes to its own service and model, and categorizing with suggesting to theirs; only handwritten answers are read. Safe to take mid-term: yes.
+- **How each score was decided (E36):** the grades file gains `how` and `ai_differs`; the bulk button names its count, and hand grades are marked "graded by you". Safe to take mid-term: yes; older grades files read as before.
+- **Return stops with answers not graded (E37):** Go back and grade, or Make them anyway, recorded. Safe to take mid-term: yes.
+- **Smaller items:** Suggest grey until the rubrics are approved, with the reason; one grader has no check-out; rubric approvals kept as history; the cost in dollars at a dated published price; older exams listed like new ones; the AI reader's class-list check removed (E55). Safe to take mid-term: yes.
+- **The demo:** booklet 005's Question 3 carries a planted, invented name in handwriting from GradeLoop's own test set (E57), and the test set's pages carry their author. Safe to take mid-term: yes.
+
 ## 1.3, Monday 21 December 2026
 
 **The prepared-folder release,** taken between terms, before terms start in January 2027. "Safe to take mid-term: yes" below marks a change that alters nothing for an exam already in progress. An exam already written as Markdown (exam, solutions and rubric in the input specification's form, figures as images) is brought in as it is, checked, confirmed once, and laid out for print with no Author screens. This release stops at the print shop: no page after Print changes (E46).
