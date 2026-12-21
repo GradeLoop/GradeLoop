@@ -623,10 +623,19 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 
 // ---------------------------------------------------------------- the tasks (addendum 17, O1; rulings register E4, E5, E10, E11)
 {
-  const ORDER = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Proof", "Print file",
-    "Solutions and rubrics", "Exam day", "Sort and match", "Check for names", "AI reader", "Grading", "Return"];   // E4 as amended by E10
-  check("O1a gl_steps.js holds the tasks once, in the order of the rulings register (E4 as amended by E10)", JSON.stringify(GLS.TASKS.map(t => t.name)) === JSON.stringify(ORDER), GLS.TASKS.map(t => t.name).join(", "));
-  const OWN = ORDER.slice(0, 4).concat("Solutions and rubrics");   // the names no page may type (the others are ordinary words a page uses)
+  // 1.2's tasks, E4 as amended by E10: the Author route's, unchanged
+  const ORDER_12 = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Proof", "Print file",
+    "Solutions and rubrics", "Exam day", "Sort and match", "Check for names", "AI reader", "Grading", "Return"];
+  // the intake's three tasks first (E5: one place for task names; docs/INTAKE_INTERFACE.md section 1; coordinator, 20 December 2026, 18:08)
+  const INTAKE = ["Bringing in your exam", "Checking the answer units", "Approving the solutions and rubrics"], ORDER = [...INTAKE, ...ORDER_12];
+  check("O1a gl_steps.js holds the tasks once, in the ruled order: the intake's three (interface section 1), then 1.2's (E4 as amended by E10)", JSON.stringify(GLS.TASKS.map(t => t.name)) === JSON.stringify(ORDER), GLS.TASKS.map(t => t.name).join(", "));
+  const strip0 = h => h.replace(/<[^>]+>/g, "");
+  check("O1a2 an exam from Author shows exactly 1.2's 13 tasks, in 1.2's order (a check-in from before this release reads as Author, E15); a prepared-folder exam, the intake's three and none of Author's",
+    JSON.stringify(GLS.routeTasks(GLS.routeOf(null)).map(t => t.name)) === JSON.stringify(ORDER_12) && JSON.stringify(GLS.routeTasks(GLS.routeOf({ exam: { source: "author" } })).map(t => t.name)) === JSON.stringify(ORDER_12)
+    && JSON.stringify(GLS.routeTasks(GLS.routeOf({ exam: { source: "prepared_folder" } })).map(t => t.name)) === JSON.stringify([...INTAKE, ...ORDER_12.slice(3)])
+    && strip0(GLS.taskView("print", "v1").strip) === strip0(GLS.taskView("print", "v1", { skip: GLS.ROUTE_SKIP.author }).strip) && !/data-task="(bring|units|approve)"/.test(GLS.taskView("print", "v5").strip),
+    GLS.routeTasks("author").map(t => t.name).join(", "));
+  const OWN = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Solutions and rubrics", ...INTAKE];   // the names no page may type (the others are ordinary words a page uses)
   const pages = fs.readdirSync(ROOT).filter(f => /^GradeLoop_.*\.html$/.test(f) || f === "gl_workspace.js");
   const typed = pages.flatMap(f => OWN.filter(n => read(f).includes(n)).map(n => `${f}: "${n}"`));
   check("O1b no page states a task's name of its own: the names come from gl_steps.js only", !typed.length, typed.join("; "));

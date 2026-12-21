@@ -257,7 +257,13 @@
   // Every screen of Author and Print and of Grade says, in one line, which task the instructor is doing now, and its strip
   // names the tasks, done, now and next (rulings register E5). The names and their order are here and nowhere else:
   // E4 as amended by E10; which screens belong to which task, E11. A page passes its screen; GLS.tasks draws the rest.
+  // The prepared-folder route (E17, E25; docs/INTAKE_INTERFACE.md section 1): its three tasks come first, on the intake
+  // page; the Author route's three come next, on Print. Each route skips the other's (ROUTE_SKIP); from Checking questions
+  // for personal information on, both routes share Print's tasks. An exam from Author shows exactly 1.2's tasks.
   const TASKS = [
+    { id: "bring", name: "Bringing in your exam", page: "intake", screens: ["intake-folder", "intake-gate"] },
+    { id: "units", name: "Checking the answer units", page: "intake", screens: ["intake-units"] },
+    { id: "approve", name: "Approving the solutions and rubrics", page: "intake", screens: ["intake-approve", "intake-zip"] },
     { id: "format", name: "Formatting your exam", page: "print", screens: ["author-format"] },
     { id: "figures", name: "Marking the figures", page: "print", screens: ["author-figures"] },
     { id: "content", name: "Checking every question", page: "print", screens: ["author-content"] },
@@ -272,6 +278,11 @@
     { id: "grading", name: "Grading", page: "grade", screens: ["grading"] },
     { id: "return", name: "Return", page: "ret", screens: [] },
   ];
+  // The tasks each route leaves out (checkin.json exam.source: "prepared_folder", or "author", which a check-in from before
+  // this release is read as, E15)
+  const ROUTE_SKIP = { author: ["bring", "units", "approve"], prepared_folder: ["format", "figures", "content"] };
+  const routeOf = c => c && c.exam && c.exam.source === "prepared_folder" ? "prepared_folder" : "author";
+  const routeTasks = route => TASKS.filter(t => !(ROUTE_SKIP[route] || []).includes(t.id));
   // Screens that open a page and belong to no task (E11: choosing the folder)
   const NO_TASK = { print: ["v1"], grade: ["v1"] };
   const TASK = Object.fromEntries(TASKS.map(t => [t.id, t]));
@@ -326,6 +337,6 @@
   }
 
   const GLS = { keyLine, ungradedLine, nextSteps, AFTER_SCAN, SERVICE_NAME, PAGES, PAGE_TITLE, INVENTORY, rowOf, state, paint, paintRow, watch, prefill, termField, examKind, examCode, placeholderCode, draftChoices, CHAT_NAMES,
-    NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown, TASKS, NO_TASK, TASK, taskOf, taskName, taskView, tasks };
+    NOT_ON_ROUTE, notOnRouteLine, FROM, inventoryMarkdown, TASKS, NO_TASK, TASK, taskOf, taskName, taskView, tasks, ROUTE_SKIP, routeOf, routeTasks };
   if (typeof module !== "undefined" && module.exports) module.exports = GLS; else root.GLS = GLS;
 })(typeof window !== "undefined" ? window : globalThis);
