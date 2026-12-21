@@ -27,7 +27,10 @@ ALLOWED_CONNECT = {
     "GradeLoop_reader.html": {"https://api.anthropic.com",  # the online AI services, with the instructor's own key (4 AI reader):
                               "https://bedrock-runtime.us-west-2.amazonaws.com",   # the Anthropic API, or Amazon Bedrock
                               "https://bedrock-runtime.us-east-1.amazonaws.com",   # in a US region of the institution's
-                              "https://bedrock-runtime.us-east-2.amazonaws.com"},  # own AWS account
+                              "https://bedrock-runtime.us-east-2.amazonaws.com",   # own AWS account
+                              "https://bedrock.us-west-2.amazonaws.com",           # Bedrock's list of models, fetched by
+                              "https://bedrock.us-east-1.amazonaws.com",           # Test the connection (P7, E61): no
+                              "https://bedrock.us-east-2.amazonaws.com"},          # student work
 }
 LOCAL = {"'self'", "blob:", "data:", "'none'"}
 # pages whose policy may allow 'unsafe-eval' (running text as code), each with the reason; none since 1.2 (addendum 12, J4):
@@ -41,6 +44,7 @@ EXPECTED_STORE = {
     "gl-read": "Grade: show the AI's reading (on or off)",
     "gl-readfirst": "Grade: reading first (on or off)",
     "gl-reader": "AI reader: the service and model ID chosen (never the key)",
+    "gradeloop.models.*": "the list of model IDs last fetched from each AI service by Test the connection (the service's own list, no student data)",
     "glt:*": "grades file: the learning system's transformer, assignment name and course address, as typed",
     "youdo ticks": "a tick on a 'You do this' box, by page and box",
     "IndexedDB gradeloop/handles": "folder handles only (their names and the permission, never their files), under the keys listed next",
@@ -119,6 +123,7 @@ def main():
                     key = key.strip("'\"`")
                     if key.startswith('"glt:" + ') or key.startswith("glt:"): key = "glt:*"
                     elif key in ("k",): key = "youdo ticks"
+                    elif key.startswith('gradeloop.models." + '): key = "gradeloop.models.*"
                     found.setdefault(("localStorage", key), set()).add(f"{f}:{n}")
                 elif api == "sessionStorage":
                     k = re.search(r'sessionStorage\.(?:setItem|getItem|removeItem)\(\s*([^,)]+)', line[m.start():])
