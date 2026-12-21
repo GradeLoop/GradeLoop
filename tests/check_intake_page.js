@@ -79,6 +79,10 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("I2 with no folder yet, the screen links the guide in prompts\\stage1, in a new tab (B6b)",
       await p.evaluate(() => { const a = [...document.querySelectorAll('[data-gl-screen="intake-folder"] a')].find(x => /How to prepare it/.test(x.textContent));
         return !!a && a.getAttribute("href") === "help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" && a.target === "_blank"; }));
+    const strip = () => p.evaluate(() => [document.getElementById("taskNow").textContent, [...document.querySelectorAll("#taskStrip [data-task]")].map(e => e.dataset.task + ":" + e.className).join(" ")]);
+    let st = await strip();
+    check("I1b the task now and the strip, from gl_steps.js: Now: Bringing in your exam; the strip names the intake's three tasks and none of Author's (E5, interface section 1)",
+      st[0] === "Now: Bringing in your exam" && st[1] === "bring:now units:next approve:later" && !/format|figures|content/.test(st[1]), st.join(" | "));
     const before = {}; for (const k of Object.keys(files)) before[k] = await readFile(PREP, k);
     await p.evaluate(e => { window.__pick.push(e); }, PREP);
     await p.click("#folderPick"); await gateDone();
@@ -126,6 +130,9 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue");
     check("I12 Continue opens the answer units, as the gate read them", await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'))
       && (await p.evaluate(() => [...document.querySelectorAll("#unitsBody tr")].map(t => t.dataset.name).join(" "))) === "1(a) 1(b) 2");
+    st = await strip();
+    check("I12b on the answer units: Now: Checking the answer units; Bringing in your exam done",
+      st[0] === "Now: Checking the answer units" && /bring:done units:now approve:next/.test(st[1]), st.join(" | "));
 
     // no mathematics typesetter: the gate refuses, plainly, as a stop on the gate screen (coordinator, 17:53)
     const p2 = await ctx.newPage(); const errs2 = [];

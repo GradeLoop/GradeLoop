@@ -18,6 +18,7 @@
 <body>
 <header class="top"><h1 class="word">GradeLoop Bring in your exam</h1><span class="links"><span class="muted">Runs on this computer. Only the AI reader sends answers out, with no names.</span><a href="help.html#author-and-print" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
+<div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 <div id="wsBar"></div>
 <p id="route" class="muted"></p>
 
@@ -82,6 +83,9 @@ let root = null, src = null, ci = null, roles = {}, last = null;
 
 function show(which) {
   for (const [k, id] of Object.entries(SCREENS)) $(id).classList.toggle("hide", k !== which);
+  // the task now and the strip, from gl_steps.js (E5): this route's tasks, the Author route's left out (interface section 1)
+  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : [])];
+  GLS.tasks("intake", $(SCREENS[which]).dataset.glScreen, { skip });
   // one main button per screen (U-1): on the gate screen, Continue when nothing stops, otherwise Check the folder again
 }
 const busy = (sec, on) => { if (on) $(sec).setAttribute("data-gl-busy", ""); else $(sec).removeAttribute("data-gl-busy"); };
