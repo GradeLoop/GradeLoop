@@ -24,8 +24,8 @@ Open code, published prompts, privacy claims each with a way to verify the claim
 Each step gets only the data the step needs: any chat assistant for exams and rubrics, which involve no student work; a model on the computer itself for looking for names; an online AI service, approved by the institution, only for cut-out answers.
 *Why:* matching the model to the data is what makes GradeLoop both useful and safe, and keeps each AI step replaceable.
 
-**6. GradeLoop runs in the browser, on the instructor's own computer.**
-No server, no account, no installation beyond a small starter.
+**6. GradeLoop is a local app, on the instructor's own computer.**
+It runs on that computer and uses the browser as its screen. Nothing of it is on the web: no website, no online server, no account, and no installation beyond a small starter.
 *Why:* there is nothing to host or maintain and no service for campus IT to approve; the instructor knows where student records are; GradeLoop works the same on Windows, macOS and Linux.
 
 **7. Start from what the instructor already has.**

@@ -39,7 +39,7 @@ Anything that would let student data leave the instructor's computer other than 
 
 ## What GradeLoop is, for security purposes
 
-GradeLoop is a local app: it runs on the instructor's own computer and uses the browser as its screen. It has no server on the internet, no accounts and no sign-in. Its local server listens only on that computer (127.0.0.1), so nothing on the network can connect to it. The local model that checks answers for names, Ollama, is installed separately and also listens only on that computer by default. Each page lists, in its Content-Security-Policy, the only addresses it may contact.
+GradeLoop is a local app: it runs on the instructor's own computer and uses the browser as its screen. It has no online server, no accounts and no sign-in. Its local server listens only on that computer (127.0.0.1), so nothing on the network can connect to it. The local model that checks answers for names, Ollama, is installed separately and also listens only on that computer by default. Each page lists, in its Content-Security-Policy, the only addresses it may contact.
 
 ## Checking for yourself
 
