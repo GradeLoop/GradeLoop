@@ -434,6 +434,10 @@ A failure stops before Proof, in plain words. Each check has a code. A run lists
 - Its `question` and `points` match the unit (`rubric-mismatch`).
 - `solutions_approval.json` names every unit (`approval-incomplete`).
 
+**The version's own record (1.4, F14):**
+- The version's `changes` agree with its units, its labels choice and its rubrics, and with the version before it (`changes-mismatch`). For each unit's points, answer space, how its answer arrives, its form and its AI tick, and for the labels choice: the version holds the last value recorded, the version before held the first value recorded as `from`, and a value that differs from the version before is recorded. For each rubric: a recorded change happened, and a change that happened is recorded; GradeLoop's own stamp on the file (the unit's name, its points, the version's number) is not a change. Version 1, or a version whose predecessor's record is not at hand, is compared with its recorded values only. The AI tick is not compared where the check-in has no AI.
+- Its words on screen: "Version <k> and its own record of changes disagree. <what disagrees>. Open the answer units, set each one named here as you want it, and GradeLoop makes a new version." What disagrees names the unit, for example: "1(a), whether the AI may read it: the record says it was changed to no, but this version holds yes". On opening the exam again, from the recorded run: "This version does not hold the changes its own record says were made."
+
 **On screen:** "certified" never appears (input spec, section 7). The screen says "GradeLoop checked its own files: everything is in place."
 
 ## 8. The gate (B2)
