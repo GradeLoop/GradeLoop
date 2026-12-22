@@ -364,12 +364,33 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
     await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["intakeBy", "A. Tester99"]); await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove");
     await until(() => document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toZip.hide"), null, 30000);
+    // I14 trace: with I14_FORCE, the page's write of record\given_back.json waits until the test has begun removing the
+    // exam folder (the step after ZA1), so the two meet every time, as they do now and then by timing alone
+    if (process.env.I14_FORCE) await p.evaluate(() => { const o = FileSystemFileHandle.prototype.createWritable;
+      FileSystemFileHandle.prototype.createWritable = async function (...a) { if (this.name === "given_back.json") { const t = Date.now(); while (!window.__removing && Date.now() - t < 12000) await new Promise(r => setTimeout(r, 5)); } return o.apply(this, a); }; });
     await p.click("#toZip"); const wa = p.waitForEvent("download", { timeout: 20000 }).catch(() => null); await p.click("#zipSave"); const da = await wa;
+    // I14: the download is offered before the zip is recorded; the folder is removed only once the page has recorded it
+    // (record\given_back.json and the step zip_given). Root cause of I14: the test removed the exam folder as soon as the
+    // download came, while the page was still writing given_back.json there.
+    const zaRec = process.env.I14_NOFIX ? true : await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.name === "in99_as_written_v1_gradeloop.zip"), null, 20000);
+    if (!process.env.I14_NOFIX) {
+    // I14b: a zip given whose record cannot be written says so, with what to do (it was silent: an uncaught error)
+    const rdA = async rel => { const a = await readFile(EXA, rel); return a ? JSON.parse(Buffer.from(a).toString("utf8")) : null; }, gb0 = await rdA("record/given_back.json");
+    await p.evaluate(() => { const o = FileSystemFileHandle.prototype.createWritable; window.__cw = o;
+      FileSystemFileHandle.prototype.createWritable = async function (...a) { if (this.name === "given_back.json") throw new DOMException("held for the test", "NoModificationAllowedError"); return o.apply(this, a); }; });
+    const errs14 = errs.length, wb = p.waitForEvent("download", { timeout: 20000 }).catch(() => null); await p.click("#zipSave"); const db = await wb;
+    await until(() => /could not record it/.test(document.getElementById("zipSaid").textContent), null, 20000);
+    const said14 = await p.textContent("#zipSaid"), gb1 = await rdA("record/given_back.json");
+    await p.evaluate(() => { FileSystemFileHandle.prototype.createWritable = window.__cw; });
+    check("I14b a zip given whose record cannot be written: the page says the zip is in the downloads but not recorded, and to press Save again; no page error; the record is unchanged",
+      !!db && said14.startsWith("in99_as_written_v1_gradeloop.zip is in your downloads, but GradeLoop could not record it in the exam folder (") && said14.endsWith("Press Save your exam's zip again.")
+      && errs.length === errs14 && JSON.stringify(gb0) === JSON.stringify(gb1), JSON.stringify({ said14, n: errs.length - errs14 }));
+    }
     const za = da ? await unzip(fs.readFileSync(await da.path())) : {};
     check("ZA1 an exam folder named \"as written\", labels as written: the zip is given (in99_as_written_v1_gradeloop.zip), its files keep the names the gate took them by (ZZ999_exam.md, ZZ999_solutions.md, ZZ999_rubric.md), and its own gate finds the exam",
-      !!da && da.suggestedFilename() === "in99_as_written_v1_gradeloop.zip" && ["ZZ999_exam.md", "ZZ999_solutions.md", "ZZ999_rubric.md"].every(k => k in za) && !Object.keys(za).some(k => /^in99_as_written_/.test(k)),
+      !!da && zaRec && da.suggestedFilename() === "in99_as_written_v1_gradeloop.zip" && ["ZZ999_exam.md", "ZZ999_solutions.md", "ZZ999_rubric.md"].every(k => k in za) && !Object.keys(za).some(k => /^in99_as_written_/.test(k)),
       da ? Object.keys(za).filter(k => !k.startsWith("gradeloop/")).join(" ") : await p.textContent("#zipCheck"));
-    await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EXA, PRA]);
+    await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); window.__removing = true; for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EXA, PRA]);
 
     // B4c, the question check after the AI selection (E41; E45 (R7)): a part that asks for a student ID
     const EXQ = "in99_examq", PRQ = "in99_prepq";

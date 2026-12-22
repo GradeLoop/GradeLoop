@@ -529,7 +529,7 @@ function zipGate(files, rec) {
   }
   return { diff, r };
 }
-$("zipSave").onclick = async () => {
+$("zipSave").onclick = async () => { let given = "";
   say("zipCheck", []); $("zipSaid").textContent = "Writing the zip, then checking it before it is given."; $("zipSave").setAttribute("data-gl-busy", "");
   try {
     let k = await lastVersion(), rec = await jsonOf(root, "record", "v" + k, "exam_record.json");
@@ -550,11 +550,17 @@ $("zipSave").onclick = async () => {
     await GLW.writeZip(sink, Object.entries(files).map(([name, data]) => ({ name, data })));
     const zip = new Blob(chunks, { type: "application/zip" }), bytes = new Uint8Array(await zip.arrayBuffer()), name = `${stem}_v${k}_gradeloop.zip`;
     const a = document.createElement("a"); a.href = URL.createObjectURL(zip); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    given = name;   // I14: from here the zip is in the person's downloads; a failure below is a record not written, and is said
     const at = new Date().toISOString(), old = await jsonOf(root, "record", "given_back.json"), zips = Array.isArray(old && old.zips) ? old.zips : [];
     zips.push({ name, version: k, version_fingerprint: vfp, fingerprint: await GLI.sha256Hex(bytes), at });
     await GLW.writeFile(await root.getDirectoryHandle("record", { create: true }), "given_back.json", JSON.stringify({ gradeloop_given_back: 1, zips }, null, 2) + "\n");
     await step({ step: "zip_given", at, by: byName(), version: k, made_by, result: name });
     $("zipSaid").innerHTML = `<span class="ok">Saved: ${esc(name)}.</span>`; setLast({ zip: { name, version: k } });
+  } catch (e) {
+    // I14: an error here was uncaught: the page cleared "Writing the zip" and said nothing, so a zip given but not recorded
+    // looked like a zip given and recorded. It is said now, with what to do.
+    $("zipSaid").innerHTML = given ? `<span class="err">${esc(given)} is in your downloads, but GradeLoop could not record it in the exam folder (${esc(e.message || e)}). Press Save your exam's zip again.</span>`
+      : `<span class="err">GradeLoop could not write the zip (${esc(e.message || e)}).</span>`;
   } finally { $("zipSave").removeAttribute("data-gl-busy"); if (/^Writing the zip/.test($("zipSaid").textContent)) $("zipSaid").textContent = ""; }
 };
 
