@@ -92,6 +92,9 @@ const CASES = ["po99_pdf", "po99_author", "po99_fig"];
     await p.click("#choose");
     await until(() => !document.getElementById("vA").classList.contains("hide") && !!document.getElementById("aGo") && /Check the content/.test(document.getElementById("aTitle").textContent), null, 45000);
     await p.fill("#a_by", "Dr. Test99");
+    // T1 of 22:20: the questions are read slowly here (1.5 s), so the screen is read while they are still being read, as
+    // the intermittent failure did by timing alone
+    await p.evaluate(() => { const o = currentQuestions; currentQuestions = async (...a) => { await new Promise(r => setTimeout(r, 1500)); return o(...a); }; });
     await p.click("#aGo");
     await until(() => !document.getElementById("vQ").classList.contains("hide") || !document.getElementById("v2").classList.contains("hide"), null, 45000);
     const au1 = { vis: await visible(), seq: await p.evaluate(() => window.__seq.slice()), back: await p.evaluate(() => document.getElementById("qBack").textContent), st: await strip() };

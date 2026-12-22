@@ -1262,6 +1262,10 @@ async function questionGate() {
 }
 const FLAG = { firm: '<b class="err">firm</b>', soft: '<b style="color:#B35C00">soft</b>', none: '<span class="ok">none</span>' };
 async function questionCheck() {
+  // T1 of 22:20: the back button names the screen before it from the first moment the screen shows. Root cause: it was set
+  // only after the questions were read (an await), so for that time the screen showed the page's default, "Back to
+  // choosing the folder", on an exam made in Author. Everything before the first await runs in the same task as show("Q").
+  $("qBack").textContent = AU && AU.adir ? "Back to Author" : "Back to choosing the folder";
   const cur = await currentQuestions(), qs = cur.questions;
   const prints = await QC.fingerprints(qs, shaText), rules = qs.map(q => q.noText ? { flag: "none", reasons: [], rules: [] } : QC.checkQuestion(q.text));
   const noText = qs.filter(q => q.noText).length;
@@ -1273,7 +1277,7 @@ async function questionCheck() {
   const prompt = QC.fillPrompt(PROMPTS.questions, qs);
   $("qPrompt").textContent = prompt; $("qCopied").textContent = "";
   $("qCopy").onclick = () => { copyText(prompt, $("qCopied")); PF.qCopied = true; paintReq(); };
-  $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide"); $("qBack").textContent = AU && AU.adir ? "Back to Author" : "Back to choosing the folder";
+  $("qReplyMsg").textContent = ""; $("qSignBlock").classList.add("hide");
   Object.assign(PF, { qCopied: false, qReplyRead: false, qDecided: false, qSigned: false, qGateOk: false, qContinued: false, proofShown: false }); paintReq();
   let parsed = null;
   const decisions = {}, owned = qs.map(q => QC.boxesFor(q, boxState()));   // the answer boxes each question owns
