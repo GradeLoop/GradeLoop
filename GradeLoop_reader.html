@@ -59,6 +59,7 @@
     <p class="muted" id="kindsLine"></p>
   </div>
   <p class="err hide" id="keepNothingRefuse">This exam's check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none.</p>
+  <div id="bedrockChecklistHome"></div>
   <div class="box hide" data-gl-screen="reader-bedrock-checklist" id="bedrockChecklist">
     <h3 style="margin-top:0">Your Bedrock setup, as you confirm it</h3>
     <p>GradeLoop cannot see these settings from the browser. Tick each point you have confirmed with your institution's AWS administrator.</p>
@@ -107,6 +108,7 @@
     <p class="muted">A name, ID or email written inside an answer goes wherever the answer goes. Click any answer that shows one: it stays on this computer and is graded from the handwriting alone.</p>
     <div id="looks"></div>
   </details></div>
+  <div id="bedrockChecklistConfirm"></div>
   <div class="youdo" data-auto id="ydOk"><label><input type="checkbox" id="cOk"> I have read the prompt and what will be sent, and the service above is one my institution allows for student work.</label></div>
   <p><button id="send">Send</button> <button class="quiet" id="cBack">Back</button> <span class="muted" id="sendWhy">Send opens once you tick the box.</span></p>
 </section>
@@ -143,7 +145,11 @@ const PX = 7.87;            // pixels per mm, as on the grading page: the scan's
 const LONG = 1568;          // longest side of an image sent; larger images are scaled down by the service anyway
 const PARALLEL = +(P.get("parallel") || 4);
 const qid = i => "q" + String(i).padStart(2, "0");
-const show = n => [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n));
+// F9 (21:50): the Bedrock checklist goes with the screen Send is on. Root cause: it lived on the first screen only, so on
+// the confirm screen Send was held for points the screen did not show, with Back the only way to them. It is one element,
+// moved, so its ticks, ids and record (ai\bedrock_checklist.json) stay one.
+const placeChecklist = n => { const el = $("bedrockChecklist"), to = $(n === 3 ? "bedrockChecklistConfirm" : "bedrockChecklistHome"); if (el && to && el.previousElementSibling !== to) to.after(el); };
+const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); placeChecklist(n); };
 
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate on Suggest (S4, narrowed by S6)   // examFolder: null when a grading folder is opened on its own
 let AI = {}, RUB = {}, PROMPT = {}, job = null, stopping = false;
@@ -333,7 +339,7 @@ document.querySelectorAll("[data-bedrock-point]").forEach(el => el.onchange = as
   if (![...document.querySelectorAll("[data-bedrock-point]")].every(x => x.checked) || BEDROCK_OK) return;
   const rec = { points: [1, 2, 3, 4, 5], by: (CK && CK.persona && CK.persona.name) || "", at: new Date().toISOString() };
   await writeFile(await aiDir(), "bedrock_checklist.json", JSON.stringify(rec, null, 1));
-  log(`Bedrock setup confirmed by ${rec.by}: five points`); await kindsLoad();
+  log(`Bedrock setup confirmed by ${rec.by}: five points`); await kindsLoad(); sendWhy();
 });
 $("key2").oninput = () => paintReader();
 // P7 (E61): the model list comes from the service, once the key is typed (Test the connection); the last list fetched is kept
@@ -591,7 +597,12 @@ $("lookBox").ontoggle = async () => {
   st.textContent = `All ${total} answers shown. Click any that shows a name, ID or email to keep it out.`;
   delete $("send").dataset.wait; paintReader(); sendWhy();
 };
-function sendWhy() { $("sendWhy").textContent = $("send").getAttribute("aria-disabled") !== "true" ? "" : $("send").dataset.wait ? "Send opens once the list above has finished loading" + ($("cOk").checked ? "." : " and you tick the box.") : "Send opens once you tick the box."; }
+// F9: the line says what holds Send at this moment: the list still loading, the box, or the protection (the five points)
+function sendWhy() {
+  const grey = $("send").getAttribute("aria-disabled") === "true", blk = plan ? sendBlock(plan.svc) : "";
+  $("sendWhy").textContent = !grey ? "" : $("send").dataset.wait ? "Send opens once the list above has finished loading" + ($("cOk").checked ? "." : " and you tick the box.")
+    : !$("cOk").checked ? (blk ? "Send opens once you tick the box. " + blk : "Send opens once you tick the box.") : blk || $("send").dataset.why || "";
+}
 
 // ---------------------------------------------------------------- 4 sending
 // G4: each request's system text names its kind on its first line, so a request can be told apart by what it carries

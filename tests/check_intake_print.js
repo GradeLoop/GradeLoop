@@ -215,6 +215,17 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const st3 = (await readJSON("record/steps.json")).steps.slice(-2);
     check("G4 from the zip screen, No and then Go back to Proof, asked and confirmed: given_to_students (no: back to Proof) and back_to_proof are recorded with who and when (section 4.5)",
       st3[0].step === "given_to_students" && st3[0].result === "no: back to Proof" && st3[1].step === "back_to_proof" && st3[1].by === "A. Tester99", JSON.stringify(st3));
+    // F10 of 21:50 (P10, E42): after Go back to Proof and a changed answer space (unit 1 to 9 cm, a new version, checked),
+    // making the print file again rewrites exam\exam.json with a new layout and new layout_inputs
+    const exJ = () => p.evaluate(async E => { const f = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json").then(h => h.getFile());
+      return { t: await f.text(), m: f.lastModified }; }, EXAM);
+    const f10a = await exJ(), j10a = JSON.parse(f10a.t);
+    const rp10 = await printIt(EXAM, "IP99FN"), f10b = await exJ(), j10b = JSON.parse(f10b.t);
+    const box = j => (j.boxes || []).map(b => b.rect_mm.join(",")).join(";");
+    check("F10 a reprint after Go back to Proof with a changed answer space rewrites exam\\exam.json: a new layout, new layout_inputs (the new version's fingerprint)",
+      rp10 === "printed" && f10b.m > f10a.m && f10b.t !== f10a.t && /^[0-9a-f]{64}$/.test(j10b.layout) && j10b.layout !== j10a.layout
+      && JSON.stringify(j10b.layout_inputs) !== JSON.stringify(j10a.layout_inputs) && j10b.layout_inputs.version_fingerprint !== j10a.layout_inputs.version_fingerprint,
+      JSON.stringify({ rp10, rewritten: f10b.m > f10a.m, layout: [j10a.layout, j10b.layout].map(x => String(x).slice(0, 12)), fp: [j10a.layout_inputs && String(j10a.layout_inputs.version_fingerprint).slice(0, 12), j10b.layout_inputs && String(j10b.layout_inputs.version_fingerprint).slice(0, 12)], boxes: [box(j10a), box(j10b)], keys: Object.keys(j10b.layout_inputs || {}) }));
     // section 4.2: author\ changed after the check: Print stops before Proof, on Confirm, with content-changed
     await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");
       const f = await d.getFileHandle("author_input.md"), t = await (await f.getFile()).text(), w = await f.createWritable(); await w.write(t.replace("Find the equivalent resistance", "Find the resistance")); await w.close(); }, EXAM);
@@ -283,7 +294,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       gl2 === "" && /everything is in place/.test(await p.textContent("#certSay")) && /## Reference material \(optional\)\n\nA table of the standard capacitor values, for every question\.\n\n!\[\]\(figures\/Q5_1\.png\)\n\n## Reference sheets \(optional\)\n\npages: 1-2\nfile: formula_sheet\.pdf/.test(ai2.md)
       && !/handed out separately|REFERENCE SHEET/.test(ai2.md) && ai2.pdf, gl2 + " | " + ai2.md.slice(ai2.md.indexOf("## Reference")));
     // Print, on that exam folder, to the print file
-    const printIt = async (E, code) => { await p.goto(B + "GradeLoop_print.html?noauto=1"); await p.waitForTimeout(1500);
+    async function printIt(E, code) { await p.goto(B + "GradeLoop_print.html?noauto=1"); await p.waitForTimeout(1500);
       await p.evaluate(e => window.__pick.push(e), E); await p.click("#choose");
       if (!(await until(() => !document.getElementById("v2").classList.contains("hide") || !document.getElementById("intakeStop").classList.contains("hide"), null, 90000))) return "not reached";
       if (!(await p.evaluate(() => document.getElementById("intakeStop").classList.contains("hide")))) return "stop:" + await p.evaluate(() => document.getElementById("intakeStop").dataset.code || "");
@@ -294,7 +305,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
         return "no proof: " + await p.evaluate(() => [document.getElementById("fieldStatus") && document.getElementById("fieldStatus").textContent, document.getElementById("toProof").title, (document.getElementById("log") || {}).textContent].join(" | ").slice(-900));
       await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["f_by", "A. Tester99"]); await p.evaluate(() => { window.__t0 = Date.now(); }); await p.click("#approve");
       return (await until(async name => { try { const e = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(name)).getDirectoryHandle("exam");
-        return (await (await e.getFileHandle("approval.json")).getFile()).lastModified >= window.__t0; } catch (x) { return false; } }, E, 180000)) ? "printed" : "not printed"; };
+        return (await (await e.getFileHandle("approval.json")).getFile()).lastModified >= window.__t0; } catch (x) { return false; } }, E, 180000)) ? "printed" : "not printed"; }
     const pr2 = await printIt(EX2, "IP99RF");
     const ex2 = pr2 !== "printed" ? { boxes: [], uncoded_pages: [] } : await p.evaluate(async E => JSON.parse(await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), EX2);
     const rf = ex2.reference || {}, lastBox = Math.max(...ex2.boxes.map(b => b.page)), coded = ex2.pages + 0;

@@ -127,6 +127,20 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     check("3d2 a filled check-in on the prepared route (no exam file, no figures answer): no red on any page; Register the exam makes the folder with no exam file",
       ["services", "persona", "privacy", "exam", "before", "grading"].every(pg => !C.reds(pf, pg, uiAll).length) && !made.error && d && d.items.has("checkin.json")
       && [...sub(d, "author").items.keys()].length === 0 && JSON.parse(d.items.get("checkin.json").data).exam.source === "prepared_folder", made && made.error && made.error.message); }
+  // F1 of 21:50 (reading 4, P5): the saved checkin.json of a prepared-route exam holds no scoring, no "solved by" and no
+  // "drafted by" from the check-in's hidden controls, whether the exam is registered or saved again after the page set them;
+  // on the Author route they are still saved
+  { const pf = v(c => { c.exam.source = "prepared_folder"; c.exam.file = ""; c.exam.figures = null; c.services.grade = true; c.grading.grade_in = "gradeloop"; c.services.ai_solutions = true; c.services.ai_rubrics = true; });
+    const pd = new Dir("GradeLoop exams"); let made = null; try { made = await C.createExam(pd, C.folderName(pf), pf, null, { now: NOW }); } catch (e) { made = { error: e }; }
+    const d = made && made.dir ? pd.items.get(made.dir.name) : null, saved = d ? JSON.parse(d.items.get("checkin.json").data).grading : {};
+    const again = JSON.parse(C.serialize(C.fillDefaults({ ...pf, grading: { ...pf.grading, scoring: "subtract", solutions_by: "Claude", rubric_items_by: "Gemini" } }), { now: NOW })).grading;
+    const au = JSON.parse(C.serialize(C.fillDefaults(v(c => { c.services.grade = true; c.grading.grade_in = "gradeloop"; c.grading.scoring = "subtract"; })), { now: NOW })).grading;
+    const none = g => !("scoring" in g) && !("solutions_by" in g) && !("rubric_items_by" in g);
+    check("F1-2150 the saved checkin.json on the prepared route holds no grading.scoring, solutions_by or rubric_items_by (registered, and saved again after they were set); on the Author route scoring is saved",
+      d && none(saved) && none(again) && au.scoring === "subtract" && typeof au.solutions_by === "string", JSON.stringify({ saved, again, au: au.scoring }));
+    const lines = C.agreementLines ? C.agreementLines(C.load(d.items.get("checkin.json").data)) : null;
+    check("F1-2150 the prepared route's agreement does not state a scoring taken from the hidden control",
+      !lines || [...lines.will].some(x => x.text === "Score with the rubrics of your prepared folder, as you approve them on Bring in your exam.") && ![...lines.will].some(x => /start at 0|start at full marks/.test(x.text)), lines ? JSON.stringify(lines.will.map(x => x.text)) : ""); }
   // 3e (B4c, André Knoesen 15:14 and 18:36): the AI choice per kind, kept in step with 1.2's fields
   // 1.4 (C9, E40): categorizing and suggesting run together on one service and model; only reading may differ
   { const c = filled(); C.aiChange(c, "ai_reading", false); C.aiChange(c, "ai_categorizing_service", "ollama");

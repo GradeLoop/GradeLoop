@@ -120,6 +120,7 @@
   const chatsOf = c => (c.persona.chat_assistants || []).filter(x => CHATS.includes(x));
   // Solutions and rubric items default to the first and second chat assistants ticked on Persona
   function fillDefaults(c) {
+    if (c.exam.source === "prepared_folder") return c;   // F1: not asked on the prepared route (settle keeps none)
     const ch = chatsOf(c);
     if (!c.grading.solutions_by || (c.grading.solutions_by !== ME && !ch.includes(c.grading.solutions_by))) c.grading.solutions_by = ch[0] || ME;
     if (!c.grading.rubric_items_by || (![ME, EARLIER].includes(c.grading.rubric_items_by) && !ch.includes(c.grading.rubric_items_by))) c.grading.rubric_items_by = ch[1] || ME;
@@ -156,6 +157,10 @@
     else if (c.grading.ai.service !== "bedrock") c.grading.ai.region = "";
     if (c.grading.ai.service === "none") c.grading.ai.model = "";
     aiSettle(c);
+    // F1 of 21:50 (reading 4, P5): on the prepared route the scoring comes with the folder's rubrics and the approval screen
+    // asks who solved and who drafted; the check-in keeps none of the three, so nothing is written from its hidden controls.
+    // Root cause: the rows were hidden, but blank()'s defaults (scoring "add") and fillDefaults' names were still saved.
+    if (c.exam.source === "prepared_folder") { delete c.grading.scoring; delete c.grading.solutions_by; delete c.grading.rubric_items_by; }
     // Graders: never below 1 (André Knoesen: "graders must always be 1 or greater")
     const g = isObj(c.grading.graders) ? c.grading.graders : {};
     const n = Number.isFinite(+g.count) ? Math.floor(+g.count) : 1;
@@ -676,7 +681,8 @@ My change:
           const name = x.service === "bedrock" ? `Amazon Bedrock (${x.region})` : x.service === "anthropic" ? "the Anthropic API" : SERVICE_NAME[x.service];
           if (seen.has(name)) continue; seen.add(name); will.push({ text: `Send answers, with no names, to ${name}.`, page: "grading" }); }
       }
-      will.push({ text: `Score with rubrics that ${g.scoring === "subtract" ? "start at full marks, items taking off points" : "start at 0, items adding points"}.`, page: "grading" });
+      will.push({ text: c.exam.source === "prepared_folder" ? "Score with the rubrics of your prepared folder, as you approve them on Bring in your exam."
+        : `Score with rubrics that ${g.scoring === "subtract" ? "start at full marks, items taking off points" : "start at 0, items adding points"}.`, page: "grading" });
     }
     if (s.return && g.grade_in !== "paper") will.push({ text: `Return one graded PDF per student${c.persona.learning_system !== "paper" ? `, and the grades file for ${LS_NAME(c)}` : ""}.`, page: "persona" });
     will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI service.", page: null });

@@ -193,13 +193,24 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const rt0 = sent.runtime.length;
     for (const c of await p.$$("[data-q]")) await c.check();
     await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide"));
+    // F9 (21:50): the confirm screen, reached with no ticks, shows the five points; its line says what holds Send
+    const f9a = await p.evaluate(() => { const el = document.getElementById("bedrockChecklist"); return { inConfirm: !!el.closest("#v3"), shown: el.offsetParent !== null, why: document.getElementById("sendWhy").textContent }; });
     await p.check("#cOk"); await p.waitForTimeout(300);
+    const f9b = await p.evaluate(() => document.getElementById("sendWhy").textContent);
     const s0 = await p.evaluate(() => [document.getElementById("send").getAttribute("aria-disabled"), document.getElementById("send").dataset.why]);
     await p.evaluate(() => document.getElementById("send").click()); await p.waitForTimeout(800);
     check("G3b Send is grey until the five points are ticked, says why, and pressed anyway sends nothing", s0[0] === "true" && s0[1] === "Tick the five points of your Bedrock setup first." && sent.runtime.length === rt0 + 0, JSON.stringify(s0));
-    await p.click("#cBack"); await until(() => !document.getElementById("v2").classList.contains("hide"));
+    // F9: ticked there, on the confirm screen: the record is written and Send opens, with no line holding it
     for (let n = 1; n <= 5; n++) await p.check("#bedrockPoint" + n);
     await until(() => true); const ck = await (async () => { for (let k = 0; k < 40; k++) { const j = await readJ("grading", "ai", "bedrock_checklist.json"); if (j) return j; await p.waitForTimeout(150); } return null; })();
+    await until(() => document.getElementById("send").getAttribute("aria-disabled") === null, null, 5000);
+    const f9c = await p.evaluate(() => ({ send: document.getElementById("send").getAttribute("aria-disabled"), why: document.getElementById("sendWhy").textContent, v3: !document.getElementById("v3").classList.contains("hide") }));
+    const B5 = "Tick the five points of your Bedrock setup first.";
+    check("F9 the confirm screen reached with no ticks shows the five points; its line is true at each moment (the box and the points, then the points); ticked there, the record is written and Send opens",
+      f9a.inConfirm && f9a.shown && f9a.why === "Send opens once you tick the box. " + B5 && f9b === B5 && ck && f9c.v3 && f9c.send === null && f9c.why === "", JSON.stringify({ f9a, f9b, f9c, ck: !!ck }));
+    await p.click("#cBack"); await until(() => !document.getElementById("v2").classList.contains("hide"));
+    const f9d = await p.evaluate(() => { const el = document.getElementById("bedrockChecklist"); return !el.closest("#v3") && el.offsetParent !== null; });
+    check("F9 back on the first screen, the checklist is there again, ticked", f9d && await p.evaluate(() => [1, 2, 3, 4, 5].every(n => document.getElementById("bedrockPoint" + n).checked)));
     check("G3c the ticks are recorded: ai\\bedrock_checklist.json, points 1 to 5, by the check-in's name, with the time", ck && JSON.stringify(ck.points) === "[1,2,3,4,5]" && ck.by === "A. Tester99" && ck.at, JSON.stringify(ck));
     for (const c of await p.$$("[data-q]")) await c.check();
     await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide"));
