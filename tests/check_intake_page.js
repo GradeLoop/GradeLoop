@@ -199,7 +199,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     let C = await p.evaluate(() => [...document.querySelectorAll("#certList li")].map(li => li.dataset.code + ":" + li.dataset.ok));
     let certs = await readJSON("record/certifications.json");
     check("C1 version 1 is checked at once: every check of section 7 passes, \"GradeLoop checked its own files: everything is in place.\"; the run is recorded with its version, fingerprint and made_by, and as a step",
-      C.length === 14 && C.every(x => /:true$/.test(x)) && /GradeLoop checked its own files: everything is in place\./.test(await p.textContent("#certSay"))
+      C.length === 15 && C.every(x => /:true$/.test(x)) && /GradeLoop checked its own files: everything is in place\./.test(await p.textContent("#certSay"))
       && certs.runs.length === 1 && certs.runs[0].version === 1 && certs.runs[0].ok && /^[0-9a-f]{64}$/.test(certs.runs[0].fingerprint) && certs.runs[0].made_by
       && (await readJSON("record/steps.json")).steps.some(x => x.step === "certification" && x.result === "pass"), C.join(" "));
     await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");

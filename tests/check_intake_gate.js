@@ -148,7 +148,7 @@ const versionDone = (async () => {
   // B4b: GradeLoop checks its own files; each planted fault is found by its own code (section 7; V3, AI3)
   { const base = { ...v.shop, "record/v1/exam_record.json": JSON.stringify(v.record) }, enc = t => new TextEncoder().encode(t), dec = b => typeof b === "string" ? b : new TextDecoder().decode(b);
     const c0 = await GLI.certify(base, 1);
-    check("C1 the clean version passes every check of section 7", c0.ok && c0.checks.length === 14 && c0.checks.every(c => c.ok) && GLI.CERT_OK === "GradeLoop checked its own files: everything is in place.");
+    check("C1 the clean version passes every check of section 7", c0.ok && c0.checks.length === 15 && c0.checks.every(c => c.ok) && GLI.CERT_OK === "GradeLoop checked its own files: everything is in place.");
     const plant = async (fn) => { const f = { ...base }; fn(f); const r = await GLI.certify(f, 1); return r.checks.filter(c => !c.ok).map(c => c.code).sort().join(","); };
     const ai = dec(base["author/author_input.md"]);
     const cases = [

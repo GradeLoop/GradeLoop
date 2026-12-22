@@ -8,6 +8,12 @@
 
 **The way-through release,** brought forward (E56), before terms start in January 2027. "Safe to take mid-term: yes" marks a change that alters nothing for an exam already in progress.
 
+### Security
+
+- **Privacy fix: a change to a certified exam could be lost in Bring in your exam (1.3).** In GradeLoop 1.3, on a prepared exam already certified, a change to an answer unit (for example taking off its AI tick) followed at once by Continue could make a new version that kept the old value, while its record showed the change. Print takes each answer box's "people only" mark from that version, so an answer box the instructor had taken off the AI could still be sent to the AI service. 1.4 builds every new version from the state the change was made in, and GradeLoop's own version check now fails a version whose record and contents disagree. Everyone on 1.3 who uses Bring in your exam should update. To check an exam made with 1.3: in `record\v<N>\exam_record.json`, each entry under `changes` must agree with the same unit under `units`. Advisory: see the repository's Security tab. Safe to take mid-term: yes.
+
+### What changed
+
 - **Continue on a prepared folder:** the board's Continue, Where am I?'s link and every step page's Continue now open **Bring in your exam** until version 1 is approved and checked, then go straight to **Proof** (E59). Root cause: the authoring step's page was fixed to Print, and nothing read the exam's route or the intake's record. The zip screen gains "Go on to Proof". Safe to take mid-term: yes.
 - **Where am I?** is on Bring in your exam, and lists **Solutions and rubrics** as a stage of its own, between Author and Print and Exam day (E58). Safe to take mid-term: yes.
 - **Level and the protections, both ways (E53):** the five switches are always enabled; switching one off moves Level to Custom, and all five on shows Maximum. Safe to take mid-term: yes.

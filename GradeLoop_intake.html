@@ -141,6 +141,28 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const SCREENS = { folder: "sFolder", gate: "sGate", units: "sUnits", approve: "sApprove", zip: "sZip" };
 let root = null, src = null, ci = null, roles = {}, last = null;
 
+// One thing at a time (F14): every button that reads or writes this exam's record takes its turn here, in the order pressed,
+// so no step reads the draft, the files or the exam folder after a later button has replaced them. A turn asked for on one
+// exam folder is dropped if another folder has been opened since. While a turn is held, the page counts as writing
+// (GLW.busy), so closing it asks first. A function that runs inside a turn never asks for another.
+let turn = Promise.resolve(), turns = 0;
+function inTurn(fn, anyFolder = false) {
+  const at = root; turns++; GLW.busy(true);
+  const mine = turn.then(() => anyFolder || root === at ? fn() : undefined);
+  turn = mine.catch(() => {});
+  return mine.finally(() => { turns--; GLW.busy(false); });
+}
+const onScreen = which => !$(SCREENS[which]).classList.contains("hide");
+// Leaving the page by one of its own links or its Continue, right after a change: the page leaves once the change is in a
+// version that passed its check, and stays, with the reason on screen, when it is not
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("a[href], #stepNext"); if (!a || !turns) return;
+  const href = a.getAttribute("href"); if (a.target === "_blank" || a.hasAttribute("download") || (href && href.startsWith("#"))) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const lost = lostCount;
+  inTurn(async () => lostCount === lost && !(last && last.certification && !last.certification.ok)).then(go => { if (go) { if (href) location.href = a.href; else { const n = $("stepNext"); if (n) n.click(); } } });
+}, true);
+
 function show(which) {
   for (const [k, id] of Object.entries(SCREENS)) $(id).classList.toggle("hide", k !== which);
   // the task now and the strip, from gl_steps.js (E5): this route's tasks, the Author route's left out (interface section 1)
@@ -152,11 +174,15 @@ const busy = (sec, on) => { if (on) $(sec).setAttribute("data-gl-busy", ""); els
 const freeze = o => { if (o && typeof o === "object") { Object.values(o).forEach(freeze); Object.freeze(o); } return o; };
 const setLast = part => { last = freeze(JSON.parse(JSON.stringify({ ...(last || {}), ...part }))); GLI.last = last; };
 
-GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
+GLW.bar($("wsBar"), { accept: ["exam"], onOpen: h => {
+  for (const id of Object.values(SCREENS)) $(id).classList.add("hide");   // nothing of the exam before can be changed while this one opens
+  return inTurn(() => openExam(h), true); } });
+async function openExam(h) {
   root = h; ci = await GLW.checkin(h);
   const source = ci && ci.exam && ci.exam.source;
   $("route").textContent = source === "prepared_folder" || !ci ? "" : "This exam's check-in chose Author. You can still bring in a prepared folder here.";
   const copy = await dirOf(h, "record", "pre_prepared");
+  await dropUnwritten();
   const k = await lastVersion();
   if (k) { roles = ((await jsonOf(h, "record", "gate.json")) || {}).choices || {};
     try { await openVersion(k); drawNext(); } catch (e) { show("gate"); gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not open this exam's record: ${e.message || e}.`); }
@@ -164,14 +190,14 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   drawNext();
   if (copy && !(await GLW.isEmptyDir(copy))) { const saved = await jsonOf(h, "record", "gate.json"); roles = (saved && saved.choices) || {}; await check(false); }
   else show("folder");
-} });
+}
 
 // ------------------------------------------------------------------ the folder (B1)
 $("folderPick").onclick = async () => {
   let h; try { h = await window.showDirectoryPicker({ mode: "read", id: "gradeloop-prepared" }); } catch (e) { return; }
-  src = h; roles = {}; await take(); };
+  await inTurn(async () => { src = h; roles = {}; await take(); }); };
 $("gateAgain").onclick = async () => {
-  if (src) return take();
+  if (src) return inTurn(take);
   // the original folder is not open in this tab: choose it again (GradeLoop never keeps a handle to it)
   show("folder"); };
 
@@ -261,7 +287,7 @@ function draw(r) {
   const opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`;
   $("rolesBody").innerHTML = Object.keys(r.roles).map(n => `<tr data-file="${esc(n)}" data-role="${r.roles[n]}"${r.labelsMatch[n] ? " data-labels-match" : ""}><td><code>${esc(n)}</code>${r.labelsMatch[n] && r.roles[n] !== "exam" ? ' <span class="muted">same answer units as the exam</span>' : ""}</td>
     <td><select data-f="role" aria-label="What ${esc(n)} is">${opt("exam", "The exam", r.roles[n])}${opt("solutions", "The solutions", r.roles[n])}${opt("rubric", "The rubric", r.roles[n])}${opt("unused", "Not used", r.roles[n])}</select></td></tr>`).join("");
-  $("rolesBody").querySelectorAll("select[data-f=role]").forEach(s => s.onchange = () => { roles = { ...roles, [s.closest("tr").dataset.file]: s.value }; check(true); });
+  $("rolesBody").querySelectorAll("select[data-f=role]").forEach(s => s.onchange = () => { const f = s.closest("tr").dataset.file, v = s.value; inTurn(async () => { roles = { ...roles, [f]: v }; await check(true); }); });
   primary(r.ok);
 }
 $("gateCopy").onclick = async () => {
@@ -269,7 +295,7 @@ $("gateCopy").onclick = async () => {
   const text = "GradeLoop checked my exam folder and lists these points. Please correct the files and give them back to me whole:\n" + (items.join("\n") || "- nothing");
   try { await navigator.clipboard.writeText(text); $("gateCopied").textContent = "Copied."; } catch (e) { $("gateCopied").textContent = "Select the list and copy it."; }
 };
-$("gateContinue").onclick = async () => { if (last && last.gate && last.gate.ok) { await openUnits(); show("units"); } };
+$("gateContinue").onclick = () => inTurn(async () => { if (onScreen("gate") && last && last.gate && last.gate.ok) { await openUnits(); show("units"); } });
 
 // ------------------------------------------------------------------ the answer units (B3; interface sections 3.3, 6.2)
 // The screen's values are kept as the person changes them, in record\units_draft.json, a working file of this screen:
@@ -279,9 +305,9 @@ let draft = null, unitText = new Map();
 // The question check after the AI selection (E41; E45 (R7)): GradeLoop's fixed rules (gl_question_check.js), no AI call, on
 // every unit still AI, as soon as the screen opens and again after every change; advice only (A6), kept in units[n].flags.
 const ADVICE = "Consider making this part non-AI (people only).";
-function flagUnits() {
+function flagUnits(d = draft) {
   let changed = false;
-  for (const u of draft.units) {
+  for (const u of d.units) {
     const want = u.ai && QC.checkQuestion(unitText.get(u.n) || "").flag !== "none" ? ["asks-identity"] : [];
     if (JSON.stringify(u.flags || []) !== JSON.stringify(want)) { u.flags = want; changed = true; }
   }
@@ -298,7 +324,8 @@ async function openUnits() {
   if (!kept || kept.gate_key !== key || flagged) await saveDraft();
   drawUnits();
 }
-async function saveDraft() { const rec = await root.getDirectoryHandle("record", { create: true }); const { deep, ...keep } = draft;
+const copyOf = o => JSON.parse(JSON.stringify(o));
+async function saveDraft(d = copyOf(draft)) { const rec = await root.getDirectoryHandle("record", { create: true }); const { deep, ...keep } = d;
   await GLW.writeFile(rec, "units_draft.json", JSON.stringify(keep, null, 2) + "\n"); setLast({ units: keep }); }
 const showAi = () => GLI.aiUse(ci).scope !== "none";
 // After the print file the exam is frozen (revision 11, section 4.5; E10): the steps record has a print_file with no
@@ -310,6 +337,7 @@ async function refreshFrozen() {
   frozen = lastPrint >= 0 && lastBack < lastPrint; setLast({ frozen }); return frozen;
 }
 function drawUnits() {
+  if ($("unitsBody").querySelector("[data-typed]")) return;   // a value being typed is never wiped by a redraw; its own change redraws
   const sel = (f, cur, opts) => `<select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
   $("labelsChoice").value = draft.labels;
   $("unitsDeep").classList.toggle("hide", !draft.deep); $("unitsDeep").textContent = draft.deep ? draft.deep.text : "";
@@ -323,7 +351,9 @@ function drawUnits() {
     <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`).join("");
   const sum = draft.units.reduce((a, u) => a + (Number(u.points) || 0), 0);
   $("unitsTotal").textContent = `${GLW.count(draft.units.length, "answer unit")}, ${Math.round(sum * 1000) / 1000} points in all.`;
+  $("unitsBody").querySelectorAll("input[type=number]").forEach(el => { el.oninput = () => el.setAttribute("data-typed", ""); el.onblur = () => el.removeAttribute("data-typed"); });
   $("unitsBody").querySelectorAll("[data-f]").forEach(el => el.onchange = async () => {
+    el.removeAttribute("data-typed");
     const tr = el.closest("tr"), n = +tr.dataset.unit, f = el.dataset.f, v = el.type === "checkbox" ? el.checked : el.value;
     const had = draft.changes.length, say = GLI.applyChange(draft, `units[${n}].${f}`, v, byName(), new Date().toISOString());
     flagUnits(); await afterChange(draft.changes.slice(had)); drawUnits();
@@ -334,31 +364,60 @@ function drawUnits() {
   $("labelsChoice").disabled = frozen; $("unitsBody").querySelectorAll("[data-f]").forEach(el => { el.disabled = frozen; });
 }
 $("labelsChoice").onchange = async () => { const had = draft.changes.length; GLI.applyChange(draft, "labels", $("labelsChoice").value, byName(), new Date().toISOString()); await afterChange(draft.changes.slice(had)); drawUnits(); };
-$("unitsContinue").onclick = async () => { const k = await lastVersion(); if (k) return openVersion(k); await openApprove(); show("approve"); };
+$("unitsContinue").onclick = () => {
+  const lost = lostCount; $("sUnits").inert = true;   // Continue waits for the changes already made, and no new one is made meanwhile
+  return inTurn(async () => { if (!onScreen("units") || lostCount !== lost) return;   // a change that was not kept: stay, with the reason on screen
+    const k = await lastVersion(); if (k) return openVersion(k); await openApprove(); show("approve"); }).finally(() => { $("sUnits").inert = false; });
+};
 // Before the approval a change goes to the screen's working file; after it, every change makes a new version, never an
-// edit in place, certified again at once (section 4.1)
-async function afterChange(fresh) {
+// edit in place, certified again at once (section 4.1).
+// F14: the version is made from the last version on disk with exactly the recorded changes applied to it, never from the
+// screen's draft, which another button may have replaced by then. What is recorded and what is made cannot differ.
+let waiting = 0, lostCount = 0, lostSay = "";
+function afterChange(fresh) {
   if (frozen) return;   // never reached through the screen (the fields are disabled); no version is made while frozen
-  if (!(await lastVersion())) return saveDraft();
-  if (fresh.length) await makeNext(fresh);
+  const now = copyOf(draft); fresh = copyOf(fresh); waiting++;
+  return inTurn(async () => {
+    const k = await lastVersion();
+    try {
+      if (!k) return await saveDraft(now);
+      if (!fresh.length) return;
+      if (await refreshFrozen()) throw new Error("the exam has been printed since this page was opened");
+      let prev = await jsonOf(root, "record", "v" + k, "exam_record.json");
+      prev = await rubricsFromGrade(prev) || prev;   // a rubric approved again in Grade meanwhile is a version of its own
+      const next = { labels: prev.labels, units: copyOf(prev.units), changes: [] };
+      for (const c of fresh) GLI.applyChange(next, c.field, c.to, c.by, c.at);
+      if (!next.changes.length) return;
+      flagUnits(next); await makeNext(next, next.changes);
+    } catch (e) {
+      lostCount++; await dropUnwritten();
+      lostSay = `<span class="bad">${await lastVersion() > k ? "GradeLoop made a new version but could not check it" : k ? "GradeLoop did not keep your last change" : "GradeLoop could not save your last change to the exam folder"} (${esc(e.message || e)}). Look at the answer units again before you go on.</span>`;
+      $("unitsSaid").innerHTML = lostSay;
+    } finally {
+      waiting--;
+      if (!waiting && k) { const v = await jsonOf(root, "record", "v" + await lastVersion(), "exam_record.json"); if (v) draft = { labels: v.labels, units: v.units, changes: [], deep: draft.deep }; }
+      if (!waiting && lostSay) { if (!$("unitsSaid").innerHTML.includes("Look at the answer units again")) $("unitsSaid").insertAdjacentHTML("beforeend", " " + lostSay); lostSay = ""; }
+    }
+  });
 }
-async function makeNext(fresh, opts = {}) {
+// from: the units the new version holds, { labels, units }; fresh: its changes. Runs inside a turn.
+async function makeNext(from, fresh, opts = {}) {
   const k = await lastVersion(), prev = await jsonOf(root, "record", "v" + k, "exam_record.json");
+  $("unitsSaid").textContent = `Making version ${k + 1} and checking it.`;
   const files = await copyFiles(), g = GLI.gate(files, { roles }), bin = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, typeof b === "string" ? new TextEncoder().encode(b) : b]));
-  const rubrics = {}; for (const u of draft.units) rubrics[GLI.qid(u.n)] = await jsonOf(root, "grading", "rubric", GLI.qid(u.n) + ".json");
+  const rubrics = {}; for (const u of from.units) rubrics[GLI.qid(u.n)] = await jsonOf(root, "grading", "rubric", GLI.qid(u.n) + ".json");
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const approval = opts.approval || prev.approval;
-  const v = await GLI.makeVersion({ draft: { ...draft, changes: [] }, gate: g, ci, files: bin, approval, prevApproval: prev.approval, version: k + 1, based_on: k, exam_id: prev.exam_id, made_by, changes: fresh, rubrics, sheetPages: await sheetPagesOf(g, bin) });
+  const v = await GLI.makeVersion({ draft: from, gate: g, ci, files: bin, approval, prevApproval: prev.approval, version: k + 1, based_on: k, exam_id: prev.exam_id, made_by, changes: fresh, rubrics, sheetPages: await sheetPagesOf(g, bin) });
   await writeVersion(v);
   await step({ step: "version", at: new Date().toISOString(), by: (fresh[0] && fresh[0].by) || byName(), version: k + 1, made_by, result: await GLI.versionFingerprint(v.record) });
   setLast({ version: v.record });
-  $("unitsSaid").textContent = `Making version ${k + 1} and checking it.`;
   await certifyNow(k + 1);
   // U-6: the confirmation names what was done, on the screen where it was done (coordinator, 21:26)
   const run = last && last.certification;
   $("unitsSaid").innerHTML = run && run.ok ? `<span class="ok">Version ${k + 1} made and checked: everything is in place.</span>`
     : `<span class="bad">Version ${k + 1} made; GradeLoop found a fault in its own files.</span> <a href="#" data-gl-goto="intake-approve" id="unitsSaidOpen">See it on the solutions and rubrics screen</a>`;
-  const a = $("unitsSaidOpen"); if (a) a.onclick = e => { e.preventDefault(); openVersion(k + 1); };
+  const a = $("unitsSaidOpen"); if (a) a.onclick = e => { e.preventDefault(); inTurn(async () => openVersion(await lastVersion())); };
   return v.record;
 }
 // A rubric changed in Grade since the last version (E47 (5); confirmed 15:32): approved again there, it makes a new
@@ -370,13 +429,16 @@ async function rubricsFromGrade(v) {
     const p = `grading/rubric/${GLI.qid(u.n)}.json`, f = await fileOf(root, "grading", "rubric", GLI.qid(u.n) + ".json"); if (!f) continue;
     const b = new Uint8Array(await f.arrayBuffer()), sha = await GLI.sha256Hex(b); if (sha === v.content[p]) continue;
     let r = null; try { r = JSON.parse(new TextDecoder().decode(b)); } catch (e) {}
+    // GradeLoop's own stamp (the unit's name, its points, the version) is not a change made in Grade: a version written only
+    // in part, its page closed meanwhile, leaves rubric files that differ by the stamp alone (F14, second case)
+    if (r && await GLI.sha256Hex(GLI.stampRubric(r, u, v.version)) === v.content[p]) continue;
     (r && r.status === "approved" ? changed : open).push({ u, r, p, from: v.content[p], to: sha });
   }
   rubricPending = open.map(x => x.u.name);
   if (!changed.length || open.length) return null;
   const last = x => { const h = Array.isArray(x.r.history) && x.r.history.length ? x.r.history.at(-1) : {}; return { by: h.by || x.r.approved_by || "", at: h.at || x.r.approved_at || "" }; };
   const newest = changed.map(last).sort((a, b) => a.at < b.at ? -1 : 1).at(-1);
-  return makeNext(changed.map(x => ({ field: x.p, from: x.from, to: x.to, ...last(x) })), { approval: newest });
+  return makeNext({ labels: v.labels, units: copyOf(v.units) }, changed.map(x => ({ field: x.p, from: x.from, to: x.to, ...last(x) })), { approval: newest });
 }
 
 // ------------------------------------------------------------------ the approval, once (B4; E25 point 4, E2, S6, E26)
@@ -410,20 +472,24 @@ function approved(v1) {
 }
 $("intakeBy").oninput = () => approved(null);
 $("solvedBy").oninput = () => approved(null); $("draftedBy").oninput = () => approved(null);
-$("intakeApprove").onclick = async () => {
+$("intakeApprove").onclick = () => {
   const by = $("intakeBy").value.trim(); if (!by || whoMissing().length) return;
+  const now = copyOf(draft), gate = gateNow, who = { solved_by: $("solvedBy").value.trim(), drafted_by: $("draftedBy").value.trim() };   // what the person approved, as it stood when they pressed
+  return inTurn(() => approve(by, who, now, gate));
+};
+async function approve(by, who, now, gate) {
   if (await jsonOf(root, "record", "v1", "exam_record.json")) return;
   const at = new Date().toISOString(), files = await copyFiles();
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const exam_id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now());
   const bin = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, typeof b === "string" ? new TextEncoder().encode(b) : b]));
-  const v = await GLI.makeVersion({ draft, gate: gateNow, ci, files: bin, approval: { by, at, solved_by: $("solvedBy").value.trim(), drafted_by: $("draftedBy").value.trim() }, version: 1, based_on: basedOnZip, exam_id, made_by, changes: draft.changes, sheetPages: await sheetPagesOf(gateNow, bin) });
+  const v = await GLI.makeVersion({ draft: now, gate, ci, files: bin, approval: { by, at, ...who }, version: 1, based_on: basedOnZip, exam_id, made_by, changes: now.changes, sheetPages: await sheetPagesOf(gate, bin) });
   await writeVersion(v);
   await step({ step: "approval", at, by, version: 1, made_by, result: "approved" });
   await step({ step: "version", at, by, version: 1, made_by, result: await GLI.versionFingerprint(v.record) });
   approved(v.record); setLast({ version: v.record });
   await certifyNow(1, by);
-};
+}
 
 // ------------------------------------------------------------------ GradeLoop checks its own files (B4b; section 7)
 // Each version is checked as soon as it is made, and again on Check again, on the files as they are on disk; each run is
@@ -431,11 +497,20 @@ $("intakeApprove").onclick = async () => {
 async function versionFiles(k) {
   const rec = await jsonOf(root, "record", "v" + k, "exam_record.json"), out = {};
   const f = await fileOf(root, "record", "v" + k, "exam_record.json"); if (f) out[`record/v${k}/exam_record.json`] = new Uint8Array(await f.arrayBuffer());
+  // the version before it: the check compares what changed with what is recorded as changed (F14)
+  const pf = k > 1 ? await fileOf(root, "record", "v" + (k - 1), "exam_record.json") : null; if (pf) out[`record/v${k - 1}/exam_record.json`] = new Uint8Array(await pf.arrayBuffer());
   const paths = new Set([...Object.keys((rec && rec.content) || {}), "author/author_input.md", "solutions_approval.json"]);
   for (const u of (rec && rec.units) || []) paths.add(`grading/rubric/${GLI.qid(u.n)}.json`);
   const a = await fileOf(root, "author", "author_input.md"); if (a) for (const m of (await a.text()).matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) paths.add("author/" + m[1].trim());
   for (const p of paths) { const fh = await fileOf(root, ...p.split("/")); if (fh) out[p] = new Uint8Array(await fh.arrayBuffer()); }
   return out;
+}
+// A write refused or cut off (a full disk, the page closed) leaves the next version's record as an empty file: that version was
+// never made, and every page would count it as one. Removed on opening the exam and after a failure; a record with anything in
+// it is never touched.
+async function dropUnwritten() {
+  let k = 1; for (;; k++) { const f = await fileOf(root, "record", "v" + k, "exam_record.json"); if (!f) return; if (!f.size) break; }
+  try { await (await root.getDirectoryHandle("record")).removeEntry("v" + k, { recursive: true }); } catch (e) { /* left as it is */ }
 }
 async function lastVersion() { let k = 0; while (await fileOf(root, "record", "v" + (k + 1), "exam_record.json")) k++; return k; }
 async function certifyNow(k, by) {
@@ -451,6 +526,7 @@ async function certifyNow(k, by) {
   busy("sApprove", false); $("certList").setAttribute("data-gl-done", "");
 }
 function drawCert(res) {
+  $("certAgain").textContent = "Check again"; $("certBox").removeAttribute("data-gl-unchecked");
   $("certSay").innerHTML = res.ok ? `<span class="ok">${esc(GLI.CERT_OK)}</span>` : `<span class="bad">GradeLoop found a fault in its own files. Nothing goes to Proof until it is put right.</span>`;
   $("certList").innerHTML = res.checks.map(c => `<li data-code="${esc(c.code)}" data-ok="${c.ok}">${c.ok ? "" : esc(c.text)}</li>`).join("");
   $("certList").querySelectorAll("li[data-ok=true]").forEach(li => li.classList.add("hide"));
@@ -473,6 +549,13 @@ async function openVersion(k) {
   await openApprove(); show("approve");
   const c = await jsonOf(root, "record", "certifications.json"), run = c && c.runs && c.runs.filter(r => r.version === k).at(-1);
   if (run) { drawCert({ ok: run.ok, checks: run.checks.map(c => ({ ...c, text: GLI.CERT_WORDS[c.code] || "" })) }); $("certBox").classList.remove("hide"); $("certList").setAttribute("data-gl-done", ""); }
+  else drawUnchecked(k);
+}
+// F15: the page was closed or reloaded after the version was written and before it was checked. Said plainly, with both ways on.
+function drawUnchecked(k) {
+  $("certSay").innerHTML = `<span class="bad">Version ${k} was made, but GradeLoop has not checked it: the page was closed before the check finished. Nothing goes to Proof until it is checked.</span> <b>Press Check it now</b>, or change the answer units.`;
+  $("certList").innerHTML = ""; $("certList").removeAttribute("data-gl-done"); $("certAgain").textContent = "Check it now";
+  $("certBox").classList.remove("hide"); $("certBox").setAttribute("data-gl-unchecked", ""); $("toZip").classList.add("hide"); approvePrimary();
 }
 // The page's own Continue (P1, E59): shown once it leads elsewhere, that is once version 1 is certified (then: Proof)
 async function drawNext() {
@@ -481,7 +564,7 @@ async function drawNext() {
   el.classList.toggle("hide", !n || n.href === "GradeLoop_intake.html");
 }
 $("toZip").onclick = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); };
-$("zipBack").onclick = async () => { const k = await lastVersion(); if (k) await openVersion(k); };
+$("zipBack").onclick = () => inTurn(async () => { const k = await lastVersion(); if (k) await openVersion(k); });
 $("zipUnits").onclick = () => $("toUnits").onclick();
 
 // ------------------------------------------------------------------ the zip GradeLoop gives back (B5d; section 5)
@@ -529,7 +612,8 @@ function zipGate(files, rec) {
   }
   return { diff, r };
 }
-$("zipSave").onclick = async () => { let given = "";
+$("zipSave").onclick = () => inTurn(saveZip);
+async function saveZip() { let given = "";
   say("zipCheck", []); $("zipSaid").textContent = "Writing the zip, then checking it before it is given."; $("zipSave").setAttribute("data-gl-busy", "");
   try {
     let k = await lastVersion(), rec = await jsonOf(root, "record", "v" + k, "exam_record.json");
@@ -562,13 +646,14 @@ $("zipSave").onclick = async () => { let given = "";
     $("zipSaid").innerHTML = given ? `<span class="err">${esc(given)} is in your downloads, but GradeLoop could not record it in the exam folder (${esc(e.message || e)}). Press Save your exam's zip again.</span>`
       : `<span class="err">GradeLoop could not write the zip (${esc(e.message || e)}).</span>`;
   } finally { $("zipSave").removeAttribute("data-gl-busy"); if (/^Writing the zip/.test($("zipSaid").textContent)) $("zipSaid").textContent = ""; }
-};
+}
 
 // choosing a zip GradeLoop gave (section 5.4): its own list first, then this exam folder; a changed zip is never resumed
 let zipNow = null;
 document.querySelectorAll("[data-zip-pick]").forEach(b => b.onclick = () => $("zipPick").click());
 $("zipPick").onchange = async () => {
-  const f = $("zipPick").files[0]; $("zipPick").value = ""; if (!f) return;
+  const f = $("zipPick").files[0]; $("zipPick").value = ""; if (f) await inTurn(() => takeZip(f)); };
+async function takeZip(f) {
   const onFolder = !$("sFolder").classList.contains("hide"), where = onFolder ? "zipCheckFolder" : "zipCheck";
   let files; try { files = await GLI.readZip(new Uint8Array(await f.arrayBuffer())); } catch (e) { return say(where, [{ code: "zip-file-changed", text: `GradeLoop cannot read this zip: ${e.message || e}` }]); }
   const k = await lastVersion(), rec = k ? await jsonOf(root, "record", "v" + k, "exam_record.json") : null, gb = await jsonOf(root, "record", "given_back.json");
@@ -578,14 +663,14 @@ $("zipPick").onchange = async () => {
   say("zipCheck", res.checks); setLast({ zipCheck: res.checks.map(c => c.code) });
   $("zipAsNew").classList.toggle("hide", res.checks.some(c => c.code === "zip-ok"));
   if (res.checks.some(c => c.code === "zip-ok")) await resumeFromZip(files, res.manifest, !!here);
-};
-$("zipAsNew").onclick = async () => {
+}
+$("zipAsNew").onclick = () => inTurn(async () => {
   if (await lastVersion()) return say("zipCheck", [...zipNow.res.checks, { text: "This exam folder already holds an exam record. Register a new exam from the check-in, then choose this zip there to take it in as a new prepared folder." }]);
   const files = zipNow.files, copyD = await (await root.getDirectoryHandle("record", { create: true })).getDirectoryHandle("pre_prepared", { create: true });
   for (const [p, b] of Object.entries(files)) if (!p.startsWith("gradeloop/")) { const parts = p.split("/"); let d = copyD; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); await GLW.writeFile(d, parts.at(-1), b); }
   basedOnZip = `a changed zip of ${zipNow.res.manifest ? zipNow.res.manifest.exam_id + " v" + zipNow.res.manifest.version : "an exam"}`;
   await check(true);
-};
+});
 let basedOnZip = null;
 // picking up again (section 5.4, E47 (1)): in the same exam folder, nothing is copied back; in a new one, the record is
 // restored and the version checked again here. With a print record, GradeLoop asks whether the exam was given.
@@ -621,31 +706,32 @@ async function resumeFromZip(files, m, same) {
     zipNow.print = pr; show("zip");
   } else { const k = await lastVersion(); if (k) await openVersion(k); }
 }
-$("givenToStudents").querySelectorAll("[data-answer]").forEach(b => b.onclick = async () => {
+$("givenToStudents").querySelectorAll("[data-answer]").forEach(b => b.onclick = () => inTurn(async () => {
   const yes = b.dataset.answer === "yes";
   if (yes) { await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: await madeByNow(), result: "yes" }); await restorePrint();
     $("givenNext").innerHTML = `The print record is restored. GradeLoop goes on at Exam day: <a href="GradeLoop_checkin.html#board">your board</a>. Printing again needs a deliberate choice. Papers already given to students would no longer match a new print.`; $("givenNo").classList.add("hide"); }
   else { $("givenNo").classList.remove("hide"); $("givenNext").textContent = "Keep that print, or go back to Proof to make a new one."; }
-});
+}));
 async function restorePrint() { const ex = await root.getDirectoryHandle("exam", { create: true }); await GLW.writeFile(ex, "exam.json", JSON.stringify(zipNow.print, null, 2)); }
-$("keepPrint").onclick = async () => { await restorePrint(); await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: await madeByNow(), result: "no: kept the print" }); $("givenNext").innerHTML = `The print record is kept. <a href="GradeLoop_checkin.html#board">Your board</a> shows what comes next.`; };
+$("keepPrint").onclick = () => inTurn(async () => { await restorePrint(); await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: await madeByNow(), result: "no: kept the print" }); $("givenNext").innerHTML = `The print record is kept. <a href="GradeLoop_checkin.html#board">Your board</a> shows what comes next.`; });
 const madeByNow = () => GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
 let backFrom = null;
 const askBack = from => { backFrom = from; $("backToProofAsk").classList.remove("hide"); $("backToProofAsk").scrollIntoView({ block: "center" }); };
 $("goBackToProof").onclick = () => askBack("units");
 $("backToProofCancel").onclick = () => { backFrom = null; $("backToProofAsk").classList.add("hide"); };
-$("backToProofConfirm").onclick = async () => {
-  const from = backFrom; backFrom = null; $("backToProofAsk").classList.add("hide"); if (!from) return;
+$("backToProofConfirm").onclick = () => {
+  const from = backFrom; backFrom = null; $("backToProofAsk").classList.add("hide"); if (from) return inTurn(() => goBack(from)); };
+async function goBack(from) {
   const at = new Date().toISOString(), k = await lastVersion(), made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   if (from === "zip") await step({ step: "given_to_students", at, by: byName(), version: k, made_by: await madeByNow(), result: "no: back to Proof" });
   await step({ step: "back_to_proof", at, by: byName(), version: k, made_by, result: from === "zip" ? "from the zip" : "from the answer units" });
   await refreshFrozen(); drawNext();   // F2: the Continue is read again from the record, so it names Proof
   if (from === "units") drawUnits();
   else $("givenNext").innerHTML = `Recorded. The answer units can be changed again; open <a href="GradeLoop_print.html">Print</a> to make the proof again from this version.`;
-};
+}
 $("backToProof").onclick = () => askBack("zip");
-$("toUnits").onclick = async () => { await refreshFrozen(); $("unitsSaid").textContent = ""; const r = GLI.gate(await copyFiles(), { roles }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); };
-$("certAgain").onclick = async () => { const k = await lastVersion(); if (k) await certifyNow(k); };
+$("toUnits").onclick = () => inTurn(async () => { await refreshFrozen(); $("unitsSaid").textContent = ""; const r = GLI.gate(await copyFiles(), { roles }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); });
+$("certAgain").onclick = () => inTurn(async () => { const k = await lastVersion(); if (k) await certifyNow(k); });
 // the shop files and the version's record, written as the version says (sections 2 and 3)
 async function writeVersion(v) {
   for (const [p, b] of Object.entries(v.shop)) { const parts = p.split("/"); let d = root; for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); await GLW.writeFile(d, parts.at(-1), b); }

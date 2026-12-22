@@ -531,6 +531,8 @@
       exam_record: { version }, history: [{ status: "approved", by: approval.by, at: approval.at, version }] });
     return JSON.stringify(o, null, 1) + "\n";
   }
+  // GradeLoop's own stamp on a rubric file carried to a version: the unit's name and points, and the version's number
+  const stampRubric = (r, u, version) => JSON.stringify({ ...r, question: u.name, points: u.points, exam_record: { version } }, null, 1) + "\n";
   // version k of the exam record and its shop files (sections 3.3, 4.1, 4.2). files: the pre-prepared copy (for figures and
   // its fingerprint); returns { record, shop: { path: text or bytes } }; record.content holds each shop file's SHA-256.
   // rubrics: for a version after the first, each unit's rubric file as it is now ({ qNN: object }): kept, with its label,
@@ -555,7 +557,7 @@
     for (const f of g.figures || []) if (f.file) shop["author/figures/" + base(f.file)] = files[f.file];
     for (const u of units) {
       const now = rubrics && rubrics[qid(u.n)];
-      shop[`grading/rubric/${qid(u.n)}.json`] = now ? JSON.stringify({ ...now, question: u.name, points: u.points, exam_record: { version } }, null, 1) + "\n" : rubricFile(u, gu.get(u.n), g.kind, approval, version);
+      shop[`grading/rubric/${qid(u.n)}.json`] = now ? stampRubric(now, u, version) : rubricFile(u, gu.get(u.n), g.kind, approval, version);
     }
     const pa = prevApproval || approval;
     shop["solutions_approval.json"] = JSON.stringify({ approved_by: pa.by, approved_at: pa.at, before_exam: true, questions: units.map(u => u.name), via: "intake", exam_record: { version } }, null, 1) + "\n";
@@ -635,7 +637,8 @@
     "default-unmarked": "The exam record does not say which answer spaces are GradeLoop's values.", "figure-missing": "The author input names a figure that is not in its figures folder.",
     "content-changed": "A file has changed since GradeLoop wrote it for this version.", "ai-use-incomplete": "The exam record's AI choice is incomplete.",
     "rubric-missing": "A unit has no rubric file.", "items-sum": "A rubric's items do not add up to its unit's points, or it has no kind.", "final-answer-missing": "A rubric file has no final answer.",
-    "approval-missing": "A rubric is not approved.", "rubric-mismatch": "A rubric file names another unit or other points than the exam record.", "approval-incomplete": "The approval does not name every unit." };
+    "approval-missing": "A rubric is not approved.", "rubric-mismatch": "A rubric file names another unit or other points than the exam record.", "approval-incomplete": "The approval does not name every unit.",
+    "changes-mismatch": "This version does not hold the changes its own record says were made." };
   // the units Print will read from the author input: each "label:" line with the points and the answer that follow it
   function authorUnits(t) {
     const out = [], L = t.replace(/\r\n?/g, "\n").split("\n");
@@ -652,6 +655,32 @@
     }
     if (cur && cur.whole && cur.points === null) out.pop();
     return out.filter(u => u.points !== null || u.answer !== null || !u.whole);
+  }
+  // F14: a version's changes and its contents must say the same thing. rec: the version; prev: the one before it (null for
+  // version 1, or when it is not at hand: then only what is recorded is compared). rubricAt(p): a rubric file's object when
+  // the file is still the one this version wrote, else null. Returns what disagrees, in plain words.
+  const FIELD_WORDS = { points: "the points", space_cm: "the answer space", arrives: "how the answer arrives", form: "how the student answers", ai: "whether the AI may read it" };
+  const valueWords = (k, v) => k === "ai" ? (v ? "yes" : "no") : k === "space_cm" ? `${v} cm` : String(v);
+  async function changesOff(rec, prev, rubricAt) {
+    const out = [], chg = Array.isArray(rec.changes) ? rec.changes : [], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const said = new Map(); for (const c of chg) { const s = said.get(c.field); if (s) s.to = c.to; else said.set(c.field, { from: c.from, to: c.to }); }
+    const noAi = r => !r || (r.ai_use || {}).scope === "none";   // with no AI in the check-in, every unit is non-AI whatever its tick was
+    const one = (field, what, k, now, was, hasWas) => {
+      const s = said.get(field);
+      if (s && !same(s.to, now)) out.push(`${what}: the record says it was changed to ${valueWords(k, s.to)}, but this version holds ${valueWords(k, now)}`);
+      else if (hasWas && s && !same(s.from, was)) out.push(`${what}: the record says it was ${valueWords(k, s.from)} before, but the version before holds ${valueWords(k, was)}`);
+      else if (hasWas && !s && !same(now, was)) out.push(`${what}: it changed from ${valueWords(k, was)} to ${valueWords(k, now)}, and the record does not say so`);
+    };
+    one("labels", "The labels", "labels", rec.labels, prev && prev.labels, !!prev);
+    for (const u of rec.units || []) {
+      const was = prev && (prev.units || []).find(x => x.n === u.n);
+      for (const k of Object.keys(FIELD_WORDS)) if (k !== "ai" || !(noAi(rec) || (prev && noAi(prev)))) one(`units[${u.n}].${k}`, `${u.name}, ${FIELD_WORDS[k]}`, k, u[k], was && was[k], !!was);
+      const p = `grading/rubric/${qid(u.n)}.json`, r = was && (prev.content || {})[p] ? rubricAt(p) : null;
+      if (r) { const kept = await sha256Hex(stampRubric(r, was, prev.version)) === prev.content[p];
+        if (kept && said.has(p)) out.push(`${u.name}, its rubric: the record says it was changed, and it was not`);
+        if (!kept && !said.has(p)) out.push(`${u.name}, its rubric: it changed, and the record does not say so`); }
+    }
+    return out;
   }
   async function certify(files, version) {
     const dec = v => typeof v === "string" ? v : v ? new TextDecoder().decode(v) : null;
@@ -697,6 +726,9 @@
     const sa = (() => { try { return JSON.parse(dec(files["solutions_approval.json"])); } catch (e) { return null; } })();
     const notNamed = units.filter(x => !(sa && Array.isArray(sa.questions) && sa.questions.includes(x.name))).map(x => x.name);
     add("approval-incomplete", !notNamed.length, sa ? `The approval does not name ${list(notNamed)}.` : "There is no record of the approval (solutions_approval.json).");
+    const prev = (() => { try { return JSON.parse(dec(files[`record/v${version - 1}/exam_record.json`])); } catch (e) { return null; } })();
+    const off = await changesOff(rec, prev, p => changed.includes(p) ? null : (rub.find(([x]) => `grading/rubric/${qid(x.n)}.json` === p) || [])[1] || null);
+    add("changes-mismatch", !off.length, `Version ${version} and its own record of changes disagree. ${off.join(". ")}. Open the answer units, set each one named here as you want it, and GradeLoop makes a new version.`);
     return { ok: checks.every(c => c.ok), checks, record: rec };
   }
 
@@ -727,6 +759,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { rewritePoints, mathHTML, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { rewritePoints, mathHTML, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);
