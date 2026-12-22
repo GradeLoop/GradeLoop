@@ -126,7 +126,7 @@ async function openFolderNow(h, kind) {
 // nor sent (G1, E35). Each is named "<booklet>/<unit>".
 let BLANKJ = null, CK = null, t1 = 0, nMeasured = 0;
 const boxId = (i, ex) => `${ex}/${Q[i].name}`;
-const blankSet = () => new Set(BLANKJ && BLANKJ.confirmed ? BLANKJ.boxes.filter(b => !(BLANKJ.confirmed.unmarked || []).includes(b)) : []);
+const blankSet = () => new Set(BLANKJ && BLANKJ.confirmed && Array.isArray(BLANKJ.boxes) ? BLANKJ.boxes.filter(b => !(BLANKJ.confirmed.unmarked || []).includes(b)) : []);
 const aiUnits = () => Q.filter(b => !b.people_only);
 // the answers the check covers: every answer of a unit the AI may see, not kept out, not confirmed blank
 function inScope(i, ex) { const a = AI[i].answers[ex] || {}; return !Q[i].people_only && !a.kept_out && !blankSet().has(boxId(i, ex)); }
@@ -140,7 +140,14 @@ function estimate(el = $("namesEstimate")) {
   return N;
 }
 async function blankPage() { return GLW.whileBusy(blankPageNow); }   // busy until the blank boxes are listed
+// F6 (18:26, 19:35): neither choice can be acted on until the search has finished. Root cause: the two buttons were live
+// from the moment the screen showed, and a press during the search confirmed a list not yet made (BLANKJ null), so
+// blankConfirm wrote blank.json with no boxes and blankSet read BLANKJ.boxes of undefined. While the search runs, both
+// buttons are grey and say why (the page is busy, data-gl-busy); blankConfirm refuses without the box list.
+const BLANK_WAIT = "Wait: GradeLoop is still looking for blank answer boxes.";
+let blankReady = false;
 async function blankPageNow() {
+  blankReady = false; for (const id of ["blankLook", "blankGo"]) GLW.need($(id), "grey", BLANK_WAIT);
   $("v2").classList.add("hide"); $("vBlank").classList.remove("hide"); $("blankHead").textContent = "Looking for blank answer boxes…";
   const found = [];
   for (const b of aiUnits()) for (const ex of exams) {
@@ -153,8 +160,11 @@ async function blankPageNow() {
   $("blankList").innerHTML = found.map(f => `<div class="thumb" data-gl-box="${esc(f.id)}"><img src="${f.url}" alt="answer ${esc(f.id)}"><div class="lab"><span>${esc(f.id)}</span>
     <label><input type="checkbox" data-has-writing="${esc(f.id)}"> This box has writing</label></div></div>`).join("");
   const was = BLANKJ; BLANKJ = { ...was, confirmed: { unmarked: [] } }; estimate($("blankEstimate")); BLANKJ = was;
+  blankReady = true; GLW.need($("blankLook"), ""); GLW.need($("blankGo"), "");
 }
 async function blankConfirm(choice) {
+  if (!blankReady || !BLANKJ || !Array.isArray(BLANKJ.boxes)) return;   // F6: never without the box list
+  blankReady = false;   // once: a second press does not confirm again
   const by = (CK && CK.persona && CK.persona.name) || "", unmarked = [...document.querySelectorAll("[data-has-writing]:checked")].map(x => x.dataset.hasWriting);
   BLANKJ = { ...BLANKJ, confirmed: { by, at: new Date().toISOString(), choice, unmarked } };
   await writeFile(await aiDir(), "blank.json", JSON.stringify(BLANKJ, null, 1));

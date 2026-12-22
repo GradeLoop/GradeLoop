@@ -101,7 +101,24 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
       return true; }, [CASE, Object.fromEntries(Object.entries(CROPS).map(([bk, u]) => [bk, Object.fromEntries(Object.entries(u).map(([k, [s, bx]]) => [k, png(s, bx)]))])), NAMES]);
 
     // ---------------------------------------------------------------- Check for names: G1, G2, G13, E57
-    await openCase();
+    // F6 (19:35): both choices pressed while the search still runs. Each answer is read a little slower here, so the
+    // search lasts long enough to press during it; nothing else about the page changes.
+    await p.evaluate(() => { const o = answerCanvas; answerCanvas = async (...a) => { await new Promise(r => setTimeout(r, 250)); return o(...a); }; });
+    const errs0 = errs.length, opening = openCase();
+    const searching = await until(() => document.body.getAttribute("data-gl-busy") === "1" && /^Looking for blank/.test(document.getElementById("blankHead").textContent), null, 30000);
+    await p.click("#blankGo", { force: true }); await p.click("#blankLook", { force: true });   // force: Playwright waits for a grey (aria-disabled) button otherwise
+    const f6during = await p.evaluate(() => ({ head: document.getElementById("blankHead").textContent, go: [document.getElementById("blankGo").getAttribute("aria-disabled"), document.getElementById("blankGo").dataset.why],
+      look: [document.getElementById("blankLook").getAttribute("aria-disabled"), document.getElementById("blankLook").dataset.why], list: !document.getElementById("blankList").classList.contains("hide") }));
+    const early = await readJ("grading", "ai", "blank.json");
+    await opening;
+    const f6after = await p.evaluate(() => ({ head: document.getElementById("blankHead").textContent, go: document.getElementById("blankGo").getAttribute("aria-disabled"), look: document.getElementById("blankLook").getAttribute("aria-disabled"),
+      boxes: document.querySelectorAll("[data-gl-box]").length, checking: document.getElementById("namesProgress").hasAttribute("data-total") }));
+    const W6 = "Wait: GradeLoop is still looking for blank answer boxes.";
+    check("F6 pressed during the search, Look them over and Go ahead without looking are grey and say why, act on nothing and log no page error; ai\\blank.json is not written",
+      searching && /^Looking for blank/.test(f6during.head) && f6during.go[0] === "true" && f6during.go[1] === W6 && f6during.look[0] === "true" && f6during.look[1] === W6 && !f6during.list && early === null && errs.length === errs0,
+      JSON.stringify({ searching, f6during, early: !!early, errs: errs.slice(errs0) }));
+    check("F6 once the search ends, the screen lists the boxes, both choices are open, nothing is confirmed and Check for names has not started",
+      /look/.test(f6after.head) && f6after.go === null && f6after.look === null && f6after.boxes === 2 && !f6after.checking && (await readJ("grading", "ai", "blank.json")) === null, JSON.stringify(f6after));
     const blankShown = await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, 60000);
     await until(() => !document.body.hasAttribute("data-gl-busy"), null, 30000);
     const busy1 = await p.evaluate(() => window.__busy);
@@ -211,6 +228,33 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const brd = await p.evaluate(() => ({ take: document.querySelectorAll("[data-take]").length, states: [...document.querySelectorAll("#board [data-state]")].map(r => r.getAttribute("data-state")), text: document.getElementById("board").textContent }));
     check("G8 one grader (the check-in: no other graders): no check-out; every question \"available\"; no \"free\" and no \"you have\"",
       brd.take === 0 && brd.states.length === 4 && brd.states.every(x => x === "available") && !/\bfree\b|you have/.test(brd.text), JSON.stringify(brd));
+    // ---------------------------------------------------------------- F8 (20:22): keep-nothing on and the Anthropic API chosen,
+    // in grading.ai alone (a check-in with no grading.ai_use) or per kind in grading.ai_use: the reader refuses with the
+    // interface's sentence, Read, Suggest and Test the connection send nothing, and no request at all goes to api.anthropic.com
+    const REF = "This exam's check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none.";
+    const setAi = (mode) => p.evaluate(async ([n, mode]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n);
+      const c = JSON.parse(await (await (await d.getFileHandle("checkin.json")).getFile()).text());
+      const A = { service: "anthropic", region: null, model: "claude-opus-5-5" }, Bk = { service: "bedrock", region: "us-west-2", model: "us.anthropic.invented-one-v1" };
+      if (mode === "ai") { c.grading.ai = { service: "anthropic", region: "", model: "claude-opus-5-5" }; delete c.grading.ai_use; }
+      else { c.grading.ai = { service: "bedrock", region: "us-west-2", model: Bk.model };
+        c.grading.ai_use = { scope: "all", reading: { on: true, ...(mode === "reading" ? A : Bk) }, categorizing: { on: true, ...(mode === "suggesting" ? A : Bk) }, suggesting: { on: true, ...(mode === "suggesting" ? A : Bk) } }; }
+      const w = await (await d.getFileHandle("checkin.json")).createWritable(); await w.write(JSON.stringify(c)); await w.close(); return true; }, [CASE, mode]);
+    const a0 = sent.anthropic.length, f8 = {};
+    for (const mode of ["ai", "reading", "suggesting"]) {
+      await setAi(mode); await open("GradeLoop_reader.html"); await openCase();
+      await until(() => document.querySelectorAll("[data-q]").length > 0 && !document.body.hasAttribute("data-gl-busy"));
+      await p.fill("#key", KEY); if (await p.$("#key2:visible")) await p.fill("#key2", KEY);
+      for (const c of await p.$$("[data-q]")) await c.check();
+      await p.click("#test"); await p.waitForTimeout(1500);
+      const st = mode === "suggesting" ? "#goSuggest" : "#goRead";
+      await p.click(st, { force: true }); await p.waitForTimeout(800);
+      if (!(await p.evaluate(() => document.getElementById("v3").classList.contains("hide")))) { await p.check("#cOk", { force: true }); await p.waitForTimeout(300); await p.click("#send", { force: true }); await p.waitForTimeout(1500); }
+      f8[mode] = await p.evaluate(R => { const el = document.getElementById("keepNothingRefuse"); return { shown: !!el && !el.classList.contains("hide") && el.offsetParent !== null, text: el ? el.textContent : "",
+        send: document.getElementById("send").getAttribute("aria-disabled"), why: document.getElementById("send").dataset.why || "", go: [document.getElementById(R).getAttribute("aria-disabled"), document.getElementById(R).dataset.why], plan: !document.getElementById("v3").classList.contains("hide") }; }, st.slice(1));
+    }
+    check("F8 keep-nothing on: the Anthropic API chosen in grading.ai alone, or for reading, or for categorizing and suggesting in grading.ai_use, is refused with the interface's sentence",
+      ["ai", "reading", "suggesting"].every(m => f8[m].shown && f8[m].text === REF), JSON.stringify(f8));
+    check("F8 nothing is sent for a refused kind: no request at all reached api.anthropic.com (models list, test or Send)", sent.anthropic.length === a0, JSON.stringify(sent.anthropic.slice(a0)));
     check("no page errors", errs.length === 0, errs.join(" | "));
   } catch (e) { check("the run", false, e && e.stack); }
   finally {

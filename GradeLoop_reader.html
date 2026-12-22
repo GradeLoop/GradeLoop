@@ -256,7 +256,7 @@ async function call(svc, system, content, max) {
   let wait = 2000;
   for (let attempt = 1; ; attempt++) {
     let r, txt = "";
-    try { r = await fetch(svc.url, { method: "POST", headers: svc.headers, body: JSON.stringify(svc.body(system, content, max)) }); txt = await r.text(); }
+    try { r = await reach(svc, svc.url, { method: "POST", headers: svc.headers, body: JSON.stringify(svc.body(system, content, max)) }); txt = await r.text(); }
     catch (e) { if (attempt >= 5) throw new Error("the service could not be reached (" + e.message + "). Check the connection and that the service allows calls from a browser."); await new Promise(res => setTimeout(res, wait)); wait *= 2; continue; }
     if (r.ok) { const j = JSON.parse(txt); return { text: (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""), usage: j.usage || {}, status: r.status, stop: j.stop_reason }; }
     if ((r.status === 429 || r.status >= 500) && attempt < 6) { const ra = +r.headers.get("retry-after"); await new Promise(res => setTimeout(res, ra > 0 && ra < 120 ? ra * 1000 : wait)); wait *= 2; continue; }
@@ -295,6 +295,15 @@ const keyFor = prov => (usedProvs().indexOf(prov) === 1 ? $("key2") : $("key")).
 const REFUSE_ANTHROPIC = "This exam's check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none.";
 // G3 (E54, E50 (2)): with the keep-nothing protection on, the Anthropic API is refused and Bedrock waits for the instructor's
 // own confirmation of its setup, once per exam folder. With the protection off, nothing here applies.
+// F8 (20:22): every request this page makes to an AI service goes through reach(), which refuses the Anthropic API while
+// the keep-nothing protection is on: Send, Test the connection and the model list alike. Root cause of F8: the refusal
+// sat in call() only, so Test the connection's model list (fetchModels) reached api.anthropic.com, and Read and Suggest
+// stayed pressable for a refused kind. The Bedrock list carries no student work and is not held for the checklist.
+async function reach(svc, url, init) {
+  if (KEEP_NOTHING && svc && svc.prov === "anthropic") throw new Error(REFUSE_ANTHROPIC);
+  return fetch(url, init);
+}
+const kindRefused = step => { const k = kindSpec(step); return KEEP_NOTHING && !!k && k.prov === "anthropic"; };
 function sendBlock(svc) {
   if (!KEEP_NOTHING || !svc) return "";
   if (svc.prov === "anthropic") return REFUSE_ANTHROPIC;
@@ -349,7 +358,7 @@ async function fetchModels(svc) {
   if (svc.prov === "anthropic") {
     const ids = []; let after = null;
     for (let n = 0; n < 10; n++) {
-      const r = await fetch("https://api.anthropic.com/v1/models?limit=1000" + (after ? "&after_id=" + encodeURIComponent(after) : ""), { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" } });
+      const r = await reach(svc, "https://api.anthropic.com/v1/models?limit=1000" + (after ? "&after_id=" + encodeURIComponent(after) : ""), { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" } });
       if (!r.ok) throw new Error("the service answered " + r.status);
       const j = await r.json(); ids.push(...(j.data || []).map(m => m.id).filter(Boolean)); if (!j.has_more || !j.last_id) break; after = j.last_id;
     }
@@ -358,7 +367,7 @@ async function fetchModels(svc) {
   if (svc.prov === "bedrock") {
     const ids = []; let tok = null;
     for (let n = 0; n < 10; n++) {
-      const r = await fetch(`https://bedrock.${svc.region}.amazonaws.com/inference-profiles?typeEquals=SYSTEM_DEFINED&maxResults=1000` + (tok ? "&nextToken=" + encodeURIComponent(tok) : ""), { headers: { authorization: "Bearer " + key, accept: "application/json" } });
+      const r = await reach(svc, `https://bedrock.${svc.region}.amazonaws.com/inference-profiles?typeEquals=SYSTEM_DEFINED&maxResults=1000` + (tok ? "&nextToken=" + encodeURIComponent(tok) : ""), { headers: { authorization: "Bearer " + key, accept: "application/json" } });
       if (!r.ok) throw new Error("the service answered " + r.status);
       const j = await r.json();
       ids.push(...bedrockProfiles(j));
@@ -376,7 +385,7 @@ async function modelListNow(svc) {
     try { localStorage.setItem("gradeloop.models." + svc.prov, JSON.stringify({ fetched_at: new Date().toISOString(), ids })); } catch (e) {}
     log(`model list from ${svc.label}: ${ids.length} models`);
   } catch (e) {
-    modelListShow(svc.prov, null); $("modelListNote").textContent = "Could not get the service's list; showing GradeLoop's own list."; $("modelListNote").classList.remove("hide");
+    modelListShow(svc.prov, null); $("modelListNote").textContent = e.message === REFUSE_ANTHROPIC ? REFUSE_ANTHROPIC : "Could not get the service's list; showing GradeLoop's own list."; $("modelListNote").classList.remove("hide");
     log(`model list not had from ${svc.label}: ${e.message}`);
   }
 }
@@ -428,6 +437,9 @@ function paintReader(more = {}) {
   { const qs = ticked().length ? ticked() : Q.filter(b => !b.people_only).map(b => b.i), first = qs.find(i => !rubOk(i));
     if (first != null) GLW.need($("goSuggest"), "grey", `First approve the rubric of ${Q[first].name}, in Grade.`);
     else if (!kindSpec("suggest")) GLW.need($("goSuggest"), "grey", "This exam's check-in has categorizing and suggesting off."); }
+  // F8: a kind on the Anthropic API under keep-nothing cannot be started; the refusal says why
+  if (kindRefused("read")) GLW.need($("goRead"), "grey", REFUSE_ANTHROPIC);
+  if (kindRefused("suggest")) GLW.need($("goSuggest"), "grey", REFUSE_ANTHROPIC);
   // the question ticks Read and Suggest need: red until one is ticked, then the ticked ones green (addendum 2, A13)
   const any = ticked().length > 0; for (const c of document.querySelectorAll("[data-q]")) { if (any && !c.checked) GLW.need(c, ""); else GLS.paintRow("reader", "qTick", c, { ticked: c.checked }); }
 }
