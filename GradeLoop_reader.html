@@ -87,7 +87,7 @@
     <label class="muted" style="margin-left:8px"><input type="checkbox" id="again"> read or suggest again answers already done</label>
   </p>
   <p id="err2" class="err"></p>
-  <p id="readerNext" style="margin-top:12px"></p>
+  <div id="readerNextHome"></div><p id="readerNext" style="margin-top:12px"></p>
 
   <h2>Names written inside answers</h2>
   <div class="box" id="held"></div>
@@ -121,6 +121,7 @@
   <p id="rText" class="muted"></p>
   <p id="runCost" class="muted"></p>
   <p><button class="quiet" id="stop">Stop after the calls in flight</button> <button id="rDone" class="hide">Back to the questions</button></p>
+  <div id="readerNextRunHome"></div>
   <div id="rErr" class="err"></div>
 </section>
 
@@ -149,7 +150,9 @@ const qid = i => "q" + String(i).padStart(2, "0");
 // the confirm screen Send was held for points the screen did not show, with Back the only way to them. It is one element,
 // moved, so its ticks, ids and record (ai\bedrock_checklist.json) stay one.
 const placeChecklist = n => { const el = $("bedrockChecklist"), to = $(n === 3 ? "bedrockChecklistConfirm" : "bedrockChecklistHome"); if (el && to && el.previousElementSibling !== to) to.after(el); };
-const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); placeChecklist(n); };
+// F11: the step's one Continue (#readerNext, one #stepNext) goes with the screen: the questions, or the run once it ends
+const placeNext = n => { const el = $("readerNext"), to = $(n === 4 ? "readerNextRunHome" : "readerNextHome"); if (el && to && el.previousElementSibling !== to) to.after(el); };
+const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); placeChecklist(n); placeNext(n); };
 
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate on Suggest (S4, narrowed by S6)   // examFolder: null when a grading folder is opened on its own
 let AI = {}, RUB = {}, PROMPT = {}, job = null, stopping = false;
@@ -648,7 +651,7 @@ $("send").onclick = async () => {
   // the run's own line, for the record of use: what was planned, and what stayed on this computer
   await callLog({ type: "run", time: new Date().toISOString(), step, kind: step === "read" ? "reading" : "categorize_suggest", service: svc.prov, endpoint: svc.url, model: svc.model, answers: work.length, runs, calls: work.length * runs,
     held_back: plan.held, kept_out: plan.ticked.reduce((n, i) => n + exams.filter(ex => (AI[i].answers[ex] || {}).kept_out).length, 0), name_check: GATE ? "on" : "off" });
-  show(4); stopping = false; $("rDone").classList.add("hide"); $("stop").classList.remove("hide"); GLW.need($("stop"), ""); $("rErr").textContent = "";
+  show(4); stopping = false; $("rDone").classList.add("hide"); $("readerNext").innerHTML = ""; $("stop").classList.remove("hide"); GLW.need($("stop"), ""); $("rErr").textContent = "";
   $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${work.length} answers, ${svc.label}`;
   const run = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
     name_check: GATE ? "required (Check for names, on this computer)" : "turned off by the instructor", name_check_set_at: GATESET };
@@ -709,6 +712,9 @@ $("send").onclick = async () => {
   { const pr = GLP.price(svc.prov, svc.model);
     $("runCost").textContent = pr ? `about $${Math.max(0.01, (tin * pr.input_per_mtok + tout * pr.output_per_mtok) / 1e6).toFixed(2)} at the service's published price, checked ${pr.checked}` : `price not in GradeLoop for this model; see ${GLP.pricePage(svc.prov)}`; }
   $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
+  // F11: once the files are written, the status, Where am I? and a Continue on this screen are drawn again from them
+  // (busy until then). Root cause, with the count in gl_workspace.js: the run screen had no Continue and nothing redrew.
+  await GLW.whileBusy(async () => { table(); if (examFolder) await GLW.continueBar($("readerNext"), examFolder); GLW.where({}); paintReader(); });
   } finally { release(); }
 };
 $("stop").onclick = () => { stopping = true; GLW.need($("stop"), "grey", "Stopping after the calls in flight."); };

@@ -49,7 +49,9 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     p = await ctx.newPage();
     const errs = []; p.on("pageerror", e => errs.push(e.message));
     // the stand-ins; anything else off this address is refused
-    let checking = null;
+    let checking = null, anthropicOk = false;
+    // the stand-in's replies, by the kind on the system text's first line (G4): a reading, or the verdicts on the two items
+    const reply = sys => /^GradeLoop kind: categorize_suggest/.test(String(sys || "")) ? "@@ITEM 1 met\ninvented\n@@ITEM 2 not_met\ninvented\n@@REVIEW no\n@@END" : "invented reading\n@@FLAGS none\n@@END";
     await p.route(u => !u.href.startsWith(B), async r => {
       const u = r.request().url(), h = r.request().headers();
       if (u.startsWith("http://127.0.0.1:11434/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
@@ -61,7 +63,8 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
           : box === "994/Q2" ? "```json\n" + JSON.stringify({ handwriting: "Name: invented", name: ["Invented Name"] }) + "\n```"
           : JSON.stringify({ handwriting: "working", names: [], numbers: [], emails: [] });
         return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content } }) }); }
-      const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      // a wildcard does not cover Authorization (the Bedrock key): it is named, so no preflight fails and no call is retried
+      const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, x-api-key, anthropic-version, anthropic-dangerous-direct-browser-access, *" };
       if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET, POST" } });
       if (/^https:\/\/bedrock\.us-[a-z]+-\d\.amazonaws\.com\/inference-profiles/.test(u)) { sent.list++; if ((h.authorization || "") !== "Bearer " + KEY) sent.badKey++;
         // F5: the reply shape AWS documents for ListInferenceProfiles, in two pages joined by nextToken
@@ -72,11 +75,16 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
           ? { inferenceProfileSummaries: [prof("us.anthropic.invented-two-v1"), prof("us.anthropic.invented-old-v1", "LEGACY")] }
           : { inferenceProfileSummaries: [prof("us.anthropic.invented-one-v1"), prof("eu.anthropic.invented-one-v1")], nextToken: "invented-page-2" }) }); }
       if (/^https:\/\/bedrock-runtime\./.test(u)) { const body = JSON.parse(r.request().postData() || "{}"); sent.runtime.push(body.system || ""); if ((h.authorization || "") !== "Bearer " + KEY) sent.badKey++;
-        return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ content: [{ type: "text", text: "invented reading\n@@FLAGS none\n@@END" }], usage: { input_tokens: 1000, output_tokens: 200 }, stop_reason: "end_turn" }) }); }
-      if (/^https:\/\/api\.anthropic\.com\//.test(u)) { sent.anthropic.push(u); return r.fulfill({ status: 500, headers: cors, body: "{}" }); }
+        return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ content: [{ type: "text", text: reply(body.system) }], usage: { input_tokens: 1000, output_tokens: 200 }, stop_reason: "end_turn" }) }); }
+      if (/^https:\/\/api\.anthropic\.com\//.test(u)) { sent.anthropic.push(u);
+        // F11: the Anthropic API answers only while the run allows it (keep-nothing off); otherwise as before, an error
+        if (!anthropicOk) return r.fulfill({ status: 500, headers: cors, body: "{}" });
+        if (/\/v1\/models/.test(u)) return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ data: [{ id: "claude-invented-1" }], has_more: false }) });
+        const body = JSON.parse(r.request().postData() || "{}");
+        return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ content: [{ type: "text", text: reply(body.system) }], usage: { input_tokens: 1000, output_tokens: 200 }, stop_reason: "end_turn" }) }); }
       return r.abort();
     });
-    const open = async page => { await p.goto(B + page + "?noauto=1"); await p.waitForTimeout(1000); };
+    const open = async page => { await p.goto(B + page + "?noauto=1" + (process.env.PAR ? "&parallel=" + process.env.PAR : "")); await p.waitForTimeout(1000); };
     const until = async (fn, arg, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(150); } return false; };
     const openCase = () => p.evaluate(async n => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n); await openFolder(d, "exam"); }, CASE);
     const readJ = (...f) => p.evaluate(async ([n, f]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n); for (const x of f.slice(0, -1)) d = await d.getDirectoryHandle(x);
@@ -226,6 +234,51 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const q1r = await readJ("grading", "ai", "q01.json");
     check("G1 E57 F4 no reading for the blank box (991/Q1), the held ones (993/Q3, 994/Q2) or any people-only answer (Q4)",
       q0 && !(q0.answers["991"] || {}).reading && !(q2 && q2.answers["993"] && q2.answers["993"].reading) && !(q1r && q1r.answers["994"] && q1r.answers["994"].reading) && !(q3 && Object.values(q3.answers || {}).some(a => a.reading)), "");
+
+    // ---------------------------------------------------------------- F11 (23:00): after a full run, the status and Continue
+    // follow the files written. sendable: the answers the reader may send (not people only, blank, held or kept out).
+    // the run's own end line, cleared by the test before each Send, so a finished earlier run is never taken for this one
+    const f11 = async () => { for (let t = Date.now(); Date.now() - t < 90000; await p.waitForTimeout(+(process.env.POLL || 3000)))
+        if (await p.evaluate(() => /^(Read|Suggested): \d+ of \d+ answers/.test(document.getElementById("rText").textContent) && !document.body.hasAttribute("data-gl-busy") && !document.getElementById("rDone").classList.contains("hide"))) break;
+      return p.evaluate(async n => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n), g = await d.getDirectoryHandle("grading"), ai = await g.getDirectoryHandle("ai");
+        const jr = async f => { try { return JSON.parse(await (await (await ai.getFileHandle(f)).getFile()).text()); } catch (e) { return { answers: {} }; } }, bj = await jr("blank.json"), blank = new Set(bj.boxes);
+        const exam = JSON.parse(await (await (await (await g.getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), files = [];
+        for (let i = 0; i < exam.boxes.length; i++) { const A = (await jr("q0" + i + ".json")).answers, b = exam.boxes[i];
+          const send = b.people_only ? [] : ["991", "992", "993", "994"].filter(e => !blank.has(`${e}/${b.name}`) && !(A[e] && A[e].kept_out) && !(A[e] && A[e].held && !A[e].cleared));
+          files.push(`${send.filter(e => A[e] && typeof A[e].reading === "string").length}/${send.length} read, ${send.filter(e => A[e] && Array.isArray(A[e].met)).length}/${send.length} suggested`); }
+        const S = await GLW.examStatus(d), rd = S.items.find(x => x.id === "reader"), sn = document.getElementById("stepNext");
+        return { files, panel: rd.sub.map(x => x.detail), detail: rd.detail, done: rd.done, sn: sn ? [sn.textContent, sn.getAttribute("data-gl-continue"), sn.offsetParent !== null, !!sn.closest("#v4")] : null }; }, CASE); };
+    // a changed check-in signed again, as the fixture signs it, so the agreement stays current
+    const resign = (mut) => p.evaluate(async ([n, mut]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n), put = async (m, t) => { const w = await (await d.getFileHandle(m, { create: true })).createWritable(); await w.write(t); await w.close(); };
+      const c = JSON.parse(await (await (await d.getFileHandle("checkin.json")).getFile()).text());
+      c.privacy.ai_keeps_nothing = mut.keepNothing; c.privacy.level = mut.keepNothing ? "maximum" : "custom";
+      const K = mut.prov === "anthropic" ? { on: true, service: "anthropic", region: null, model: "claude-invented-1" } : { on: true, service: "bedrock", region: "us-west-2", model: "us.anthropic.invented-one-v1" };
+      c.grading.ai = { service: K.service, region: K.region || "", model: K.model }; c.grading.ai_use = { scope: "all", reading: { ...K }, categorizing: { ...K }, suggesting: { ...K } }; GLC.settle(c); GLC.aiSettle(c);
+      const sig = { signed_by: "A. Tester99", signed_at: "2026-12-21T09:00:00-08:00" }, html = GLC.agreementHTML(c, sig); c.agreement = { ...sig, sha256: await GLC.sha256(html) };
+      await put("agreement.html", html); await put("checkin.json", JSON.stringify(c)); return true; }, [CASE, mut]);
+    const r11a = await f11();
+    check("F11 after a full reading (Bedrock, the checklist ticked): the status counts what was read, as the files say; the AI reader is done and the Continue on the run screen names Grade (ruling of 00:15: Suggest optional)",
+      JSON.stringify(r11a.panel) === JSON.stringify(r11a.files) && /^4 of 4 questions read, \d+ suggested$/.test(r11a.detail) && r11a.done && r11a.sn && r11a.sn[0] === "Continue: Grade" && r11a.sn[1] === "grade" && r11a.sn[2] && r11a.sn[3], JSON.stringify(r11a));
+    // OPEN (00:15): the Bedrock-Suggest leg in this same page, after this reading, stalls while this test polls the page;
+    // it is skipped here and traced on work/suggest-stall. The Anthropic legs below run Suggest to the end.
+    await p.click("#rDone"); await until(() => !document.getElementById("v2").classList.contains("hide"));
+    // the same with the Anthropic API, keep-nothing off: every answer read and suggested again
+    await resign({ keepNothing: false, prov: "anthropic" });
+    anthropicOk = true;
+    await open("GradeLoop_reader.html"); await openCase(); await until(() => document.querySelectorAll("[data-q]").length > 0 && !document.body.hasAttribute("data-gl-busy"));
+    await p.fill("#key", KEY); await p.check("#again");
+    for (const [go, want] of [["#goRead", "Continue: Grade"], ["#goSuggest", "Continue: Grade"]]) {
+      if (await p.evaluate(() => document.getElementById("v2").classList.contains("hide"))) { await p.click("#rDone"); await until(() => !document.getElementById("v2").classList.contains("hide")); }
+      for (const c of await p.$$("[data-q]")) await c.check();
+      await p.click(go); await until(() => !document.getElementById("v3").classList.contains("hide"));
+      await p.check("#cOk"); await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById("rText").textContent = ""; }); await p.click("#send");
+      const r = await f11();
+      check(`F11 the Anthropic API, keep-nothing off, ${go === "#goRead" ? "reading" : "suggesting"} again: the status follows the files, and the Continue on the run screen reads "${want}"`,
+        JSON.stringify(r.panel) === JSON.stringify(r.files) && r.sn && r.sn[0] === want && r.sn[2] && r.sn[3], JSON.stringify(r));
+    }
+    anthropicOk = false;
+    // the check-in as the rest of this test expects it: Bedrock, keep-nothing on
+    await resign({ keepNothing: true, prov: "bedrock" });
 
     // ---------------------------------------------------------------- Grade: G8, G9, G11
     await open("GradeLoop_grade.html");

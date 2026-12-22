@@ -654,7 +654,12 @@
       const q = qidOf(i), rub = await jsonOf(g, "rubric", q + ".json"), clash = chatClash(rub), ok = rubricReady(rub);
       const ai = await jsonOf(g, "ai", q + ".json"), A = (ai && ai.answers) || {};
       const live = boxes[i].people_only ? [] : exams.filter(e => !(A[e] && A[e].kept_out) && !blank.has(`${e}/${boxes[i].name}`)), nChk = live.filter(e => A[e] && (A[e].local || A[e].cleared)).length, nLive = live.length,
-        nHeld = live.filter(e => A[e] && A[e].held && !A[e].cleared).length, nRead = exams.filter(e => A[e] && typeof A[e].reading === "string").length, nSugg = exams.filter(e => A[e] && Array.isArray(A[e].met)).length;
+        nHeld = live.filter(e => A[e] && A[e].held && !A[e].cleared).length;
+      // F11 (23:00): the AI reader's counts are of the answers it may send: not people only, not blank, not kept out, not held.
+      // Root cause of F11: they were counted against every exam, so a question with any blank, held or people-only answer
+      // could never be read in full, the AI reader was never done, and every Continue named it again after a full reading.
+      const send = live.filter(e => !(A[e] && A[e].held && !A[e].cleared)), nSend = send.length,
+        nRead = send.filter(e => A[e] && typeof A[e].reading === "string").length, nSugg = send.filter(e => A[e] && Array.isArray(A[e].met)).length;
       const rf = await fileOf(g, "results", q + ".csv"); let nGraded = 0;
       if (rf) { lastResult = Math.max(lastResult, rf.lastModified); const last = {};
         for (const r of csvRows(await rf.text()).slice(1)) if (r[0]) last[r[0]] = (r[7] || "").split(" ").filter(Boolean);
@@ -663,7 +668,7 @@
       const who = asg[q] || "", pk = who ? made.filter(m => m.grader === who && m.questions.includes(q) && !m.replaced_by).pop() : null;
       const hasAns = !!(rub && String(rub.answer || "").trim()), hasItems = !!(rub && rub.items && rub.items.some(it => it.id !== "none" && String(it.text || "").trim()));
       const state = clash ? "draft the items again, in a different chat assistant" : !rub || !hasAns ? "no final answer yet" : rub.solved && !rub.solved.checked_by ? `final answer from ${rub.solved.chat || "a chat assistant"}: not yet checked` : !hasItems ? "final answer in; items to write or draft" : "items in: check and approve";
-      Qs.push({ q, name: boxes[i].name || q, ok, draft: !!rub && !ok, approvedNoAns: !!(rub && rub.status === "approved" && !ok && !clash), state, nChk, nLive, nHeld, nRead, nSugg, nGraded, who, pk });
+      Qs.push({ q, name: boxes[i].name || q, ok, draft: !!rub && !ok, approvedNoAns: !!(rub && rub.status === "approved" && !ok && !clash), state, nChk, nLive, nHeld, nSend, nRead, nSugg, nGraded, who, pk });
     }
     const N = exams.length, Qn = Qs.length;
     // 3 Check for names: on unless the instructor switched it off (grading\ai\name_check.json)
@@ -675,10 +680,16 @@
       detail: !required ? "switched off by the instructor: answers may go to the online AI service without it"
         : `${cChk} of ${cTot} answers checked on this computer${cHeld ? `, ${cHeld} held back` : ""}`,
       sub: required ? Qs.map(x => ({ name: x.name, done: x.nChk === x.nLive, detail: `${x.nChk}/${x.nLive} checked${x.nHeld ? `, ${x.nHeld} held back` : ""}` })) : null });
-    const allRead = Qn && Qs.every(x => x.nRead === N && x.nSugg === N);
+    // the kinds the check-in turned on (C9): with categorizing and suggesting off, a full reading is the whole step
+    const use = ck && ck.grading && ck.grading.ai_use, kOn = k => !use || !use.scope || (use.scope !== "none" && use[k] && use[k].on !== false);
+    const readOn = kOn("reading"), suggOn = kOn("categorizing") || kOn("suggesting");
+    // the ruling of 00:15 (G12: the reader optional, and Suggest within it): the step is done once every sendable answer is
+    // read; Suggest stays offered in the reader's table. With reading off, once every sendable answer is suggested.
+    const qDone = x => readOn ? x.nRead === x.nSend : (!suggOn || x.nSugg === x.nSend);
+    const allRead = Qn && Qs.every(qDone);
     add({ id: "reader", step: "4", title: "AI reader", optional: true, href: PAGES.reader, done: !!allRead,
-      detail: !Qn ? "reads every answer, then suggests rubric items" : `${Qs.filter(x => x.nRead === N).length} of ${Qn} questions read, ${Qs.filter(x => x.nSugg === N).length} suggested`,
-      sub: Qs.map(x => ({ name: x.name, done: x.nRead === N && x.nSugg === N, detail: `${x.nRead}/${N} read, ${x.nSugg}/${N} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
+      detail: !Qn ? "reads every answer, then suggests rubric items" : `${Qs.filter(x => x.nRead === x.nSend).length} of ${Qn} questions read, ${Qs.filter(x => x.nSugg === x.nSend).length} suggested`,
+      sub: Qs.map(x => ({ name: x.name, done: qDone(x), detail: `${x.nRead}/${x.nSend} read, ${x.nSugg}/${x.nSend} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
     const noRub = Qs.filter(x => !x.ok);
     add({ id: "rubric", step: "5a", title: "Rubrics and final answers approved", href: PAGES.grade, done: Qn > 0 && !noRub.length,
       detail: !Qn ? "one for each question" : noRub.length ? `${Qn - noRub.length} of ${Qn} approved; still to do: ${noRub.map(x => esc(x.name)).join(", ")}` : `all ${Qn} approved`,
