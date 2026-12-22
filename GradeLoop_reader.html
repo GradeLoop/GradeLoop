@@ -163,7 +163,9 @@ async function callLog(entry) {     // ai\log\<run>.jsonl: one line per call, wh
 
 // ---------------------------------------------------------------- 1 the grading folder
 GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => $("v4").classList.contains("hide") && $("v3").classList.contains("hide"), onOpen: openFolder });
-async function openFolder(h, kind) {
+// data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
+async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
+async function openFolderNow(h, kind) {
   $("err1").textContent = "";
   examFolder = kind === "exam" ? h : null;
   if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
@@ -331,7 +333,16 @@ $("key2").oninput = () => paintReader();
 const FALLBACK_MODELS = { anthropic: ["claude-opus-5-5"], bedrock: ["us.anthropic.claude-opus-4-8"] };
 function modelListShow(prov, ids) {
   const from = ids ? "service" : "fallback", list = ids || FALLBACK_MODELS[prov] || [];
-  $("modelList").setAttribute("data-from", from); $("modelList").innerHTML = list.map(id => `<option value="${esc(id)}"></option>`).join("");
+  // F5: each entry carries its ID as its value and as its text, so the menu shows it; an empty ID is never an entry
+  $("modelList").setAttribute("data-from", from); $("modelList").innerHTML = list.filter(id => String(id || "").trim()).map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join("");
+}
+// F5: ListInferenceProfiles' reply (GET /inference-profiles): { inferenceProfileSummaries: [{ inferenceProfileId,
+// inferenceProfileArn, inferenceProfileName, models, status, type, ... }], nextToken }. The system-defined US profiles that
+// are ACTIVE are kept, each by its ID (read from its ARN when the ID is missing), once each.
+function bedrockProfiles(j) {
+  const list = j && Array.isArray(j.inferenceProfileSummaries) ? j.inferenceProfileSummaries : [];
+  const idOf = p => String((p && p.inferenceProfileId) || ((p && p.inferenceProfileArn) || "").split("inference-profile/")[1] || "").trim();
+  return [...new Set(list.filter(p => p && String(p.status || "").toUpperCase() === "ACTIVE" && (!p.type || p.type === "SYSTEM_DEFINED")).map(idOf).filter(id => /^us\./.test(id)))];
 }
 async function fetchModels(svc) {
   const key = keyFor(svc.prov);
@@ -350,14 +361,15 @@ async function fetchModels(svc) {
       const r = await fetch(`https://bedrock.${svc.region}.amazonaws.com/inference-profiles?typeEquals=SYSTEM_DEFINED&maxResults=1000` + (tok ? "&nextToken=" + encodeURIComponent(tok) : ""), { headers: { authorization: "Bearer " + key, accept: "application/json" } });
       if (!r.ok) throw new Error("the service answered " + r.status);
       const j = await r.json();
-      ids.push(...(j.inferenceProfileSummaries || []).filter(p => /^us\./.test(p.inferenceProfileId || "") && p.status === "ACTIVE").map(p => p.inferenceProfileId));
+      ids.push(...bedrockProfiles(j));
       if (!j.nextToken) break; tok = j.nextToken;
     }
     return ids;
   }
   return [];
 }
-async function modelList(svc) {
+async function modelList(svc) { return GLW.whileBusy(() => modelListNow(svc)); }   // busy while the list is fetched
+async function modelListNow(svc) {
   try {
     const ids = await fetchModels(svc); if (!ids.length) throw new Error("an empty list");
     modelListShow(svc.prov, ids); $("modelListNote").classList.add("hide");

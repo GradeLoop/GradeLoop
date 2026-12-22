@@ -592,6 +592,12 @@
     S.route = ck && ck.exam && ck.exam.source === "prepared_folder" ? "prepared_folder" : ck ? "author" : null;
     const src = await fileOf(ex, "source", "exam_pages.pdf");
     let printFile = null; const pd = await dirOf(ex, "print"); if (pd) for (const [n] of await names(pd)) if (/^print_.*\.pdf$/i.test(n)) printFile = n;
+    // F2 (E51, E59): Go back to Proof is recorded in record\steps.json as back_to_proof. With no print_file step after it,
+    // the print file on disk is the old one and Proof is next: every Continue names Proof. Root cause of F2: the print
+    // line counted a print file on disk as done and never read the steps record, so Continue went on to Sort and match.
+    const stepsRec = ((await jsonOf(ex, "record", "steps.json")) || {}).steps || [], stepIds = Array.isArray(stepsRec) ? stepsRec.map(x => x && x.step) : [];
+    S.backToProof = stepIds.lastIndexOf("back_to_proof") > stepIds.lastIndexOf("print_file");
+    if (S.backToProof) printFile = null;
     if (S.route === "prepared_folder") {
       let k = 0; while (await fileOf(ex, "record", "v" + (k + 1), "exam_record.json")) k++;
       const cf = k ? await jsonOf(ex, "record", "certifications.json") : null, run = cf && Array.isArray(cf.runs) ? cf.runs.filter(r => r.version === k).at(-1) : null, cert = !!(run && run.ok);
@@ -1025,6 +1031,32 @@
     const t = stepTarget(S, at);
     return { id: at, name: t.name, href: t.page || BOARD, screen: t.screen, path: S.path || null };
   }
+  // A step page's own Continue once its step is done (G12, F3): the step after it on the exam's path (every step for an
+  // exam made before the check-in, or a grading folder opened on its own), so after Check for names it names the AI
+  // reader whenever the reader is on the path. Root cause of F3: Check for names used the board's answer (hereStep),
+  // which names any earlier line still open and skips the optional AI reader, and showed nothing at all when the page
+  // was opened on a grading folder (no exam folder to read).
+  // data-gl-busy="1" on <body> while a page works before showing its result (opening a folder, looking for blank boxes,
+  // fetching a list), removed when it is done; nested work counts, so the mark goes only when the last piece ends.
+  // Root of a regression found while building F7: a first version named this busy(), the name of the write counter
+  // above (the leave-page question), and replaced it; this one is pageBusy().
+  let busyN = 0;
+  function pageBusy(on) {
+    busyN = Math.max(0, busyN + (on ? 1 : -1));
+    if (typeof document === "undefined" || !document.body) return;
+    if (busyN > 0) document.body.setAttribute("data-gl-busy", "1"); else document.body.removeAttribute("data-gl-busy");
+  }
+  async function whileBusy(fn) { pageBusy(true); try { return await fn(); } finally { pageBusy(false); } }
+  async function continueAfter(el, dir, id) {
+    if (!el) return null;
+    let S = null; if (dir) { try { S = await examStatus(dir); } catch (e) { S = null; } }
+    const path = (S && S.path) || STEPS.map(x => x.id), k = path.indexOf(id), next = k >= 0 ? path[k + 1] : null;
+    const t = next ? stepTarget(S || {}, next) : null, n = t ? { id: next, name: t.name, href: t.page || BOARD, screen: t.screen } : null;
+    el.innerHTML = `<button type="button" id="stepNext">${n ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
+    const sn = el.querySelector("#stepNext"); if (n) sn.setAttribute("data-gl-continue", n.screen || n.id);
+    sn.onclick = () => { location.href = n ? n.href : BOARD; };
+    need(sn, "need"); return n;
+  }
   async function continueBar(el, dir) {
     if (!el || !dir) return null;
     let n = null; try { n = await nextStep(dir); } catch (e) { /* unreadable: the board only */ }
@@ -1098,7 +1130,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

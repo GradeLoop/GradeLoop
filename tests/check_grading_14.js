@@ -9,7 +9,7 @@
 // by "A. Tester99", every protection on, Amazon Bedrock) whose grading folder holds cut-out answers (exam.crops) taken from
 // GradeLoop's own test set, tests/check_for_names: four invented booklets, 991 to 994, units Q1 to Q3, and Q4 graded by
 // people only. 991/Q1 and 992/Q2 are empty boxes of set 1 (blank); 993/Q3 is set 2's B01 (a planted name). No real call:
-// the local model's stand-in holds the box named by data-gl-checking when it is 993/Q3; the AI services' stand-ins answer
+// the local model's stand-in names a name for the boxes named by data-gl-checking 993/Q3 (as a string) and 994/Q2 (in a code fence, under "name"), F4; the AI services' stand-ins answer
 // at their own addresses with invented replies; the key is "INVENTED-NOT-A-KEY-0000".
 // Serves this folder on http://127.0.0.1:8814, GET only.
 "use strict";
@@ -43,6 +43,9 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
   const sent = { ollama: [], runtime: [], anthropic: [], list: 0, badKey: 0 };
   try {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    // the busy mark (interface section 0, data-gl-busy): every frame, whether <body> carries it and what the page shows
+    await ctx.addInitScript(() => { window.__busy = []; const tick = () => { const h = document.getElementById("blankHead"), ml = document.getElementById("modelList");
+      window.__busy.push({ busy: document.body ? document.body.getAttribute("data-gl-busy") : null, head: h ? h.textContent : "", from: ml ? ml.getAttribute("data-from") : "" }); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
     p = await ctx.newPage();
     const errs = []; p.on("pageerror", e => errs.push(e.message));
     // the stand-ins; anything else off this address is refused
@@ -51,14 +54,23 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
       const u = r.request().url(), h = r.request().headers();
       if (u.startsWith("http://127.0.0.1:11434/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
       if (u.startsWith("http://127.0.0.1:11434/api/chat")) { const box = await p.evaluate(() => document.getElementById("namesProgress").getAttribute("data-gl-checking")).catch(() => null);
-        sent.ollama.push(box); const hold = box === "993/Q3";
-        return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify({ handwriting: hold ? "Name: invented" : "working", names: hold ? ["Invented Name"] : [], numbers: [], emails: [] }) } }) }); }
+        sent.ollama.push(box);
+        // F4: the two planted boxes reply in shapes a local model gives: 993/Q3 names the name as a string, 994/Q2 in a code
+        // fence under "name"; every other box replies with empty lists
+        const content = box === "993/Q3" ? JSON.stringify({ handwriting: "Name: invented", names: "Invented Name", numbers: [], emails: [] })
+          : box === "994/Q2" ? "```json\n" + JSON.stringify({ handwriting: "Name: invented", name: ["Invented Name"] }) + "\n```"
+          : JSON.stringify({ handwriting: "working", names: [], numbers: [], emails: [] });
+        return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content } }) }); }
       const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
       if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: { ...cors, "access-control-allow-methods": "GET, POST" } });
       if (/^https:\/\/bedrock\.us-[a-z]+-\d\.amazonaws\.com\/inference-profiles/.test(u)) { sent.list++; if ((h.authorization || "") !== "Bearer " + KEY) sent.badKey++;
-        return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ inferenceProfileSummaries: [
-          { inferenceProfileId: "us.anthropic.invented-one-v1", status: "ACTIVE" }, { inferenceProfileId: "us.anthropic.invented-two-v1", status: "ACTIVE" },
-          { inferenceProfileId: "eu.anthropic.invented-one-v1", status: "ACTIVE" }, { inferenceProfileId: "us.anthropic.invented-old-v1", status: "LEGACY" }] }) }); }
+        // F5: the reply shape AWS documents for ListInferenceProfiles, in two pages joined by nextToken
+        const prof = (id, status = "ACTIVE") => ({ createdAt: "2026-11-01T00:00:00Z", description: "invented", inferenceProfileArn: `arn:aws:bedrock:us-west-2:999999999999:inference-profile/${id}`,
+          inferenceProfileId: id, inferenceProfileName: "invented " + id, models: [{ modelArn: "arn:aws:bedrock:us-west-2::foundation-model/invented" }], status, type: "SYSTEM_DEFINED", updatedAt: "2026-11-02T00:00:00Z" });
+        const page2 = /nextToken=/.test(u);
+        return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify(page2
+          ? { inferenceProfileSummaries: [prof("us.anthropic.invented-two-v1"), prof("us.anthropic.invented-old-v1", "LEGACY")] }
+          : { inferenceProfileSummaries: [prof("us.anthropic.invented-one-v1"), prof("eu.anthropic.invented-one-v1")], nextToken: "invented-page-2" }) }); }
       if (/^https:\/\/bedrock-runtime\./.test(u)) { const body = JSON.parse(r.request().postData() || "{}"); sent.runtime.push(body.system || ""); if ((h.authorization || "") !== "Bearer " + KEY) sent.badKey++;
         return r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify({ content: [{ type: "text", text: "invented reading\n@@FLAGS none\n@@END" }], usage: { input_tokens: 1000, output_tokens: 200 }, stop_reason: "end_turn" }) }); }
       if (/^https:\/\/api\.anthropic\.com\//.test(u)) { sent.anthropic.push(u); return r.fulfill({ status: 500, headers: cors, body: "{}" }); }
@@ -91,6 +103,10 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     // ---------------------------------------------------------------- Check for names: G1, G2, G13, E57
     await openCase();
     const blankShown = await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, 60000);
+    await until(() => !document.body.hasAttribute("data-gl-busy"), null, 30000);
+    const busy1 = await p.evaluate(() => window.__busy);
+    check("busy: the blank-box page carries data-gl-busy=\"1\" while it looks for blank boxes, and loses it once they are listed",
+      busy1.some(x => x.busy === "1" && /^Looking for blank/.test(x.head)) && !busy1.some(x => x.busy !== "1" && /^Looking for blank/.test(x.head)) && busy1.at(-1).busy === null && /look/.test(busy1.at(-1).head), JSON.stringify(busy1.slice(-2)));
     const bx = await p.evaluate(() => [...document.querySelectorAll("[data-gl-box]")].map(e => e.getAttribute("data-gl-box")).sort());
     const words = await p.evaluate(() => ({ head: document.getElementById("blankHead").textContent, line: document.getElementById("blankLine").textContent, look: document.getElementById("blankLook").textContent, go: document.getElementById("blankGo").textContent, est: document.getElementById("blankEstimate").textContent }));
     check("G1a the blank-box page (names-blank) lists exactly the blank boxes of the AI units, by booklet/unit; its words as the interface gives them",
@@ -110,6 +126,12 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     check("G13 ai\\name_check.json records what was skipped (people only: Q4; blank: 2), keeping its own fields",
       nc && JSON.stringify(nc.skipped) === JSON.stringify({ people_only: ["Q4"], blank: 2 }) && "required" in nc, JSON.stringify(nc));
     check("E57 (simulated) the planted name, 993/Q3, is held", q2 && q2.answers && q2.answers["993"] && q2.answers["993"].held === true, JSON.stringify(q2 && q2.answers && q2.answers["993"]));
+    const q1 = await readJ("grading", "ai", "q01.json");
+    check("F4 a name the model gives as a string (993/Q3) or in a code fence under \"name\" (994/Q2) is recorded held: true",
+      q2.answers["993"].held === true && q1 && q1.answers && q1.answers["994"] && q1.answers["994"].held === true, JSON.stringify(q1 && q1.answers && q1.answers["994"]));
+    await p.waitForTimeout(2500);
+    const cont0 = await p.evaluate(() => { const s = document.getElementById("stepNext"); return s ? [s.textContent, s.getAttribute("data-gl-continue"), !!s.offsetParent] : null; });
+    check("F3 (G12) when the check ends, the page's Continue is shown at once and names the AI reader", cont0 && cont0[0] === "Continue: AI reader" && cont0[1] === "reader" && cont0[2], JSON.stringify(cont0));
     const g2w = await p.evaluate(() => ({ why: document.getElementById("namesWhy").textContent, prog: document.getElementById("namesProgress").textContent, again: document.getElementById("checkAgain").textContent,
       inDetails: !!document.getElementById("checkAgain").closest("details[data-gl-why]"), ollama: !document.getElementById("ollamaNeed").classList.contains("hide") }));
     check("G2c the words: the precaution line, the progress line, Check every answer again (rarely needed) under Details; the Ollama line not shown",
@@ -143,9 +165,14 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     await p.fill("#key", KEY); for (const c of await p.$$("[data-q]")) await c.check(); await p.waitForTimeout(300);
     const sug2 = await p.evaluate(() => [document.getElementById("goSuggest").getAttribute("aria-disabled"), document.getElementById("goSuggest").dataset.why]);
     check("G7 (A2) once every AI-allowed question's rubric is approved (and the key typed), Suggest is pressable (the key typed and the questions ticked, as 1.3 asks)", sug2[0] === null, JSON.stringify(sug2));
-    await p.fill("#key", KEY); await p.click("#test"); await until(() => /Connected|answered|error/i.test(document.getElementById("testMsg").textContent) && document.getElementById("modelList").getAttribute("data-from") === "service", null, 20000);
-    const ml = await p.evaluate(() => ({ from: document.getElementById("modelList").getAttribute("data-from"), ids: [...document.querySelectorAll("#modelList option")].map(o => o.value) }));
-    check("P7 Test the connection fetches Bedrock's list: exactly the us. ACTIVE profiles, data-from service; #model stays a typed box", ml.from === "service" && JSON.stringify(ml.ids) === JSON.stringify(["us.anthropic.invented-one-v1", "us.anthropic.invented-two-v1"]) && r0.model === "INPUT/text" && sent.list >= 1, JSON.stringify(ml));
+    await p.fill("#key", KEY); await p.evaluate(() => { window.__busy.length = 0; }); await p.click("#test"); await until(() => /Connected|answered|error/i.test(document.getElementById("testMsg").textContent) && document.getElementById("modelList").getAttribute("data-from") === "service", null, 20000);
+    await until(() => !document.body.hasAttribute("data-gl-busy"), null, 20000);
+    const busy2 = await p.evaluate(() => window.__busy), k0 = busy2.findIndex(x => x.from === "service");
+    check("busy: the reader carries data-gl-busy=\"1\" while it fetches the model list, and loses it when the list is in",
+      k0 > 0 && busy2.slice(0, k0).some(x => x.busy === "1") && busy2.at(-1).busy === null, JSON.stringify({ k0, last: busy2.at(-1) }));
+    const ml = await p.evaluate(() => ({ from: document.getElementById("modelList").getAttribute("data-from"), ids: [...document.querySelectorAll("#modelList option")].map(o => o.value), texts: [...document.querySelectorAll("#modelList option")].map(o => o.textContent) }));
+    check("P7 F5 Test the connection fetches Bedrock's list (the documented reply, two pages): exactly the two us. ACTIVE profiles, each shown by its ID, data-from service; #model stays a typed box",
+      ml.from === "service" && JSON.stringify(ml.ids) === JSON.stringify(["us.anthropic.invented-one-v1", "us.anthropic.invented-two-v1"]) && JSON.stringify(ml.texts) === JSON.stringify(ml.ids) && r0.model === "INPUT/text" && sent.list >= 2, JSON.stringify(ml));
     const rt0 = sent.runtime.length;
     for (const c of await p.$$("[data-q]")) await c.check();
     await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide"));
@@ -163,17 +190,20 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const ran = await until(() => !document.getElementById("rDone").classList.contains("hide"), null, 60000);
     const cost = await p.evaluate(() => ({ cost: document.getElementById("runCost").textContent, text: document.getElementById("v4").textContent }));
     const reads = sent.runtime.slice(rt0);
-    check("G4 G1 G13 E57 the reading requests go to the Bedrock runtime, each naming its kind; none for a blank, held or people-only answer (9 answers read)",
-      ran && reads.length === 9 && reads.every(t => /^GradeLoop kind: reading\n/.test(t)) && !sent.anthropic.length && !sent.badKey, `${reads.length} ${sent.anthropic.length} ${sent.badKey}`);
+    check("G4 G1 G13 E57 the reading requests go to the Bedrock runtime, each naming its kind; none for a blank, held or people-only answer (8 answers read)",
+      ran && reads.length === 8 && reads.every(t => /^GradeLoop kind: reading\n/.test(t)) && !sent.anthropic.length && !sent.badKey, `${reads.length} ${sent.anthropic.length} ${sent.badKey}`);
     check("G10 the cost line: no price carried for this invented model, so it says so and names the price page; no token count is shown",
       cost.cost === "price not in GradeLoop for this model; see https://aws.amazon.com/bedrock/pricing/" && !/tokens/i.test(cost.text), JSON.stringify(cost));
     const q0 = await readJ("grading", "ai", "q00.json"), q3 = await readJ("grading", "ai", "q03.json");
-    check("G1 E57 no reading for the blank box (991/Q1), the held one (993/Q3) or any people-only answer (Q4)",
-      q0 && !(q0.answers["991"] || {}).reading && !(q2 && q2.answers["993"] && q2.answers["993"].reading) && !(q3 && Object.values(q3.answers || {}).some(a => a.reading)), "");
+    const q1r = await readJ("grading", "ai", "q01.json");
+    check("G1 E57 F4 no reading for the blank box (991/Q1), the held ones (993/Q3, 994/Q2) or any people-only answer (Q4)",
+      q0 && !(q0.answers["991"] || {}).reading && !(q2 && q2.answers["993"] && q2.answers["993"].reading) && !(q1r && q1r.answers["994"] && q1r.answers["994"].reading) && !(q3 && Object.values(q3.answers || {}).some(a => a.reading)), "");
 
     // ---------------------------------------------------------------- Grade: G8, G9, G11
     await open("GradeLoop_grade.html");
-    await p.evaluate(async n => { document.getElementById("grader").value = "A. Tester99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n); await openFolder(d, "exam"); }, CASE);
+    const gb = await p.evaluate(async n => { document.getElementById("grader").value = "A. Tester99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n);
+      const pr = openFolder(d, "exam"), during = document.body.getAttribute("data-gl-busy"); await pr; return [during, document.body.getAttribute("data-gl-busy")]; }, CASE);
+    check("busy: Grade carries data-gl-busy=\"1\" while it loads the exam folder, and loses it when loaded", gb[0] === "1" && gb[1] === null, JSON.stringify(gb));
     await p.waitForTimeout(2500);
     const legend = await p.evaluate(() => document.getElementById("totLegend").textContent);
     check("G11 Totals so far explains the dash", legend === "– : not graded yet", legend);

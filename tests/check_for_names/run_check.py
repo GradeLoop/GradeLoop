@@ -43,14 +43,33 @@ def id_numbers(text):
 
 
 def kinds(j):
-    """As localFound() in GradeLoop_names.html: what kind of thing was seen."""
+    """As localFound() in GradeLoop_names.html: what kind of thing was seen. A field may be a list, a single string or
+    a list of objects, under names or name (numbers, number, ids, id; emails, email); a reply with none of the fields
+    is not usable."""
+    if isinstance(j, list) and len(j) == 1 and isinstance(j[0], dict):
+        j = j[0]
     if not isinstance(j, dict):
         return {"no usable reply"}
-    lst = lambda k: j.get(k) if isinstance(j.get(k), list) else []
+    keys = {"names": ["names", "name"], "numbers": ["numbers", "number", "ids", "id"], "emails": ["emails", "email"]}
+
+    def flat(v):
+        if v is None:
+            return []
+        if isinstance(v, list):
+            return [x for y in v for x in flat(y)]
+        if isinstance(v, dict):
+            return [x for y in v.values() for x in flat(y)]
+        return [str(v)]
+
+    def lst(k):
+        out = [x.strip() for kk in keys[k] for x in flat(j.get(kk))]
+        return [x for x in out if x and x.lower() not in ("none", "null", "n/a")]
+    if not any(k in j for k in [k for v in keys.values() for k in v] + ["handwriting"]):
+        return {"no usable reply"}
     found = set()
-    if any(str(n).strip() for n in lst("names")): found.add("name")
-    if id_numbers(str(j.get("handwriting") or "") + "  " + "  ".join(map(str, lst("numbers")))): found.add("number")
-    if any("@" in str(e) for e in lst("emails")): found.add("email")
+    if lst("names"): found.add("name")
+    if id_numbers("  ".join(flat(j.get("handwriting"))) + "  " + "  ".join(lst("numbers"))): found.add("number")
+    if any("@" in e for e in lst("emails")): found.add("email")
     return found
 
 
@@ -59,9 +78,13 @@ def ask_model(model, ask, png):
                        "messages": [{"role": "user", "content": ask, "images": [base64.b64encode(png).decode()]}]}).encode()
     req = urllib.request.Request(OLLAMA + "/api/chat", body, {"content-type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
-        try:
-            return json.loads(json.loads(r.read())["message"]["content"])
-        except (ValueError, KeyError):
+        try:   # as localOne() in GradeLoop_names.html: JSON text, in a code fence or not, or already an object
+            c = json.loads(r.read())["message"]["content"]
+            if isinstance(c, (dict, list)):
+                return c
+            c = re.sub(r"\s*```$", "", re.sub(r"^```(?:json)?\s*", "", str(c).strip(), flags=re.I))
+            return json.loads(c)
+        except (ValueError, KeyError, TypeError):
             return None
 
 

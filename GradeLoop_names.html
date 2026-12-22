@@ -96,7 +96,9 @@ async function saveAI(i) { AI[i].updated = new Date().toISOString(); await write
 
 // ---------------------------------------------------------------- the grading folder
 GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => !localRun, onOpen: openFolder });
-async function openFolder(h, kind) {
+// data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
+async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
+async function openFolderNow(h, kind) {
   $("err1").textContent = "";
   examFolder = kind === "exam" ? h : null;
   GLW.notOnRoute($("routeLine"), examFolder ? await GLW.checkin(examFolder) : null, "names", "the check for names");     // design phase 2, rule 6
@@ -137,7 +139,8 @@ function estimate(el = $("namesEstimate")) {
   el.textContent = `Answers to check: ${N} (${GLW.count(exams.length, "exam")}, ${GLW.count(aiUnits().length, "answer")} each), ${M} blank box${M === 1 ? "" : "es"} skipped; about ${dur(N * PER_ANSWER())} on this computer`;
   return N;
 }
-async function blankPage() {
+async function blankPage() { return GLW.whileBusy(blankPageNow); }   // busy until the blank boxes are listed
+async function blankPageNow() {
   $("v2").classList.add("hide"); $("vBlank").classList.remove("hide"); $("blankHead").textContent = "Looking for blank answer boxes…";
   const found = [];
   for (const b of aiUnits()) for (const ex of exams) {
@@ -212,9 +215,10 @@ function summary() {
   $("nextLine").innerHTML = (done
     ? `<span class="ok">${!$("gate").checked ? "The check is off." : "Every answer is checked."}</span>${held ? " A held answer is not sent until you clear it." : ""}`
     : `Next: check the ${GLW.count(tot - chk, "answer")} not yet checked, above. Until then the AI reader does not send them.`);
-  // Continue: the next step, once this one is done (examStatus reads the exam folder: not while the check runs)
-  if (examFolder && !localRun && done) { if (!$("namesNext")) $("nextLine").insertAdjacentHTML("afterend", '<p id="namesNext" style="margin:10px 0 0"></p>');
-    GLW.continueBar($("namesNext"), examFolder).then(() => GLS.paint("names", NF)); }
+  // Continue: the step after this one, once this one is done (G12, F3: the AI reader whenever it is on the path), shown
+  // whether the exam folder or its grading folder was opened (examStatus reads the exam folder: not while the check runs)
+  if (root && !localRun && done) { if (!$("namesNext")) $("nextLine").insertAdjacentHTML("afterend", '<p id="namesNext" style="margin:10px 0 0"></p>');
+    GLW.continueAfter($("namesNext"), examFolder, "names").then(() => GLS.paint("names", NF)); }
   else if ($("namesNext")) $("namesNext").remove();
 }
 
@@ -303,12 +307,21 @@ function idNumbers(text) {
     for (const part of m[1].split(/\s{2,}/)) { const d = part.replace(/\D/g, ""); if (d.length === 9 && !d.endsWith("00000")) out.push(d); }
   return out;
 }
-function localFound(j) {   // what kind of thing the model saw; never the thing itself
-  if (!j || typeof j !== "object") return ["something it could not report (no usable reply)"];
-  const list = k => Array.isArray(j[k]) ? j[k] : [], found = [];
-  if (list("names").some(n => String(n).trim())) found.push("a name");
-  if (idNumbers(String(j.handwriting || "") + "  " + list("numbers").map(String).join("  ")).length) found.push("a number shaped like a student ID");
-  if (list("emails").some(e => String(e).includes("@"))) found.push("an email address");
+// What kind of thing the model saw; never the thing itself. F4 (E57): a reply's lists may come as a list, a single string
+// or a list of objects, and the keys as names or name; each counts. A reply with none of the four fields is not usable,
+// and the answer is held. Root cause of F4: only a list was read, so a name the model gave as a string ("names":
+// "Sofia Alvarez") or under "name" counted as nothing, and the answer was not held.
+function localFound(j) {
+  if (Array.isArray(j) && j.length === 1 && j[0] && typeof j[0] === "object") j = j[0];
+  if (!j || typeof j !== "object" || Array.isArray(j)) return ["something it could not report (no usable reply)"];
+  const keys = { names: ["names", "name"], numbers: ["numbers", "number", "ids", "id"], emails: ["emails", "email"] };
+  const flat = v => v == null ? [] : Array.isArray(v) ? v.flatMap(flat) : typeof v === "object" ? Object.values(v).flatMap(flat) : [String(v)];
+  const list = k => keys[k].flatMap(x => flat(j[x])).map(x => x.trim()).filter(x => x && !/^(none|null|n\/a)$/i.test(x));
+  if (![...Object.values(keys).flat(), "handwriting"].some(k => k in j)) return ["something it could not report (no usable reply)"];
+  const found = [];
+  if (list("names").length) found.push("a name");
+  if (idNumbers(flat(j.handwriting).join("  ") + "  " + list("numbers").join("  ")).length) found.push("a number shaped like a student ID");
+  if (list("emails").some(e => e.includes("@"))) found.push("an email address");
   return found;
 }
 async function localImage(i, ex) {   // the answer at half the scan's 200 dpi: 100 dpi, as tested
@@ -330,7 +343,9 @@ async function localOne(img) {
     body: JSON.stringify({ model: LOCAL_MODEL, stream: false, format: "json", keep_alive: "30m", options: { temperature: 0 },
       messages: [{ role: "user", content: LOCAL_ASK, images: [img] }] }) });
   if (!r.ok) throw new Error(`Ollama answered ${r.status}`);
-  try { return JSON.parse((await r.json()).message.content); } catch (e) { return null; }
+  // F4: the reply's content is JSON text (format: "json"); a reply in a code fence, or already an object, is read too
+  try { const c = (await r.json()).message.content; if (c && typeof c === "object") return c;
+    return JSON.parse(String(c).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); } catch (e) { return null; }
 }
 let localStop = false;
 $("goLocal").onclick = () => runCheck(false);

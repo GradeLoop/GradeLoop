@@ -188,6 +188,15 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#goBackToProof"); await until(() => !document.getElementById("backToProofAsk").classList.contains("hide"));
     await p.click("#backToProofConfirm"); await until(() => !document.getElementById("sUnits").hasAttribute("data-gl-frozen"));
     const bt = (await readJSON("record/steps.json")).steps.at(-1);
+    // F2 of 18:26 (E51, E59): after Go back to Proof, with the old print file still on disk, the step after the check-in is
+    // Proof on Print, and the intake page's Continue says so. (This fixture's agreement is not signed, so the board's own
+    // answer is the check-in; the answer is read here without that line.)
+    const f2 = await p.evaluate(async E => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(E), S = await GLW.examStatus(d);
+      let pf = 0; for await (const [m] of (await d.getDirectoryHandle("print")).entries()) if (/^print_.*\.pdf$/i.test(m)) pf++;
+      const S2 = { ...S, items: S.items.filter(x => x.id !== "checkin") }, at = GLW.hereStep(S2, S2.path || null), t = GLW.stepTarget(S2, at);
+      return { back: S.backToProof, printDone: S.items.find(x => x.id === "print").done, pf, at, name: t.name, page: t.page }; }, EXAM);
+    check("F2-1826 after Go back to Proof (no newer print file), the old print file no longer counts: the step is Author and Print, its Continue names Proof and opens Print",
+      f2.back === true && f2.printDone === false && f2.pf >= 1 && f2.at === "author" && f2.name === "Proof" && f2.page === "GradeLoop_print.html", JSON.stringify(f2));
     await p.fill('tr[data-unit="0"] [data-f="space_cm"]', "9"); await p.press('tr[data-unit="0"] [data-f="space_cm"]', "Tab");
     const vNext = await until(v => !!(GLI.last && GLI.last.certification && GLI.last.certification.version === v && GLI.last.certification.ok), vR.version + 1, 30000);
     check("F3 Go back to Proof asks first (#backToProofAsk, \"Papers already printed would no longer match a new print.\"); Keep the exam as printed records nothing; #backToProofConfirm records back_to_proof with who and when, unfreezes the answer units, and a change then makes the next version, checked at once",
@@ -331,6 +340,19 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("R2 replay (section 5.6): the demo's zip, taken up in a new exam folder and checked again there, printed again with the same answers gives the same print record, field for field, the layout code included (1.4, P10: it hashes what decides the layout, not the print file)",
       restoredOk && rp2 === "printed" && JSON.stringify(diff) === "[]" && /^[0-9a-f]{64}$/.test(ex3.layout) && ex3.layout_inputs && ex3.layout_inputs.version_fingerprint, JSON.stringify({ restoredOk, rp2, diff }));
     await p.evaluate(async E => { try { await (await navigator.storage.getDirectory()).removeEntry(E, { recursive: true }); } catch (e) {} }, EX3);
+    // F7 (ruling 2, E59): Print opened with the exam folder already allowed (no ?noauto) never draws the folder screen on the
+    // prepared route: it is marked busy (data-gl-busy="1") until it shows its first screen, which is not print-folder
+    await p.evaluate(async E => GLW.DB.set("exam-folder", await (await navigator.storage.getDirectory()).getDirectoryHandle(E)), EXAM);
+    const p2 = await ctx.newPage(); p2.on("pageerror", e => errs.push(e.message)); await p2.route(u => !u.href.startsWith(B), r => { away.push(r.request().url()); r.abort(); });
+    await p2.addInitScript(() => { window.__seen = []; const tick = () => { const v1 = document.getElementById("v1"), vis = [...document.querySelectorAll("section[data-gl-screen]")].filter(x => !x.classList.contains("hide") && x.offsetParent !== null).map(x => x.dataset.glScreen);
+      window.__seen.push({ folder: !!(v1 && !v1.classList.contains("hide") && v1.offsetParent !== null), busy: document.body ? document.body.getAttribute("data-gl-busy") : null, vis: vis.join(",") }); requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    await p2.goto(B + "GradeLoop_print.html");
+    const t7 = Date.now(); let seen7 = [];
+    while (Date.now() - t7 < 60000) { seen7 = await p2.evaluate(() => window.__seen); const last = seen7.at(-1); if (last && !last.busy && last.vis) break; await p2.waitForTimeout(200); }
+    const last7 = seen7.at(-1) || {};
+    check("F7-1826 Print with the folder already allowed: the folder screen (print-folder) is never drawn, the page is busy (data-gl-busy) until its first screen, and that screen is not the folder screen",
+      seen7.length > 5 && !seen7.some(x => x.folder) && seen7.some(x => x.busy === "1") && !last7.busy && last7.vis && !/print-folder/.test(last7.vis), JSON.stringify({ n: seen7.length, folder: seen7.filter(x => x.folder).length, last: last7 }));
+    await p2.close();
     check("P9 no page error, and nothing sent off this computer", !errs.length && !away.length, [...errs, ...away].join(" | "));
     console.log("   (intake screens seen: " + intakeSeen.join(", ") + "; Print: " + seen.join(", ") + ")");
   } catch (e) { check("the run finished", false, e.stack || e.message); }

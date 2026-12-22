@@ -633,7 +633,7 @@ $("backToProofConfirm").onclick = async () => {
   const at = new Date().toISOString(), k = await lastVersion(), made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   if (from === "zip") await step({ step: "given_to_students", at, by: byName(), version: k, made_by: await madeByNow(), result: "no: back to Proof" });
   await step({ step: "back_to_proof", at, by: byName(), version: k, made_by, result: from === "zip" ? "from the zip" : "from the answer units" });
-  await refreshFrozen();
+  await refreshFrozen(); drawNext();   // F2: the Continue is read again from the record, so it names Proof
   if (from === "units") drawUnits();
   else $("givenNext").innerHTML = `Recorded. The answer units can be changed again; open <a href="GradeLoop_print.html">Print</a> to make the proof again from this version.`;
 };

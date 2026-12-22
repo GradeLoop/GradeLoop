@@ -223,7 +223,8 @@ function examFolder(name, c, { signed = false } = {}) {
   const ws7 = read("gl_workspace.js"), print = read("GradeLoop_print.html");
   check("P1 Print opens on the exam handed over (exam-folder) when the browser reports it allowed, with no press",
     /const h = \(await GLW\.DB\.get\("exam-folder"\)\) \|\| \(await GLW\.DB\.get\("print-root"\)\);/.test(print)     // GLW.DB: the tab's own exam (addendum 6, D3)
-    && /\(await h\.queryPermission\(\{ mode: "readwrite" \}\)\) === "granted"\) \$\("resume"\)\.click\(\);/.test(print));
+    && /auto = !\/\[\?&\]noauto\\b\/\.test\(location\.search\) && \(await h\.queryPermission\(\{ mode: "readwrite" \}\)\) === "granted";/.test(print)
+    && /if \(auto\) \{ try \{ await \$\("resume"\)\.onclick\(\); \} finally \{ firstScreen\(\); \} \}/.test(print));   // F7 of 18:26: walked in check_intake_print
   const barPages = ["GradeLoop_scan_in.html", "GradeLoop_names.html", "GradeLoop_reader.html", "GradeLoop_return.html", "GradeLoop_match.html"];
   check("P2 Scan in, Check for names, AI reader, Return and Name kept exams open the exam handed over with no press: gl_workspace.js's bar opens exam-folder by itself when allowed",
     /const key = opts\.key \|\| "exam-folder"/.test(ws7) && /if \(remembered && opts\.auto !== false && !\/\[\?&\]noauto\\b\/\.test\(location\.search\)\) try \{\s*if \(\(await remembered\.queryPermission\(\{ mode \}\)\) === "granted" && \(!opts\.canAuto \|\| opts\.canAuto\(\)\) && accept\.includes\(\(await kind\(remembered\)\)\.kind\)\) go\(remembered, true\);/.test(ws7)

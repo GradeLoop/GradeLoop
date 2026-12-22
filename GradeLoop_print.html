@@ -16,7 +16,7 @@
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 
-<section id="v1" data-gl-screen="print-folder">
+<section id="v1" data-gl-screen="print-folder" class="hide">
   <h2>Choose the exam folder</h2>
   <p class="lead">Choose this exam's folder. GradeLoop finds everything else in it.</p>
   <p class="muted"><b>New exam, with GradeLoop Author:</b> press the button below; in the window that opens, make a new folder for this exam (in Documents, never in a system folder such as AppData) and choose it. GradeLoop makes the folders it needs inside it, and everything for this exam stays in that one folder, through to Return: this is the <b>exam folder</b>, the only folder you ever choose. Every later step opens it by itself. Author takes you through each step, starting with your LLM chat assistant.</p>
@@ -1932,12 +1932,19 @@ async function authorApprove() {
   authorPassed = true; PF.contentApproved = true; await check();
 }
 
+// F7 (ruling 2, E59): Print decides its first screen from the folder chosen last before it draws one. With that folder
+// already allowed in this session it goes straight on, the page marked busy (data-gl-busy="1") and no screen shown until
+// check() has chosen one; otherwise the folder screen. Root cause of F7: the folder screen was drawn first, as the page's
+// static first screen, and left for check() to replace once the layout was done.
+const firstScreen = () => { GLW.pageBusy(false); if (VIEWS.every(v => $("v" + v).classList.contains("hide")) && $("vA").classList.contains("hide")) show(1); };
 (async () => {   // Continue with the folder chosen last
-  const h = (await GLW.DB.get("exam-folder")) || (await GLW.DB.get("print-root")); if (!h || !h.requestPermission) return;
+  const h = (await GLW.DB.get("exam-folder")) || (await GLW.DB.get("print-root")); if (!h || !h.requestPermission) return firstScreen();
   $("resume").textContent = `Continue with ${h.name}`; $("resume").classList.remove("hide");
+  let auto = false; try { auto = !/[?&]noauto\b/.test(location.search) && (await h.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { auto = false; }
+  if (!auto) firstScreen(); else GLW.pageBusy(true);
   LOADED.then(async () => { GLW.need($("resume"), "need");
-    try { if (!/[?&]noauto\b/.test(location.search) && (await h.queryPermission({ mode: "readwrite" })) === "granted") $("resume").click(); } catch (e) {}   // already allowed in this session: continue by itself
-  }, () => {});
+    if (auto) { try { await $("resume").onclick(); } finally { firstScreen(); } }   // already allowed in this session: continue by itself
+  }, () => firstScreen());
   $("resume").onclick = async () => {
     $("err1").textContent = "";
     let ok = "denied"; try { ok = await h.requestPermission({ mode: "readwrite" }); } catch (e) { /* moved or deleted */ }

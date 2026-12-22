@@ -17,6 +17,7 @@
 - **Agreed:** revision 2, by the coordinator, 09:37, with C11 to C13. The Certifier sealed against it at `ade2e02` (12:38).
 - **This text, the first build commit:** C11 to C13 and the seal's readings 1 to 7 are written in (sections 6, P5, P6).
 - **Then:** the coordinator's additions A1 (G1, the ink rule) and A2 (G7, Suggest with nothing ticked) of 14:13.
+- **Then:** the coordinator's fixes of 18:26 (F1 to F7, from the Certifier's interim on `7c1074b`) and the busy mark `data-gl-busy` (section 0).
 
 **For:** the coordinator to agree in writing; the Certifier to seal against; André Knoesen to rule on what section 6 still holds.
 
@@ -71,6 +72,11 @@ Only the stages on the exam's path are listed (`stepPath`, as now). On the prepa
 **On the grading pages:**
 - `data-gl-box="<booklet>/<unit>"` on each box of the blank-box page (G1), for example `data-gl-box="005/Q3"`;
 - `data-gl-checking="<booklet>/<unit>"` on `#namesProgress` while each local-model call runs, and removed when it returns (G2, E57).
+
+**The busy mark (coordinator, 18:26):**
+- `data-gl-busy="1"` on `<body>` while a page works before showing its result, removed when it is done (nested work counts: the mark goes when the last piece ends);
+- it is set while Check for names, the AI reader and Grade open a folder, while the blank-box page looks for blank boxes, while the AI reader fetches a model list, and while Print opens the folder chosen last (F7);
+- a reader of the page waits until `body` has no `data-gl-busy` before reading what the page shows.
 
 **Ids for the choices:**
 - `#blankLook`, `#blankGo` (G1);

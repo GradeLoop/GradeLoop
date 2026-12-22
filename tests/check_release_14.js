@@ -126,7 +126,34 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
     ["us-west-2", "us-east-1", "us-east-2"].every(r => csp.includes(`https://bedrock.${r}.amazonaws.com`) && csp.includes(`https://bedrock-runtime.${r}.amazonaws.com`)), csp);
   check("P7b the calls: the Anthropic API's /v1/models (pages by after_id) and Bedrock's system-defined inference profiles, keeping only us. profiles that are ACTIVE",
     rp.includes('"https://api.anthropic.com/v1/models?limit=1000"') && rp.includes("after_id=") && rp.includes("https://bedrock.${svc.region}.amazonaws.com/inference-profiles?typeEquals=SYSTEM_DEFINED&maxResults=1000")
-    && /filter\(p => \/\^us\\\.\/\.test\(p\.inferenceProfileId \|\| ""\) && p\.status === "ACTIVE"\)/.test(rp));
+    && rp.includes("ids.push(...bedrockProfiles(j));"));
+  // F1 (reading 4): on the prepared route the check-in asks none of Rubric scoring, Solutions solved by, Rubric items
+  // drafted by; on the Author route it still does; the page's rows follow these answers (data-show)
+  {
+    const mk = src => { const c = C.blank(); c.exam.source = src; c.grading.grade_in = "gradeloop"; c.services.grade = true; c.services.ai_solutions = true; c.services.ai_rubrics = true; return c; };
+    const pr = mk("prepared_folder"), au = mk("author"), ck = read("GradeLoop_checkin.html");
+    check("F1 the check-in does not ask Rubric scoring, Solutions solved by or Rubric items drafted by on the prepared route, and still asks them on the Author route",
+      !C.show.scoring(pr) && !C.show.solutionsAsk(pr) && !C.show.rubricItemsAsk(pr) && C.show.scoring(au) && C.show.solutionsAsk(au) && C.show.rubricItemsAsk(au)
+      && /<label for="g_score" data-show="scoring">[^<]*<\/label><select id="g_score" data-p="grading.scoring" data-show="scoring">/.test(ck)
+      && /<label for="g_sol" data-show="solutionsAsk">/.test(ck) && /<select id="g_sol"[^>]*data-show="solutionsAsk"/.test(ck)
+      && /<label for="g_rub" data-show="rubricItemsAsk">/.test(ck) && /<select id="g_rub"[^>]*data-show="rubricItemsAsk"/.test(ck));
+    pr.grading.solutions_by = "Claude"; pr.grading.rubric_items_by = "Claude";
+    check("F1 the two-chat clash is not raised on the prepared route, where the two are not asked",
+      !C.problems(pr, "grading").some(x => x.path === "grading.rubric_items_by"));
+  }
+  // F5: the page's own parse of ListInferenceProfiles, run on the reply shape AWS documents (GET /inference-profiles)
+  {
+    const src = (rp.match(/function bedrockProfiles\(j\) \{[\s\S]*?\n\}/) || [""])[0], parse = src ? new Function(src + "; return bedrockProfiles;")() : null;
+    const prof = (id, status = "ACTIVE", type = "SYSTEM_DEFINED") => ({ createdAt: "2026-11-01T00:00:00Z", description: "invented", inferenceProfileArn: `arn:aws:bedrock:us-west-2:999999999999:inference-profile/${id}`,
+      inferenceProfileId: id, inferenceProfileName: "invented " + id, models: [{ modelArn: "arn:aws:bedrock:us-west-2::foundation-model/invented" }], status, type, updatedAt: "2026-11-02T00:00:00Z" });
+    const reply = { inferenceProfileSummaries: [prof("us.anthropic.invented-one-v1"), prof("us.anthropic.invented-two-v1"), prof("eu.anthropic.invented-one-v1"),
+      prof("us.anthropic.invented-old-v1", "LEGACY"), prof("us.anthropic.invented-app-v1", "ACTIVE", "APPLICATION"), { ...prof("us.anthropic.invented-arn-v1"), inferenceProfileId: undefined }], nextToken: "invented-token" };
+    const got = parse ? parse(reply) : null;
+    check("F5 the reader parses ListInferenceProfiles' documented reply to its entries: the us. ACTIVE system-defined profiles, each by its ID (from the ARN when the ID is missing); nothing for an empty reply",
+      JSON.stringify(got) === JSON.stringify(["us.anthropic.invented-one-v1", "us.anthropic.invented-two-v1", "us.anthropic.invented-arn-v1"]) && parse && parse({}).length === 0 && parse(null).length === 0, JSON.stringify(got));
+    check("F5 each menu entry carries its ID as value and text, and an empty ID is never an entry (reader and check-in)",
+      rp.includes('list.filter(id => String(id || "").trim()).map(id => `<option value="${esc(id)}">${esc(id)}</option>`)') && read("GradeLoop_checkin.html").includes('ids.filter(id => String(id || "").trim()).map(id => `<option value="${esc(id)}">${esc(id)}</option>`)'));
+  }
   check("P7c the list beside the typed box (#model stays an input), data-from service or fallback, and the line when the list cannot be had",
     /<input type="text" id="model" class="svcPick" style="width:100%" list="modelList"><datalist id="modelList" data-from="fallback"><\/datalist>/.test(rp)
     && rp.includes('"Could not get the service\'s list; showing GradeLoop\'s own list."') && rp.includes('localStorage.setItem("gradeloop.models." + svc.prov'));

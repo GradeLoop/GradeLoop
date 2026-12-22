@@ -236,6 +236,12 @@
     gradersSee: c => aiRows(c) && c.grading.ai.service !== "none" && otherGraders(c) > 0,
     solutionsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_solutions,
     rubricItemsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_rubrics,
+    // F1 (reading 4): on the prepared route the rubric and its scoring come with the folder, and the approval screen
+    // asks "Solved by" and "Drafted by"; the check-in asks none of the three. Root cause of F1: these rows were shown
+    // by the grading route alone, never by the exam's route.
+    scoring: c => c.grading.grade_in === "gradeloop" && c.exam.source !== "prepared_folder",
+    solutionsAsk: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_solutions && c.exam.source !== "prepared_folder",
+    rubricItemsAsk: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_rubrics && c.exam.source !== "prepared_folder",
     // the services: Grade's switch "with AI suggestions", shown only when Grade is ticked
     aiSuggestions: c => !!c.services.grade,
     // the prepared-folder route: no exam file and no figures question (André Knoesen, 18:36)
@@ -293,7 +299,7 @@
   // The two-chat rule (1.1, gl_workspace.js chatClash): one chat assistant solves, a different one drafts the items.
   function twoChatClash(c) {
     const s = c.grading.solutions_by, r = c.grading.rubric_items_by;
-    if (!show.solutionsBy(c) || !show.rubricItemsBy(c)) return false;
+    if (!show.solutionsAsk(c) || !show.rubricItemsAsk(c)) return false;
     return !!s && s === r && s !== ME && s !== EARLIER;
   }
   // Every red element on a page: missing answers, wrong answers, and the required buttons not yet pressed. ui: what
@@ -679,7 +685,7 @@ My change:
     if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
     if (studentWork(c) && ps.on.names_check) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
     const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c);
-    if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
+    if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && show.solutionsAsk(c) && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && show.rubricItemsAsk(c) && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
     if (s.grade && g.grade_in === "gradeloop") you.push({ text: gradersLine(c), page: "grading" });
     if (studentWork(c) && ps.on.ai_keeps_nothing && s.grade && g.grade_in === "gradeloop" && aiRows(c) && g.ai.service !== "none")
       you.push({ text: "I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).", page: "privacy" });

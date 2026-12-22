@@ -392,7 +392,9 @@ const wsBar = GLW.bar($("wsBar"), { key: "grade-package", fallbackKey: "exam-fol
     if (GLW.fill(v, ["grader"]).length) $("grader").dispatchEvent(new Event("input"));
     try { if (localStorage.getItem("gl-ai") === null && GLW.fill(v, ["aiOn"]).length) $("aiOn").onchange(); } catch (e) {} },
   hint: "The exam folder (instructor), or the folder your grader package unzipped to (other graders).", onOpen: openFolder });
-async function openFolder(h, kind) {
+// data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
+async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
+async function openFolderNow(h, kind) {
   $("err1").textContent = "";
   examRoot = null; pkg = null; pkgDrawn = false; exams = []; bodyFiles = {}; cropDir = null; root = null;
   let pk = null;

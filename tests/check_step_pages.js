@@ -82,7 +82,7 @@ const LATER = new Set();
   const missing = [], facts = [];
   for (const r of GLS.INVENTORY.filter(x => !LATER.has(x.page + " " + x.id))) {
     const inTf = ["lmsGo", "transformer"].includes(r.id), h = inTf ? tf : src[r.page];
-    const there = r.row || inTf ? h.includes(`data-req="${r.id}"`) : r.id === "stepNext" ? /GLW\.continueBar\(/.test(h) : new RegExp(`id="${r.id}"|name="${r.id}"`).test(h);
+    const there = r.row || inTf ? h.includes(`data-req="${r.id}"`) : r.id === "stepNext" ? /GLW\.continue(Bar|After)\(/.test(h) : new RegExp(`id="${r.id}"|name="${r.id}"`).test(h);
     if (!there) missing.push(`${r.page} ${r.id}`);
     if (r.kind === "action" && r.id !== "lmsGo" && r.id !== "stepNext") for (const f of [...r.ready, r.done]) if (!new RegExp(`\\b${f}\\b`).test(h)) facts.push(`${r.page} ${r.id}: ${f}`);
   }
@@ -98,9 +98,10 @@ const LATER = new Set();
   }
   check("R6 no step page disables a button (a button that cannot be pressed yet is grey and says why when pressed); the only exceptions: every button when GradeLoop cannot load its files, the name check's switch while it runs, and a grader's view switches the instructor turned off",
     !silent.length, silent.join("; "));
-  check("R7 every finished step ends with Continue: <next step> and Your board (GLW.continueBar), not Back to Home",
-    ["print", "scan", "match", "names", "reader", "grade", "ret"].every(pg => /GLW\.continueBar\(/.test(src[pg])) && Object.values(src).every(h => !/Back to Home/.test(h)),
-    Object.entries(src).filter(([pg, h]) => !/GLW\.continueBar\(/.test(h) || /Back to Home/.test(h)).map(([pg]) => pg).join(", "));
+  // F3 of 18:26: Check for names ends with GLW.continueAfter (the step after it on the path), the others with GLW.continueBar
+  check("R7 every finished step ends with Continue: <next step> and Your board (GLW.continueBar, or GLW.continueAfter on Check for names), not Back to Home",
+    ["print", "scan", "match", "names", "reader", "grade", "ret"].every(pg => (pg === "names" ? /GLW\.continueAfter\(/ : /GLW\.continueBar\(/).test(src[pg])) && Object.values(src).every(h => !/Back to Home/.test(h)),
+    Object.entries(src).filter(([pg, h]) => !(pg === "names" ? /GLW\.continueAfter\(/ : /GLW\.continueBar\(/).test(h) || /Back to Home/.test(h)).map(([pg]) => pg).join(", "));
 }
 
 // ------------------------------------------------------------------ 4 the fields filled from the check-in
@@ -300,7 +301,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 {
   const n = read("GradeLoop_names.html"), s = read("GradeLoop_scan_in.html"), r = read("GradeLoop_reader.html"), g = read("GradeLoop_grade.html");
   check("A12 Check for names: once every answer is checked (or the check is off), Continue to the next step on the exam's path; the switch starts on the check-in's answer",
-    /if \(examFolder && !localRun && done\) \{[^\n]*\n\s*GLW\.continueBar\(\$\("namesNext"\), examFolder\)/.test(n) && /const ckOff = !GATEJ && ck\.gate === false;/.test(n));
+    /if \(root && !localRun && done\) \{[^\n]*\n\s*GLW\.continueAfter\(\$\("namesNext"\), examFolder, "names"\)/.test(n) && /const ckOff = !GATEJ && ck\.gate === false;/.test(n));
   const rows = ["scan lmsGo", "scan voidAll", "scan start", "scan okCall", "scan confirmCalls", "scan mkGrading", "match okKept", "names goLocal", "reader goRead", "reader goSuggest", "reader qTick", "grade writeRubric", "grade toGrade", "grade handBack", "ret make"];
   const missing = rows.filter(k => !GLS.INVENTORY.some(x => x.page + " " + x.id === k && x.red));
   check("A13 every required action the walk met is in the inventory, red while it is the next thing to do and green once done: Make the class list, Start, Void all ticked, Confirm this student, Confirm these calls and write, Make the grading folder; Confirm; Check every answer; Read, Suggest and their question ticks; Write the rubric, Go to grading, Done: hand this question back; Make the returns",
