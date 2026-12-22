@@ -4,7 +4,7 @@
 
 **Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Other graders see answers by booklet number only.
 
-GradeLoop is free software from the University of California, developed at UC Davis, for instructors who examine on paper. It runs in your own web browser, on your own computer: there is no server to set up, no account to create, and no student file leaves your computer unless you send it.
+GradeLoop is free software from the University of California, developed at UC Davis, for instructors who examine on paper. It is a local app: it runs on your own computer and uses your browser as its screen. There is no website, no online server and no account, and no student file leaves your computer unless you send it.
 
 **[Watch the videos](https://gradeloop.github.io/)**: what GradeLoop is in five minutes, then each step.
 
@@ -79,7 +79,7 @@ On two final exams in December 2026, 294 booklets in all, Sort and match took ab
 
 ## Try it in 15 minutes
 
-1. **Install:** follow [INSTALL.md](INSTALL.md), click by click for Windows, macOS and Linux. **GradeLoop is web pages that run in your browser: no packages, no server.** A small program on your computer hands the pages to your browser:
+1. **Install:** follow [INSTALL.md](INSTALL.md), click by click for Windows, macOS and Linux. **GradeLoop is a local app: it runs on your computer and uses your browser as its screen; nothing of it is on the web.** A small local server on your computer hands it its pages:
    - **Windows:** Windows PowerShell, already on every Windows computer. Nothing to install, no administrator rights.
    - **Mac:** Python 3. Most Macs do not have it yet: install it once (about 5 minutes, [INSTALL.md](INSTALL.md) shows how), which asks for the Mac's password; on a Mac your campus manages, ask IT.
    - **Linux:** Python 3, already on most Linux computers.
@@ -110,7 +110,7 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 **How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Other graders see answers by booklet number only. In more detail:
 
 - **Frontier models see the exam, not the students.** The chat assistant that prepares the exam is given the questions only, never student work.
-- **No server holds student data.** Scans, class lists and grades stay in folders on the instructor's computer. No file leaves it unless a person sends it.
+- **No online server holds student data.** Scans, class lists and grades stay in folders on the instructor's computer. No file leaves it unless a person sends it.
 - **Names are separated from the answers at the first step.** Sort and match reads the front page on the instructor's computer; from then on, answers travel by booklet number only. Graders never see names: another grader gets a grader package, a zip of the answers to their questions by booklet number, and sends back one small file of grades. Names rejoin the grades only at Return.
 - **The student ID is read from bubbles, not handwriting, with no AI involved.** Anything uncertain is shown to a person, never guessed.
 - **When an AI model reads answers** (the AI reader), it sees one cut-out answer at a time and the question it answers, with no name and no booklet number, through an online AI service the instructor chooses, which should be one the institution approves for this kind of student work. The instructor sees the prompt and what will be sent, and confirms, before any call.
@@ -123,7 +123,7 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 - **Matching scans to students happens on your computer, with no AI service.** Sort and match reads the booklet number and the student ID bubbles itself; the page cannot connect anywhere else ([claim 1](VERIFYING.md#the-claims)).
 - **Only cut-out answers are sent, one at a time, with no name, ID or booklet number** ([claim 6](VERIFYING.md#the-claims)).
 - **Each answer is first checked on your computer for a name, student ID or email written inside,** and held back if one is found. The check is on unless you switch it off, and switching it off is recorded ([claim 7](VERIFYING.md#the-claims)).
-- **GradeLoop itself keeps nothing online.** It has no server, no account and no cloud storage; student data stays in your exam folder ([claims 4 and 9](VERIFYING.md#the-claims)).
+- **GradeLoop itself keeps nothing online.** It has no online server, no account and no cloud storage; student data stays in your exam folder ([claims 4 and 9](VERIFYING.md#the-claims)).
 
 ### Names written inside answers
 

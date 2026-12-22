@@ -4,7 +4,7 @@ GradeLoop handles student work and student records. This page says what it does 
 
 ## Where student data stays
 
-GradeLoop runs in the browser on the instructor's own computer. It has no server on the internet, no accounts and no sign-in.
+GradeLoop is a local app: it runs on the instructor's own computer and uses the browser as its screen. It has no server on the internet, no accounts and no sign-in.
 
 Everything GradeLoop works on is kept as files in the exam folder on that computer: the scans, the class list, the match of each booklet to its student, and the grades. GradeLoop keeps no student data of its own once it is closed, and keeps none in the browser's storage. The browser keeps only GradeLoop's own working values: settings, such as the chosen AI service and model, the list of models last fetched, display settings and the grader's name; the names of the folders opened in GradeLoop and the permission to open them, never their files; what was typed on Return for Canvas, such as the assignment name and course address; the "Done" ticks; and a random identifier for the browser tab. None is student data, and the API key is never kept.
 

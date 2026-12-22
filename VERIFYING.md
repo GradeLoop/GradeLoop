@@ -27,11 +27,11 @@ For IT and security reviewers: what GradeLoop claims about student data, why eac
 - **Grader package, hand-back:** a grader package is a zip file the instructor makes for another grader (a teaching assistant, for example); the hand-back is the one file of grades the grader returns.
 - **Learning system:** the course site that holds the class list and the grades, for example Canvas. **SIS ID:** the student-information-system ID in its class list.
 - **Folder handle:** the browser's stored reference to a folder the user chose, which lets a page ask to open that folder again. A handle records the folder's location and the permission, never the folder's files.
-- **Content-Security-Policy (CSP):** a rule carried by each web page that lists where the page may connect, load images from, post forms to and open frames from. The browser enforces the list: a fetch, image, form post or frame to an address the policy does not list is refused, whatever the page's code tries. A CSP does not restrict the page navigating itself or opening a new tab; GradeLoop's code does neither to an outside address (check B lists every address in the scripts).
+- **Content-Security-Policy (CSP):** a rule carried by each page that lists where the page may connect, load images from, post forms to and open frames from. The browser enforces the list: a fetch, image, form post or frame to an address the policy does not list is refused, whatever the page's code tries. A CSP does not restrict the page navigating itself or opening a new tab; GradeLoop's code does neither to an outside address (check B lists every address in the scripts).
 
 ## How GradeLoop is built
 
-GradeLoop is a set of web pages and their libraries. A small starter program serves them to the browser from the instructor's own computer, at `http://127.0.0.1:8765`, which nothing elsewhere on the network can reach. There is no GradeLoop server elsewhere, no account and no sign-in. All processing happens in the browser and, for Check for names, in Ollama, on the instructor's computer.
+GradeLoop is a local app: a set of pages and their libraries that run on the instructor's own computer, with the browser as the screen. A small local server, started by the starter program, hands them to the browser from that computer, at `http://127.0.0.1:8765`, which nothing elsewhere on the network can reach. There is no GradeLoop server elsewhere, no account and no sign-in. All processing happens in the browser and, for Check for names, in Ollama, on the instructor's computer.
 
 ![Where data goes](docs/where_data_goes.svg)
 
@@ -124,7 +124,7 @@ Two things in the test stand in for real ones:
 - **The exam folder.** A real exam folder is a folder on the instructor's disk, chosen with a click. A test cannot click a folder picker, so the test gives the page the browser's own private file system instead and copies the demo exam into it (in a folder "GradeLoop exams", which stands for the folder that holds the exams), straight from disk, not through the browser's cache. That one folder is where student data belongs, so the search leaves that folder out.
 - **The local model.** The test needs no GPU and no Ollama: the test answers the page's calls to Ollama with staged replies, one of which reports a name. Everything the page does with the replies (holding back, clearing, recording) is real.
 
-**The final GradeLoop 1.4 candidate is commit `0d3b1cf`** (branch `work/release-next`). The commits after it change documents only: this file, to name it, SECURITY.md, PRIVACY.md, `docs/INTAKE_INTERFACE.md` and CHANGELOG.md.
+**The final GradeLoop 1.4 candidate is commit `0d3b1cf`** (branch `work/release-next`). The commits after it change documents only: this file, to name it, README.md, SECURITY.md, PRIVACY.md, `docs/INTAKE_INTERFACE.md` and CHANGELOG.md.
 
 Result for that candidate, 22 December 2026 (commit `0d3b1cf`, in Chromium 159 for Testing on Linux; the run's record is kept with the release's certification evidence):
 - Requests: 278 made by GradeLoop, all to the test machine: 228 to the test's GET-only server and 50 to the local model's address (1 to list its models and 49 checks of answers; the blank boxes are not checked, claim 17), answered by the staged replies. No request to any other address was attempted. The test's own setup made 57 more, to copy the demo exam in.
