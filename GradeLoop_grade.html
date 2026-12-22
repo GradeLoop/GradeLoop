@@ -1097,7 +1097,7 @@ async function board(msg) {
   }
   $("board").innerHTML = rows.join("");
   await pkgPanel();
-  $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${GLW.count(pkg.questions.length, "question")}, ${exams.length} exams by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} exams. Check out a free question to grade it. A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
+  $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${GLW.count(pkg.questions.length, "question")}, ${exams.length} exams by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} exams. ${ONE ? "Press Grade in the row of an available question." : "Check out an available question to grade it."} A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
   document.querySelectorAll("[data-take]").forEach(b => b.onclick = () => checkout(+b.dataset.take));
   document.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => checkout(+b.dataset.grade));
   $("boardLead").textContent = ONE ? "Choose a question to grade it." : "Check out a question to grade it.";
@@ -1173,12 +1173,13 @@ async function notReady() { const out = []; for (const b of Q) { if (pkg && !pkg
 async function checkout(i, then = openQ) {
   if (then !== rubricQ) { const nr = await notReady(); if (nr.length) return board(`<span class="err">Grading starts only once every question has an approved rubric with its final answer. Still to do: ${nr.map(esc).join(", ")}.</span>`); }
   clearInterval(boardTimer);
-  document.querySelectorAll("[data-take],[data-open],[data-rub]").forEach(b => GLW.need(b, "grey", "Opening the question: wait a moment."));
+  document.querySelectorAll("[data-take],[data-grade],[data-open],[data-rub],[data-rubgo]").forEach(b => GLW.need(b, "grey", "Opening the question: wait a moment."));
   const since = new Date().toISOString();
   await writeClaim(i, since);
   let left = Math.max(1, (mode === "folder" || P.get("settle") ? SETTLE : 1000) / 1000);
-  $("claimMsg").innerHTML = `Checking out <b>${esc(Q[i].name)}</b>: making sure no other grader took it at the same moment (${left} s)`;
-  await new Promise(res => { const t = setInterval(() => { left--; $("claimMsg").innerHTML = `Checking out <b>${esc(Q[i].name)}</b>: making sure no other grader took it at the same moment (${Math.max(left, 0)} s)`; if (left <= 0) { clearInterval(t); res(); } }, 1000); });
+  const taking = () => { $("claimMsg").innerHTML = ONE ? `Opening <b>${esc(Q[i].name)}</b>…` : `Checking out <b>${esc(Q[i].name)}</b>: making sure no other grader took it at the same moment (${Math.max(left, 0)} s)`; };   // F12: one grader has no check-out
+  taking();
+  await new Promise(res => { const t = setInterval(() => { left--; taking(); if (left <= 0) { clearInterval(t); res(); } }, 1000); });
   const h = holder(await claims(), i);
   if (!h || h.grader !== me) { await dropClaim(i); log(`${Q[i].name}: ${h ? h.grader : "someone"} took it first`); return board(`<span class="err">${esc(h ? h.grader : "Another grader")} checked out ${esc(Q[i].name)} first. Pick another question.</span>`); }
   log(`${Q[i].name}: checked out${then === rubricQ ? " to write its rubric" : ""}`);
@@ -1189,15 +1190,22 @@ async function checkout(i, then = openQ) {
 }
 
 // ---- 3 grading one question
+// F13: loading a question's answers takes a while, and Done can be pressed meanwhile. Each opening has its number; one that was
+// handed back, or followed by another, stops at its next step and changes nothing more: not the page, the claim or the results file.
+let opening = 0, openFor = null;     // openFor: the question being opened or open for grading; null once handed back
 async function openQ(i) {
+  const my = ++opening, gone = () => my !== opening; openFor = i;
   exams = examsOf(qid(i));   // in a grader package, without the answers the instructor kept back (in the instructor's own folder, every answer)
-  rub = await readRubric(root, i);
+  const rubNow = await readRubric(root, i); if (gone()) return;
+  rub = rubNow;
   if (!rub || rub.status !== "approved") { await dropClaim(i); return board(`<span class="err">${esc(Q[i].name)} has no approved rubric yet.</span>`); }
   held = i; show(3); $("claimMsg").textContent = "";
   clearInterval(beatTimer);
   const mine = (await claims()).find(c => c.q === qid(i) && c.grader === me);
   const since = mine ? mine.since : new Date().toISOString();
+  if (gone()) return;
   await writeClaim(i, since);
+  if (gone()) { if (openFor !== i) await dropClaim(i); return; }     // handed back while its claim was being written
   beatTimer = setInterval(() => writeClaim(i, since).catch(e => log("could not renew the checkout: " + e.message)), BEAT);
   $("holdText").innerHTML = `You have <b>${esc(Q[i].name)}</b>. No one else can open it until you hand it back. Every grade is saved as you go.` + keptNote(i);
   // cut out this question's answers only
@@ -1208,9 +1216,9 @@ async function openQ(i) {
     $("loadText").textContent = `Loading the answers to ${b.name}: ${ex} (${j + 1} of ${exams.length})`; };
   if (cropDir) {
     for (const [j, ex] of exams.entries()) {
-      try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle(b.region_id.toLowerCase() + ".png")).getFile(); crops[ex] = cropsFull[ex] = URL.createObjectURL(f);
-        const bm = await createImageBitmap(f), cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; cv.getContext("2d").drawImage(bm, 0, 0); crops[ex] = trimBlank(cv, ex); }
-      catch (e) { crops[ex] = ""; log(`${ex}: no crop for ${b.name}`); }
+      try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle(b.region_id.toLowerCase() + ".png")).getFile(); if (gone()) return; crops[ex] = cropsFull[ex] = URL.createObjectURL(f);
+        const bm = await createImageBitmap(f); if (gone()) return; const cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; cv.getContext("2d").drawImage(bm, 0, 0); crops[ex] = trimBlank(cv, ex); }
+      catch (e) { if (gone()) return; crops[ex] = ""; log(`${ex}: no crop for ${b.name}`); }
       if (j % 10 === 9 || j === exams.length - 1) prog(j, ex);
     }
   } else if (!pageNo) log(`${b.name} is on a page with a name, ID or signature: its answers are not cut`);
@@ -1220,24 +1228,29 @@ async function openQ(i) {
     const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
     const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    if (gone()) { await GLW.closePdf(doc); return; }
     const [x0, y0, x1, y1] = b.rect_mm, pad = 2;
     const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
     cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
     cropsFull[ex] = cc.toDataURL("image/jpeg", 0.92); crops[ex] = trimBlank(cc, ex);
-    await GLW.closePdf(doc); prog(j, ex);
+    await GLW.closePdf(doc); if (gone()) return; prog(j, ex);
   }
-  qImg = "";  // the question as printed, cut from the blank booklet: exam\questions\<region>.png
-  try { qImg = URL.createObjectURL(await (await (await examDirH.getDirectoryHandle("questions")).getFileHandle((b.region_id || qid(b.i)).toLowerCase() + ".png")).getFile()); } catch (e) {}
+  let img = "";  // the question as printed, cut from the blank booklet: exam\questions\<region>.png
+  try { img = URL.createObjectURL(await (await (await examDirH.getDirectoryHandle("questions")).getFileHandle((b.region_id || qid(b.i)).toLowerCase() + ".png")).getFile()); } catch (e) {}
+  if (gone()) return;
+  qImg = img;
   ai = {};    // typed reading and AI suggestion for this question, if the grading folder has them: ai\qNN.json
   aiOld = false;
-  try { const f = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(qid(i) + ".json")).getFile()).text()); ai = f.answers || {};
-    if (forGrader()) { await loadView(); viewApply(); for (const ex in ai) ai[ex] = viewStrip(ai[ex]); }
+  try { const f = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(qid(i) + ".json")).getFile()).text()); if (gone()) return; ai = f.answers || {};
+    if (forGrader()) { await loadView(); if (gone()) return; viewApply(); for (const ex in ai) ai[ex] = viewStrip(ai[ex]); }
     aiOld = !!(f.suggest && f.suggest.rubric !== undefined && f.suggest.rubric !== (rub.edited_at || rub.approved_at || "")); } catch (e) {}
+  if (gone()) return;
+  const was = await readResults(i), rf = await (await root.getDirectoryHandle("results")).getFileHandle(qid(i) + ".csv", { create: true }), empty = !(await rf.getFile()).size;
+  if (gone()) return;
   $("loading").classList.add("hide");
-  grades = await readResults(i);
-  const rdir = await root.getDirectoryHandle("results");
-  resultFile = await rdir.getFileHandle(qid(i) + ".csv", { create: true });
-  if (!(await resultFile.getFile()).size) await append("exam_number,question,score,out_of,comment,grader,time,items,how,ai_differs\n");
+  grades = was; resultFile = rf;
+  if (empty) await append("exam_number,question,score,out_of,comment,grader,time,items,how,ai_differs\n");
+  if (gone()) return;
   showQ();
 }
 
@@ -1787,9 +1800,11 @@ $("rDraft").onclick = async () => { const name = Q[rEdit.i].name; if (await rSav
 $("rBack").onclick = () => rLeave(`Nothing was changed in the rubric for ${esc(Q[rEdit.i].name)}.`);
 
 $("handBack").onclick = async () => {
+  if (held === null) return;      // pressed twice: handed back already
+  const i = held, name = Q[i].name; opening++; openFor = null;     // an opening still loading its answers stops (F13)
   paintGrade({ handedBack: true });
-  await writing; clearInterval(beatTimer); await dropClaim(held);
-  log(`${Q[held].name}: handed back`); const name = Q[held].name; held = null; crops = {};
+  await writing; clearInterval(beatTimer); await dropClaim(i);
+  log(`${name}: handed back`); held = null; crops = {};
   board(`<span class="ok">${esc(name)} handed back; your grades are saved.</span>`);
 };
 window.addEventListener("beforeunload", e => { if (held !== null) { e.preventDefault(); e.returnValue = ""; } });   // a checked-out question, for grading or its rubric
