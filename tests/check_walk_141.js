@@ -1,7 +1,7 @@
 // Check the three walk findings GradeLoop 1.4.1 puts right (ruling E95, 23 December 2026):
 //   W6   with "Only an AI service that keeps nothing" on, the Anthropic API is a problem on the check-in and nothing is signed
 //   W30  no page says "no names" once Check for names held an answer: Grade's banner and note, and Where am I?
-//   W24  the demo exam ships with its rubrics approved; the AI reader says when Suggest needs them; a button past the AI reader
+//   W24  the demo exam ships with its rubrics approved; the AI reader says when Suggest needs them; a button past the AI reader, on Check for names
 //
 //   cd <the GradeLoop folder>
 //   node tests/check_walk_141.js         (Playwright, one worker; about a minute)
@@ -149,9 +149,8 @@ const clashText = c => C.reds(c, "grading", { created: true }).filter(r => r.tex
 
     // the AI reader: Suggest available, the way past it, its banner
     await open("GradeLoop_reader.html"); await p.fill("#key", "INVENTED-NOT-A-KEY-0000"); await p.fill("#model", "claude-invented-1"); for (const c of await p.$$("[data-q]")) await c.check(); await p.waitForTimeout(300);
-    const r1 = { needs: await hidden("#suggestNeeds"), grey: await p.getAttribute("#goSuggest", "aria-disabled"), band: await text(".gldata-t"), second: await text("#toGradeNoAI") };
-    if (await p.$("#toGradeNoAI")) { await p.click("#toGradeNoAI"); await p.waitForURL(/GradeLoop_grade\.html/); }
-    check("W24e the fresh demo reaches the AI reader with Suggest available and no sentence about rubrics; the second button opens Grade", r1.needs && r1.grey !== "true" && r1.second === "Go straight to Grade (no AI)" && r1.band === "This page may hold names", JSON.stringify(r1));
+    const r1 = { needs: await hidden("#suggestNeeds"), grey: await p.getAttribute("#goSuggest", "aria-disabled"), band: await text(".gldata-t"), red: await text("#stepNext"), second: await text("#toGradeNoAI") };
+    check("W24e the fresh demo reaches the AI reader with Suggest available and no sentence about rubrics; its one way on is the red Continue: Grade, with no second button to the same page (W24f)", r1.needs && r1.grey !== "true" && r1.red === "Continue: Grade" && r1.second === null && r1.band === "This page may hold names", JSON.stringify(r1));
 
     // Grade: the banner and the note
     await open("GradeLoop_grade.html"); const band = await text(".gldata");

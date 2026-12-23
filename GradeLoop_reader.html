@@ -431,10 +431,8 @@ function table() {
       <td>${rubWord(b.i)}</td>
       <td>${nextStep(b.i, nr, ns, old)}</td></tr>`;
   }).join("");
-  paintReader(); if (examFolder) GLW.continueBar($("readerNext"), examFolder).then(readerNextDrawn);
+  paintReader(); if (examFolder) GLW.continueBar($("readerNext"), examFolder).then(() => paintReader());
 }
-// the way past this step (W24), until an answer has been read or suggested: after that "no AI" would not be true
-function readerNextDrawn() { if (!Q.some(b => Object.values(AI[b.i].answers).some(a => isRead(a) || isSugg(a)))) GLW.straightToGrade($("readerNext")); paintReader(); }
 const ticked = () => [...document.querySelectorAll("[data-q]:checked")].map(c => +c.dataset.q);
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "reader")
 const RF = {};
@@ -727,7 +725,7 @@ $("send").onclick = async () => {
   $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
   // F11: once the files are written, the status, Where am I? and a Continue on this screen are drawn again from them
   // (busy until then). Root cause, with the count in gl_workspace.js: the run screen had no Continue and nothing redrew.
-  await GLW.whileBusy(async () => { table(); if (examFolder) await GLW.continueBar($("readerNext"), examFolder); GLW.where({}); readerNextDrawn(); });
+  await GLW.whileBusy(async () => { table(); if (examFolder) await GLW.continueBar($("readerNext"), examFolder); GLW.where({}); paintReader(); });
   } finally { release(); }
 };
 $("stop").onclick = () => { stopping = true; GLW.need($("stop"), "grey", "Stopping after the calls in flight."); };

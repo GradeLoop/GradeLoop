@@ -1102,13 +1102,6 @@
     if (busyN > 0) document.body.setAttribute("data-gl-busy", "1"); else document.body.removeAttribute("data-gl-busy");
   }
   async function whileBusy(fn) { pageBusy(true); try { return await fn(); } finally { pageBusy(false); } }
-  // W24 (E95; walk finding 19): the AI reader is optional, so where the red button goes to it, or on the AI reader itself, a
-  // second button goes past it. Root cause: only one way on was drawn.
-  function straightToGrade(el) {
-    const sn = el && el.querySelector("#stepNext"); if (!sn || el.querySelector("#toGradeNoAI")) return;
-    sn.insertAdjacentHTML("afterend", ' <button type="button" class="quiet" id="toGradeNoAI">Go straight to Grade (no AI)</button>');
-    el.querySelector("#toGradeNoAI").onclick = () => { location.href = PAGES.grade; };
-  }
   async function continueAfter(el, dir, id) {
     if (!el) return null;
     let S = null; if (dir) { try { S = await examStatus(dir); } catch (e) { S = null; } }
@@ -1117,7 +1110,10 @@
     el.innerHTML = `<button type="button" id="stepNext">${n ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
     const sn = el.querySelector("#stepNext"); if (n) sn.setAttribute("data-gl-continue", n.screen || n.id);
     sn.onclick = () => { location.href = n ? n.href : BOARD; };
-    if (n && n.id === "reader") straightToGrade(el);
+    // W24 (E95 (3), amended 23 December 2026, 09:00; walk finding 19): the AI reader is optional, so where the red button goes
+    // to it (Check for names), a second one goes past it. Not on the AI reader itself: Continue goes to Grade from there already.
+    if (n && n.id === "reader") { sn.insertAdjacentHTML("afterend", ' <button type="button" class="quiet" id="toGradeNoAI">Go straight to Grade (no AI)</button>');
+      el.querySelector("#toGradeNoAI").onclick = () => { location.href = PAGES.grade; }; }
     need(sn, "need"); return n;
   }
   async function continueBar(el, dir) {
@@ -1193,7 +1189,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, heldInfo, heldNote, heldBand, heldWords, straightToGrade, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();
