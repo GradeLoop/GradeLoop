@@ -568,6 +568,44 @@
     if (!st.printed || st.approved) return { ok: true, line: "", state: st };
     return { ok: false, state: st, line: `${SOLUTIONS_NEEDED}. Not yet approved: ${st.missing.join(", ")}. Open Grade on this exam folder: the solutions and rubrics are made there, for the whole exam at once.` };
   }
+  // ------------------------------------------------------------------ a held or kept-out answer (W30; E95; walk findings 30 and 21)
+  // What is known about one answer, from its record in grading\ai: null when it was never held or kept out. The one reading
+  // of it for Grade's note, the page banners and Where am I?. what: "name", "id", "email", "marked" (Read put its own mark,
+  // which does not say which of the three), "unread" (the check's reply could not be used) or "you" (kept out by the instructor, nothing found); state: "held" (waiting for the instructor), "out"
+  // (kept out) or "cleared" (a false alarm, by the instructor); sent: it went to the AI service before it was held (Read's
+  // typed reading is checked after Read). Root cause of 30 and 21: the banner was fixed for each page, and Where am I? looked
+  // only at answers still waiting, so an answer kept out for a name counted as "no names found".
+  const FOUND_WORDS = { name: "A name was found here", id: "A number shaped like a student ID was found here", email: "An email address was found here", marked: "The AI reader marked a name, ID or email here",
+    unread: "Check for names could not tell what is in this answer", you: "You kept this answer out" };
+  function heldInfo(a) {
+    if (!a || !(a.held || a.kept_out || (a.cleared && (a.held_reason || (a.local && (a.local.found || []).length))))) return null;
+    const why = [...((a.local && a.local.found) || []), a.held_reason || "", a.kept_out_reason || ""].join("; "), MARKED = /the reader marked a name, ID or email/g, rest = why.replace(MARKED, "");
+    const what = /\ba name\b/.test(rest) ? "name" : /student ID/.test(rest) ? "id" : /email/.test(rest) ? "email" : rest !== why ? "marked" : /no usable reply/.test(why) ? "unread" : "you";
+    return { what, state: a.kept_out ? "out" : a.cleared ? "cleared" : "held", sent: typeof a.reading === "string" };
+  }
+  // the note beside the answer on Grade; "" for an answer never held, or cleared as a false alarm
+  function heldNote(a) {
+    const h = heldInfo(a); if (!h || h.state === "cleared") return "";
+    return `${FOUND_WORDS[h.what]}; this answer was ${h.sent ? "sent once, to be read, before that" : "never sent"}.`;
+  }
+  // the banner of a page that shows such answers: [title, line], or null when there is none (the page keeps its own)
+  function heldBand(answers) {
+    const L = answers.map(heldInfo).filter(h => h && h.state !== "cleared"); if (!L.length) return null;
+    const names = L.filter(h => h.what === "name"), sent = names.some(h => h.sent);
+    return ["This page may hold names", names.length ? `a student wrote a name inside an answer; that answer was ${sent ? "held back once it was found" : "never sent"}`
+      : `${count(L.length, "answer")} held back or kept out: a student may have written a name, ID or email inside`];
+  }
+  // Where am I?'s words for Check for names once any answer was held; "" when none was. nChecked: the answers checked and not kept out
+  function heldWords(nChecked, infos) {
+    const L = infos.filter(Boolean); if (!L.length) return "";
+    const n = (w, s) => L.filter(h => (h.what === "name") === w && h.state === s).length, out = [`${nChecked} checked`];
+    for (const [s, words] of [["out", "kept out"], ["held", "held, waiting for you"]]) {
+      if (n(true, s)) out.push(`${count(n(true, s), "name")} found and ${words}`);
+      if (n(false, s)) out.push(`${count(n(false, s), "other answer")} ${words}`); }
+    if (n(true, "cleared")) out.push(`${count(n(true, "cleared"), "possible name")} cleared by you`);
+    if (n(false, "cleared")) out.push(`${count(n(false, "cleared"), "other answer")} cleared by you`);
+    return out.join("; ");
+  }
   async function examStatus(ex) {
     const top = await names(ex), hasDir = n => has(top, n, "directory");
     const S = { name: ex.name, items: [] }, add = it => { S.items.push(it); return it; };
@@ -647,12 +685,13 @@
     let exams = [];
     if (g) { const b = await dirOf(g, exam && exam.crops ? exam.crops : "bodies"); if (b) exams = (await names(b)).filter(([n, k]) => exam && exam.crops ? k === "directory" : /\.pdf$/i.test(n)).map(([n]) => n.replace(/\.pdf$/i, "")); }
     const asg = (g && await jsonOf(g, "assign.json")) || {}, made = (await jsonOf(ex, "handoff", "packages.json")) || [];
-    let lastResult = 0; const Qs = [];
+    let lastResult = 0; const Qs = [], heldAll = [];   // heldAll: every answer ever held or kept out (heldInfo)
     // G1, G13: Check for names covers neither a unit graded by people only nor a box confirmed blank
     const bj = g ? await jsonOf(g, "ai", "blank.json") : null, blank = new Set(bj && bj.confirmed && Array.isArray(bj.boxes) ? bj.boxes.filter(b => !(bj.confirmed.unmarked || []).includes(b)) : []);
     for (let i = 0; i < boxes.length; i++) {
       const q = qidOf(i), rub = await jsonOf(g, "rubric", q + ".json"), clash = chatClash(rub), ok = rubricReady(rub);
       const ai = await jsonOf(g, "ai", q + ".json"), A = (ai && ai.answers) || {};
+      heldAll.push(...exams.map(e => heldInfo(A[e])).filter(Boolean));
       const live = boxes[i].people_only ? [] : exams.filter(e => !(A[e] && A[e].kept_out) && !blank.has(`${e}/${boxes[i].name}`)), nChk = live.filter(e => A[e] && (A[e].local || A[e].cleared)).length, nLive = live.length,
         nHeld = live.filter(e => A[e] && A[e].held && !A[e].cleared).length;
       // F11 (23:00): the AI reader's counts are of the answers it may send: not people only, not blank, not kept out, not held.
@@ -675,10 +714,10 @@
     const nc = await jsonOf(g, "ai", "name_check.json"), required = !(nc && nc.required === false);
     const cTot = Qs.reduce((s, x) => s + x.nLive, 0), cChk = Qs.reduce((s, x) => s + x.nChk, 0), cHeld = Qs.reduce((s, x) => s + x.nHeld, 0);
     // an in-between state: may hold names until every answer is checked and none is held back
-    const clean = required && cTot > 0 && cChk === cTot && !cHeld;
+    const clean = required && cTot > 0 && cChk === cTot && !cHeld && !heldAll.length, hw = required && cTot > 0 && cChk === cTot ? heldWords(cChk, heldAll) : "";
     add({ id: "names", step: "3", title: "Check for names", href: PAGES.names, done: !required || (cTot > 0 && cChk === cTot), dtag: clean ? "checked: no names found" : "may hold names",
       detail: !required ? "switched off by the instructor: answers may go to the online AI service without it"
-        : `${cChk} of ${cTot} answers checked on this computer${cHeld ? `, ${cHeld} held back` : ""}`,
+        : hw || `${cChk} of ${cTot} answers checked on this computer${cHeld ? `, ${cHeld} held back` : ""}`,
       sub: required ? Qs.map(x => ({ name: x.name, done: x.nChk === x.nLive, detail: `${x.nChk}/${x.nLive} checked${x.nHeld ? `, ${x.nHeld} held back` : ""}` })) : null });
     // the kinds the check-in turned on (C9): with categorizing and suggesting off, a full reading is the whole step
     const use = ck && ck.grading && ck.grading.ai_use, kOn = k => !use || !use.scope || (use.scope !== "none" && use[k] && use[k].on !== false);
@@ -712,6 +751,8 @@
       detail: sentOk ? `done ${new Date(sent.at).toLocaleDateString()}${sent.by ? ", by " + esc(sent.by) : ""}${sent.lms ? " (" + esc(sent.lms) + ")" : ""}`
         : sent && rc ? "the returns were made again after you ticked Done: send the new grades, then tick Done again (Return page)"
         : "make the file for your learning system and import it there, give each student their PDF, then tick Done (Return page)" });
+    // W30: every line that opens Grade or the AI reader carries the page's own tag, so it follows what those pages show
+    if (heldAll.some(h => h.state !== "cleared")) for (const it of S.items) if (it.href === PAGES.grade || it.href === PAGES.reader) it.dtag = "may hold names";
     return finish(S);
   }
   async function sha256Text(t) {
@@ -1141,7 +1182,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

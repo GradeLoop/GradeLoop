@@ -439,6 +439,10 @@ async function openFolderNow(h, kind) {
   } catch (e) { if (e !== "pre") { log("STOP: " + (e.stack || e)); throw new Error("the answers are missing (it needs exam\\exam.json and the answer pages); run Sort and match again"); } }
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   ALLEX = exams.slice(); WITHHELD = new Set(pkg && pkg.withheld ? pkg.withheld.map(w => w.q + "|" + w.ex) : []);
+  // W30: the banner says what the page can show. A held or kept-out answer is graded here from its handwriting, name included;
+  // a grader package has none of them (above). Root cause: the banner was the page's fixed line, whatever the folder held.
+  { const all = []; for (const b of Q) { try { all.push(...Object.values(JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(qid(b.i) + ".json")).getFile()).text()).answers || {})); } catch (e) { /* no AI file for this question */ } }
+    const bd = GLW.heldBand(all); if (bd) GLW.dataBand("names", ...bd); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
   await root.getDirectoryHandle("checkout", { create: true }); if (!PRE) await root.getDirectoryHandle("results", { create: true });
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions; you are ${me}` + (pkg ? `; grader package for ${GLW.count(pkg.questions.length, "question")}` : ""));
   $("toPlan").classList.toggle("hide", mode !== "instructor");
@@ -1321,7 +1325,9 @@ function showQ() {
     const g = grades[ex] || {};
     const c = aiShown() ? cat(ex) : null;
     const head = c && c !== prevCat ? `<div class="ghead cat-${c}">AI: ${CATS[c]} (${counts[c]})</div>` : ""; prevCat = c || prevCat;
+    const hn = GLW.heldNote(ai[ex]);   // W30: beside the answer itself
     return head + `<div class="card ${c ? "cat-" + c : ""}" id="c${j}" data-j="${j}">
+      ${hn ? `<p class="heldnote warn" data-held-note="${esc(ex)}" style="margin:0 0 6px"><b>${esc(hn)}</b></p>` : ""}
       ${readFirst() ? readBlock(ex) + `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}" style="margin-top:8px">` : `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}">` + readBlock(ex)}
       ${trimmed[ex] ? `<div class="muted" style="font-size:12px">${trimmed[ex] === "blank" ? "Nothing written in the box, as far as GradeLoop can see." : "Blank space below the writing is not shown."} Double-click the answer to see the whole box.</div>` : ""}
       <div class="row"><span class="who">${ex}${c ? `<span class="chip cat-${c}">AI: ${CATS[c]}</span>` : ""}</span><b id="sc${j}">–</b>&nbsp;/ ${b.points}${aiShown() && sugg(ai[ex]) ? `<span class="v" title="the AI's suggestion: the outlined checkpoints">&nbsp;· AI ${aiScore(ex)}</span>` : ""}</div>

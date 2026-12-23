@@ -217,8 +217,10 @@ function summary() {
   const done = !$("gate").checked || chk === tot;
   // red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "names")
   Object.assign(NF, { gateOn: $("gate").checked, allChecked: tot > 0 && chk === tot, namesDone: done, gateSaved: !!GATEJ }); if (!localRun) GLS.paint("names", NF);
+  const ever = Q.flatMap(b => exams.map(ex => GLW.heldInfo(AI[b.i].answers[ex])).filter(Boolean));   // W30: once an answer was held, never "no names found"
   // the band follows the check: may hold names until every answer is checked and none is held back
-  if ($("gate").checked && tot && chk === tot && !held) GLW.dataBand("nonames", "Checked: no names found", "every answer checked on this computer; none held back");
+  if ($("gate").checked && tot && chk === tot && !held && !ever.length) GLW.dataBand("nonames", "Checked: no names found", "every answer checked on this computer; none held back");
+  else if ($("gate").checked && tot && chk === tot && !held) GLW.dataBand("names", "This page may hold names", GLW.heldWords(chk, ever));
   else GLW.dataBand("names", "This page may hold names", !$("gate").checked ? "the check is switched off: answers have not been checked for a name a student wrote inside one"
     : held ? `${GLW.count(held, "answer")} held back for a possible name: student records until you decide` : "answers by booklet number, not yet all checked for a name, ID or email a student wrote inside one: student records until checked");
   $("sumLine").innerHTML = `<span class="${chk === tot ? "ok" : ""}">${chk} of ${tot} answers checked</span>${held ? `, <span class="warn">${held} held back</span> (below)` : ""}.`;

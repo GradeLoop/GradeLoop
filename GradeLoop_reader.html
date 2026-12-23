@@ -745,6 +745,8 @@ function nameCheck(i, ex) {
 function heldBox() {
   nameBox(); const rows = [];
   for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex]; if (a && (a.held || a.kept_out)) rows.push({ b, ex, a }); }
+  // W30: the banner follows this list; with none left in it, the page's own again
+  { const bd = GLW.heldBand(rows.map(r => r.a)); if (bd) GLW.dataBand("names", ...bd); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
   if (!rows.length) { $("held").innerHTML = '<span class="muted">No answer is held back.</span>'; return; }
   $("held").innerHTML = `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
     <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}</td>
