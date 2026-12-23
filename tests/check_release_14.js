@@ -1,6 +1,6 @@
 // Check GradeLoop 1.4's authoring part from its modules and pages' source, with no browser (docs/RELEASE_NEXT_INTERFACE.md,
 // revision 2, sections 2 and 4): P1 and P4 (the route decides where Continue goes; the intake page has Where am I?), P2
-// (Level and the five protections, both ways), P3 (formulas typeset, display only), P5 (who solved and drafted, on the
+// (Level and the four protections, both ways), P3 (formulas typeset, display only), P5 (who solved and drafted, on the
 // approval), P6 (the agreement's words), P9 (the approver's name from the check-in), P10 (the layout code's inputs) and
 // E58 (the solutions stage in Where am I?).
 //
@@ -81,7 +81,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
     C.privacySwitch(c, k, true); if (!(c.privacy.level === "maximum" && allOn(c))) { ok2 = false; d2.push("on " + k); } }
   check("P2a for each protection: switched off under Maximum gives Custom; switched back on gives Maximum", ok2, d2.join(", "));
   const c3 = filled(); c3.privacy.level = "custom"; C.privacySwitch(c3, P[0], false); C.privacySwitch(c3, P[0], true); C.settle(c3);
-  check("P2b from Custom with four on, the fifth on gives Maximum, and settle keeps it", c3.privacy.level === "maximum");
+  check("P2b from Custom with three on, the fourth on gives Maximum, and settle keeps it", c3.privacy.level === "maximum");
   check("P2c the switches are drawn enabled under Maximum", !/disabled: max/.test(read("GradeLoop_checkin.html")) && /GLC\.privacySwitch\(C, p\.slice\(8\), v\)/.test(read("GradeLoop_checkin.html")));
 
   // ------------------------------------------------------------------ P3: formulas

@@ -1,5 +1,5 @@
-// Check the three walk findings GradeLoop 1.4.1 puts right (ruling E95, 23 December 2026):
-//   W6   with "Only an AI service that keeps nothing" on, the Anthropic API is a problem on the check-in and nothing is signed
+// Check the walk findings GradeLoop 1.4.1 puts right (rulings E95 and E110, 23 December 2026):
+//   E110 the check-in tells, once, what the AI provider chosen keeps; it signs, checks, records and blocks nothing about it
 //   W30  no page says "no names" once Check for names held an answer: Grade's banner and note, and Where am I?
 //   W24  the demo exam ships with its rubrics approved; the AI reader says when Suggest needs them; a button past the AI reader, on Check for names
 //
@@ -16,7 +16,8 @@ const fs = require("fs"), path = require("path"), http = require("http");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8818, B = `http://127.0.0.1:${PORT}/`, V = () => "?noauto=1&v=" + Date.now();
 const DEMO = path.join(ROOT, "demo", "DEMO101_exam"), C = require(path.join(ROOT, "gl_checkin.js")), W = require(path.join(ROOT, "gl_workspace.js"));
 const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
-const SENTENCE = 'This exam\'s check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none. Choose Amazon Bedrock, or switch off "Only an AI service that keeps nothing" on the privacy page (Level becomes Custom).';
+const FACT = { bedrock: 'Amazon Bedrock keeps nothing only if your AWS account is set up for it: data retention set to none, and model invocation logging off. Whoever runs your AWS account sets this up; Help says what is needed, under "Setting up Amazon Bedrock".',
+  anthropic: "With GradeLoop, the Anthropic API keeps what is sent for up to 30 days, and longer in some cases, such as content Anthropic's safety systems flag." };
 const NEEDS = "Suggest needs approved rubrics. Approve them on Grade first, then come back to suggest.";
 const results = [];
 function check(name, ok, detail) { if (typeof ok === "function") try { ok = ok(); } catch (e) { ok = false; detail = e.message; } if (typeof detail === "function") try { detail = detail(); } catch (e) { detail = ""; } results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? "  (" + detail + ")" : ""}`); }
@@ -25,27 +26,26 @@ const filesUnder = (dir, pre = "") => fs.readdirSync(dir, { withFileTypes: true 
 function filled(f) {
   const c = C.blank();
   Object.assign(c.persona, { name: "A. Tester99", chat_assistants: ["Claude", "Gemini"], learning_system: "canvas" });
-  Object.assign(c.exam, { source: "prepared_folder", kind: "exam", course: "DEMO 101", term: "Winter 2027", title: "Final Exam", folder_name: "w6_99" });
+  Object.assign(c.exam, { source: "prepared_folder", kind: "exam", course: "DEMO 101", term: "Winter 2027", title: "Final Exam", folder_name: "e110_99" });
   Object.assign(c.exam.printing, { students: 2, extra_copies: 0 });
   if (f) f(c);
   return C.settle(c);
 }
 const anthropic = c => { c.grading.ai = { service: "anthropic", region: "", model: C.MODELS.anthropic }; };
-const clashText = c => C.reds(c, "grading", { created: true }).filter(r => r.text === SENTENCE);
 
 (async () => {
-  // ---------------------------------------------------------------- W6, the rule
-  const on = filled(anthropic), st = C.pageState(on, "grading", { created: true });
-  check("W6a the protection on and the Anthropic API: one problem on the grading page, in the ruled sentences, and every service select it names is red",
-    clashText(on).length === 1 && !st.next && ["grading.ai.service", "grading.ai_use.reading.service", "grading.ai_use.suggesting.service"].every(k => st.state(k) === "red"), JSON.stringify(st.reds));
-  const oneKind = filled(); C.aiChange(oneKind, "ai_reading_service", "anthropic"); C.aiChange(oneKind, "ai_suggesting_service", "bedrock");
-  check("W6b one kind alone on the Anthropic API is the same problem", oneKind.grading.ai_use.suggesting.service === "bedrock" && clashText(oneKind).length === 1);
-  const off = filled(anthropic); C.privacySwitch(off, "ai_keeps_nothing", false);
-  const noAI = filled(c => { anthropic(c); c.services.ai_grading = false; }), scopeNone = filled(anthropic); C.aiChange(scopeNone, "ai_scope", "none");
-  const gs = filled(c => { anthropic(c); c.grading.grade_in = "gradescope"; }), paper = filled(c => { anthropic(c); c.grading.grade_in = "paper"; });
-  check("W6c no problem on Amazon Bedrock, nor with the protection switched off (Level is Custom), nor with no AI-assisted grading, Gradescope or paper",
-    () => [filled(), off, noAI, scopeNone, gs, paper].every(c => !clashText(c).length && !C.keepNothingClash(c).length) && off.privacy.level === "custom");
-  check("W6d the first sentence is the AI reader's own, word for word; \"not enforced in this release\" is gone from the code", read("GradeLoop_reader.html").includes(`const REFUSE_ANTHROPIC = "${C.KEEP_NOTHING_ONLY}";`) && !/not enforced in this release/.test(read("gl_checkin.js")));
+  // ---------------------------------------------------------------- E110, the rule
+  const on = filled(anthropic), said = c => C.providerFacts(c).map(x => x.provider + ":" + x.text), line = k => k + ":" + FACT[k];
+  check("E110a the Anthropic API with every protection on: nothing is red for it, Next is open, and the agreement says nothing about what is kept",
+    () => { const st = C.pageState(on, "grading", { created: true }), L = C.agreementLines(on); return on.privacy.level === "maximum" && st.next && !st.reds.length && ![...L.will, ...L.you].some(x => /retention|keeps? nothing|30 days/.test(x.text)); }, () => JSON.stringify(C.pageState(on, "grading", { created: true }).reds));
+  const two = filled(); C.aiChange(two, "ai_reading_service", "anthropic"); C.aiChange(two, "ai_suggesting_service", "bedrock");
+  const local = filled(); C.aiChange(local, "ai_reading_service", "ollama"); const noAI = filled(c => { anthropic(c); c.services.ai_grading = false; }), gs = filled(c => { anthropic(c); c.grading.grade_in = "gradescope"; });
+  check("E110b one line, in the ruled words, for the provider chosen; both when the exam uses both; none with no AI-assisted grading in GradeLoop; a kind on this computer adds none",
+    () => JSON.stringify(said(filled())) === JSON.stringify([line("bedrock")]) && JSON.stringify(said(on)) === JSON.stringify([line("anthropic")]) && JSON.stringify(said(two).sort()) === JSON.stringify([line("anthropic"), line("bedrock")])
+      && JSON.stringify(said(local)) === JSON.stringify([line("bedrock")]) && !said(noAI).length && !said(gs).length, () => JSON.stringify([filled(), on, two, local, noAI, gs].map(said)));
+  check("E110c no page or script refuses a provider, holds for a checklist, or offers a fifth protection", () => {
+    const src = fs.readdirSync(ROOT).filter(x => /^(GradeLoop_.*\.html|gl_.*\.js|index\.html|help\.html)$/.test(x)).map(x => [x, read(x)]);
+    return C.PROTECTIONS.length === 4 && src.every(([, t]) => !/REFUSE_ANTHROPIC|KEEP_NOTHING|keepNothing|bedrockPoint|allows only an AI|Tick the five points/.test(t)) && !/writeFile\([^;]*bedrock_checklist/.test(src.map(x => x[1]).join("\n")); });
 
   // ---------------------------------------------------------------- W30, the words for each case
   const f = (...found) => ({ local: { found } }), held = (a, o = {}) => ({ ...a, held: true, held_reason: (a.local.found || []).map(x => "the check on this computer saw " + x).join("; "), ...o });
@@ -82,28 +82,28 @@ const clashText = c => C.reds(c, "grading", { created: true }).filter(r => r.tex
     const until = async (fn, arg, ms = 60000) => { await p.waitForFunction(fn, arg, { timeout: ms }); await p.waitForTimeout(300); };
     const text = s => p.evaluate(s => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, s), hidden = s => p.evaluate(s => { const e = document.querySelector(s); return !e || e.classList.contains("hide"); }, s);
 
-    // -------------------------------------------------------------- W6 on the page: a check-in signed under 1.4 with both answers
+    // -------------------------------------------------------------- E110 on the page: a check-in signed under 1.4, its line about keeping nothing in it
     await p.goto(B + "GradeLoop_checkin.html" + V()); await p.waitForTimeout(500);
-    const sig = { signed_by: "A. Tester99", signed_at: "2026-12-22T09:00:00-08:00" }, html = C.agreementHTML(on, sig); on.agreement = { ...sig, sha256: await C.sha256(html) };
+    const sig = { signed_by: "A. Tester99", signed_at: "2026-12-22T09:00:00-08:00" }, html = C.agreementHTML(on, sig).replace("</ul>", "<li>I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).</li></ul>");
+    on.privacy.ai_keeps_nothing = true; on.agreement = { ...sig, sha256: await C.sha256(html) };
     await p.evaluate(async ([ck, html]) => {
-      const o = await navigator.storage.getDirectory(), d = await o.getDirectoryHandle("w6_99", { create: true });
+      const o = await navigator.storage.getDirectory(), d = await o.getDirectoryHandle("e110_99", { create: true });
       for (const [n, t] of [["checkin.json", ck], ["agreement.html", html]]) { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(t); await w.close(); }
       for (const s of ["author", "scans", "classlist"]) await d.getDirectoryHandle(s, { create: true });
-      await openExam({ h: d, name: "w6_99" });
+      await openExam({ h: d, name: "e110_99" });
     }, [JSON.stringify(on), html]);
-    const board = { clash: await text("#boardClash"), go: await text("#bContinue") };
-    if (board.clash) await p.click("#bContinue"); else await p.evaluate(() => { fill(); go("grading"); }); await p.waitForTimeout(400);
-    const pg = { shown: await p.evaluate(() => document.querySelector("#v-grading").offsetParent !== null), red: await text('[data-problems="grading"]'), next: await p.evaluate(() => document.querySelector("#v-grading [data-next]").disabled) };
-    check("W6e a check-in signed under 1.4 with both opens with the problem on its board, and Continue goes to the grading page, which shows it and holds Next",
-      board.clash === SENTENCE + " Then sign again." && /Check-in/.test(board.go) && pg.shown && pg.red === SENTENCE && pg.next, JSON.stringify({ board, pg }));
-    const agree = async () => { await p.evaluate(async () => { await drawAgreement(); go("agreement"); }); await p.waitForTimeout(300); await p.click("label:has(#agree)"); return p.evaluate(() => ({ sign: !document.getElementById("bSign").disabled, missing: document.getElementById("agMissing").textContent, stale: document.getElementById("agStale").textContent })); };
-    const a1 = await agree(), before = await p.evaluate(async () => (await (await (await dir.getFileHandle("checkin.json")).getFile()).text()));
-    check("W6f the agreement cannot be signed while it stands, and says why", !a1.sign && a1.missing.includes(SENTENCE) && /names an AI service that this exam's privacy choices do not allow/.test(a1.stale) && before === JSON.stringify(on), JSON.stringify(a1));
-    await p.evaluate(() => { go("grading"); }); await p.selectOption("#g_svc", "bedrock"); await p.waitForTimeout(300);
-    const okPage = { red: await text('[data-problems="grading"]'), next: await p.evaluate(() => !document.querySelector("#v-grading [data-next]").disabled) }, a2 = await agree();
-    await p.click("#bSign"); await until(() => /Signed/.test(document.body.textContent) && !document.getElementById("boardClash"));
-    const signed = await p.evaluate(async () => { const c = JSON.parse(await (await (await dir.getFileHandle("checkin.json")).getFile()).text()); const names = []; for await (const n of dir.keys()) names.push(n); return { svc: c.grading.ai.service, cur: await GLC.agreementCurrent(GLC.load(c), GLC.sha256), old: names.some(n => /^agreement_2026-12-22/.test(n)) }; });
-    check("W6g Amazon Bedrock clears the problem; the agreement is signed again and the old one is kept", okPage.red === "" && okPage.next && a2.sign && signed.svc === "bedrock" && signed.cur && signed.old, JSON.stringify({ okPage, a2, signed }));
+    await p.evaluate(() => { fill(); go("grading"); }); await p.waitForTimeout(400);
+    const facts = () => p.evaluate(() => [...document.querySelectorAll("#v-grading [data-provider-fact]")].filter(e => e.offsetParent !== null).map(e => e.dataset.providerFact + ":" + e.textContent)), next = () => p.evaluate(() => !document.querySelector("#v-grading [data-next]").disabled);
+    const f1 = await facts(), n1 = await next(); await p.selectOption("#g_svc", "bedrock"); await p.waitForTimeout(300);
+    const f2 = await facts(), n2 = await next(); await p.selectOption("#g_svc", "anthropic"); await p.waitForTimeout(300);
+    check("E110d the grading page shows the line of the provider chosen, under the field, and it follows a change; Next is open with either",
+      JSON.stringify(f1) === JSON.stringify([line("anthropic")]) && JSON.stringify(f2) === JSON.stringify([line("bedrock")]) && n1 && n2, JSON.stringify({ f1, f2, n1, n2 }));
+    await p.evaluate(async () => { await drawAgreement(); go("agreement"); }); await p.waitForTimeout(300); await p.click("label:has(#agree)");
+    const a1 = await p.evaluate(() => ({ sign: !document.getElementById("bSign").disabled, stale: document.getElementById("agStale").textContent }));
+    if (a1.sign) { await p.click("#bSign"); await p.waitForTimeout(1500); }
+    const signed = await p.evaluate(async () => { const c = JSON.parse(await (await (await dir.getFileHandle("checkin.json")).getFile()).text()); const names = []; for await (const n of dir.keys()) names.push(n); return { svc: c.grading.ai.service, kept: c.privacy.ai_keeps_nothing, cur: await GLC.agreementCurrent(GLC.load(c), GLC.sha256), old: names.some(n => /^agreement_2026-12-22/.test(n)) }; });
+    check("E110e signed under 1.4, it asks once for a new signature and is signed with the Anthropic API; the old agreement and the stored value are kept",
+      a1.sign && /^Your answers changed since you signed/.test(a1.stale) && signed.svc === "anthropic" && signed.kept === true && signed.cur && signed.old, JSON.stringify({ a1, signed }));
 
     // -------------------------------------------------------------- W24: a fresh copy of the demo
     const files = filesUnder(DEMO);

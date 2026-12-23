@@ -30,12 +30,13 @@
     checkin: ["checkin_saved_at", "privacy_level", "protections_off", "agreement_signed_at"],
   };
 
-  // The check-in's five protections (checkin.json, privacy), and the one rule for which are on: Maximum turns every
+  // The check-in's four protections (checkin.json, privacy), and the one rule for which are on: Maximum turns every
   // protection on. gl_checkin.js uses the same rule, from here. The protection for pages the local model was unsure of
   // (hold_unsure) is gone: no code carried it out (André Knoesen, 20:47); a check-in that still carries it is read and the key ignored.
+  // So is ai_keeps_nothing (E110): GradeLoop tells what an AI provider keeps and polices nothing; a stored value is read by nothing.
   const PROTECTIONS = [
     ["check_questions", "Check the questions"], ["names_check", "Look for names in answers"],
-    ["ai_keeps_nothing", "Only an AI service that keeps nothing"], ["one_class_list", "One copy of the class list"],
+    ["one_class_list", "One copy of the class list"],
     ["keep_scans", "Keep full scans safe for grade challenges"],
   ];
   function protectionsOn(privacy) {
@@ -50,12 +51,13 @@
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), h = +m[4];
     return `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()]} ${+m[3]} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][+m[2] - 1]} ${m[1]}, ${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
   }
-  // The record's four check-in fields, from checkin.json (null when the exam has no check-in).
+  // The record's four check-in fields, from checkin.json (null when the exam has no check-in). The level is worked out from the
+  // four protections, never the stored one (E110): a check-in at Custom for a protection now gone has every protection on.
   function checkinFacts(c) {
     if (!c || typeof c !== "object") return null;
-    const p = c.privacy || {}, on = protectionsOn(p), a = c.agreement || null, fmt = !!(c.services && c.services.format_only);
+    const p = c.privacy || {}, on = protectionsOn(p), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), off = PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l);
     return { checkin_saved_at: c.saved_at || "", checkin_saved_by: c.saved_by || "",
-      privacy_level: fmt ? "" : p.level || "", protections_off: fmt ? [] : PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l),
+      privacy_level: fmt || !p.level ? "" : off.length ? "custom" : "maximum", protections_off: fmt ? [] : off,
       agreement_signed_at: a ? a.signed_at || "" : "", agreement_signed_by: a ? a.signed_by || "" : "" };
   }
 
@@ -106,7 +108,7 @@
       detail: `${(solutionsApproval.questions || []).length} questions${solutionsApproval.before_exam ? ", before the exam was given" : ", after the exam was scanned in"}` });
     for (const x of (solutionsApproval && solutionsApproval.after_edits) || [])     // E14: a question edited after it, approved again or not
       signoffs.push({ what: `Grade: ${x.question}'s rubric ${x.status === "approved" ? "approved again, after an edit" : "edited, no longer approved"}`, by: x.by, at: x.at, detail: "" });
-    // G3 (E54): the instructor's own confirmation of the Bedrock setup, as recorded by the AI reader
+    // an exam folder where 1.4's AI reader recorded the instructor's confirmation of the Bedrock setup keeps its line (E110); nothing writes one now
     const bedrock = bedrockChecklist && Array.isArray(bedrockChecklist.points) && bedrockChecklist.points.length === 5
       ? `Bedrock setup confirmed by ${bedrockChecklist.by}, ${humanDate(bedrockChecklist.at)}: five points.` : "";
     return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, bedrock, checkin: checkinFacts(checkin) };

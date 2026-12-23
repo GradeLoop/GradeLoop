@@ -215,8 +215,6 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     // the service, as the check-in's answer would set it (its field is shown only to change it): the Anthropic API stand-in
     await p.evaluate(() => { for (const [id, v] of [["prov", "anthropic"], ["model", "test-model-99"]]) { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); s.dispatchEvent(new Event("input", { bubbles: true })); } });
     await p.fill("#key", "test-key-99-not-real");
-    // 1.4 (G3, E54; section 8 #14): keep-nothing is on, so the instructor confirms the Bedrock setup once for this exam folder
-    if (await p.isVisible("#bedrockChecklist")) for (let n = 1; n <= 5; n++) await p.check("#bedrockPoint" + n);
     await p.waitForTimeout(300);
     for (const c of await p.$$("[data-q]")) await c.check();
     const a1 = await p.evaluate(() => document.getElementById("err1").textContent), r1g = await greyWhy("goRead"), s1g = await greyWhy("goSuggest");
@@ -249,8 +247,6 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     await until(() => document.querySelectorAll("[data-q]").length > 0);
     await p.evaluate(() => { for (const [id, v] of [["prov", "anthropic"], ["model", "test-model-99"]]) { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); s.dispatchEvent(new Event("input", { bubbles: true })); } });
     await p.fill("#key", "test-key-99-not-real");
-    // 1.4 (G3, E54; section 8 #14): keep-nothing is on, so the instructor confirms the Bedrock setup once for this exam folder
-    if (await p.isVisible("#bedrockChecklist")) for (let n = 1; n <= 5; n++) await p.check("#bedrockPoint" + n);
     await p.waitForTimeout(300);
     for (const c of await p.$$("[data-q]")) await c.check();
     const s2g = await greyWhy("goSuggest"), a2 = await p.evaluate(() => document.getElementById("err1").textContent);

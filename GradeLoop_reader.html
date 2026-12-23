@@ -58,18 +58,6 @@
     <p class="muted hide" id="modelListNote"></p>
     <p class="muted" id="kindsLine"></p>
   </div>
-  <p class="err hide" id="keepNothingRefuse">This exam's check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none.</p>
-  <div id="bedrockChecklistHome"></div>
-  <div class="box hide" data-gl-screen="reader-bedrock-checklist" id="bedrockChecklist">
-    <h3 style="margin-top:0">Your Bedrock setup, as you confirm it</h3>
-    <p>GradeLoop cannot see these settings from the browser. Tick each point you have confirmed with your institution's AWS administrator.</p>
-    <label class="tk"><input type="checkbox" id="bedrockPoint1" data-bedrock-point="1"> My institution's own AWS account, under its agreement with AWS.</label><br>
-    <label class="tk"><input type="checkbox" id="bedrockPoint2" data-bedrock-point="2"> Data retention set to none in the Region I call and every Region the profile routes to.</label><br>
-    <label class="tk"><input type="checkbox" id="bedrockPoint3" data-bedrock-point="3"> Model invocation logging off.</label><br>
-    <label class="tk"><input type="checkbox" id="bedrockPoint4" data-bedrock-point="4"> A US inference profile (a model ID starting with us.).</label><br>
-    <label class="tk"><input type="checkbox" id="bedrockPoint5" data-bedrock-point="5"> Anything more my security office requires.</label>
-    <p class="muted" style="margin:8px 0 0">Your confirmation, not GradeLoop's check.</p>
-  </div>
 
   <h2>The questions</h2>
   <ol class="seq">
@@ -109,7 +97,6 @@
     <p class="muted">A name, ID or email written inside an answer goes wherever the answer goes. Click any answer that shows one: it stays on this computer and is graded from the handwriting alone.</p>
     <div id="looks"></div>
   </details></div>
-  <div id="bedrockChecklistConfirm"></div>
   <div class="youdo" data-auto id="ydOk"><label><input type="checkbox" id="cOk"> I have read the prompt and what will be sent, and the service above is one my institution allows for student work.</label></div>
   <p><button id="send">Send</button> <button class="quiet" id="cBack">Back</button> <span class="muted" id="sendWhy">Send opens once you tick the box.</span></p>
 </section>
@@ -147,13 +134,9 @@ const PX = 7.87;            // pixels per mm, as on the grading page: the scan's
 const LONG = 1568;          // longest side of an image sent; larger images are scaled down by the service anyway
 const PARALLEL = +(P.get("parallel") || 4);
 const qid = i => "q" + String(i).padStart(2, "0");
-// F9 (21:50): the Bedrock checklist goes with the screen Send is on. Root cause: it lived on the first screen only, so on
-// the confirm screen Send was held for points the screen did not show, with Back the only way to them. It is one element,
-// moved, so its ticks, ids and record (ai\bedrock_checklist.json) stay one.
-const placeChecklist = n => { const el = $("bedrockChecklist"), to = $(n === 3 ? "bedrockChecklistConfirm" : "bedrockChecklistHome"); if (el && to && el.previousElementSibling !== to) to.after(el); };
 // F11: the step's one Continue (#readerNext, one #stepNext) goes with the screen: the questions, or the run once it ends
 const placeNext = n => { const el = $("readerNext"), to = $(n === 4 ? "readerNextRunHome" : "readerNextHome"); if (el && to && el.previousElementSibling !== to) to.after(el); };
-const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); placeChecklist(n); placeNext(n); };
+const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); placeNext(n); };
 
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate on Suggest (S4, narrowed by S6)   // examFolder: null when a grading folder is opened on its own
 let AI = {}, RUB = {}, PROMPT = {}, job = null, stopping = false;
@@ -262,11 +245,10 @@ function service(step = "read") {
 }
 // one call; retried on rate limits and service errors, never on a refusal or a bad request
 async function call(svc, system, content, max) {
-  const block = sendBlock(svc); if (block) throw new Error(block);     // G3: nothing reaches a service the protection rules out
   let wait = 2000;
   for (let attempt = 1; ; attempt++) {
     let r, txt = "";
-    try { r = await reach(svc, svc.url, { method: "POST", headers: svc.headers, body: JSON.stringify(svc.body(system, content, max)) }); txt = await r.text(); }
+    try { r = await fetch(svc.url, { method: "POST", headers: svc.headers, body: JSON.stringify(svc.body(system, content, max)) }); txt = await r.text(); }
     catch (e) { if (attempt >= 5) throw new Error("the service could not be reached (" + e.message + "). Check the connection and that the service allows calls from a browser."); await new Promise(res => setTimeout(res, wait)); wait *= 2; continue; }
     if (r.ok) { const j = JSON.parse(txt); return { text: (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""), usage: j.usage || {}, status: r.status, stop: j.stop_reason }; }
     if ((r.status === 429 || r.status >= 500) && attempt < 6) { const ra = +r.headers.get("retry-after"); await new Promise(res => setTimeout(res, ra > 0 && ra < 120 ? ra * 1000 : wait)); wait *= 2; continue; }
@@ -287,11 +269,11 @@ $("test").onclick = async () => {
   $("testMsg").className = "ok"; $("testMsg").textContent = `Connected: ${said.join("; ")}.`;
 };
 
-// ---------------------------------------------------------------- 1.4: the kinds, the keep-nothing protection, the model list
+// ---------------------------------------------------------------- 1.4: the kinds, the model list
 // The AI kinds (E40, E46, E47 (3), C9): reading, and categorizing with suggesting, on one service and model. With a
 // check-in, each kind's service and model come from it (grading.ai_use); with none, the page's own fields for both.
 // Root cause of G4 in 1.3: the reader read only grading.ai, one service for everything.
-let CK = null, KEEP_NOTHING = false, BEDROCK_OK = false, BLANK = new Set();
+let CK = null, BLANK = new Set();
 function kindSpec(step) {
   const u = CK && CK.grading && CK.grading.ai_use, page = { prov: $("prov").value, model: $("model").value.trim(), region: $("region").value };
   if (!u || !u.scope) return page;
@@ -302,33 +284,8 @@ function kindSpec(step) {
 const usedProvs = () => [...new Set(["read", "suggest"].map(kindSpec).filter(Boolean).map(x => x.prov))];
 // one key per service in use: #key for the first, #key2 for a second
 const keyFor = prov => (usedProvs().indexOf(prov) === 1 ? $("key2") : $("key")).value.trim();
-const REFUSE_ANTHROPIC = "This exam's check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none.";
-// G3 (E54, E50 (2)): with the keep-nothing protection on, the Anthropic API is refused and Bedrock waits for the instructor's
-// own confirmation of its setup, once per exam folder. With the protection off, nothing here applies.
-// F8 (20:22): every request this page makes to an AI service goes through reach(), which refuses the Anthropic API while
-// the keep-nothing protection is on: Send, Test the connection and the model list alike. Root cause of F8: the refusal
-// sat in call() only, so Test the connection's model list (fetchModels) reached api.anthropic.com, and Read and Suggest
-// stayed pressable for a refused kind. The Bedrock list carries no student work and is not held for the checklist.
-async function reach(svc, url, init) {
-  if (KEEP_NOTHING && svc && svc.prov === "anthropic") throw new Error(REFUSE_ANTHROPIC);
-  return fetch(url, init);
-}
-const kindRefused = step => { const k = kindSpec(step); return KEEP_NOTHING && !!k && k.prov === "anthropic"; };
-function sendBlock(svc) {
-  if (!KEEP_NOTHING || !svc) return "";
-  if (svc.prov === "anthropic") return REFUSE_ANTHROPIC;
-  if (svc.prov === "bedrock" && !BEDROCK_OK) return "Tick the five points of your Bedrock setup first.";
-  return "";
-}
 async function kindsLoad() {
-  const on = CK ? GLR.protectionsOn(CK.privacy) : null;
-  KEEP_NOTHING = !!(on && on.ai_keeps_nothing && GLC.studentWork(CK));
   const provs = usedProvs();
-  $("keepNothingRefuse").classList.toggle("hide", !(KEEP_NOTHING && provs.includes("anthropic")));
-  $("bedrockChecklist").classList.toggle("hide", !(KEEP_NOTHING && provs.includes("bedrock")));
-  const ck = await readJSON(await aiDir(), "bedrock_checklist.json");
-  BEDROCK_OK = !!(ck && Array.isArray(ck.points) && ck.points.length === 5);
-  if (BEDROCK_OK) for (let n = 1; n <= 5; n++) $("bedrockPoint" + n).checked = true;     // confirmed once for this exam folder
   // a second service in use: its own key
   const two = provs.length > 1; document.querySelectorAll(".key2").forEach(e => e.classList.toggle("hide", !two));
   if (two) $("key2Label").textContent = `API key for ${GLS.SERVICE_NAME[provs[1]] || provs[1]}`;
@@ -339,12 +296,6 @@ async function kindsLoad() {
   modelListShow(provs[0] || $("prov").value, null);
   paintReader();
 }
-document.querySelectorAll("[data-bedrock-point]").forEach(el => el.onchange = async () => {
-  if (![...document.querySelectorAll("[data-bedrock-point]")].every(x => x.checked) || BEDROCK_OK) return;
-  const rec = { points: [1, 2, 3, 4, 5], by: (CK && CK.persona && CK.persona.name) || "", at: new Date().toISOString() };
-  await writeFile(await aiDir(), "bedrock_checklist.json", JSON.stringify(rec, null, 1));
-  log(`Bedrock setup confirmed by ${rec.by}: five points`); await kindsLoad(); sendWhy();
-});
 $("key2").oninput = () => paintReader();
 // P7 (E61): the model list comes from the service, once the key is typed (Test the connection); the last list fetched is kept
 // in this browser for the check-in, model IDs only, never a key; GradeLoop's own list when it cannot be had. #model stays a
@@ -368,7 +319,7 @@ async function fetchModels(svc) {
   if (svc.prov === "anthropic") {
     const ids = []; let after = null;
     for (let n = 0; n < 10; n++) {
-      const r = await reach(svc, "https://api.anthropic.com/v1/models?limit=1000" + (after ? "&after_id=" + encodeURIComponent(after) : ""), { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" } });
+      const r = await fetch("https://api.anthropic.com/v1/models?limit=1000" + (after ? "&after_id=" + encodeURIComponent(after) : ""), { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" } });
       if (!r.ok) throw new Error("the service answered " + r.status);
       const j = await r.json(); ids.push(...(j.data || []).map(m => m.id).filter(Boolean)); if (!j.has_more || !j.last_id) break; after = j.last_id;
     }
@@ -377,7 +328,7 @@ async function fetchModels(svc) {
   if (svc.prov === "bedrock") {
     const ids = []; let tok = null;
     for (let n = 0; n < 10; n++) {
-      const r = await reach(svc, `https://bedrock.${svc.region}.amazonaws.com/inference-profiles?typeEquals=SYSTEM_DEFINED&maxResults=1000` + (tok ? "&nextToken=" + encodeURIComponent(tok) : ""), { headers: { authorization: "Bearer " + key, accept: "application/json" } });
+      const r = await fetch(`https://bedrock.${svc.region}.amazonaws.com/inference-profiles?typeEquals=SYSTEM_DEFINED&maxResults=1000` + (tok ? "&nextToken=" + encodeURIComponent(tok) : ""), { headers: { authorization: "Bearer " + key, accept: "application/json" } });
       if (!r.ok) throw new Error("the service answered " + r.status);
       const j = await r.json();
       ids.push(...bedrockProfiles(j));
@@ -395,7 +346,7 @@ async function modelListNow(svc) {
     try { localStorage.setItem("gradeloop.models." + svc.prov, JSON.stringify({ fetched_at: new Date().toISOString(), ids })); } catch (e) {}
     log(`model list from ${svc.label}: ${ids.length} models`);
   } catch (e) {
-    modelListShow(svc.prov, null); $("modelListNote").textContent = e.message === REFUSE_ANTHROPIC ? REFUSE_ANTHROPIC : "Could not get the service's list; showing GradeLoop's own list."; $("modelListNote").classList.remove("hide");
+    modelListShow(svc.prov, null); $("modelListNote").textContent = "Could not get the service's list; showing GradeLoop's own list."; $("modelListNote").classList.remove("hide");
     log(`model list not had from ${svc.label}: ${e.message}`);
   }
 }
@@ -441,17 +392,12 @@ function paintReader(more = {}) {
   GLS.paint("reader", { ...RF, solutionsOk: SOL_OK, sendOk: SOL_OK || !plan || plan.step !== "suggest", keyIn: !!$("key").value.trim(), f_key: !!$("key").value.trim(), f_model: !!$("model").value.trim(), ticked: ticked().length > 0,
     cOk: $("cOk").checked, f_cOk: $("cOk").checked, listReady: !wait });
   if (wait && !RF.sent) GLW.need($("send"), "grey", "Send waits until the list above has finished loading.");
-  // G3: Send waits for the Bedrock checklist, and never goes to the Anthropic API, while the keep-nothing protection is on
-  { const blk = plan ? sendBlock(plan.svc) : ""; if (blk) GLW.need($("send"), "grey", blk); }
   // G7: Suggest is grey, with the reason, until each ticked question's rubric is approved (every question the AI may see, when none is ticked)
   { const qs = ticked().length ? ticked() : Q.filter(b => !b.people_only).map(b => b.i), first = qs.find(i => !rubOk(i));
     if (first != null) GLW.need($("goSuggest"), "grey", `First approve the rubric of ${Q[first].name}, in Grade.`);
     else if (!kindSpec("suggest")) GLW.need($("goSuggest"), "grey", "This exam's check-in has categorizing and suggesting off."); }
   // W24: said in full above the button, whatever is ticked; not when this exam's check-in has Suggest off, where it would lead nowhere
   $("suggestNeeds").classList.toggle("hide", !(exam && Q.some(b => !rubOk(b.i)) && kindSpec("suggest")));
-  // F8: a kind on the Anthropic API under keep-nothing cannot be started; the refusal says why
-  if (kindRefused("read")) GLW.need($("goRead"), "grey", REFUSE_ANTHROPIC);
-  if (kindRefused("suggest")) GLW.need($("goSuggest"), "grey", REFUSE_ANTHROPIC);
   // the question ticks Read and Suggest need: red until one is ticked, then the ticked ones green (addendum 2, A13)
   const any = ticked().length > 0; for (const c of document.querySelectorAll("[data-q]")) { if (any && !c.checked) GLW.need(c, ""); else GLS.paintRow("reader", "qTick", c, { ticked: c.checked }); }
 }
@@ -603,11 +549,11 @@ $("lookBox").ontoggle = async () => {
   st.textContent = `All ${total} answers shown. Click any that shows a name, ID or email to keep it out.`;
   delete $("send").dataset.wait; paintReader(); sendWhy();
 };
-// F9: the line says what holds Send at this moment: the list still loading, the box, or the protection (the five points)
+// F9: the line says what holds Send at this moment: the list still loading, or the box
 function sendWhy() {
-  const grey = $("send").getAttribute("aria-disabled") === "true", blk = plan ? sendBlock(plan.svc) : "";
+  const grey = $("send").getAttribute("aria-disabled") === "true";
   $("sendWhy").textContent = !grey ? "" : $("send").dataset.wait ? "Send opens once the list above has finished loading" + ($("cOk").checked ? "." : " and you tick the box.")
-    : !$("cOk").checked ? (blk ? "Send opens once you tick the box. " + blk : "Send opens once you tick the box.") : blk || $("send").dataset.why || "";
+    : !$("cOk").checked ? "Send opens once you tick the box." : $("send").dataset.why || "";
 }
 
 // ---------------------------------------------------------------- 4 sending
@@ -649,7 +595,6 @@ function itemList(r, ids) { const n = ids.map(id => r.items.findIndex(it => it.i
 $("send").onclick = async () => {
   if (!SOL_OK && plan && plan.step === "suggest") return;   // Suggest waits for the approved solutions and rubrics (S6)
   if (!plan) return;
-  { const blk = sendBlock(plan.svc); if (blk) { $("sendWhy").textContent = blk; log("not sent: " + blk); return; } }   // G3
   const release = await GLW.lockExam(examFolder || root); if (!release) return;     // another tab is writing this exam: nothing sent (addendum 6, D4)
   try {
   paintReader({ sent: true });

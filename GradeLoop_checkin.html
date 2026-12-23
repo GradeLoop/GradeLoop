@@ -128,7 +128,7 @@
 <section id="v-privacy" data-view data-section="privacy">
   <h1 tabindex="-1">Student privacy</h1>
   <div class="badge" id="badge" role="status"></div>
-  <meter id="meter" min="0" max="5" low="1" high="4" optimum="5" aria-label="Protections on"></meter> <span class="muted" id="meterText"></span>
+  <meter id="meter" min="0" max="4" low="1" high="3" optimum="4" aria-label="Protections on"></meter> <span class="muted" id="meterText"></span>
   <div class="box grid2"><label for="pr_level">Level</label><select id="pr_level" data-p="privacy.level"><option value="maximum">Maximum</option><option value="custom">Custom</option></select></div>
   <div class="box togs" id="protSwitches" role="group" aria-label="The protections"></div>
   <p><button class="quiet small" data-go="protections">What the protections do</button></p>
@@ -230,6 +230,7 @@
         <label for="g_mid" class="hide" id="lab_mid">Another model: type its ID</label><input type="text" id="g_mid" class="hide" data-req="grading.ai.model">
       </div>
       <p class="muted" id="aiLine"></p>
+      <div id="providerFacts"></div>
       <div class="box" id="aiKinds"></div>
       <p class="muted">What the AI may do, each with its own service and model. The service above sets all three; change one here to send it elsewhere (Ollama runs on this computer and sends nothing out). Nothing here is chosen per question: that is on the answer units.</p>
     </div>
@@ -446,7 +447,6 @@ document.addEventListener("change", e => { if (TYPED.has(e.target.type)) return;
 const PROT_TEXT = {
   check_questions: ["Before the exam can be printed, every question is checked for a request for personal information, by fixed rules and by your chat assistant, and you sign off on each flag.", "your chat assistant"],
   names_check: ["Before an answer goes to an AI service, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],
-  ai_keeps_nothing: ["I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).", "Amazon Bedrock set to keep nothing in every Region (HELP, Setting up Amazon Bedrock)"],
   one_class_list: ["The class list lives in the exam folder only; you delete every other copy.", "nothing extra"],
   keep_scans: ["The full scans stay in the exam folder for grade challenges. At Return, GradeLoop reminds you to delete them.", "nothing extra"],
 };
@@ -478,6 +478,7 @@ function refresh() {
   for (const id of ["g_mid", "lab_mid"]) $(id).classList.toggle("hide", !(other && GLC.show.model(C)));
   if (document.activeElement !== $("g_mid")) $("g_mid").value = other ? C.grading.ai.model : "";
   $("aiLine").textContent = svc === "none" ? "People grade every answer. No AI service is used." : "Your key is asked for at grading time and never saved.";
+  $("providerFacts").innerHTML = GLC.providerFacts(C).map(x => `<p class="muted" data-provider-fact="${x.provider}">${esc(x.text)}</p>`).join("");
   $("paperLine").classList.toggle("hide", C.grading.grade_in !== "paper");
   const nB = GLC.booklets(C); setText($("e_booklets"), nB == null ? "" : `${nB} booklets`);
   // Your path, redrawn on every tick: the step names of this route, in order (the board's path for the same answers)
@@ -727,8 +728,7 @@ async function drawAgreement() {
   $("agName").textContent = C.persona.name; $("agree").checked = false; $("bSign").disabled = true;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
   $("agMissing").textContent = miss.length ? "Still to do: " + miss.map(m => m.text).join("; ") : "";
-  $("agStale").textContent = C.agreement && GLC.keepNothingClash(C).length ? `The agreement you signed on ${GLC.humanDate(C.agreement.signed_at)} names an AI service that this exam's privacy choices do not allow: change one, then sign again. The old agreement is kept.`
-    : C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
+  $("agStale").textContent = C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
 }
 $("agree").onchange = () => { $("bSign").disabled = !$("agree").checked || !!$("agMissing").textContent || !dir; };
 $("bSign").onclick = async () => {
@@ -778,9 +778,7 @@ function drawBoard() {
   GLW.where({ folder: dir });
 }
 // the tasks still open beside the path (an exam to name, addendum 7, E5): each its own red line
-function drawTasks() { $("boardTasks").innerHTML = GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join("");
-  // an answer the check-in no longer accepts (W6): a check-in signed under 1.4 opens on its board, so the board says it first
-  if (mode !== "legacy" && GLC.keepNothingClash(C).length) $("boardTasks").insertAdjacentHTML("afterbegin", `<p class="needline" id="boardClash">${esc(GLC.KEEP_NOTHING_ONLY)} ${esc(GLC.KEEP_NOTHING_WAYS)}${C.agreement ? " Then sign again." : ""}</p>`); }
+function drawTasks() { $("boardTasks").innerHTML = GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join(""); }
 // the board of an exam made before the check-in: the loop with every step lit, "You are here" from the folder (as 1.1)
 function drawLegacyBoard() {
   const S = status || { items: [], name: dir.name }, at = GLW.hereStep(S, null), go = at === "done" ? null : GLW.continueStep(at === "checkin" ? "author" : at);

@@ -165,11 +165,12 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     // ---------------------------------------------------------------- the AI reader before any rubric: G14, G7 (A2), G3a
     await open("GradeLoop_reader.html"); await openCase();
     await until(() => document.querySelectorAll("[data-q]").length > 0);
-    const r0 = await p.evaluate(() => ({ addList: !!document.getElementById("addList"), classList: /class list too/.test(document.body.textContent), list: !document.getElementById("bedrockChecklist").classList.contains("hide"),
+    const r0 = await p.evaluate(() => ({ addList: !!document.getElementById("addList"), classList: /class list too/.test(document.body.textContent), points: document.querySelectorAll("[data-bedrock-point]").length,
       sug: [document.getElementById("goSuggest").getAttribute("aria-disabled"), document.getElementById("goSuggest").dataset.why], model: document.getElementById("model").tagName + "/" + document.getElementById("model").type }));
     check("G14 the reader has no class-list check, in text or as a control", !r0.addList && !r0.classList);
     check("G7 (A2) with nothing ticked, Suggest is grey with the reason for the first question whose rubric is not approved", r0.sug[0] === "true" && r0.sug[1] === "First approve the rubric of Q1, in Grade.", JSON.stringify(r0.sug));
-    check("G3a keep-nothing on and Bedrock: the checklist is shown", r0.list);
+    // changed on purpose (E110): GradeLoop tells what an AI provider keeps, on the check-in, and holds nothing for it
+    check("G3a every protection on and Bedrock: no Bedrock checklist, on the page or in its text", r0.points === 0 && !/Your Bedrock setup|five points/.test(await p.evaluate(() => document.body.textContent)));
     // the exam as it stands after Print, Sort and match and the approval of every rubric (setup, named): then G12 and the rest
     await p.evaluate(async n => {
       const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n), sub = (x, m) => x.getDirectoryHandle(m, { create: true });
@@ -201,25 +202,13 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const rt0 = sent.runtime.length;
     for (const c of await p.$$("[data-q]")) await c.check();
     await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide"));
-    // F9 (21:50): the confirm screen, reached with no ticks, shows the five points; its line says what holds Send
-    const f9a = await p.evaluate(() => { const el = document.getElementById("bedrockChecklist"); return { inConfirm: !!el.closest("#v3"), shown: el.offsetParent !== null, why: document.getElementById("sendWhy").textContent }; });
-    await p.check("#cOk"); await p.waitForTimeout(300);
-    const f9b = await p.evaluate(() => document.getElementById("sendWhy").textContent);
-    const s0 = await p.evaluate(() => [document.getElementById("send").getAttribute("aria-disabled"), document.getElementById("send").dataset.why]);
-    await p.evaluate(() => document.getElementById("send").click()); await p.waitForTimeout(800);
-    check("G3b Send is grey until the five points are ticked, says why, and pressed anyway sends nothing", s0[0] === "true" && s0[1] === "Tick the five points of your Bedrock setup first." && sent.runtime.length === rt0 + 0, JSON.stringify(s0));
-    // F9: ticked there, on the confirm screen: the record is written and Send opens, with no line holding it
-    for (let n = 1; n <= 5; n++) await p.check("#bedrockPoint" + n);
-    await until(() => true); const ck = await (async () => { for (let k = 0; k < 40; k++) { const j = await readJ("grading", "ai", "bedrock_checklist.json"); if (j) return j; await p.waitForTimeout(150); } return null; })();
-    await until(() => document.getElementById("send").getAttribute("aria-disabled") === null, null, 5000);
-    const f9c = await p.evaluate(() => ({ send: document.getElementById("send").getAttribute("aria-disabled"), why: document.getElementById("sendWhy").textContent, v3: !document.getElementById("v3").classList.contains("hide") }));
-    const B5 = "Tick the five points of your Bedrock setup first.";
-    check("F9 the confirm screen reached with no ticks shows the five points; its line is true at each moment (the box and the points, then the points); ticked there, the record is written and Send opens",
-      f9a.inConfirm && f9a.shown && f9a.why === "Send opens once you tick the box. " + B5 && f9b === B5 && ck && f9c.v3 && f9c.send === null && f9c.why === "", JSON.stringify({ f9a, f9b, f9c, ck: !!ck }));
+    // F9 (21:50): the confirm screen's line says what holds Send; since E110 that is the box alone
+    const f9 = () => p.evaluate(() => ({ send: document.getElementById("send").getAttribute("aria-disabled"), why: document.getElementById("sendWhy").textContent }));
+    const f9a = await f9(); await p.evaluate(() => document.getElementById("send").click()); await p.waitForTimeout(500); const n9 = sent.runtime.length;
+    await p.check("#cOk"); await p.waitForTimeout(300); const f9b = await f9();
+    check("G3b F9 Send waits for the box and for nothing else, and its line says so; pressed before, it sends nothing",
+      f9a.send === "true" && f9a.why === "Send opens once you tick the box." && n9 === rt0 && f9b.send === null && f9b.why === "", JSON.stringify({ f9a, f9b, n9, rt0 }));
     await p.click("#cBack"); await until(() => !document.getElementById("v2").classList.contains("hide"));
-    const f9d = await p.evaluate(() => { const el = document.getElementById("bedrockChecklist"); return !el.closest("#v3") && el.offsetParent !== null; });
-    check("F9 back on the first screen, the checklist is there again, ticked", f9d && await p.evaluate(() => [1, 2, 3, 4, 5].every(n => document.getElementById("bedrockPoint" + n).checked)));
-    check("G3c the ticks are recorded: ai\\bedrock_checklist.json, points 1 to 5, by the check-in's name, with the time", ck && JSON.stringify(ck.points) === "[1,2,3,4,5]" && ck.by === "A. Tester99" && ck.at, JSON.stringify(ck));
     for (const c of await p.$$("[data-q]")) await c.check();
     await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide"));
     await p.check("#cOk"); await p.waitForTimeout(300); await p.click("#send");
@@ -232,6 +221,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
       cost.cost === "price not in GradeLoop for this model; see https://aws.amazon.com/bedrock/pricing/" && !/tokens/i.test(cost.text), JSON.stringify(cost));
     const q0 = await readJ("grading", "ai", "q00.json"), q3 = await readJ("grading", "ai", "q03.json");
     const q1r = await readJ("grading", "ai", "q01.json");
+    check("G3c a full reading on Bedrock writes no Bedrock checklist (E110)", (await readJ("grading", "ai", "bedrock_checklist.json")) === null);
     check("G1 E57 F4 no reading for the blank box (991/Q1), the held ones (993/Q3, 994/Q2) or any people-only answer (Q4)",
       q0 && !(q0.answers["991"] || {}).reading && !(q2 && q2.answers["993"] && q2.answers["993"].reading) && !(q1r && q1r.answers["994"] && q1r.answers["994"].reading) && !(q3 && Object.values(q3.answers || {}).some(a => a.reading)), "");
 
@@ -251,19 +241,18 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     // a changed check-in signed again, as the fixture signs it, so the agreement stays current
     const resign = (mut) => p.evaluate(async ([n, mut]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n), put = async (m, t) => { const w = await (await d.getFileHandle(m, { create: true })).createWritable(); await w.write(t); await w.close(); };
       const c = JSON.parse(await (await (await d.getFileHandle("checkin.json")).getFile()).text());
-      c.privacy.ai_keeps_nothing = mut.keepNothing; c.privacy.level = mut.keepNothing ? "maximum" : "custom";
       const K = mut.prov === "anthropic" ? { on: true, service: "anthropic", region: null, model: "claude-invented-1" } : { on: true, service: "bedrock", region: "us-west-2", model: "us.anthropic.invented-one-v1" };
       c.grading.ai = { service: K.service, region: K.region || "", model: K.model }; c.grading.ai_use = { scope: "all", reading: { ...K }, categorizing: { ...K }, suggesting: { ...K } }; GLC.settle(c); GLC.aiSettle(c);
       const sig = { signed_by: "A. Tester99", signed_at: "2026-12-21T09:00:00-08:00" }, html = GLC.agreementHTML(c, sig); c.agreement = { ...sig, sha256: await GLC.sha256(html) };
       await put("agreement.html", html); await put("checkin.json", JSON.stringify(c)); return true; }, [CASE, mut]);
     const r11a = await f11();
-    check("F11 after a full reading (Bedrock, the checklist ticked): the status counts what was read, as the files say; the AI reader is done and the Continue on the run screen names Grade (ruling of 00:15: Suggest optional)",
+    check("F11 after a full reading (Bedrock): the status counts what was read, as the files say; the AI reader is done and the Continue on the run screen names Grade (ruling of 00:15: Suggest optional)",
       JSON.stringify(r11a.panel) === JSON.stringify(r11a.files) && /^4 of 4 questions read, \d+ suggested$/.test(r11a.detail) && r11a.done && r11a.sn && r11a.sn[0] === "Continue: Grade" && r11a.sn[1] === "grade" && r11a.sn[2] && r11a.sn[3], JSON.stringify(r11a));
     // OPEN (00:15): the Bedrock-Suggest leg in this same page, after this reading, stalls while this test polls the page;
     // it is skipped here and traced on work/suggest-stall. The Anthropic legs below run Suggest to the end.
     await p.click("#rDone"); await until(() => !document.getElementById("v2").classList.contains("hide"));
-    // the same with the Anthropic API, keep-nothing off: every answer read and suggested again
-    await resign({ keepNothing: false, prov: "anthropic" });
+    // the same with the Anthropic API, every protection on (E110): every answer read and suggested again
+    await resign({ prov: "anthropic" });
     anthropicOk = true;
     await open("GradeLoop_reader.html"); await openCase(); await until(() => document.querySelectorAll("[data-q]").length > 0 && !document.body.hasAttribute("data-gl-busy"));
     await p.fill("#key", KEY); await p.check("#again");
@@ -273,12 +262,12 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
       await p.click(go); await until(() => !document.getElementById("v3").classList.contains("hide"));
       await p.check("#cOk"); await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById("rText").textContent = ""; }); await p.click("#send");
       const r = await f11();
-      check(`F11 the Anthropic API, keep-nothing off, ${go === "#goRead" ? "reading" : "suggesting"} again: the status follows the files, and the Continue on the run screen reads "${want}"`,
+      check(`F11 the Anthropic API, every protection on, ${go === "#goRead" ? "reading" : "suggesting"} again: the status follows the files, and the Continue on the run screen reads "${want}"`,
         JSON.stringify(r.panel) === JSON.stringify(r.files) && r.sn && r.sn[0] === want && r.sn[2] && r.sn[3], JSON.stringify(r));
     }
     anthropicOk = false;
-    // the check-in as the rest of this test expects it: Bedrock, keep-nothing on
-    await resign({ keepNothing: true, prov: "bedrock" });
+    // the check-in as the rest of this test expects it: Bedrock
+    await resign({ prov: "bedrock" });
 
     // ---------------------------------------------------------------- Grade: G8, G9, G11
     await open("GradeLoop_grade.html");
@@ -292,10 +281,8 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const brd = await p.evaluate(() => ({ take: document.querySelectorAll("[data-take]").length, states: [...document.querySelectorAll("#board [data-state]")].map(r => r.getAttribute("data-state")), text: document.getElementById("board").textContent }));
     check("G8 one grader (the check-in: no other graders): no check-out; every question \"available\"; no \"free\" and no \"you have\"",
       brd.take === 0 && brd.states.length === 4 && brd.states.every(x => x === "available") && !/\bfree\b|you have/.test(brd.text), JSON.stringify(brd));
-    // ---------------------------------------------------------------- F8 (20:22): keep-nothing on and the Anthropic API chosen,
-    // in grading.ai alone (a check-in with no grading.ai_use) or per kind in grading.ai_use: the reader refuses with the
-    // interface's sentence, Read, Suggest and Test the connection send nothing, and no request at all goes to api.anthropic.com
-    const REF = "This exam's check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none.";
+    // ---------------------------------------------------------------- E110: every protection on and the Anthropic API chosen,
+    // in grading.ai alone (a check-in with no grading.ai_use) or per kind in grading.ai_use: nothing is refused, grey or held for it
     const setAi = (mode) => p.evaluate(async ([n, mode]) => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n);
       const c = JSON.parse(await (await (await d.getFileHandle("checkin.json")).getFile()).text());
       const A = { service: "anthropic", region: null, model: "claude-opus-5-5" }, Bk = { service: "bedrock", region: "us-west-2", model: "us.anthropic.invented-one-v1" };
@@ -303,22 +290,21 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
       else { c.grading.ai = { service: "bedrock", region: "us-west-2", model: Bk.model };
         c.grading.ai_use = { scope: "all", reading: { on: true, ...(mode === "reading" ? A : Bk) }, categorizing: { on: true, ...(mode === "suggesting" ? A : Bk) }, suggesting: { on: true, ...(mode === "suggesting" ? A : Bk) } }; }
       const w = await (await d.getFileHandle("checkin.json")).createWritable(); await w.write(JSON.stringify(c)); await w.close(); return true; }, [CASE, mode]);
-    const a0 = sent.anthropic.length, f8 = {};
+    const f8 = {}; anthropicOk = true;
     for (const mode of ["ai", "reading", "suggesting"]) {
       await setAi(mode); await open("GradeLoop_reader.html"); await openCase();
       await until(() => document.querySelectorAll("[data-q]").length > 0 && !document.body.hasAttribute("data-gl-busy"));
-      await p.fill("#key", KEY); if (await p.$("#key2:visible")) await p.fill("#key2", KEY);
-      for (const c of await p.$$("[data-q]")) await c.check();
-      await p.click("#test"); await p.waitForTimeout(1500);
-      const st = mode === "suggesting" ? "#goSuggest" : "#goRead";
-      await p.click(st, { force: true }); await p.waitForTimeout(800);
-      if (!(await p.evaluate(() => document.getElementById("v3").classList.contains("hide")))) { await p.check("#cOk", { force: true }); await p.waitForTimeout(300); await p.click("#send", { force: true }); await p.waitForTimeout(1500); }
-      f8[mode] = await p.evaluate(R => { const el = document.getElementById("keepNothingRefuse"); return { shown: !!el && !el.classList.contains("hide") && el.offsetParent !== null, text: el ? el.textContent : "",
-        send: document.getElementById("send").getAttribute("aria-disabled"), why: document.getElementById("send").dataset.why || "", go: [document.getElementById(R).getAttribute("aria-disabled"), document.getElementById(R).dataset.why], plan: !document.getElementById("v3").classList.contains("hide") }; }, st.slice(1));
+      await p.fill("#key", KEY); if (await p.$("#key2:visible")) await p.fill("#key2", KEY); await p.check("#again");
+      for (const c of await p.$$("[data-q]")) await c.check(); await p.waitForTimeout(300);
+      const go = mode === "suggesting" ? "goSuggest" : "goRead", a0 = sent.anthropic.length;
+      await p.click("#test"); await until(() => /^Connected/.test(document.getElementById("testMsg").textContent), null, 20000); const a1 = sent.anthropic.length;
+      const grey = await p.evaluate(x => document.getElementById(x).getAttribute("aria-disabled"), go);
+      await p.click("#" + go); await until(() => !document.getElementById("v3").classList.contains("hide")); await p.check("#cOk"); await p.waitForTimeout(300);
+      const hold = await f9(); await p.evaluate(() => { document.getElementById("rText").textContent = ""; }); await p.click("#send"); await f11();
+      f8[mode] = { grey, hold, test: a1 - a0, sent: sent.anthropic.length - a1 };
     }
-    check("F8 keep-nothing on: the Anthropic API chosen in grading.ai alone, or for reading, or for categorizing and suggesting in grading.ai_use, is refused with the interface's sentence",
-      ["ai", "reading", "suggesting"].every(m => f8[m].shown && f8[m].text === REF), JSON.stringify(f8));
-    check("F8 nothing is sent for a refused kind: no request at all reached api.anthropic.com (models list, test or Send)", sent.anthropic.length === a0, JSON.stringify(sent.anthropic.slice(a0)));
+    check("F8 (E110) the Anthropic API chosen in grading.ai alone, for reading, or for categorizing and suggesting: the button and Send are open, and the test and the run reach it",
+      Object.values(f8).every(x => x.grey === null && x.hold.send === null && x.hold.why === "" && x.test >= 2 && x.sent >= 8), JSON.stringify(f8));
     check("no page errors", errs.length === 0, errs.join(" | "));
   } catch (e) { check("the run", false, e && e.stack); }
   finally {

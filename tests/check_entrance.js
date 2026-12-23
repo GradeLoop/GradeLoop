@@ -235,10 +235,10 @@ function examFolder(name, c, { signed = false } = {}) {
 
   // ------------------------------------------------------------------ 8. Fixes on the check-in pages (fourth run)
   const custom = filled(c => { c.privacy.level = "custom"; c.privacy.names_check = false; });
-  // changed on purpose (André Knoesen, 20:47): five protections, "Hold back unsure pages" removed; Look for names off is one off
-  check("X1 the privacy meter counts protections on: \"5 of 5 protections on\", full at Maximum (finding 6; five protections, 20:47)",
-    C.privacyState(filled()).onCount === 5 && C.privacyState(filled()).meterText === "5 of 5 protections on" && C.privacyState(custom).onCount === 4
-    && C.privacyState(custom).meterText === "4 of 5 protections on" && /\$\("meter"\)\.value = ps\.onCount;/.test(checkin) && /max="5" low="1" high="4" optimum="5" aria-label="Protections on"/.test(checkin));
+  // changed on purpose (E110): four protections, "keeps nothing" removed; Look for names off is one off
+  check("X1 the privacy meter counts protections on: \"4 of 4 protections on\", full at Maximum (finding 6; four protections, E110)",
+    C.privacyState(filled()).onCount === 4 && C.privacyState(filled()).meterText === "4 of 4 protections on" && C.privacyState(custom).onCount === 3
+    && C.privacyState(custom).meterText === "3 of 4 protections on" && /\$\("meter"\)\.value = ps\.onCount;/.test(checkin) && /max="4" low="1" high="3" optimum="4" aria-label="Protections on"/.test(checkin));
   const fmt = checkin.slice(checkin.indexOf('id="v-format"'), checkin.indexOf("</section>", checkin.indexOf('id="v-format"')));
   check("X2 the format-only page: the Exam folder row laid out as on Your exam, in its own box, \"Registered: ...\" said once, under the row (finding 7)",
     /<\/div>\n  <div class="box grid2">\n    <label for="f_folder">Exam folder<\/label><span><input type="text" id="f_folder"[^>]*> <button class="small" id="bFCreate" data-req="create">Register the exam<\/button><\/span>\n    <span><\/span><span class="err" id="fCreateMsg" role="alert"><\/span>\n  <\/div>\n  <p class="muted" id="fCreatedLine"><\/p>/.test(fmt)

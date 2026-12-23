@@ -622,7 +622,7 @@
       if (ck.agreement && ck.agreement.sha256 && ag != null) signed = G ? await G.agreementCurrent(G.load(ck), G.sha256) : (await sha256Text(ag)) === ck.agreement.sha256;
       if (ck.services && ck.services.format_only) signed = true;     // Only format an exam: one page, no agreement to sign
       add({ id: "checkin", step: "", title: "Agreement signed", href: "GradeLoop_checkin.html#board", done: signed,
-        detail: signed ? "your answers and your signature" : ck.agreement ? (G && G.keepNothingClash(G.load(ck)).length ? "the agreement names an AI service your privacy choices do not allow: change one, then sign again" : "your answers changed since you signed: sign again") : "your answers, then your signature" });
+        detail: signed ? "your answers and your signature" : ck.agreement ? "your answers changed since you signed: sign again" : "your answers, then your signature" });
     }
     // 1 Author and Print. The route decides the first line (P1): a prepared folder is brought in and certified on Bring in
     // your exam (record\v1 and the last run of the latest version in record\certifications.json, interface 4.3); the

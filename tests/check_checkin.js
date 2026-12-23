@@ -195,7 +195,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && !/Instructor|by /.test(sum.split("check-in")[1] || "x") && /no names/.test(sum.split("\n")[0]));
   const offRec = GLR.checkinFacts(st).protections_off, wantOff = C.privacyState(C.load(st)).off.map(x => x.label);
   check("4b-record every protection that is off is noted in the record of use, and only those", JSON.stringify(offRec) === JSON.stringify(wantOff)
-    && ["check_questions", "ai_keeps_nothing", "one_class_list", "keep_scans"].every(k => GLR.checkinFacts(v(c => { c.privacy.level = "custom"; c.privacy[k] = false; })).protections_off.length === 1));
+    && ["check_questions", "one_class_list", "keep_scans"].every(k => GLR.checkinFacts(v(c => { c.privacy.level = "custom"; c.privacy[k] = false; })).protections_off.length === 1));
 
   // 7. A format 1 checkin.json opens and saves as format 2 (the shape of the test folder's file from André Knoesen's
   // run: the format 1 writer's own output, with the empty grader row of finding 18; invented values)
@@ -236,20 +236,24 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("7c-review Review keeps no change that empties a required field", C.applyChanges(saved, prop, rows.map(x => ({ ...x, keep: true }))).persona.name === "A. Instructor"
     && C.applyChanges(saved, prop, rows).persona.department === "EE");
   const L = C.agreementLines(filled()), all = [...L.will, ...L.you];
-  // changed on purpose (André Knoesen, 20:52): "keeps nothing" is the instructor's commitment, under You will; GradeLoop does not claim to enforce it
-  check("8a the agreement lists the saved answers: 62 booklets on Legal, Bedrock us-west-2; keeping nothing is the instructor's own line, not GradeLoop's; no delete-date line",
+  // changed on purpose (E110): nothing is signed about what an AI provider keeps
+  check("8a the agreement lists the saved answers: 62 booklets on Legal, Bedrock us-west-2; no line about what the service keeps; no delete-date line",
     all.some(x => /print 62 booklets on Legal paper/.test(x.text)) && all.some(x => /^Use Amazon Bedrock \(us-west-2\), model us\.anthropic\.claude-opus-4-8, for AI-assisted grading\.$/.test(x.text))
-    && C.agreementLines(filled()).you.some(x => x.text === "I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).")
-    && !C.agreementLines(filled()).will.some(x => /retention|keep nothing/.test(x.text))
+    && !all.some(x => /retention|keeps? nothing/.test(x.text))
     && !all.some(x => /Delete the full scans/.test(x.text)));
   // two protections made true (André Knoesen, 20:47 and 20:52)
   const oldC = C.load(JSON.stringify({ ...JSON.parse(C.serialize(filled(), { now: NOW })), privacy: { level: "custom", check_questions: true, names_check: true, hold_unsure: false, ai_keeps_nothing: true, one_class_list: true, keep_scans: true } }));
-  check("8d \"Hold back unsure pages\" is gone: not a protection, not on the check-in page, not in the agreement; a check-in saved with hold_unsure loads without error, counts five, and is saved again without the key",
-    !GLR.PROTECTIONS.some(([k]) => k === "hold_unsure") && GLR.PROTECTIONS.length === 5 && !/hold_unsure|Hold back unsure|unsure pages/i.test(page)
-    && !all.some(x => /unsure/i.test(x.text)) && !("hold_unsure" in oldC.privacy) && C.privacyState(oldC).onCount === 5 && !/hold_unsure/.test(C.serialize(oldC, { now: NOW })));
-  check("8e \"Only an AI service that keeps nothing\" is worded as the instructor's own commitment on the check-in, and not claimed as GradeLoop's in the agreement (enforcement follows in the next release)",
-    page.includes("I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).") && !L.will.some(x => /retention|keep nothing/.test(x.text))
-    && !C.agreementLines(v(c => { c.privacy.level = "custom"; c.privacy.ai_keeps_nothing = false; })).you.some(x => /keep nothing/.test(x.text)));
+  check("8d \"Hold back unsure pages\" is gone: not a protection, not on the check-in page, not in the agreement; a check-in saved with hold_unsure loads without error, counts four, and is saved again without the key",
+    !GLR.PROTECTIONS.some(([k]) => k === "hold_unsure") && GLR.PROTECTIONS.length === 4 && !/hold_unsure|Hold back unsure|unsure pages/i.test(page)
+    && !all.some(x => /unsure/i.test(x.text)) && !("hold_unsure" in oldC.privacy) && C.privacyState(oldC).onCount === 4 && !/hold_unsure/.test(C.serialize(oldC, { now: NOW })));
+  // changed on purpose (E110): the protection "keeps nothing" is gone. An older file keeps its stored value, which nothing reads
+  check("8e the protections are four: \"keeps nothing\" is on no page and in no agreement; an older file's stored value stays in the file, changes no answer, is no change to review, and Level follows the four",
+    !GLR.PROTECTIONS.some(([k]) => k === "ai_keeps_nothing") && !("ai_keeps_nothing" in C.blank().privacy) && !/ai_keeps_nothing|set to keep nothing/.test(page) && [true, false].every(val => {
+      const o = C.load(JSON.stringify({ ...JSON.parse(C.serialize(filled(), { now: NOW })), privacy: { level: val ? "maximum" : "custom", check_questions: true, names_check: true, ai_keeps_nothing: val, one_class_list: true, keep_scans: true } }));
+      return o.privacy.level === "maximum" && JSON.parse(C.serialize(o, { now: NOW })).privacy.ai_keeps_nothing === val && C.diff(JSON.stringify(o), JSON.stringify(filled())).every(x => !/keeps/.test(x.path))
+        && JSON.stringify(C.agreementLines(o)) === JSON.stringify(C.agreementLines(filled())); }));
+  const stored = { ...JSON.parse(C.serialize(filled(), { now: NOW })), privacy: { level: "custom", check_questions: true, names_check: true, ai_keeps_nothing: false, one_class_list: true, keep_scans: true } }, facts = GLR.checkinFacts(stored);
+  check("8f the record of use works the level out from the four, never the stored one", facts.privacy_level === "maximum" && !facts.protections_off.length && GLR.checkinFacts({ ...stored, privacy: { ...stored.privacy, keep_scans: false } }).privacy_level === "custom", JSON.stringify(facts));
   check("8b each line links to the page that set it; the lines always true have no link", all.every(x => x.page === null ? /^Never send|^Keep a record of use/.test(x.text) : !!C.PAGE[x.page]));
   const sig = { signed_by: "A. Instructor", signed_at: "2026-12-15T19:02:31-08:00" }, ah = C.agreementHTML(filled(), sig), as = await C.sha256(ah);
   const a2 = filled(); a2.agreement = { ...sig, sha256: as }; const changed = C.load(C.serialize(a2, { now: NOW })); changed.exam.printing.students = 70;

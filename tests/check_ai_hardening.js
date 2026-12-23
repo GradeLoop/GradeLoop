@@ -83,7 +83,7 @@ const prompt = f => fs.readFileSync(path.join(ROOT, "prompts", f), "utf8");
       const put = async (dir, m, data) => { const w = await (await dir.getFileHandle(m, { create: true })).createWritable(); await w.write(data); await w.close(); };
       const c = GLC.blank(); Object.assign(c.persona, { name: "A. Tester99", chat_assistants: ["Claude", "Gemini"] });
       Object.assign(c.exam, { course: "DEMO 101", title: "Final Exam", term: "Winter 2027", folder_name: n }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 });
-      c.privacy.level = "custom"; c.privacy.ai_keeps_nothing = false; c.services.ai_grading = true;
+      c.services.ai_grading = true;
       const K = { on: true, service: "anthropic", region: null, model: "claude-invented-1" };
       c.grading.ai = { service: "anthropic", region: "", model: K.model }; c.grading.ai_use = { scope: "all", reading: { ...K }, categorizing: { ...K }, suggesting: { ...K } };
       GLC.settle(c); GLC.aiSettle(c);

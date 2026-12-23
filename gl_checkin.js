@@ -62,7 +62,7 @@
       format: FORMAT, saved_at: "", saved_by: "", started_from: null,
       persona: { name: "", institution: "", department: "", chat_assistants: [], learning_system: "canvas", learning_system_other: "" },
       services: { format_only: false, print: true, ai_solutions: true, ai_rubrics: true, scan_in: true, grade: true, ai_grading: true, return: true },
-      privacy: { level: "maximum", check_questions: true, names_check: true, ai_keeps_nothing: true, one_class_list: true, keep_scans: true },
+      privacy: { level: "maximum", check_questions: true, names_check: true, one_class_list: true, keep_scans: true },
       exam: { source: "", kind: "", file: "", figures: null, course: "", term: "", title: "", folder_name: "",     // source, kind: "How does your exam come in?", "What is it?" (B1, B4c; André Knoesen, 18:36): red until chosen     // figures: "Does your exam have figures?" (true, false, or null: not sure); Print's Author reads it (phase 2b)
         page2: { signed_statement: true, scratch_page: true },     // Instructions for students: asked by Print, as in 1.1 (ruling 11)
         printing: { students: null, extra_copies: null, paper: "legal", booklets: null } },    // Legal by default (ruling, finding 12)
@@ -133,7 +133,7 @@
   // The other graders: everyone who grades, less the instructor when the instructor grades.
   const otherGraders = c => Math.max(0, (c.grading.graders.count | 0) - (c.grading.graders.instructor_grades ? 1 : 0));
   // Everything that is derived, made true before every save, so a saved file never disagrees with itself.
-  // One protection switched (E53): Level follows, Custom when any is off, Maximum when all five are on. No lock (A6).
+  // One protection switched (E53): Level follows, Custom when any is off, Maximum when all four are on. No lock (A6).
   function privacySwitch(c, k, on) {
     c.privacy[k] = !!on;
     c.privacy.level = PROTECTIONS.every(([x]) => c.privacy[x] === true) ? "maximum" : "custom";
@@ -145,7 +145,7 @@
     c.return = { ...(isObj(c.return) ? c.return : {}), learning_system: c.persona.learning_system };
     // Student privacy skipped by the route (no student work): saved at Maximum (design v2, page 3)
     if (!c.services.format_only && !studentWork(c)) c.privacy.level = "maximum";
-    // Level and the five protections, both ways (E53, E34): Maximum is exactly every protection on. Maximum turns every
+    // Level and the four protections, both ways (E53, E34): Maximum is exactly every protection on. Maximum turns every
     // protection on; every protection on shows Maximum. Switching one off is privacySwitch's (it moves Level to Custom).
     // Root cause of P2 in 1.3: the rule was one way only, and the page disabled the switches under Maximum.
     if (c.privacy.level === "maximum") for (const [k] of PROTECTIONS) c.privacy[k] = true;
@@ -275,20 +275,16 @@
   const pageOf = pg => pg === "format" ? ["persona", "exam"] : [pg];
   function missing(c, page) { return REQUIRED.filter(([p, pg, , applies]) => (!page || pageOf(page).includes(pg)) && applies(c) && empty(get(c, p))).map(([p, pg, label]) => ({ path: p, page: pg, label })); }
 
-  // W6 (E95; walk finding 6): the keep-nothing protection and the Anthropic API cannot both stand. The first sentence is the
-  // AI reader's own refusal (GradeLoop_reader.html, REFUSE_ANTHROPIC); the second names the two ways out. Root cause: the
-  // check-in took "keeps nothing" as the instructor's commitment only and never compared it with the service chosen, so an
-  // agreement could be signed that promised what the AI reader refuses. No lock: switching the protection off is allowed (A6, E53).
-  const KEEP_NOTHING_ONLY = "This exam's check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none.";
-  const KEEP_NOTHING_WAYS = 'Choose Amazon Bedrock, or switch off "Only an AI service that keeps nothing" on the privacy page (Level becomes Custom).';
-  // the entries set to the Anthropic API while the protection is on: [] when there is no clash, or no AI-assisted grading in GradeLoop
-  function keepNothingClash(c) {
-    const g = c.grading, u = g.ai_use;
-    if (c.services.format_only || !c.services.grade || !aiRows(c) || !studentWork(c) || !GLR.protectionsOn(c.privacy).ai_keeps_nothing) return [];
-    const on = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [];
-    if (!on.length) return g.ai.service === "anthropic" ? ["grading.ai.service"] : [];
-    const kinds = on.filter(([k]) => u[k].service === "anthropic").map(([k]) => `grading.ai_use.${k}.service`);
-    return kinds.length && g.ai.service === "anthropic" ? ["grading.ai.service", ...kinds] : kinds;
+  // What the AI provider keeps, told once under the provider chosen (E110): one line for each provider the exam uses, the field's
+  // first. GradeLoop tells it and does nothing more: no choice, signature or send waits on a provider's settings.
+  const PROVIDER_FACTS = {
+    bedrock: 'Amazon Bedrock keeps nothing only if your AWS account is set up for it: data retention set to none, and model invocation logging off. Whoever runs your AWS account sets this up; Help says what is needed, under "Setting up Amazon Bedrock".',
+    anthropic: "With GradeLoop, the Anthropic API keeps what is sent for up to 30 days, and longer in some cases, such as content Anthropic's safety systems flag.",
+  };
+  function providerFacts(c) {
+    if (!aiRows(c)) return [];
+    const u = c.grading.ai_use, kinds = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on).map(([k]) => u[k].service) : [];
+    return [...new Set([c.grading.ai.service, ...kinds])].filter(x => PROVIDER_FACTS[x]).map(x => ({ provider: x, text: PROVIDER_FACTS[x] }));
   }
 
   const TWO_CHATS = "AI help with solutions and rubrics needs two different chat assistants, one to solve and one to check. Tick a second one, or go back and untick that service.";
@@ -306,8 +302,6 @@
         if (!String(x.model || "").trim()) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: type its model.` });
         else if (x.service === "bedrock" && !/^us\./.test(x.model)) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: on Amazon Bedrock, the model ID must start with "us.".` });
       }
-      const clash = keepNothingClash(c);     // said once, whatever the number of kinds; every service select it names is red
-      if (clash.length) out.push({ page: "grading", path: clash[0], also: clash.slice(1), text: `${KEEP_NOTHING_ONLY} ${KEEP_NOTHING_WAYS}` });
       if (show.gradeloopRoute(c) && !(Number.isInteger(c.grading.graders.count) && c.grading.graders.count >= 1))
         out.push({ page: "grading", path: "grading.graders.count", text: "Graders: 1 or more." });
     }
@@ -339,7 +333,7 @@
   }
   function reds(c, page, ui = {}) {
     const out = [...missing(c, page).filter(m => !(m.path === "exam.file" && ui.fileChosen) && !(m.path === "exam.folder_name" && !ui.created))
-      .map(m => ({ key: m.path, text: m.label })), ...problems(c, page).map(p => ({ key: p.path, text: p.text, ...(p.also && p.also.length ? { also: p.also } : {}) })), ...forbiddenOn(c, page, ui.classNames || [])];
+      .map(m => ({ key: m.path, text: m.label })), ...problems(c, page).map(p => ({ key: p.path, text: p.text })), ...forbiddenOn(c, page, ui.classNames || [])];
     if ((page === "exam" || page === "format") && !ui.created) out.push({ key: "create", text: "Register the exam" });
     if (page === "before") {
       if (!ui.scans) out.push({ key: "scans", text: "Select this folder: the scans" });
@@ -353,7 +347,7 @@
   // "none" means nothing asks for it yet (an empty Exam folder box before a file is chosen is neither red nor green).
   // The page takes every colour and Next from this one object, and from nothing else.
   function pageState(c, page, ui = {}) {
-    const R = reds(c, page, ui), red = new Set(R.flatMap(r => [r.key, ...(r.also || [])]));
+    const R = reds(c, page, ui), red = new Set(R.map(r => r.key));
     const asks = new Set(REQUIRED.filter(([p, pg, , applies]) => pageOf(page).includes(pg) && applies(c)).map(([p]) => p));
     if (!ui.created) asks.delete("exam.folder_name");
     if (page === "exam" || page === "format") asks.add("create");
@@ -388,8 +382,8 @@
     const badge = n === 0 ? { kind: "maximum", text: "Maximum student privacy, every protection is on" }
       : n === PROTECTIONS.length ? { kind: "danger", text: "Danger zone: every protection is off. Student information can leave this computer unchecked." }
       : { kind: "custom", text: `Custom: ${n} of ${PROTECTIONS.length} protections off, noted in your record of use` };
-    // six steps: all on, then one to five off; one shade per step, green to red
-    const SHADES = ["#266041", "#5a7d2a", "#8a8a1e", "#c96a12", "#c8461d", "#C10230"];
+    // five steps: all on, then one to four off; one shade per step, green to red
+    const SHADES = ["#266041", "#8a8a1e", "#c96a12", "#c8461d", "#C10230"];
     // the meter counts the protections on, full at Maximum (finding 6)
     const onCount = PROTECTIONS.length - n;
     return { on, off, count: n, onCount, meterText: `${onCount} of ${PROTECTIONS.length} protections on`, step: n, max: PROTECTIONS.length, badge, shade: SHADES[n], level: c.privacy.level };
@@ -604,7 +598,7 @@
   LABEL["services.format_only"] = ["Only format an exam", "services"];
   for (const [k, l] of PROTECTIONS) LABEL["privacy." + k] = [l, "privacy"];
   // Not entries the person changes: GradeLoop writes them.
-  const BOOKKEEPING = new Set(["format", "saved_at", "saved_by", "started_from", "agreement", "return", "exam.printing.booklets"]);
+  const BOOKKEEPING = new Set(["format", "saved_at", "saved_by", "started_from", "agreement", "return", "exam.printing.booklets", "privacy.ai_keeps_nothing"]);   // the last: gone (E110), left in an older file as it is
 
   function leaves(o, path = "", out = {}) {
     if (isObj(o)) { for (const k of Object.keys(o)) leaves(o[k], path ? path + "." + k : k, out); if (!Object.keys(o).length && path) out[path] = o; }
@@ -686,9 +680,6 @@ My change:
       // is on uses one service and model (André Knoesen, 18:36)
       const u = g.ai_use, on = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [];
       const f0 = on.length ? u[on[0][0]] : null, one = on.every(([k]) => u[k].service === f0.service && u[k].model === f0.model && (u[k].region || "") === (f0.region || ""));
-      // "keeps nothing" is the instructor's commitment, under You will (André Knoesen, 20 December, 20:52), so no line here claims
-      // it. What the code does: with the protection on, the Anthropic API is a problem on the grading page and the agreement
-      // cannot be signed (keepNothingClash), and the AI reader sends the Anthropic API nothing (reach, GradeLoop_reader.html).
       if (aiRows(c) && g.ai.service !== "none" && (!on.length || one) && !(f0 && f0.service === "ollama"))   // every kind on Ollama: named per kind below
         will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading.`, page: "grading" });
       else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
@@ -713,8 +704,6 @@ My change:
     const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c);
     if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && show.solutionsAsk(c) && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && show.rubricItemsAsk(c) && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
     if (s.grade && g.grade_in === "gradeloop") you.push({ text: gradersLine(c), page: "grading" });
-    if (studentWork(c) && ps.on.ai_keeps_nothing && s.grade && g.grade_in === "gradeloop" && aiRows(c) && g.ai.service !== "none")
-      you.push({ text: "I will use AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).", page: "privacy" });
     if (studentWork(c) && ps.count) you.push({ text: `Know that you turned off: ${ps.off.map(o => o.label).join(", ")}. Your record of use notes it.`, page: "privacy" });
     return { will, you, badge: ps.badge, shade: ps.shade, count: ps.count };
   }
@@ -753,7 +742,6 @@ My change:
   // The agreement still matches the answers: the agreement made now, with the same signature, has the saved sha256.
   async function agreementCurrent(c, sha) {
     if (!c.agreement || !c.agreement.sha256) return false;
-    if (keepNothingClash(c).length) return false;     // W6: signed with an answer GradeLoop refuses: put right, then signed again
     return (await sha(agreementHTML(c, c.agreement))) === c.agreement.sha256;
   }
   async function sha256(text) {
@@ -821,7 +809,7 @@ My change:
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
   const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
-    blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, keepNothingClash, KEEP_NOTHING_ONLY, KEEP_NOTHING_WAYS, reds, nextAvailable,
+    blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };
