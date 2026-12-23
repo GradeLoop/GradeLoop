@@ -1,0 +1,29 @@
+{
+ "question": "Q3",
+ "points": 25,
+ "mode": "add",
+ "items": [
+  {
+   "id": "i1",
+   "text": "Time constant $\\tau = RC = 2$ ms",
+   "pts": 10
+  },
+  {
+   "id": "i2",
+   "text": "$v_C(t) = 10(1 - e^{-t/\\tau})$ V",
+   "pts": 15
+  },
+  {
+   "id": "none",
+   "text": "Nothing worth credit",
+   "pts": 0
+  }
+ ],
+ "status": "approved",
+ "answer": "$\\tau = RC = 2\\ \\text{ms}$; $v_C(t) = 10\\,(1 - e^{-t/2\\,\\text{ms}})\\ \\text{V}$",
+ "edited_by": "Test Person",
+ "edited_at": "2026-12-11T02:05:00.000Z",
+ "approved_by": "Test Person",
+ "approved_at": "2026-12-11T02:05:00.000Z",
+ "approved_with": "the whole exam, at once"
+}

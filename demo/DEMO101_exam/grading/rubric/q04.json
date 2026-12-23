@@ -1,0 +1,29 @@
+{
+ "question": "Q4",
+ "points": 25,
+ "mode": "add",
+ "items": [
+  {
+   "id": "i1",
+   "text": "$V_{\\text{th}} = 5$ V",
+   "pts": 12
+  },
+  {
+   "id": "i2",
+   "text": "$R_{\\text{th}} = 2.5\\ \\Omega$",
+   "pts": 13
+  },
+  {
+   "id": "none",
+   "text": "Nothing worth credit",
+   "pts": 0
+  }
+ ],
+ "status": "approved",
+ "answer": "$V_{\\text{th}} = 5\\ \\text{V}$, $R_{\\text{th}} = 2.5\\ \\Omega$",
+ "edited_by": "Test Person",
+ "edited_at": "2026-12-11T02:05:00.000Z",
+ "approved_by": "Test Person",
+ "approved_at": "2026-12-11T02:05:00.000Z",
+ "approved_with": "the whole exam, at once"
+}

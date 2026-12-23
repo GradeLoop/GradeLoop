@@ -39,7 +39,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), http = req
 const ROOT = path.resolve(__dirname, "..");
 const PORT = 8799, B = `http://127.0.0.1:${PORT}/`, V = () => "?noauto=1&v=" + Date.now();
 const SHOW = process.argv.includes("--show"), KEEP = process.argv.includes("--keep"), PLANT = process.argv.includes("--plant");
-const DEMO = path.join(ROOT, "demo", "DEMO101_exam"), RUBRICS = path.join(ROOT, "demo", "DEMO101_rubrics", "rubric");
+const DEMO = path.join(ROOT, "demo", "DEMO101_exam");
 const FAKE_KEY = "sk-ant-api03-MADEUPKEY-for-the-retention-test-0000";
 // what GradeLoop keeps in the browser, by design (VERIFYING.md, claim 4)
 // the keys of IndexedDB gradeloop/handles (VERIFYING.md, claim 4; tools/check_privacy.py, IDB_KEYS): the folder that holds
@@ -117,11 +117,11 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const setupDir = (folder, files, from) => { for (const f of files) { const t = path.join(PROF + "_setup", folder, f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, from(f)); } };
 
   console.log("GradeLoop: the demo exam in a fresh browser, every outside request refused");
-  // the instructor's exam folder and rubrics folder, copied in from demo/
-  const demoFiles = filesUnder(DEMO), rubFiles = fs.readdirSync(RUBRICS).filter(f => f.endsWith(".json")).map(f => "rubric/" + f);
-  setupDir("DEMO101_exam", demoFiles, f => fs.readFileSync(path.join(DEMO, f))); setupDir("DEMO101_rubrics", rubFiles, f => fs.readFileSync(path.join(RUBRICS, "..", f)));
+  // the instructor's exam folder, copied in from demo/
+  const demoFiles = filesUnder(DEMO);
+  setupDir("DEMO101_exam", demoFiles, f => fs.readFileSync(path.join(DEMO, f)));
   await p.goto(B + "index.html" + V());
-  await copyIn("DEMO101_exam", demoFiles); await copyIn("DEMO101_rubrics", rubFiles);
+  await copyIn("DEMO101_exam", demoFiles);
 
   // the exam opened the way a person does (phase 2b, addendum 5, C6; About is removed, addendum 6, D1): the door, Yes
   // (the folder that holds the exams), Your exams, and the demo exam, made before the check-in, opens on its board
@@ -174,9 +174,9 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   step("5 Grade: rubrics, grading, a grader package");
   await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(600);
   await p.fill("#grader", "Demo Instructor"); await p.click("[data-open]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(1200);
-  await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), d = await r.getDirectoryHandle("DEMO101_rubrics"); window.showDirectoryPicker = async () => d; });
-  await p.click("#copyRub"); await p.waitForTimeout(1500); await p.click("#copyGo"); await p.waitForTimeout(2000);
-  for (let q = 0; q < 5; q++) { const b2 = await p.$(`#planNext [data-rubgo="${q}"]`); if (!b2) continue; await b2.click(); await p.waitForSelector("#v5:not(.hide)"); await p.waitForTimeout(600); await p.click("#rApprove"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(800); }
+  // 1.4.1 (W24, E95): the demo ships with its five rubrics approved, so Grade opens with nothing to copy or approve
+  const appr = await p.evaluate(async () => (await GLW.solutionsState(examRoot)).questions.map(x => x.ok));
+  if (appr.length !== 5 || !appr.every(Boolean) || (await p.getAttribute("#toGrade", "aria-disabled")) === "true") throw new Error("Grade did not open the demo with all five rubrics approved: " + JSON.stringify(appr));
   for (const q of [3, 4]) { await p.click(`[data-other="${q}"]`); await p.waitForTimeout(400); await p.fill(`[data-as="${q}"]`, "TA One"); await p.dispatchEvent(`[data-as="${q}"]`, "change"); await p.waitForTimeout(700); }
   await p.click("#toGrade"); await p.waitForSelector("#v2:not(.hide)");
   const gradeAll = async () => { await p.waitForFunction(() => document.querySelectorAll(".card").length > 0, null, { timeout: 180000 }); await p.waitForTimeout(300);

@@ -81,6 +81,7 @@
   </ol>
   <p class="muted">The <b>Next</b> column says what each question needs. Tick the questions to work on, then press the button for that step.</p>
   <table><thead><tr><th></th><th>Question</th><th>Read</th><th>Suggested</th><th>Rubric</th><th>Next</th></tr></thead><tbody id="qrows"></tbody></table>
+  <p id="suggestNeeds" class="warn hide" style="margin:12px 0 0">Suggest needs approved rubrics. Approve them on Grade first, then come back to suggest. <a href="GradeLoop_grade.html">Open Grade</a></p>
   <p style="margin-top:12px">
     <button id="goRead">Read the handwriting (OCR) of the ticked questions…</button>
     <button id="goSuggest">Suggest rubric items (AI grading) for the ticked questions…</button>
@@ -430,8 +431,10 @@ function table() {
       <td>${rubWord(b.i)}</td>
       <td>${nextStep(b.i, nr, ns, old)}</td></tr>`;
   }).join("");
-  paintReader(); if (examFolder) GLW.continueBar($("readerNext"), examFolder).then(() => paintReader());
+  paintReader(); if (examFolder) GLW.continueBar($("readerNext"), examFolder).then(readerNextDrawn);
 }
+// the way past this step (W24), until an answer has been read or suggested: after that "no AI" would not be true
+function readerNextDrawn() { if (!Q.some(b => Object.values(AI[b.i].answers).some(a => isRead(a) || isSugg(a)))) GLW.straightToGrade($("readerNext")); paintReader(); }
 const ticked = () => [...document.querySelectorAll("[data-q]:checked")].map(c => +c.dataset.q);
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "reader")
 const RF = {};
@@ -446,6 +449,8 @@ function paintReader(more = {}) {
   { const qs = ticked().length ? ticked() : Q.filter(b => !b.people_only).map(b => b.i), first = qs.find(i => !rubOk(i));
     if (first != null) GLW.need($("goSuggest"), "grey", `First approve the rubric of ${Q[first].name}, in Grade.`);
     else if (!kindSpec("suggest")) GLW.need($("goSuggest"), "grey", "This exam's check-in has categorizing and suggesting off."); }
+  // W24: said in full above the button, whatever is ticked; not when this exam's check-in has Suggest off, where it would lead nowhere
+  $("suggestNeeds").classList.toggle("hide", !(exam && Q.some(b => !rubOk(b.i)) && kindSpec("suggest")));
   // F8: a kind on the Anthropic API under keep-nothing cannot be started; the refusal says why
   if (kindRefused("read")) GLW.need($("goRead"), "grey", REFUSE_ANTHROPIC);
   if (kindRefused("suggest")) GLW.need($("goSuggest"), "grey", REFUSE_ANTHROPIC);
@@ -722,7 +727,7 @@ $("send").onclick = async () => {
   $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
   // F11: once the files are written, the status, Where am I? and a Continue on this screen are drawn again from them
   // (busy until then). Root cause, with the count in gl_workspace.js: the run screen had no Continue and nothing redrew.
-  await GLW.whileBusy(async () => { table(); if (examFolder) await GLW.continueBar($("readerNext"), examFolder); GLW.where({}); paintReader(); });
+  await GLW.whileBusy(async () => { table(); if (examFolder) await GLW.continueBar($("readerNext"), examFolder); GLW.where({}); readerNextDrawn(); });
   } finally { release(); }
 };
 $("stop").onclick = () => { stopping = true; GLW.need($("stop"), "grey", "Stopping after the calls in flight."); };

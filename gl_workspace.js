@@ -670,7 +670,10 @@
     const rec = await jsonOf(ex, "output", "record.json"), mt = await textOf(ex, "identity", "matches.csv");
     let nMatched = 0, nReview = 0, nBook = 0;
     if (mt) for (const r of csvRows(mt).slice(1)) { nBook++; if (r[3] === "matched") nMatched++; else if (/NEEDS INSTRUCTOR REVIEW/.test(r[3] || "")) nReview++; }
-    const gl = hasDir("grading"), gs = hasDir("gradescope");
+    // the grading folder Sort and match makes holds exam\exam.json; grading\rubric alone is the solutions and rubrics made
+    // before the exam (E10), not a grading folder. Root cause: the folder's name alone was read, so an exam with its rubrics
+    // approved first had Sort and match done, and graded in GradeLoop, before the instructor chose either (W24)
+    const gl = hasDir("grading") && !!(await fileOf(ex, "grading", "exam", "exam.json")), gs = hasDir("gradescope");
     add({ id: "scan", step: "2", title: "Sort and match", href: PAGES.scan, done: !!rec && (gl || gs),
       detail: !rec ? "every page back in its booklet, each booklet matched to its student" : !(gl || gs) ? "at the end of Sort and match, choose: in GradeLoop, or the files for Gradescope" : `${nMatched + nReview} exams; grading ${gl ? "in GradeLoop" : "in Gradescope"}` });
     if (nReview || (rec && rec.decisions && Object.values(rec.decisions).includes("keep")))
@@ -1099,6 +1102,13 @@
     if (busyN > 0) document.body.setAttribute("data-gl-busy", "1"); else document.body.removeAttribute("data-gl-busy");
   }
   async function whileBusy(fn) { pageBusy(true); try { return await fn(); } finally { pageBusy(false); } }
+  // W24 (E95; walk finding 19): the AI reader is optional, so where the red button goes to it, or on the AI reader itself, a
+  // second button goes past it. Root cause: only one way on was drawn.
+  function straightToGrade(el) {
+    const sn = el && el.querySelector("#stepNext"); if (!sn || el.querySelector("#toGradeNoAI")) return;
+    sn.insertAdjacentHTML("afterend", ' <button type="button" class="quiet" id="toGradeNoAI">Go straight to Grade (no AI)</button>');
+    el.querySelector("#toGradeNoAI").onclick = () => { location.href = PAGES.grade; };
+  }
   async function continueAfter(el, dir, id) {
     if (!el) return null;
     let S = null; if (dir) { try { S = await examStatus(dir); } catch (e) { S = null; } }
@@ -1107,6 +1117,7 @@
     el.innerHTML = `<button type="button" id="stepNext">${n ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
     const sn = el.querySelector("#stepNext"); if (n) sn.setAttribute("data-gl-continue", n.screen || n.id);
     sn.onclick = () => { location.href = n ? n.href : BOARD; };
+    if (n && n.id === "reader") straightToGrade(el);
     need(sn, "need"); return n;
   }
   async function continueBar(el, dir) {
@@ -1182,7 +1193,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, heldInfo, heldNote, heldBand, heldWords, straightToGrade, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

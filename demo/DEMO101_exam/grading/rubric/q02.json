@@ -1,0 +1,29 @@
+{
+ "question": "2(b)",
+ "points": 15,
+ "mode": "add",
+ "items": [
+  {
+   "id": "i1",
+   "text": "Uses $P = V^2/R_{\\text{eq}}$ or adds the two branch powers",
+   "pts": 5
+  },
+  {
+   "id": "i2",
+   "text": "$P = 18$ W",
+   "pts": 10
+  },
+  {
+   "id": "none",
+   "text": "Nothing worth credit",
+   "pts": 0
+  }
+ ],
+ "status": "approved",
+ "answer": "$P = 18\\ \\text{W}$",
+ "edited_by": "Test Person",
+ "edited_at": "2026-12-11T02:05:00.000Z",
+ "approved_by": "Test Person",
+ "approved_at": "2026-12-11T02:05:00.000Z",
+ "approved_with": "the whole exam, at once"
+}

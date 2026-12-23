@@ -45,6 +45,10 @@ __pycache__/
 # The demo exam's own scans and classlist folders are allowed; the rules above still decide each file
 !demo/DEMO101_exam/scans/
 !demo/DEMO101_exam/classlist/
+# The demo exam's five approved rubrics, made before the exam as an instructor's are (E95); nothing else of a grading folder
+!demo/DEMO101_exam/grading/
+demo/DEMO101_exam/grading/*
+!demo/DEMO101_exam/grading/rubric/
 # Outside libraries: fetched by get_libraries.py into lib/, never committed
 lib/*
 !lib/README.md
