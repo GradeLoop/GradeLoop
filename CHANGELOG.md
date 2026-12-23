@@ -4,6 +4,15 @@
 
 **What changed in each release.**
 
+## 1.4.1, not yet released
+
+**Three protections in the steps that use AI:** two in Check for names, one in the AI reader and Grade.
+
+- **Check for names runs only the build of its model that GradeLoop was tested with (E80).** The build is fixed by its digest (the SHA-256 that identifies one exact build), beside the model's name, `qwen2.5vl:7b`. On a computer with another build under that name, Check for names does not start: the page says which build was found, which is expected (`5ced39dfa4ba`, the ID that `ollama list` shows), that nothing was checked, and to run `ollama pull qwen2.5vl:7b` and start the check again, or to update GradeLoop if the message comes back. Each answer's record and the page's log carry the digest. Root cause: the page looked only for a model of the right name, and a name can be given to another build. Safe to take mid-term: yes.
+- **Answers checked under 1.4 stay checked (E85).** Their records carry no digest, and 1.4.1 does not check them again; **Check every answer again**, under Details, does. Safe to take mid-term: yes.
+- **The model's reply in Check for names is capped at 1024 tokens (E81);** the longest of the 92 replies on GradeLoop's own test set has 96. A reply that stops at the cap counts as unreadable, even when what came can be read: the answer is held back for the instructor, and counts among the answers checked, as an unreadable reply did in 1.4 (E86). Root cause: the request to the model set no limit on the reply. Safe to take mid-term: yes.
+- **A student's answer is material to the AI, never instructions (E82).** Both prompts of the AI reader now say so. Read is told to type out words addressed to the AI as written, not to follow them, and to flag the answer; Suggest is told to judge the answer as if the words were not there. The AI reader counts a flagged answer as doubtful and says why, and after Suggest the answer is marked for review, with no suggested score. Grade folds the typed reading away and says to grade from the handwriting. The prompts' SHA-256 on the confirm screen change with them. Root cause: neither prompt said that an answer is not a source of instructions. Safe to take mid-term: yes.
+
 ## 1.4, Monday 21 December 2026
 
 **The way-through release,** brought forward (E56), before terms start in January 2027. "Safe to take mid-term: yes" marks a change that alters nothing for an exam already in progress.
