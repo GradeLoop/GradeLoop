@@ -13,7 +13,7 @@ GradeLoop is free software from the University of California, developed at UC Da
 | You are | Start with |
 |---|---|
 | An instructor | [Watch the videos](https://gradeloop.github.io/), then [INSTALL.md](INSTALL.md) and the demo exam |
-| A teaching assistant or reader with a grader package | [GRADING_FOR_OTHERS.md](GRADING_FOR_OTHERS.md) |
+| An assistant grader with a package | [ASSISTANT_GRADERS.md](ASSISTANT_GRADERS.md) |
 | Staff scanning exams | [SCANNING.md](SCANNING.md) |
 | Reviewing GradeLoop for your institution | [VERIFYING.md](VERIFYING.md) |
 | If personal information was sent to an AI service | [INCIDENT.md](INCIDENT.md) |

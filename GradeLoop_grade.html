@@ -941,6 +941,10 @@ async function makePackage(who, qs, btn) {
     const region = i => (Q[i].region_id || qid(i)).toLowerCase();
     await loadView();
     const entries = [{ name: "package.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_package: 1, id, project: (await GLW.project(examRoot)).name, exam: exam.code, course: exam.course || "", grader: who, questions: qs, withheld, grader_view: { reading: VIEW.reading, suggestions: VIEW.suggestions }, made_by: me, made_at: new Date().toISOString() }, null, 1)) }];
+    // START_HERE.txt (E112): the assistant graders' guide, ASSISTANT_GRADERS.md as it is in this GradeLoop, without its logo line
+    // and the empty line under it. No guide, no package: it is read here, never kept as a copy in the code.
+    const guide = await fetch("ASSISTANT_GRADERS.md", { cache: "no-store" }); if (!guide.ok) throw new Error("ASSISTANT_GRADERS.md is missing from the GradeLoop folder. Download GradeLoop again.");
+    entries.push({ name: "START_HERE.txt", data: new TextEncoder().encode((await guide.text()).replace(/^(?:[^\n]*\n){2}/, "")) });
     await filesIn(await root.getDirectoryHandle("exam"), "exam/", entries, n => n !== "exam/exam.json");
     const pexam = JSON.parse(JSON.stringify(exam)); pexam.crops = "crops"; pexam.boxes.forEach((b, i) => { b.region_id = region(i); });
     entries.push({ name: "exam/exam.json", data: new TextEncoder().encode(JSON.stringify(pexam, null, 1)) });

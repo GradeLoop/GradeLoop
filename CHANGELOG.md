@@ -17,6 +17,7 @@
 - **The demo exam comes with its solutions and rubrics approved, and the way past the AI reader is a button (E95).** The demo now runs in the order the steps are shown. The AI reader says when Suggest needs approved rubrics, with a link to Grade, and Check for names offers **Go straight to Grade (no AI)** beside Continue. An exam whose rubrics were approved before it was given no longer shows Sort and match as done before you choose where to grade. Root cause: the demo was made before rubrics came first, and GradeLoop took the rubrics' folder for the finished grading folder. Safe to take mid-term: yes.
 - **"Institutional approval" in place of "campus approval" (E97),** in Help, the README and the check-in, with advice to run GradeLoop on a secure computer, because the exam folder holds student records. GradeLoop is for any institution. Safe to take mid-term: yes.
 - **The Suggest button says "AI assistance" in place of "AI grading" (E100):** the AI suggests rubric items, and a person grades. Safe to take mid-term: yes.
+- **Assistant graders get a guide of their own, `ASSISTANT_GRADERS.md`,** which replaces `GRADING_FOR_OTHERS.md` and comes inside every package as `START_HERE.txt`.
 
 ## 1.4, Monday 21 December 2026
 

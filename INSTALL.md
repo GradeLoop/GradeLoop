@@ -4,6 +4,8 @@
 
 **Installing GradeLoop on your computer.**
 
+**Grading for an instructor?** You need only `ASSISTANT_GRADERS.md`, which also comes inside your package as `START_HERE.txt`.
+
 About 10 minutes, once. Do the three parts in order. After that, starting GradeLoop is one double-click.
 
 **You need:** a Windows, Mac or Linux computer (not a Chromebook, iPad or phone), Google Chrome or Microsoft Edge, and an internet connection the first time GradeLoop starts. **On Windows nothing needs to be installed:** GradeLoop uses Windows PowerShell, which every Windows 10 and 11 computer has. On a Mac or Linux computer, GradeLoop needs Python (part 2), which you may already have.
