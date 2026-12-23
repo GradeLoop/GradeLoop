@@ -26,7 +26,7 @@ Each step gets only the data the step needs: any chat assistant for exams and ru
 
 **6. GradeLoop is a local app, on the instructor's own computer.**
 It runs on that computer and uses the browser as its screen. Nothing of it is on the web: no website, no online server, no account, and no installation beyond a small starter.
-*Why:* there is nothing to host or maintain and no service for campus IT to approve; the instructor knows where student records are; GradeLoop works the same on Windows, macOS and Linux.
+*Why:* there is nothing to host or maintain and no service for the institution's IT to approve; the instructor knows where student records are; GradeLoop works the same on Windows, macOS and Linux.
 
 **7. Start from what the instructor already has.**
 Their exam in any form, even a page written by hand; their chat assistant; their scanner; their learning system. GradeLoop adapts to the instructor, not the reverse.
