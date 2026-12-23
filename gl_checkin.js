@@ -275,6 +275,22 @@
   const pageOf = pg => pg === "format" ? ["persona", "exam"] : [pg];
   function missing(c, page) { return REQUIRED.filter(([p, pg, , applies]) => (!page || pageOf(page).includes(pg)) && applies(c) && empty(get(c, p))).map(([p, pg, label]) => ({ path: p, page: pg, label })); }
 
+  // W6 (E95; walk finding 6): the keep-nothing protection and the Anthropic API cannot both stand. The first sentence is the
+  // AI reader's own refusal (GradeLoop_reader.html, REFUSE_ANTHROPIC); the second names the two ways out. Root cause: the
+  // check-in took "keeps nothing" as the instructor's commitment only and never compared it with the service chosen, so an
+  // agreement could be signed that promised what the AI reader refuses. No lock: switching the protection off is allowed (A6, E53).
+  const KEEP_NOTHING_ONLY = "This exam's check-in allows only an AI service set to keep nothing: Amazon Bedrock with retention set to none.";
+  const KEEP_NOTHING_WAYS = 'Choose Amazon Bedrock, or switch off "Only an AI service that keeps nothing" on the privacy page (Level becomes Custom).';
+  // the entries set to the Anthropic API while the protection is on: [] when there is no clash, or no AI-assisted grading in GradeLoop
+  function keepNothingClash(c) {
+    const g = c.grading, u = g.ai_use;
+    if (c.services.format_only || !c.services.grade || !aiRows(c) || !studentWork(c) || !GLR.protectionsOn(c.privacy).ai_keeps_nothing) return [];
+    const on = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [];
+    if (!on.length) return g.ai.service === "anthropic" ? ["grading.ai.service"] : [];
+    const kinds = on.filter(([k]) => u[k].service === "anthropic").map(([k]) => `grading.ai_use.${k}.service`);
+    return kinds.length && g.ai.service === "anthropic" ? ["grading.ai.service", ...kinds] : kinds;
+  }
+
   const TWO_CHATS = "AI help with solutions and rubrics needs two different chat assistants, one to solve and one to check. Tick a second one, or go back and untick that service.";
   // Problems: answers that are wrong rather than missing (both red too).
   function problems(c, page) {
@@ -290,6 +306,8 @@
         if (!String(x.model || "").trim()) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: type its model.` });
         else if (x.service === "bedrock" && !/^us\./.test(x.model)) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: on Amazon Bedrock, the model ID must start with "us.".` });
       }
+      const clash = keepNothingClash(c);     // said once, whatever the number of kinds; every service select it names is red
+      if (clash.length) out.push({ page: "grading", path: clash[0], also: clash.slice(1), text: `${KEEP_NOTHING_ONLY} ${KEEP_NOTHING_WAYS}` });
       if (show.gradeloopRoute(c) && !(Number.isInteger(c.grading.graders.count) && c.grading.graders.count >= 1))
         out.push({ page: "grading", path: "grading.graders.count", text: "Graders: 1 or more." });
     }
@@ -321,7 +339,7 @@
   }
   function reds(c, page, ui = {}) {
     const out = [...missing(c, page).filter(m => !(m.path === "exam.file" && ui.fileChosen) && !(m.path === "exam.folder_name" && !ui.created))
-      .map(m => ({ key: m.path, text: m.label })), ...problems(c, page).map(p => ({ key: p.path, text: p.text })), ...forbiddenOn(c, page, ui.classNames || [])];
+      .map(m => ({ key: m.path, text: m.label })), ...problems(c, page).map(p => ({ key: p.path, text: p.text, ...(p.also && p.also.length ? { also: p.also } : {}) })), ...forbiddenOn(c, page, ui.classNames || [])];
     if ((page === "exam" || page === "format") && !ui.created) out.push({ key: "create", text: "Register the exam" });
     if (page === "before") {
       if (!ui.scans) out.push({ key: "scans", text: "Select this folder: the scans" });
@@ -335,7 +353,7 @@
   // "none" means nothing asks for it yet (an empty Exam folder box before a file is chosen is neither red nor green).
   // The page takes every colour and Next from this one object, and from nothing else.
   function pageState(c, page, ui = {}) {
-    const R = reds(c, page, ui), red = new Set(R.map(r => r.key));
+    const R = reds(c, page, ui), red = new Set(R.flatMap(r => [r.key, ...(r.also || [])]));
     const asks = new Set(REQUIRED.filter(([p, pg, , applies]) => pageOf(page).includes(pg) && applies(c)).map(([p]) => p));
     if (!ui.created) asks.delete("exam.folder_name");
     if (page === "exam" || page === "format") asks.add("create");
@@ -668,11 +686,13 @@ My change:
       // is on uses one service and model (André Knoesen, 18:36)
       const u = g.ai_use, on = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [];
       const f0 = on.length ? u[on[0][0]] : null, one = on.every(([k]) => u[k].service === f0.service && u[k].model === f0.model && (u[k].region || "") === (f0.region || ""));
-      const keeps = "";     // "keeps nothing" is the instructor's commitment, under You will (André Knoesen, 20:52); not enforced in this release
+      // "keeps nothing" is the instructor's commitment, under You will (André Knoesen, 20 December, 20:52), so no line here claims
+      // it. What the code does: with the protection on, the Anthropic API is a problem on the grading page and the agreement
+      // cannot be signed (keepNothingClash), and the AI reader sends the Anthropic API nothing (reach, GradeLoop_reader.html).
       if (aiRows(c) && g.ai.service !== "none" && (!on.length || one) && !(f0 && f0.service === "ollama"))   // every kind on Ollama: named per kind below
-        will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading${keeps}.`, page: "grading" });
+        will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading.`, page: "grading" });
       else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
-        will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : SERVICE_NAME[x.service]}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}${x.service === "ollama" ? "" : keeps}.`, page: "grading" }); }
+        will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : SERVICE_NAME[x.service]}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}.`, page: "grading" }); }
       else will.push({ text: "Use no AI service: people grade every answer.", page: "grading" });
       // P6: for each online service the exam uses, what is sent and to whom (the 1.2 walk, 07:00 to 07:05)
       if (aiRows(c) && g.ai.service !== "none") {
@@ -733,6 +753,7 @@ My change:
   // The agreement still matches the answers: the agreement made now, with the same signature, has the saved sha256.
   async function agreementCurrent(c, sha) {
     if (!c.agreement || !c.agreement.sha256) return false;
+    if (keepNothingClash(c).length) return false;     // W6: signed with an answer GradeLoop refuses: put right, then signed again
     return (await sha(agreementHTML(c, c.agreement))) === c.agreement.sha256;
   }
   async function sha256(text) {
@@ -800,7 +821,7 @@ My change:
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
   const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
-    blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, reds, nextAvailable,
+    blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, keepNothingClash, KEEP_NOTHING_ONLY, KEEP_NOTHING_WAYS, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };

@@ -224,7 +224,7 @@
     <div data-show="aiService">
       <h2>AI-assisted grading</h2>
       <div class="box grid2">
-        <label for="g_svc">Service</label><select id="g_svc" data-p="grading.ai.service"><option value="bedrock">Amazon Bedrock</option><option value="anthropic">Anthropic</option><option value="none">None</option></select>
+        <label for="g_svc">Service</label><select id="g_svc" data-p="grading.ai.service" data-req="grading.ai.service"><option value="bedrock">Amazon Bedrock</option><option value="anthropic">Anthropic</option><option value="none">None</option></select>
         <label for="g_reg" data-show="region">Region</label><select id="g_reg" data-p="grading.ai.region" data-show="region" data-req="grading.ai.region"><option>us-west-2</option><option>us-east-1</option><option>us-east-2</option></select>
         <label for="g_model" data-show="model">Model</label><select id="g_model" data-show="model" data-req="grading.ai.model"></select>
         <label for="g_mid" class="hide" id="lab_mid">Another model: type its ID</label><input type="text" id="g_mid" class="hide" data-req="grading.ai.model">
@@ -395,7 +395,7 @@ function fill() {
   $("g_scope").value = u.scope || "none";
   $("aiKinds").innerHTML = GLC.AI_KINDS.map(([k, label]) => { const x = u[k] && u[k].on ? u[k] : { on: false, service: C.grading.ai.service, region: C.grading.ai.region, model: C.grading.ai.model };
     return `<div class="grid2" data-kind="${k}"><label class="tk"><input type="checkbox" data-f="ai_${k}"${x.on ? " checked" : ""}><span>${esc(label)}</span></label><span>`
-      + `<select data-f="ai_${k}_service" aria-label="${esc(label)}: service"${x.on ? "" : " disabled"}>${Object.entries(GLC.AI_SERVICES).map(([v, t]) => opt(v, t, x.service)).join("")}</select> `
+      + `<select data-f="ai_${k}_service" data-req="grading.ai_use.${k}.service" aria-label="${esc(label)}: service"${x.on ? "" : " disabled"}>${Object.entries(GLC.AI_SERVICES).map(([v, t]) => opt(v, t, x.service)).join("")}</select> `
       + (x.service === "bedrock" ? `<select data-f="ai_${k}_region" aria-label="${esc(label)}: Region"${x.on ? "" : " disabled"}>${["us-west-2", "us-east-1", "us-east-2"].map(r => opt(r, r, x.region)).join("")}</select> ` : "")
       + `<input type="text" data-f="ai_${k}_model" data-req="grading.ai_use.${k}.model" value="${esc(x.model || "")}" aria-label="${esc(label)}: model" size="34" list="ciModels_${esc(x.service)}"${x.on ? "" : " disabled"}></span></div>`; }).join("")
     + modelLists();
@@ -727,7 +727,8 @@ async function drawAgreement() {
   $("agName").textContent = C.persona.name; $("agree").checked = false; $("bSign").disabled = true;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
   $("agMissing").textContent = miss.length ? "Still to do: " + miss.map(m => m.text).join("; ") : "";
-  $("agStale").textContent = C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
+  $("agStale").textContent = C.agreement && GLC.keepNothingClash(C).length ? `The agreement you signed on ${GLC.humanDate(C.agreement.signed_at)} names an AI service that this exam's privacy choices do not allow: change one, then sign again. The old agreement is kept.`
+    : C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
 }
 $("agree").onchange = () => { $("bSign").disabled = !$("agree").checked || !!$("agMissing").textContent || !dir; };
 $("bSign").onclick = async () => {
@@ -777,7 +778,9 @@ function drawBoard() {
   GLW.where({ folder: dir });
 }
 // the tasks still open beside the path (an exam to name, addendum 7, E5): each its own red line
-function drawTasks() { $("boardTasks").innerHTML = GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join(""); }
+function drawTasks() { $("boardTasks").innerHTML = GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join("");
+  // an answer the check-in no longer accepts (W6): a check-in signed under 1.4 opens on its board, so the board says it first
+  if (mode !== "legacy" && GLC.keepNothingClash(C).length) $("boardTasks").insertAdjacentHTML("afterbegin", `<p class="needline" id="boardClash">${esc(GLC.KEEP_NOTHING_ONLY)} ${esc(GLC.KEEP_NOTHING_WAYS)}${C.agreement ? " Then sign again." : ""}</p>`); }
 // the board of an exam made before the check-in: the loop with every step lit, "You are here" from the folder (as 1.1)
 function drawLegacyBoard() {
   const S = status || { items: [], name: dir.name }, at = GLW.hereStep(S, null), go = at === "done" ? null : GLW.continueStep(at === "checkin" ? "author" : at);
