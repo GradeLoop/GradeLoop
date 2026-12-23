@@ -521,22 +521,22 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // addendum 9: "Before you sign" (ruling of André Knoesen, 17 December 2026, 08:06 to 08:09)
 {
   const ck = read("GradeLoop_checkin.html"), SENT = "Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.";
-  const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " Check with your campus before you send any. Run GradeLoop on a computer your campus IT manages and keeps up to date, and keep Ollama and your browser updated.";   // H5 (addendum 11), ruling of André Knoesen, 17 December 2026
+  const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " It is good to check whether your institution has a policy on which AI services may receive student work. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";   // H5 (addendum 11), ruling of André Knoesen, 17 December 2026
   const sec = (ck.match(/<section id="v-agreement"[\s\S]*?<\/section>/) || [""])[0], box = (sec.match(/<div class="box beforesign" id="beforeSign">([\s\S]*?)<\/div>/) || [, ""])[1];
   const text = (box.match(/<p>([\s\S]*?)<\/p>/) || [, ""])[1].replace(/<[^>]+>/g, "");
   check("G1 the agreement page: a box \"Before you sign.\" with the ruled words exactly, directly above the signature; VERIFYING.md a link in a new tab; Help's section linked",
     /<h2>Before you sign\.<\/h2>/.test(box) && text === WORDS && /<a href="help\.html\?doc=VERIFYING\.md" target="_blank" rel="noopener">VERIFYING\.md<\/a>/.test(box)
-    && /<a href="help\.html#security-reports-and-campus-approval" target="_blank" rel="noopener">/.test(box)
+    && /<a href="help\.html#security-reports-and-institutional-approval" target="_blank" rel="noopener">/.test(box)
     && sec.indexOf('id="beforeSign"') > sec.indexOf('id="agYou"') && sec.indexOf('id="beforeSign"') < sec.indexOf('<span>Signed by</span>')
     && (sec.slice(sec.indexOf('id="beforeSign"'), sec.indexOf('<span>Signed by</span>')).match(/<div/g) || []).length === 1 && /"VERIFYING\.md": "Verifying GradeLoop"/.test(read("help.html")), text);
   const help = read("HELP.md");
-  check("G2 README (under Student privacy) and HELP.md (its section \"Security reports and campus approval\") carry the sentence on the institution's decision",
-    read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(SENT) && /^## Security reports and campus approval$/m.test(help)
-    && help.split("## Security reports and campus approval")[1].split("\n## ")[0].includes(SENT));
+  check("G2 README (under Student privacy) and HELP.md (its section \"Security reports and institutional approval\") carry the sentence on the institution's decision",
+    read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(SENT) && /^## Security reports and institutional approval$/m.test(help)
+    && help.split("## Security reports and institutional approval")[1].split("\n## ")[0].includes(SENT));
   // H5 (addendum 11, ruling of André Knoesen, 17 December 2026): patching stays with the computer's owner, in all three places (G1 holds the agreement page)
-  const PATCH = "Run GradeLoop on a computer your campus IT manages and keeps up to date, and keep Ollama and your browser updated.";
-  check("11-H5 README (under Student privacy) and HELP.md (its section \"Security reports and campus approval\") carry the patching line",
-    read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(PATCH) && help.split("## Security reports and campus approval")[1].split("\n## ")[0].includes(PATCH));
+  const PATCH = "Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";
+  check("11-H5 README (under Student privacy) and HELP.md (its section \"Security reports and institutional approval\") carry the patching line",
+    read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(PATCH) && help.split("## Security reports and institutional approval")[1].split("\n## ")[0].includes(PATCH));
   // G3: no page or document says GradeLoop is approved, certified or reviewed by any institution or office
   const files = [];
   const walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = d ? d + "/" + e.name : e.name;
@@ -615,8 +615,8 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // addendum 13: L5, the SOC 2 / HECVAT answer links Help's section; and every link into HELP.md lands on a heading it has
 {
   const v = read("VERIFYING.md"), soc = (v.match(/^\*\*Does GradeLoop have a SOC 2 report or a HECVAT\?.*$/m) || [""])[0];
-  check("L5 VERIFYING.md's SOC 2 / HECVAT answer links Help's section \"Security reports and campus approval\"",
-    /\]\(HELP\.md#security-reports-and-campus-approval\)/.test(soc), soc.slice(-160));
+  check("L5 VERIFYING.md's SOC 2 / HECVAT answer links Help's section \"Security reports and institutional approval\"",
+    /\]\(HELP\.md#security-reports-and-institutional-approval\)/.test(soc), soc.slice(-160));
   const slug = h => h.trim().toLowerCase().replace(/[^\w\- ]/g, "").replace(/ /g, "-");
   const heads = new Set(read("HELP.md").split("\n").filter(l => /^#/.test(l)).map(l => slug(l.replace(/^#+/, ""))));
   const files = fs.readdirSync(ROOT).filter(f => /\.(md|html)$|^gl_.*\.js$/.test(f)).concat(fs.readdirSync(path.join(ROOT, "docs")).filter(f => /\.md$/.test(f)).map(f => "docs/" + f));

@@ -45,9 +45,9 @@ GradeLoop takes a paper exam from the exam you write to the graded exams your st
 
 **The exam folder holds student records** from the moment the class list and the scans go in. Keep it where your campus allows student records, and not in a folder synced to the cloud unless your campus allows student records there.
 
-## Security reports and campus approval
+## Security reports and institutional approval
 
-GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in [VERIFYING.md](VERIFYING.md), which anyone, including your campus security office, can check. **Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.** Check with your campus before you send any. Run GradeLoop on a computer your campus IT manages and keeps up to date, and keep Ollama and your browser updated. The check-in shows this, under **Before you sign.**, above the signature.
+GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in [VERIFYING.md](VERIFYING.md), which anyone, including your campus security office, can check. **Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.** It is good to check whether your institution has a policy on which AI services may receive student work. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date. The check-in shows this, under **Before you sign.**, above the signature.
 
 ## Where am I?
 
