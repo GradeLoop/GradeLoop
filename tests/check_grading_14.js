@@ -54,7 +54,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const reply = sys => /^GradeLoop kind: categorize_suggest/.test(String(sys || "")) ? "@@ITEM 1 met\ninvented\n@@ITEM 2 not_met\ninvented\n@@REVIEW no\n@@END" : "invented reading\n@@FLAGS none\n@@END";
     await p.route(u => !u.href.startsWith(B), async r => {
       const u = r.request().url(), h = r.request().headers();
-      if (u.startsWith("http://127.0.0.1:11434/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
+      if (u.startsWith("http://127.0.0.1:11434/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b", digest: "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc" }] }) });
       if (u.startsWith("http://127.0.0.1:11434/api/chat")) { const box = await p.evaluate(() => document.getElementById("namesProgress").getAttribute("data-gl-checking")).catch(() => null);
         sent.ollama.push(box);
         // F4: the two planted boxes reply in shapes a local model gives: 993/Q3 names the name as a string, 994/Q2 in a code

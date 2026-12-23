@@ -21,13 +21,13 @@ OLLAMA = "http://127.0.0.1:11434"
 
 
 def from_page():
-    """The model name and the instruction, exactly as GradeLoop_names.html sends them."""
+    """The model name, the instruction and the cap on a reply, exactly as GradeLoop_names.html sends them."""
     html = open(PAGE, encoding="utf-8").read()
     model = re.search(r'LOCAL_MODEL = "([^"]+)"', html).group(1)
     block = re.search(r"const LOCAL_ASK = (.*?);\n", html, re.S).group(1)
     parts = re.findall(r'"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\'', block)
     ask = "".join(json.loads('"' + (a or b.replace('"', '\\"')) + '"') for a, b in parts)
-    return model, ask
+    return model, ask, int(re.search(r'LOCAL_CAP = (\d+)', html).group(1))
 
 
 def id_numbers(text):
@@ -73,13 +73,16 @@ def kinds(j):
     return found
 
 
-def ask_model(model, ask, png):
-    body = json.dumps({"model": model, "stream": False, "format": "json", "options": {"temperature": 0},
+def ask_model(model, ask, cap, png):
+    body = json.dumps({"model": model, "stream": False, "format": "json", "options": {"temperature": 0, "num_predict": cap},
                        "messages": [{"role": "user", "content": ask, "images": [base64.b64encode(png).decode()]}]}).encode()
     req = urllib.request.Request(OLLAMA + "/api/chat", body, {"content-type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
         try:   # as localOne() in GradeLoop_names.html: JSON text, in a code fence or not, or already an object
-            c = json.loads(r.read())["message"]["content"]
+            j = json.loads(r.read())
+            if j.get("done_reason") == "length":   # stopped at the cap: not whole, so not usable
+                return None
+            c = j["message"]["content"]
             if isinstance(c, (dict, list)):
                 return c
             c = re.sub(r"\s*```$", "", re.sub(r"^```(?:json)?\s*", "", str(c).strip(), flags=re.I))
@@ -88,13 +91,13 @@ def ask_model(model, ask, png):
             return None
 
 
-def run(name, model, ask):
+def run(name, model, ask, cap):
     folder = os.path.join(HERE, name)
     truth = json.load(open(os.path.join(folder, "truth.json"), encoding="utf-8"))
     rows, t0 = [], time.time()
     for k, t in enumerate(truth, 1):
         png = open(os.path.join(folder, t["box"] + ".png"), "rb").read()
-        found = kinds(ask_model(model, ask, png))
+        found = kinds(ask_model(model, ask, cap, png))
         planted, held = bool(t["expected"]), bool(found)
         rows.append((t["box"], planted, held, sorted(found), t["expected"]))
         print(f"  {name} {k:>2}/{len(truth)}  {t['box']:<12} planted: {', '.join(t['expected']) or '-':<14} held: {'yes' if held else 'no':<4} {', '.join(sorted(found))}", flush=True)
@@ -111,7 +114,7 @@ def main():
             tags = [m["name"] for m in json.loads(r.read()).get("models", [])]
     except OSError:
         sys.exit("Ollama is not running on this computer. Start it, then run this again.")
-    model, ask = from_page()
+    model, ask, cap = from_page()
     if model not in tags:
         sys.exit(f"The model {model} is not installed. In a terminal: ollama pull {model}")
     sets = sys.argv[1:] or ["set1", "set2"]
@@ -119,7 +122,7 @@ def main():
     out = ["| Set | Planted answers held | Other answers held | Seconds an answer |", "|---|---|---|---|"]
     notes = []
     for s in sets:
-        line, missed, extra = run(s, model, ask)
+        line, missed, extra = run(s, model, ask, cap)
         out.append(line)
         if missed: notes.append(f"{s}: planted but not held: {', '.join(missed)}")
         if extra: notes.append(f"{s}: held but nothing planted: {', '.join(extra)}")

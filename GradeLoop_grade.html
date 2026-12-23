@@ -1363,7 +1363,7 @@ const trimmed = {}, cropsFull = {};
 function trimBlank(cv, ex) {   // the one rule, GLW.trimBlank in gl_workspace.js, shared with the AI reader
   const r = GLW.trimBlank(cv, PX); trimmed[ex] = r.cut; return r.canvas.toDataURL("image/jpeg", 0.92);
 }
-const SERIOUS = ["render_fail", "unnumbered_ink", "reply_unusable", "refusal", "illegible", "inferred"];
+const SERIOUS = ["render_fail", "unnumbered_ink", "reply_unusable", "refusal", "illegible", "inferred", "instruction"];
 const doubtfulReading = a => !!a && (a.reading_flags || []).some(f => SERIOUS.includes(f));
 function readBlock(ex) {
   const a0 = ai[ex];

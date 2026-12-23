@@ -95,7 +95,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   // Check for names: staged replies in place of Ollama; answer 17 is made to look as if it showed a name
   let calls = 0;
   await b.route("http://127.0.0.1:11434/**", r => {
-    if (r.request().url().endsWith("/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
+    if (r.request().url().endsWith("/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b", digest: "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc" }] }) });
     calls++; const hit = calls === 17;
     return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify(hit
       ? { handwriting: "R = V/I, see Chris", names: ["Chris"], numbers: [], emails: [] } : { handwriting: "", names: [], numbers: [], emails: [] }) } }) });

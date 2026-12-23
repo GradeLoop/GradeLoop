@@ -303,6 +303,12 @@ function heldBox() {
 
 // ---------------------------------------------------------------- the check, with the AI on this computer (Ollama)
 const OLLAMA = "http://127.0.0.1:11434", LOCAL_MODEL = "qwen2.5vl:7b";   // fixed: a model Ollama runs on this computer, never one of its cloud models
+// E80: the build of LOCAL_MODEL that GradeLoop's test set was run on, by the digest Ollama reports (/api/tags). A name can
+// be given to a different build; the digest cannot. Another build is used only after it is tested and this line is changed.
+const LOCAL_DIGEST = "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc";
+// E81: the most tokens a reply may have; the longest of the 92 replies on tests/check_for_names (22 December 2026)
+// has 96. The room is for a fuller page, since the reply repeats the handwriting it reads. A reply that stops here is held.
+const LOCAL_CAP = 1024;
 const LOCAL_ASK = "This image is one answer box cut from a scanned university exam. Look only at the HANDWRITING. " +
   "Report anything handwritten that could identify a person: (1) a person's name, in any order or case; " +
   "(2) a number of 7 or more digits, even if written at an angle, rotated or slanted; (3) an email address. " +
@@ -341,20 +347,25 @@ async function localImage(i, ex) {   // the answer at half the scan's 200 dpi: 1
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
   return b64(new Uint8Array(await (await new Promise(res => c.toBlob(res, "image/png"))).arrayBuffer()));
 }
+let otherBuild = false;   // the model is installed, but not the tested build
 async function localReady() {   // "" when ready, else what to do
-  let tags;
-  try { const r = await fetch(OLLAMA + "/api/tags"); tags = ((await r.json()).models || []).map(m => m.name); }
+  let models, tags; otherBuild = false;
+  try { const r = await fetch(OLLAMA + "/api/tags"); models = (await r.json()).models || []; tags = models.map(m => m.name); }
   catch (e) { return "Ollama is not running on this computer (or is not installed). Start it, or see Help."; }
   if (!tags.includes(LOCAL_MODEL)) return `Ollama is running, but the model ${LOCAL_MODEL} is not installed. In a terminal: ollama pull ${LOCAL_MODEL}`;
+  const digest = String(models.find(m => m.name === LOCAL_MODEL).digest || "").toLowerCase().replace(/^sha256:/, "");   // E80
+  if (digest !== LOCAL_DIGEST) { otherBuild = true;
+    return `Check for names did not start: the model ${LOCAL_MODEL} on this computer is not the build GradeLoop was tested with. Found: ${digest ? digest.slice(0, 12) : "no digest reported"}. Expected: ${LOCAL_DIGEST.slice(0, 12)} (the ID that "ollama list" shows). Nothing was checked. In a terminal: ollama pull ${LOCAL_MODEL}, then start the check again. If this message comes back, update GradeLoop: a newer build is used only once GradeLoop has been tested with it.`; }
   return "";
 }
 async function localOne(img) {
   const r = await fetch(OLLAMA + "/api/chat", { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ model: LOCAL_MODEL, stream: false, format: "json", keep_alive: "30m", options: { temperature: 0 },
+    body: JSON.stringify({ model: LOCAL_MODEL, stream: false, format: "json", keep_alive: "30m", options: { temperature: 0, num_predict: LOCAL_CAP },
       messages: [{ role: "user", content: LOCAL_ASK, images: [img] }] }) });
   if (!r.ok) throw new Error(`Ollama answered ${r.status}`);
   // F4: the reply's content is JSON text (format: "json"); a reply in a code fence, or already an object, is read too
-  try { const c = (await r.json()).message.content; if (c && typeof c === "object") return c;
+  // E81: a reply that stopped at the cap is not whole, so it counts as unreadable (and the answer is held), even if it parses
+  try { const j = await r.json(); if (j.done_reason === "length") return null; const c = j.message.content; if (c && typeof c === "object") return c;
     return JSON.parse(String(c).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")); } catch (e) { return null; }
 }
 let localStop = false;
@@ -371,13 +382,13 @@ async function runCheck(again) {
     work.push({ i, ex }); }
   if (!work.length) { $("localMsg").textContent = "Every answer has been checked on this computer; tick 'check again' to check them again."; return; }
   $("localMsg").textContent = "Looking for Ollama on this computer…";
-  const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; $("ollamaNeed").classList.remove("hide"); return; }
+  const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; $("ollamaNeed").classList.toggle("hide", otherBuild); if (otherBuild) log(why); return; }
   const release = await GLW.lockExam(examFolder || root); if (!release) { $("localMsg").textContent = ""; return; }     // another tab is writing this exam (addendum 6, D4)
   try {
   localRun = true; localStop = false; let done = 0, held = 0, failed = 0; t1 = 0; nMeasured = 0; const dirty = new Set();   // t1: when the first answer, which also loads the model, finished
   GLW.need($("goLocal"), "grey", "Checking: press Stop after this answer to stop."); $("gate").disabled = true; $("stopLocal").classList.remove("hide");
   $("localFill").style.width = "0%"; $("localBar").classList.remove("hide");
-  log(`check on this computer: ${work.length} answers, ${LOCAL_MODEL}`);
+  log(`check on this computer: ${work.length} answers, ${LOCAL_MODEL}, digest ${LOCAL_DIGEST}`);
   for (const { i, ex } of work) {
     if (localStop) break;
     // time left from the answers after the first, so that loading the model does not skew the rate
@@ -391,7 +402,7 @@ async function runCheck(again) {
       let reply; try { reply = await localOne(img); } finally { $("namesProgress").removeAttribute("data-gl-checking"); }
       const found = localFound(reply);
       const a = AI[i].answers[ex] = AI[i].answers[ex] || {};
-      a.local = { model: LOCAL_MODEL, at: new Date().toISOString(), found };
+      a.local = { model: LOCAL_MODEL, digest: LOCAL_DIGEST, at: new Date().toISOString(), found };
       nameCheck(i, ex); if (a.held && !a.cleared) held++;   // every answer held at the end of this run, newly or again
       if (found.length) log(`${Q[i].name} ${ex}: held, the check on this computer saw ${found.join(" and ")}`);
       dirty.add(i);

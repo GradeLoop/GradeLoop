@@ -189,7 +189,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const WHY = await p.evaluate(() => GLS.INVENTORY.find(r => r.id === "goSuggest").whys.solutionsOk);
     // stand-ins for the two services: the local model (every answer clean) and the online AI service (a reading). No real call is made.
     let ollama = 0, online = 0;
-    await p.route("http://127.0.0.1:11434/**", r => { if (r.request().url().endsWith("/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b" }] }) });
+    await p.route("http://127.0.0.1:11434/**", r => { if (r.request().url().endsWith("/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b", digest: "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc" }] }) });
       ollama++; return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify({ handwriting: "", names: [], numbers: [], emails: [] }) } }) }); });
     // 1.4 (G4): the check-in's own service per kind, here Amazon Bedrock: its runtime stand-in answers as the Anthropic API's did
     await p.route(/https:\/\/bedrock-runtime\.[a-z0-9-]+\.amazonaws\.com\/.*/, r => { online++; return r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" },

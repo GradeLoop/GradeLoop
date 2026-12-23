@@ -616,6 +616,14 @@ function parseRead(t) {
   const flags = m[1].toLowerCase().split(/[,\s]+/).map(s => s.trim()).filter(s => s && s !== "none");
   return { reading: t.slice(0, m.index).trim(), flags };
 }
+// why a reading is doubtful, from its flags; none when it is not. E82: words addressed to the AI make it doubtful too, and are said
+const DOUBT_WORDS = "the answer contains words addressed to the AI";
+function doubtWhy(flags) {
+  const f = flags || [], out = [];
+  if (f.some(x => ["illegible", "reply_unusable", "inferred"].includes(x))) out.push("the reading itself is doubtful");
+  if (f.includes("instruction")) out.push(DOUBT_WORDS);
+  return out;
+}
 function parseSuggest(t, r) {
   const ids = new Set(r.items.map(it => it.id)), verdicts = [], seen = new Set();
   const byNum = k => { const it = r.items[+k - 1]; return it ? it.id : null; };   // the model answers by the item numbers the grader sees
@@ -655,7 +663,7 @@ $("send").onclick = async () => {
   $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${work.length} answers, ${svc.label}`;
   const run = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
     name_check: GATE ? "required (Check for names, on this computer)" : "turned off by the instructor", name_check_set_at: GATESET };
-  let done = 0, failed = 0, tin = 0, tout = 0, next = 0, fatal = null, doubtful = 0, unsureN = 0;
+  let done = 0, failed = 0, tin = 0, tout = 0, next = 0, fatal = null, doubtful = 0, addressed = 0, unsureN = 0;
   const dirty = new Set();
   const tick = () => { $("fill").style.width = (100 * done / work.length) + "%";
     $("rText").textContent = `${done} of ${work.length} done${failed ? `, ${failed} failed` : ""}`; };
@@ -679,13 +687,13 @@ $("send").onclick = async () => {
       const p = parseRead(outs[0].text); if (outs[0].stop === "max_tokens") p.flags.push("reply_unusable");
       AI[i].answers[ex] = { ...a, reading: p.reading, reading_flags: [...new Set(p.flags)], read_at: new Date().toISOString() };
       delete AI[i].answers[ex].met; delete AI[i].answers[ex].verdicts; delete AI[i].answers[ex].needs_review; delete AI[i].answers[ex].review_reasons;
-      nameCheck(i, ex); if (p.flags.some(f => ["illegible", "reply_unusable", "inferred"].includes(f))) doubtful++;
+      nameCheck(i, ex); { const dw = doubtWhy(p.flags); if (dw.length) { doubtful++; if (dw.includes(DOUBT_WORDS)) addressed++; log(`${b.name} ${ex}: doubtful, ${dw.join("; ")}`); } }
       AI[i].read = run;
     } else {
       const s = outs.map(o => parseSuggest(o.text, RUB[i])), reasons = [...s[0].reasons];
       if (s.length > 1 && setKey(s[0].met) !== setKey(s[1].met)) reasons.push(`the two runs disagree: ${itemList(RUB[i], s[0].met)} in one, ${itemList(RUB[i], s[1].met)} in the other`);
       if (s.length > 1) reasons.push(...s[1].reasons.filter(r => !reasons.includes(r)));
-      if ((a.reading_flags || []).some(f => ["illegible", "reply_unusable", "inferred"].includes(f))) reasons.push("the reading itself is doubtful");
+      reasons.push(...doubtWhy(a.reading_flags));
       AI[i].answers[ex] = { ...a, met: s[0].met, verdicts: s[0].verdicts, needs_review: reasons.length > 0, review_reasons: reasons, suggested_at: new Date().toISOString() };
       if (reasons.length || s[0].verdicts.some(v => v.status === "partial")) unsureN++;
       AI[i].suggest = { ...run, rubric: rubStamp(RUB[i]), runs };
@@ -706,7 +714,7 @@ $("send").onclick = async () => {
   await Promise.all(Array.from({ length: Math.min(PARALLEL, work.length) }, worker));
   await save();
   if (fatal) $("rErr").textContent = `Stopped: ${fatal.message}`;
-  const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${work.length} answers${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
+  const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${work.length} answers${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
   $("rText").textContent = msg; log(msg);
   // G10 (E60): the cost in plain terms, at the dated published price GradeLoop carries; never a count of tokens
   { const pr = GLP.price(svc.prov, svc.model);
