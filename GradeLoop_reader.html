@@ -76,7 +76,7 @@
     <li><b>Check for names</b>, in <a href="GradeLoop_names.html">Check for names</a>: the AI on this computer holds back any answer that shows a name, ID or email. Nothing is sent. Required unless you switch it off there.</li>
     <li><b>Read</b> the handwriting (OCR): the online AI service types out every answer, mathematics included. Needs no rubric.</li>
     <li><b>Write and approve the rubric</b> for the question, in <a href="GradeLoop_grade.html">Grade</a> (if not done yet).</li>
-    <li><b>Suggest</b> rubric items (AI grading): the online AI service says which rubric items apply to each answer, using the reading and the rubric. Each answer is sent twice.</li>
+    <li><b>Suggest</b> rubric items (AI assistance): the online AI service says which rubric items apply to each answer, using the reading and the rubric. Each answer is sent twice.</li>
     <li><b>Grade</b> in <a href="GradeLoop_grade.html">Grade</a>: the typed reading and the suggested score are beside each handwritten answer; you accept (key <b>A</b>) or change each one.</li>
   </ol>
   <p class="muted">The <b>Next</b> column says what each question needs. Tick the questions to work on, then press the button for that step.</p>
@@ -84,7 +84,7 @@
   <p id="suggestNeeds" class="warn hide" style="margin:12px 0 0">Suggest needs approved rubrics. Approve them on Grade first, then come back to suggest. <a href="GradeLoop_grade.html">Open Grade</a></p>
   <p style="margin-top:12px">
     <button id="goRead">Read the handwriting (OCR) of the ticked questions…</button>
-    <button id="goSuggest">Suggest rubric items (AI grading) for the ticked questions…</button>
+    <button id="goSuggest">Suggest rubric items (AI assistance) for the ticked questions…</button>
     <label class="muted" style="margin-left:8px"><input type="checkbox" id="again"> read or suggest again answers already done</label>
   </p>
   <p id="err2" class="err"></p>
@@ -213,7 +213,7 @@ async function openFolderNow(h, kind) {
     PROMPT[k] = { text: t, sha: await sha256(t) };
   }
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions.`;
-  // the gate (S4, narrowed by S6): reading the handwriting runs at once; Suggest (AI grading) waits for the approved solutions and rubrics
+  // the gate (S4, narrowed by S6): reading the handwriting runs at once; Suggest (AI assistance) waits for the approved solutions and rubrics
   { const G = await GLW.solutionsGate(examFolder); SOL_OK = G.ok; if (!G.ok) { $("err1").innerHTML = `<span class="muted"><b>Read</b> runs now. <b>Suggest</b> waits: ${esc(G.line)}</span>`; log("Suggest waits: " + G.line); } }
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
   await gateLoad(); settings(); table(); heldBox(); show(2);

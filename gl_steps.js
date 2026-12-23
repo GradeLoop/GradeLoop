@@ -33,7 +33,7 @@
   const from = p => ({ from: p }), asked = r => ({ asked: r });
 
   // the gate after scan-in (addendum 18, S4; rulings register E3): every later step's line while the stage is not approved
-  // S6: the solutions and rubrics are needed before any AI grading or grading, never before reading (OCR) or Check for names
+  // S6: the solutions and rubrics are needed before any AI assistance or grading, never before reading (OCR) or Check for names
   const SOLUTIONS_WHY = "The AI's suggested scores and grading need the approved solutions and rubrics: approve them first, in Grade.";
   const INVENTORY = [
     // ---------------------------------------------------------------- 1 Author and Print
@@ -97,7 +97,7 @@
     F("reader", "The online AI service", "key", "API key", true, asked("the key is asked every session and never saved, by design")),
     A("reader", "The questions", "qTick", "The question's tick", [], "", "ticked", { row: true, ...asked("you choose the questions here") }),
     A("reader", "The questions", "goRead", "Read the handwriting (OCR) of the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "readDone", asked("you choose the questions here")),
-    A("reader", "The questions", "goSuggest", "Suggest rubric items (AI grading) for the ticked questions", ["solutionsOk", "keyIn", "ticked"], "First paste your API key above, and tick the questions.", "suggestDone", { whys: { solutionsOk: SOLUTIONS_WHY }, ...from("services.ai_grading") }),
+    A("reader", "The questions", "goSuggest", "Suggest rubric items (AI assistance) for the ticked questions", ["solutionsOk", "keyIn", "ticked"], "First paste your API key above, and tick the questions.", "suggestDone", { whys: { solutionsOk: SOLUTIONS_WHY }, ...from("services.ai_grading") }),
     F("reader", "Confirm", "cOk", "I have read the prompt and what will be sent", true, asked("a confirmation: ticked by the person each time")),
     A("reader", "Confirm", "send", "Send", ["sendOk", "cOk", "listReady"], "First tick the box above.", "sent", { whys: { sendOk: SOLUTIONS_WHY }, ...asked("pressed by the person") }),
     A("reader", "The questions", "stepNext", "Continue: <next step>", [], "", "left", asked("the next step on the exam's path")),

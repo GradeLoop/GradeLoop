@@ -81,7 +81,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | The online AI service | `key`: API key | field | yes (item 3) | asked here, because the key is asked every session and never saved, by design |
 | The questions | `qTick` (one per exam): The question's tick | action | yes (item 3) | asked here, because you choose the questions here |
 | The questions | `goRead`: Read the handwriting (OCR) of the ticked questions | action | yes (item 3); grey until keyIn, ticked: "First paste your API key above, and tick the questions." | asked here, because you choose the questions here |
-| The questions | `goSuggest`: Suggest rubric items (AI grading) for the ticked questions | action | yes (item 3); grey until solutionsOk, keyIn, ticked: "First paste your API key above, and tick the questions." | `services.ai_grading` (item 4) |
+| The questions | `goSuggest`: Suggest rubric items (AI assistance) for the ticked questions | action | yes (item 3); grey until solutionsOk, keyIn, ticked: "First paste your API key above, and tick the questions." | `services.ai_grading` (item 4) |
 | Confirm | `cOk`: I have read the prompt and what will be sent | field | yes (item 3) | asked here, because a confirmation: ticked by the person each time |
 | Confirm | `send`: Send | action | yes (item 3); grey until sendOk, cOk, listReady: "First tick the box above." | asked here, because pressed by the person |
 | The questions | `stepNext`: Continue: <next step> | action | yes (item 3) | asked here, because the next step on the exam's path |

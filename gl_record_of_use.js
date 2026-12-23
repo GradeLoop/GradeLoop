@@ -124,7 +124,7 @@
 
   // record_of_use.html: a page with no script and no outside link, readable in any browser, offline.
   function recordHTML(f) {
-    const runRows = f.runs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.started_at.replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))}</td><td>${esc(r.step === "read" ? "Read (OCR)" : r.step === "suggest" ? "Suggest (AI grading)" : r.step)}</td>
+    const runRows = f.runs.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.started_at.replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))}</td><td>${esc(r.step === "read" ? "Read (OCR)" : r.step === "suggest" ? "Suggest (AI assistance)" : r.step)}</td>
       <td>${esc(r.service)}<br><span class="m">${esc(r.model)}</span></td><td>${r.answers_sent}</td><td>${r.calls}</td><td>${esc(r.held_back)}</td><td>${r.calls_failed}</td></tr>
       <tr><td></td><td colspan="7"><span class="m">Answers sent, by question and booklet number:</span> ${Object.entries(r.booklets_by_question).map(([q, b]) => `<b>${esc(q)}</b>: ${b.map(esc).join(", ")}`).join("; ") || "none"}
       ${r.errors.length ? `<br><span class="m">Errors:</span> ${r.errors.map(e => `${esc(e.question)} ${esc(e.exam_number)}: ${esc(e.error)}`).join("; ")}` : ""}

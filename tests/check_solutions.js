@@ -226,7 +226,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const readOk = await until(() => Q.filter(q => !q.people_only).every(q => AI[q.i] && Object.values(AI[q.i].answers).some(a => a && typeof a.reading === "string")), null, 60000);
     check("S6 the AI reader's Read runs before approval and keeps its readings; nothing says Read waits",
       r1g === null && readOk && online >= 5 && /Read<\/b> runs now|Read runs now/.test(a1), `${r1g} | ${readOk} | ${online} | ${a1}`);
-    check("S6 Suggest (AI grading) is grey before approval, says why, and the page names the questions not approved",
+    check("S6 Suggest (AI assistance) is grey before approval, says why, and the page names the questions not approved",
       s1g === "First approve the rubric of Q1, in Grade." && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);
     // Grade: grading and grader packages
     await open("GradeLoop_grade.html");

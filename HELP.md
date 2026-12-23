@@ -172,7 +172,7 @@ For the whole exam at once, in four steps:
 
 They are kept in `grading\rubric`; when the exam is scanned in, Sort and match keeps them.
 
-**Putting it off.** **Make the solutions and rubrics later, after the exam is scanned in** records your choice in the exam folder (`solutions_deferred.json`, with your name and the date), and the board shows it. Make them before any AI grading: the AI's suggested scores need the approved rubric, so the AI reader's **Suggest**, grading and grader packages wait, each saying why and naming the questions not yet approved. Check for names and the AI reader's **Read** (typing out the handwriting, with no grading) do not wait: they run on a scanned exam whether or not the solutions and rubrics are approved. An exam made before the check-in, or one graded outside GradeLoop, works as before.
+**Putting it off.** **Make the solutions and rubrics later, after the exam is scanned in** records your choice in the exam folder (`solutions_deferred.json`, with your name and the date), and the board shows it. Make them before any AI assistance: the AI's suggested scores need the approved rubric, so the AI reader's **Suggest**, grading and grader packages wait, each saying why and naming the questions not yet approved. Check for names and the AI reader's **Read** (typing out the handwriting, with no grading) do not wait: they run on a scanned exam whether or not the solutions and rubrics are approved. An exam made before the check-in, or one graded outside GradeLoop, works as before.
 
 ## Sort and match
 
@@ -271,7 +271,7 @@ If you adapt GradeLoop, run the checks in VERIFYING.md on your copy, and say in 
 
 **Names written inside answers.** Answers held back in 3 are listed here too. The reader is told to write [NAME], [ID] or [EMAIL] instead of copying one, and to flag it. After reading, the page also checks every reading on your computer for those marks, an email address, and a number shaped like a student ID. A flagged answer is held back: nothing about it is sent, to read or to suggest (even with **read or suggest again** ticked), until you clear it as a false alarm or keep it out.
 
-**Then suggest.** Once a question's rubric is approved with its final answer (Grade, **Write the rubric**), tick it and press **Suggest rubric items (AI grading) for the ticked questions**. The prompt (`prompts\suggest.md`) is shown in full again; each call adds the typed reading and the rubric. Each answer is sent twice: where the two replies disagree, the answer is marked **Unsure**, with no suggestion, and the grader decides from the handwriting. If you change the rubric later, the page says so; suggest again.
+**Then suggest.** Once a question's rubric is approved with its final answer (Grade, **Write the rubric**), tick it and press **Suggest rubric items (AI assistance) for the ticked questions**. The prompt (`prompts\suggest.md`) is shown in full again; each call adds the typed reading and the rubric. Each answer is sent twice: where the two replies disagree, the answer is marked **Unsure**, with no suggestion, and the grader decides from the handwriting. If you change the rubric later, the page says so; suggest again.
 
 ## Grade
 
