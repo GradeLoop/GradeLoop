@@ -234,17 +234,12 @@
       <div class="box" id="aiKinds"></div>
       <p class="muted">What the AI may do, each with its own service and model. The service above sets all three; change one here to send it elsewhere (Ollama runs on this computer and sends nothing out). Nothing here is chosen per question: that is on the answer units.</p>
     </div>
-    <div data-show="gradeloopRoute">
-      <h2>Graders</h2>
+    <div data-show="rubricRows">
       <div class="box grid2">
-        <label for="g_count">Graders</label><input type="number" min="1" step="1" id="g_count" data-p="grading.graders.count" data-req="grading.graders.count">
-        <span></span><label class="tog plain"><input type="checkbox" role="switch" id="g_you" data-p="grading.graders.instructor_grades"><span class="tog-t"></span><span>You grade too</span></label>
-        <label for="g_see" data-show="gradersSee">Other graders see</label><select id="g_see" data-p="grading.graders_see" data-show="gradersSee"><option value="reading_and_suggestions">The AI's reading and suggestions</option><option value="reading">Reading only</option><option value="suggestions">Suggestions only</option><option value="neither">Neither</option></select>
         <label for="g_score" data-show="scoring">Rubric scoring</label><select id="g_score" data-p="grading.scoring" data-show="scoring"><option value="add">Start at 0, items add points</option><option value="subtract">Start at full marks, items take off</option></select>
         <label for="g_sol" data-show="solutionsAsk">Solutions solved by</label><select id="g_sol" data-p="grading.solutions_by" data-show="solutionsAsk"></select>
         <label for="g_rub" data-show="rubricItemsAsk">Rubric items drafted by</label><select id="g_rub" data-p="grading.rubric_items_by" data-show="rubricItemsAsk" data-req="grading.rubric_items_by"></select>
       </div>
-      <p class="muted">The Grade page asks for the other graders' names, and the questions each takes, when it makes their packages.</p>
       <p class="muted" data-show="rubricItemsAsk">One chat assistant solves, a different one drafts the items, so the two check each other. You approve both.</p>
     </div>
   </div>

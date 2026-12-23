@@ -44,6 +44,9 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
         .observe(document, { subtree: true, attributes: true, attributeFilter: ["class", "data-gl-screen"] });
     });
     p = await ctx.newPage();
+    // from the approval, by Who grades (E106: every question the instructor's, saved once), to the exam's zip
+    const zipScreen = async () => { await p.click("#toWho"); await p.waitForSelector("#sWho:not(.hide)"); if (await p.isHidden("#toZip")) { for (const b of await p.$$eval("#whoBody [data-me]", x => x.map(e => e.dataset.me))) await p.click(`[data-me="${b}"]`); await p.click("#whoSave"); }
+      await p.waitForSelector("#toZip:not(.hide)"); await p.click("#toZip"); await p.waitForSelector("#sZip:not(.hide)"); };
     p.on("pageerror", e => errs.push(e.message));
     await p.route(u => !u.href.startsWith(B), r => { away.push(r.request().url()); r.abort(); });
     const until = async (fn, arg, ms = 30000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(200); } return false; };
@@ -116,8 +119,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     // B5d, section 5.4: the zip of a printed exam, chosen again in its exam folder: "Has this exam already been given to students?"
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(800);
     await p.evaluate(e => window.__pick.push(e), EXAM); await p.click("[data-choose]");
-    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toZip.hide"));
-    await p.click("#toZip");
+    await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toWho.hide"));
+    await zipScreen();
     const dw = p.waitForEvent("download", { timeout: 30000 }); await p.click("#zipSave"); const dz = await dw;
     const zip1 = { name: dz.suggestedFilename(), bytes: fs.readFileSync(await dz.path()) };
     await until(() => !!(GLI.last && GLI.last.zip));
@@ -204,8 +207,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       && vNext && !(await p.evaluate(() => document.querySelector("#unitsBody [data-f]").disabled)), JSON.stringify([ask.slice(0, 80), after0, bt]));
 
     // revision 11, from the zip screen: No, then Go back to Proof, confirmed: given_to_students and back_to_proof recorded
-    await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && !document.querySelector("#toZip.hide"));
-    await p.click("#toZip"); const dw2 = p.waitForEvent("download", { timeout: 30000 }); await p.click("#zipSave"); const dz2 = await dw2;
+    await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && !document.querySelector("#toWho.hide"));
+    await zipScreen(); const dw2 = p.waitForEvent("download", { timeout: 30000 }); await p.click("#zipSave"); const dz2 = await dw2;
     const zip2 = fs.readFileSync(await dz2.path()); await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.version === GLI.last.version.version));
     await p.evaluate(() => { document.querySelector("#zipCheck").innerHTML = ""; });
     await p.setInputFiles("#zipPick", { name: dz2.suggestedFilename(), mimeType: "application/zip", buffer: zip2 }); await until(() => !document.querySelector("#givenBox.hide"));

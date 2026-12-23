@@ -91,8 +91,6 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
 | Open | `grader`: Your name | field | yes (item 3) | `persona.name` (item 4) |
-| Rubrics and who grades what | `viewRead`: Other graders see the AI's typed reading | field | no: optional | `grading.graders_see` (item 4) |
-| Rubrics and who grades what | `viewSugg`: Other graders see the AI's suggested rubric items | field | no: optional | `grading.graders_see` (item 4) |
 | Rubrics for the whole exam | `exWho1`: Which chat assistant will you use? (solve) | field | yes (item 3) | `grading.solutions_by` (item 4) |
 | Rubrics for the whole exam | `exWho2`: Which chat assistant will you use? (draft) | field | yes (item 3) | `grading.rubric_items_by` (item 4) |
 | Rubrics and who grades what | `writeRubric` (one per exam): Write the rubric (one per question) | action | yes (item 3) | asked here, because each question's rubric is yours to approve |

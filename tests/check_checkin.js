@@ -30,7 +30,6 @@ function filled() {
   Object.assign(c.persona, { name: "A. Instructor", institution: "UC Davis", department: "ECE", chat_assistants: ["Claude", "Gemini"], learning_system: "canvas" });
   Object.assign(c.exam, { source: "author", kind: "exam", file: "author/author_input.md", course: "Engineering 6", term: "Winter 2020", title: "Engineering 6 Final Examination", folder_name: "Engineering6_FinalExamination_WQ2020" });
   Object.assign(c.exam.printing, { students: 60, extra_copies: 2 });
-  c.grading.graders = { count: 3, instructor_grades: true };
   return C.fillDefaults(C.settle(c));
 }
 const v = f => { const c = filled(); f(c); return C.settle(c); };
@@ -73,11 +72,11 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     "services.format_only", "services.print", "services.ai_solutions", "services.ai_rubrics", "services.scan_in", "services.grade", "services.ai_grading", "services.return",
     "privacy.level", ...C.PROTECTIONS.map(p => "privacy." + p[0]), "exam.file", "exam.course", "exam.term", "exam.title", "exam.folder_name", "exam.page2.signed_statement",
     "exam.page2.scratch_page", "exam.printing.students", "exam.printing.extra_copies", "exam.printing.paper", "exam.printing.booklets",
-    "grading.grade_in", "grading.gradescope", "grading.ai.service", "grading.ai.region", "grading.ai.model", "grading.graders.count", "grading.graders.instructor_grades",
-    "grading.graders_see", "grading.scoring", "grading.solutions_by", "grading.rubric_items_by", "return.learning_system", "agreement"];
+    "grading.grade_in", "grading.gradescope", "grading.ai.service", "grading.ai.region", "grading.ai.model",
+    "grading.scoring", "grading.solutions_by", "grading.rubric_items_by", "return.learning_system", "agreement"];
   const has = p => { let x = o; for (const k of p.split(".")) { if (!x || typeof x !== "object" || !(k in x)) return false; x = x[k]; } return true; };
   check("2c checkin.json is format 2 and holds every field the design names, and none it removed", o.format === "gradeloop-checkin-2" && DESIGN_FIELDS.every(has)
-    && !has("persona.canvas") && !has("privacy.delete_scans_on") && !Array.isArray(o.grading.graders), DESIGN_FIELDS.filter(p => !has(p)).join(", "));
+    && !has("persona.canvas") && !has("privacy.delete_scans_on") && !has("grading.graders_see") && !("graders" in o.grading), DESIGN_FIELDS.filter(p => !has(p)).join(", "));
   const la = leaves(filled()), lb = leaves(back), diffs = Object.keys(la).filter(k => !/^saved_/.test(k) && JSON.stringify(la[k]) !== JSON.stringify(lb[k]));
   check("2d every answer is read back unchanged after Save, and the sum and Return's learning system are written", !diffs.length && o.exam.printing.booklets === 62 && o.return.learning_system === "canvas", diffs.join(", "));
   const sf = C.startFrom(text, { ...C.blank().services, ai_grading: false }, { folder: "EEC1_Midterm_FQ2026", sha256: "a".repeat(64) });
@@ -106,7 +105,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
       o.exam.source === "author" && o.exam.kind === "exam" && keys(o, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
       && ag === "Use Amazon Bedrock (us-west-2), model us.anthropic.claude-opus-4-8, for AI-assisted grading."   // changed on purpose (20:52): retention is the instructor's commitment, under You will
       && !C.show.examFile(pf) && !C.reds(pf, "exam", uiAll).some(x => x.key === "exam.file") && C.show.examFile(filled()), keys(o, "exam", ui0) + " | " + ag); }
-  const states = [b0, filled(), v(c => c.persona.name = ""), raw(c => c.grading.graders.count = 0), v(c => c.grading.rubric_items_by = c.grading.solutions_by), v(c => c.grading.ai.model = "x")];
+  const states = [b0, filled(), v(c => c.persona.name = ""), v(c => c.grading.rubric_items_by = c.grading.solutions_by), v(c => c.grading.ai.model = "x")];
   const uis = [{}, uiAll, { created: true }, { created: true, scans: true }, { fileChosen: true }];
   check("3b Next is available exactly when nothing on the page is red, on every page, in every state tried", states.every(c => uis.every(u => ["services", "persona", "privacy", "exam", "before", "grading", "format"]
     .every(pg => C.nextAvailable(c, pg, u) === (C.reds(c, pg, u).length === 0)))) && !C.nextAvailable(filled(), "exam", {}) && C.nextAvailable(filled(), "exam", uiAll));
@@ -170,18 +169,12 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("4e Before Scan in: Select this folder replaces Copy this location and Open the folder; Got it, next held until both rows are green",
     (page.match(/>Select this folder</g) || []).length === 2 && !/Copy this location|Open the folder/.test(page) && page.includes("A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b>"));
 
-  // 5. Graders
-  check("5a Graders is never below 1: 0 is red and holds Next, and a save writes 1", !C.nextAvailable(raw(c => c.grading.graders.count = 0), "grading", uiAll)
-    && C.problems(raw(c => c.grading.graders.count = 0), "grading").some(p => p.path === "grading.graders.count")
-    && JSON.parse(C.serialize(raw(c => c.grading.graders.count = 0), { now: NOW })).grading.graders.count === 1 && /id="g_count" data-p="grading\.graders\.count"/.test(page) && /min="1"/.test(page));
-  check("5b Other graders see: only with other graders and an AI service", C.show.gradersSee(filled()) && !C.show.gradersSee(v(c => c.grading.graders = { count: 1, instructor_grades: true }))
-    && C.show.gradersSee(v(c => c.grading.graders = { count: 1, instructor_grades: false })) && !C.show.gradersSee(v(c => c.grading.ai.service = "none")));
-  const gl = f => C.gradersLine(v(f));
-  check("5c the agreement's graders line matches the count and the switch", gl(() => {}) === "You and 2 other graders grade; send each their package and add the file they send back."
-    && gl(c => c.grading.graders = { count: 3, instructor_grades: false }) === "3 graders grade; you do not. Send each their package and add the file they send back."
-    && gl(c => c.grading.graders = { count: 1, instructor_grades: true }) === "You grade." && C.agreementLines(filled()).you.some(x => x.text === gl(() => {}))
-    && C.board(filled()).tokens.includes("You + 2 graders"));
-  check("5d no graders' names or questions in the check-in", !/data-gf|Add grader|Questions, for example/.test(page) && !("names" in filled().grading.graders));
+  // 5. Graders: changed on purpose (E106). The check-in asks nothing about them; Who grades, on Bring in your exam, does
+  const old14 = n => { const o = JSON.parse(C.serialize(filled(), { now: NOW })); o.grading.graders = { count: n, instructor_grades: true }; o.grading.graders_see = "reading"; return o; };
+  check("5a the check-in asks nothing about graders: no field, no problem, no line in the agreement, no token on the board", !/g_count|g_you|g_see|Other graders see|You grade too/.test(page) && !("graders" in C.blank().grading) && !("graders_see" in C.blank().grading)
+    && !C.problems(filled(), "grading").length && !C.agreementLines(filled()).you.some(x => /grade;|You grade\.|package/.test(x.text)) && !C.board(filled()).tokens.some(t => /grade/i.test(t) && /You/.test(t)));
+  check("5b an older file's values stay as they are, whatever they are, change no answer and are no change to review", [0, 1, 3].every(n => { const o = old14(n), c = C.load(JSON.stringify(o)), again = JSON.parse(C.serialize(c, { now: NOW }));
+    return again.grading.graders.count === n && again.grading.graders_see === "reading" && C.nextAvailable(c, "grading", uiAll) && JSON.stringify(C.agreementLines(c)) === JSON.stringify(C.agreementLines(filled())) && !C.diff(JSON.stringify(o), JSON.stringify(filled())).some(x => /graders/.test(x.path)); }));
 
   // 6. The record of use: four fields; the summary shows no name
   const signed = v(c => { c.privacy.level = "custom"; c.privacy.names_check = false; c.agreement = { signed_by: "A. Instructor", signed_at: "2026-12-15T19:02:31-08:00", sha256: "0".repeat(64) }; });
@@ -275,7 +268,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && !C.agreementLines(v(c => { c.privacy.level = "custom"; c.privacy.names_check = false; })).you.some(x => /Install Ollama/.test(x.text)));
   const gs = v(c => c.grading.grade_in = "gradescope");
   check("B6 Gradescope hides the AI rows, Graders, Other graders see, Rubric scoring and the two solution rows",
-    !C.show.aiService(gs) && !C.show.gradeloopRoute(gs) && !C.show.gradersSee(gs) && !C.show.solutionsBy(gs) && !C.show.rubricItemsBy(gs) && C.show.gradeloopRoute(filled()));
+    !C.show.aiService(gs) && !C.show.gradeloopRoute(gs) && !C.show.solutionsBy(gs) && !C.show.rubricItemsBy(gs) && C.show.gradeloopRoute(filled()));
 
   // E1 to E3: Create puts the exam file where Print's Author looks for it (André Knoesen, 16 December 2026, 04:40)
   const pA = new Dir("GradeLoop exams"), rA = await tryCreate(pA, "ENG6_Final_WQ2020", filled(), file("eng6_final_exam.md", "## Exam details\n"), { now: NOW });
@@ -370,7 +363,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && (page.match(/localStorage\.[a-zA-Z]+\(/g) || []).length === (page.match(/localStorage\.getItem\("gradeloop\.models\." \+ v\)/g) || []).length);
   check("9c every row of the design has a control with its name", ["Name", "Institution", "Department", "Chat assistants you can use", "Students see grades in", "Level", "Provide exam file", "Course", "Term", "Title",
     "Exam folder", "Signed statement", "Scratch page", "Number of students", "Number of extra copies", "Paper size", "GradeLoop prints", "Grade in", "Gradescope course",
-    "Gradescope assignment", "Upload folder", "Service", "Region", "Model", "Graders", "You grade too", "Other graders see", "Rubric scoring", "Solutions solved by", "Rubric items drafted by", "I agree",
+    "Gradescope assignment", "Upload folder", "Service", "Region", "Model", "Rubric scoring", "Solutions solved by", "Rubric items drafted by", "I agree",
     "Start from the answers of"].every(t => page.includes(`>${t}<`) || page.includes(`"${t}"`) || page.includes(`>${t} `)));
   check("9d removed: Canvas course address and assignment name, the delete date and its calendar, the grader list", !/Canvas course address|Canvas assignment name|delete_scans_on|I will delete|Add reminder|\.ics/.test(page));
   const sections = [...page.matchAll(/<(\w+)\b[^>]*\bdata-section="([^"]+)"[^>]*>/g)];

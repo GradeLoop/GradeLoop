@@ -111,30 +111,25 @@
 
 <section id="v6" data-gl-screen="grade-plan" class="hide">
   <h2>Rubrics and who grades what</h2>
-  <p class="lead">Approve a rubric for each question, choose who grades it, then grade. <b>Do what the red box below says next.</b></p>
-  <p class="muted" id="planText"></p>
-  <ol class="seq" id="planSteps">
-    <li><b>Write and approve the rubric, with its final answer,</b> of each question. Grading starts once every question has one.</li>
-    <li><b>Choose who grades each question:</b> <b>Me</b> (you, on this computer), or <b>Another grader</b> (then type their name).</li>
-    <li><b>For each other grader, make their grader package</b> and send it to them.</li>
-    <li><b>Grade your own questions:</b> <i>Go to grading</i>.</li>
-    <li><b>Add each grader's hand-back file</b> when it comes back.</li>
-  </ol>
+  <p class="lead">Each question needs an approved rubric. Who grades each question was set at the intake.</p>
   <div class="youdo" data-auto id="planNext"></div>
   <p id="gradeNext"></p>
   <table class="board" id="plan"></table>
-  <datalist id="graderNames"></datalist>
   <p id="planMsg"></p>
   <div id="pkMsg"></div>
-  <p><button id="toGrade">Go to grading</button> <button class="quiet" id="copyRub">Copy the rubrics from another exam folder…</button></p>
+  <div id="planEnd"><p><button id="toGrade">Go to grading</button> <button class="quiet" id="hbAdd">Add a hand-back file…</button></p>
+  <p id="hbAddMsg"></p>
+  <p id="viewLine" class="hide"></p>
+  <p><a id="whoLink" href="GradeLoop_intake.html#who">Change who grades</a></p></div>
+  <p id="copyRow"><button class="quiet" id="copyRub">Copy the rubrics from another exam folder…</button></p>
   <div id="copyBox"></div>
-  <div id="exBox"></div>
-  <div id="planPkg"></div>
+  <div id="exBox" data-gl-rubric-tools></div>
 </section>
 
 <section id="v2" data-gl-screen="grade" class="hide">
   <h2>Questions</h2>
   <p class="lead"><b id="boardLead">Check out a question to grade it.</b></p>
+  <p id="pkgView" class="hide"></p>
   <p class="muted" id="boardText"></p>
   <table class="board" id="board"></table>
   <p id="claimMsg"></p>
@@ -357,15 +352,15 @@ let mode = "instructor", examRoot = null, pkg = null, pkgDrawn = false, pkgSig =
 // file froze (exam\exam.json), into grading\rubric, which Sort and match keeps (addendum 18, Option A; rulings register E10)
 let PRE = false;
 taskLine();   // the page opens on the exam folder: the strip (O1)
-// What other graders see of the AI's work, set by the instructor for this exam: grading\exam\grader_view.json
-// { reading, suggestions, set_by, set_at, history }. Missing: both shown. It goes into every grader package (exam\ folder),
-// a package carries only what it allows, and the grading page of a grader (not the instructor) obeys it.
-let VIEW = { reading: true, suggestions: true };
+// What assistant graders see of the AI's work: chosen by the instructor under Who grades, on Bring in your exam, and read here
+// from the plan (GLW.whoGrades, record\who_grades.json, E106). A package carries only what was chosen, with the choice, who made
+// it and when, in package.json and in exam\grader_view.json, and the page of a grader working from a package obeys it.
+let VIEW = { reading: true, suggestions: true }, WHO = null;
 // The check-in's answers for this exam (GLS.prefill, page "grade"): filled into their fields, marked "From your check-in."
-let GVAL = {}, ONE = false;   // ONE: one grader, the instructor (the check-in: no other graders)
+let GVAL = {}, ONE = false;   // ONE: every question is graded by the instructor, so there is no check-out (the plan, E107)
 async function loadView() { VIEW = { reading: true, suggestions: true };
-  if (mode === "instructor" && GVAL.viewRead !== undefined) VIEW = { reading: GVAL.viewRead, suggestions: GVAL.viewSugg, fromCk: true };     // no grader_view.json yet: the check-in's answer
-  try { const j = JSON.parse(await (await (await examDirH.getFileHandle("grader_view.json")).getFile()).text()); VIEW.reading = j.reading !== false; VIEW.suggestions = j.suggestions !== false; delete VIEW.fromCk; VIEW.set_by = j.set_by; VIEW.set_at = j.set_at; VIEW.history = j.history || []; } catch (e) {} }
+  if (mode === "instructor") { WHO = await GLW.whoGrades(examRoot); if (WHO.view) VIEW = GLW.viewFlags(WHO.view); return; }
+  try { const j = JSON.parse(await (await (await examDirH.getFileHandle("grader_view.json")).getFile()).text()); VIEW = { reading: j.reading !== false, suggestions: j.suggestions !== false, choice: j.choice || "" }; } catch (e) {} }
 const forGrader = () => mode !== "instructor";
 // an answer's AI record with what graders may not see taken out
 function viewStrip(a) { if (!a) return a; const b = { ...a };
@@ -407,8 +402,7 @@ async function openFolderNow(h, kind) {
   }
   slug = me.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "grader";
   { const c = kind === "exam" ? await GLW.checkin(h) : null; GVAL = GLS.prefill("grade", c);
-    // G8, C10: one grader is decided by the check-in (no other graders, the instructor grades)
-    ONE = !!(c && c.grading && c.grading.graders && c.grading.graders.instructor_grades && GLC.otherGraders(c) === 0); GLW.notOnRoute($("routeLine"), c, "grade", "grading"); }
+    ONE = false; GLW.notOnRoute($("routeLine"), c, "grade", "grading"); }
   exState.mode = startMode();   // the solutions and rubrics stage scores as the check-in says (K1), as each rubric does
   PRE = false;
   if (kind === "exam") { mode = "instructor"; examRoot = h;
@@ -450,7 +444,7 @@ async function openFolderNow(h, kind) {
   const fixedExam = mode !== "package" && !!examRoot && !!(await GLW.checkin(examRoot));     // an exam with a check-in: no Change (addendum 7, E4)
   $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Grader package for <b>${esc(me)}</b>` : `Exam folder: <b>${esc((examRoot || root).name)}</b>, grading as <b>${esc(me)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
   if ($("openChange")) $("openChange").onclick = () => { if (held !== null) { $("openMsg").textContent = "Hand back the question you have checked out first."; return; } show(1); wsBar.then(b => b.reset()); };
-  home();
+  await home();
 }
 const home = msg => mode === "instructor" ? plan(msg) : board(msg);
 
@@ -481,27 +475,33 @@ async function pkgPanel() {     // a grader working from a package: the hand-bac
 }
 // ---- Who grades what (the instructor): rubrics, who grades each question, grader packages and hand-backs
 async function readAssign() { try { return JSON.parse(await (await (await root.getFileHandle("assign.json")).getFile()).text()); } catch (e) { return {}; } }
+// Who grades each question, from the plan, kept in assign.json for the steps that read it (E106). A plan not yet on record leaves the file as it is.
+async function planAssign() { WHO = await GLW.whoGrades(examRoot); const now = await readAssign();
+  if (WHO.saved) { const a = Object.fromEntries(Object.entries(WHO.graders).filter(([, n]) => n)); if (JSON.stringify(a) !== JSON.stringify(now)) await writeAssign(a); }
+  const a = WHO.saved ? WHO.graders : now; ONE = !Object.values(a).some(Boolean); return a; }
 async function writeAssign(a) { const w = await (await root.getFileHandle("assign.json", { create: true })).createWritable(); await w.write(JSON.stringify(a, null, 1)); await w.close(); }
 async function readMade() { try { return JSON.parse(await (await (await (await examRoot.getDirectoryHandle("handoff")).getFileHandle("packages.json")).getFile()).text()); } catch (e) { return []; } }
 const qName = q => esc(Q[+q.slice(1)] ? Q[+q.slice(1)].name : q);
-const pendingOther = {};   // "Another grader" pressed, name not typed yet
 async function plan(msg) {
   clearInterval(boardTimer);
   if (msg !== undefined) $("planMsg").innerHTML = msg;
-  const asg = await readAssign(), made = await readMade(), list = await claims(), info = [];
+  const asg = await planAssign(), made = await readMade(), list = await claims(), info = []; await loadView();
   for (const b of Q) {
     const q = qid(b.i), r = await readRubric(root, b.i), g = await readResults(b.i), n = exams.filter(ex => g[ex] && rubScore(r, g[ex].items) != null).length;
     const who = asg[q] || "", p = who ? made.filter(m => m.grader === who && m.questions.includes(q) && !m.replaced_by).pop() : null;
-    info.push({ b, q, r, ok: rubReady(r), clash: chatClash(r), noAns: !!(r && r.status === "approved" && !String(r.answer || "").trim()), n, who, p, h: holder(list, b.i), open: !!pendingOther[q] });
+    info.push({ b, q, r, ok: rubReady(r), clash: chatClash(r), noAns: !!(r && r.status === "approved" && !String(r.answer || "").trim()), n, who, p, h: holder(list, b.i) });
   }
   rubOk = info.every(x => x.ok); taskLine();
   const graders = [...new Set(info.filter(x => x.who).map(x => x.who))];
   const qsOf = g => info.filter(x => x.who === g).map(x => x.q);
-  const pkgCurrent = g => { const m = made.filter(m => m.grader === g && !m.replaced_by).pop(); return m && m.questions.join() === qsOf(g).join() ? m : null; };
+  const seesNow = m => { const v = m.grader_view || { reading: true, suggestions: true }; return v.reading === VIEW.reading && v.suggestions === VIEW.suggestions; };     // the package holds what is chosen now
+  const pkgCurrent = g => { const m = made.filter(m => m.grader === g && !m.replaced_by).pop(); return m && m.questions.join() === qsOf(g).join() && (m.handed_back || !WHO.ai || seesNow(m)) ? m : null; };
   // the one thing to do next, in words
   const noRub = info.filter(x => !x.ok), needPkg = graders.filter(g => !pkgCurrent(g)), mineLeft = info.filter(x => !x.who && x.ok && x.n < exams.length),
         waiting = graders.filter(g => { const m = pkgCurrent(g); return m && !m.handed_back; });
   const todo = [];
+  const whoTodo = `Choose who grades each question: <a href="GradeLoop_intake.html#who">Who grades</a>.`, noPlan = WHO.applies && !WHO.saved && !(exams.length && info.every(x => x.n === exams.length));     // an exam graded in full before 1.4.1 is not asked
+  if (noPlan) todo.push(whoTodo);
   const clashed = info.filter(x => x.clash), qbtn = arr => arr.map(x => `<button class="small" data-rubgo="${x.b.i}" title="Open the rubric of ${esc(x.b.name)}">${esc(x.b.name)}</button>`).join(" ");
   if (clashed.length) todo.push(`<b>Draft the items again, in a different chat assistant,</b> for ${qbtn(clashed)}: ${clashed.length === 1 ? esc(clashed[0].clash.split(":")[0]) : "the chat that drafted their items was the one that solved them, or was not named"}. Press a question to open its rubric, or use the whole-exam box further down.`);
   { const ec = chatsOf(info.map(x => ({ name: x.b.name, r: x.r }))), bits = [];
@@ -512,75 +512,45 @@ async function plan(msg) {
     if (both.length) bits.push(`${both.map(x => esc(x.name)).join(", ")} both solved and drafted`);
     if (bits.length) todo.push(`<span class="err"><b>One chat assistant solves every question of an exam, and one other drafts every question's items.</b> Here ${bits.join("; ")}.</span> A rubric approved before this rule stays approved; a question you open again is held to it.`); }
   const noRub2 = noRub.filter(x => !x.clash);
-  if (noRub2.length) todo.push(`<b>Write and approve the rubric, with its final answer,</b> of ${qbtn(noRub2)}: press a question to open its rubric. Grading starts only once every question has one. The same exam given before? <b>Copy the rubrics from another exam folder…</b>, below the table.`);
-  if (needPkg.length && !noRub.length) todo.push(`<b>Make the grader package</b> for ${needPkg.map(esc).join(", ")}: the button in the row of their question.`);
-  if (mineLeft.length && !noRub.length) todo.push(`<b>Grade your questions</b> (${mineLeft.map(x => esc(x.b.name)).join(", ")}): press <b>Go to grading</b>, below.`);
-  if (waiting.length) todo.push(`<b>Add the hand-back file</b> of ${waiting.map(esc).join(", ")} when it comes: <b>Add a hand-back file…</b>, below.`);
+  if (noRub2.length) todo.push(`Write and approve the rubric, with its final answer, of ${qbtn(noRub2)}: press a question to open its rubric. Grading starts once every question has one.`);
+  if (!noRub.length && !noPlan) for (const g of needPkg) todo.push(`Make ${esc(g)}'s package: the button in the row of their question.`);
+  if (mineLeft.length && !noRub.length) todo.push(`Grade your questions (${mineLeft.map(x => esc(x.b.name)).join(", ")}): press <b>Go to grading</b>, below.`);
+  for (const g of waiting) todo.push(`Add ${esc(g)}'s hand-back file when it comes: <b>Add a hand-back file…</b>, below.`);
   let next, done = false;
   if (!todo.length) { next = `Every question is graded.`; done = true; }
   else next = todo.length === 1 ? todo[0] : `Still to do:<ul style="margin:4px 0 0 0;padding-left:20px">${todo.map(t => `<li>${t}</li>`).join("")}</ul>`;
-  // the other graders, as many as the check-in's count says (design phase 2, Grade row): their names and questions are asked here
-  if (GVAL.otherGraders !== undefined && mode === "instructor") { const want = GVAL.otherGraders, have = graders.length;
-    next += `<p class="${have === want ? "doneline" : "needline"}" style="margin:8px 0 0">Other graders: ${want === 0 ? "none" : want} (from your check-in)${want ? `; named so far: ${have}${have < want ? `. Choose <b>Another grader</b> in the row of each of their questions, and type their name.` : have > want ? ". That is more than your check-in said: check the names in the table." : "."}` : have ? `; but ${have} named in the table.` : "."}</p>`; }
   if (PRE) {   // before the exam: the solutions and rubrics only (E10)
     next = noRub.length ? `<b>Make the solutions and rubrics for all ${GLW.count(Q.length, "question")}</b>, below, then approve them once. They are kept in <code>grading\\rubric</code>, and Sort and match keeps them when the exam is scanned in.`
       : `The solutions and rubrics are approved for all ${GLW.count(Q.length, "question")}. Next: Exam day.`; done = !noRub.length; }
-  for (const id of ["planSteps", "plan", "planPkg", "toGrade", "gradeNext"]) $(id).classList.toggle("hide", PRE);
+  for (const id of ["plan", "planEnd", "toGrade", "gradeNext"]) $(id).classList.toggle("hide", PRE);
   $("planNext").innerHTML = next; GLW.done($("planNext"), done);
   // the gate (addendum 18, S4; S6): grading and grader packages need the approved solutions and rubrics (GLW.solutionsGate)
   const G = mode === "instructor" && !PRE ? await GLW.solutionsGate(examRoot) : { ok: true };
   Object.assign(GF, { solutionsOk: G.ok, rubricsReady: !noRub.length, allGraded: done }); paintGrade();
   if (done && mode === "instructor" && examRoot) GLW.continueBar($("gradeNext"), examRoot).then(paintGrade); else $("gradeNext").innerHTML = "";
   // one row per question
-  $("plan").innerHTML = `<tr><th>Question</th><th>1 Rubric</th><th>2 Who grades it</th><th>3 Status</th></tr>` + info.map(x => {
+  $("plan").innerHTML = `<tr><th>Question</th><th>Rubric</th><th>Who grades it</th><th>Status</th></tr>` + info.map(x => {
     const rub = x.ok ? '<span class="done2">approved ✓</span>' : `<span class="todo">${x.clash ? "draft again, in a different chat" : x.noAns ? "no final answer" : x.r ? "draft" : "none yet"}</span>`;
     const hasItems = !!(x.r && x.r.items && x.r.items.some(it => it.id !== "none" && String(it.text || "").trim()));
     const rbtn = x.h && x.h.grader !== me ? `<span class="muted">${esc(x.h.grader)} has it</span>` : `<button class="small ${x.ok ? "isdone" : "need"}" data-rub="${x.b.i}" data-req="writeRubric">${x.ok ? "Change the rubric" : x.clash ? "Draft the items again" : x.noAns ? "Add the final answer" : x.r && hasItems && String(x.r.answer || "").trim() ? "Check and approve" : x.r ? "Finish the rubric" : "Write the rubric"}</button>`;
-    const other = !!x.who || x.open;
-    const choose = `<span class="pick"><button class="small ${other ? "quiet" : ""}" data-me="${x.b.i}">Me</button><button class="small ${other ? "" : "quiet"}" data-other="${x.b.i}">Another grader</button></span>` +
-      (other ? `<br><input type="text" list="graderNames" data-as="${x.b.i}" value="${esc(x.who)}" placeholder="the grader's name, then Enter" style="width:190px;margin-top:4px">` : "");
     let st;
-    if (!x.who) st = x.open ? '<span class="todo">type the grader\'s name</span>' : x.n === exams.length ? '<span class="done2">graded by you ✓</span>' : `you grade it: ${x.n}/${exams.length} graded` + (noRub.length && !x.n ? ' <span class="muted">(once every rubric is approved)</span>' : "");
+    if (!x.who) st = x.n === exams.length ? '<span class="done2">graded by you ✓</span>' : `you grade it: ${x.n}/${exams.length} graded`;
     else if (!x.ok || noRub.length) st = '<span class="todo">every rubric first</span>';
     else { const m = pkgCurrent(x.who);
-      st = !m ? `<button class="small" data-mk="${esc(x.who)}">Make ${esc(x.who)}'s grader package (${qsOf(x.who).map(qName).join(", ")})</button>`
+      st = !m ? `<button class="small" data-mk="${esc(x.who)}">Make ${esc(x.who)}'s package (${qsOf(x.who).map(qName).join(", ")})</button>`
         : m.handed_back ? `<span class="done2">${esc(x.who)}'s grades added ✓</span> (${x.n}/${exams.length})`
         : `<span class="todo">waiting for ${esc(x.who)}'s hand-back file</span> <button class="small quiet" data-mk="${esc(x.who)}">Make it again</button>`; }
-    return `<tr><td><b>${esc(x.b.name)}</b> <span class="muted">${x.b.points} pts</span></td><td>${rub} ${rbtn}</td><td>${choose}</td><td>${st}</td></tr>`;
+    return `<tr><td><b>${esc(x.b.name)}</b> <span class="muted">${x.b.points} pts</span></td><td>${rub} ${rbtn}</td><td>${x.who ? esc(x.who) : "You"}</td><td>${st}</td></tr>`;
   }).join("");
-  $("graderNames").innerHTML = graders.map(g => `<option value="${esc(g)}">`).join("");
-  $("planText").textContent = PRE ? `${exam.course || ""} ${exam.code}: ${GLW.count(Q.length, "question")}, before the exam is given (the questions of the print file). Every change is saved as you make it.`
-    : `${exam.course || ""} ${exam.code}: ${exams.length} exams, ${Q.length} questions. Every change is saved as you make it.`;
-  await loadView();
-  const vSince = made.filter(m => !m.replaced_by && (!m.grader_view || m.grader_view.reading !== VIEW.reading || m.grader_view.suggestions !== VIEW.suggestions));
-  $("planPkg").innerHTML = `<div class="pkbox" id="viewBox"><b>What other graders see of the AI's work</b> <span class="muted">(this exam; you, the instructor, always see both)</span>
-    <div class="row"><label><input type="checkbox" id="viewRead"${VIEW.reading ? " checked" : ""}> the AI's typed reading of each answer</label></div>
-    <div class="row"><label><input type="checkbox" id="viewSugg"${VIEW.suggestions ? " checked" : ""}> the AI's suggested rubric items (and so its suggested score)</label></div>
-    <p class="muted" style="margin:4px 0 0">Kept in the exam folder (<code>grading\\exam\\grader_view.json</code>), with who changed it and when. A grader package carries only what is ticked here, and a grader's page shows only that. ${VIEW.set_at ? `Last set by ${esc(VIEW.set_by || "?")} on ${esc(new Date(VIEW.set_at).toLocaleString())}.` : "Not changed yet: both are shown."}</p>
-    ${vSince.length ? `<p class="err" style="margin:6px 0 0">Made before this setting: ${[...new Set(vSince.map(m => m.grader))].length === 1 ? "the package" : "the packages"} of ${[...new Set(vSince.map(m => esc(m.grader)))].join(", ")}. Make them again so that they follow it.</p>` : ""}</div>` +
-  `<div class="pkbox"><b>A grader sent their hand-back file?</b> <button class="quiet" id="hbAdd">Add a hand-back file…</button><p id="hbAddMsg" style="margin:6px 0 0"></p>
-    <p class="muted" style="margin:6px 0 0">A grader package is a zip, in the exam folder's <code>handoff</code> folder, with the answers to that grader's questions by exam number, the approved rubrics and the AI readings, and no names.</p></div>`;
+  $("viewLine").classList.toggle("hide", !(graders.length && WHO.saved && WHO.view));
+  if (WHO.view) { $("viewLine").setAttribute("data-gl-view", WHO.view); $("viewLine").textContent = `Assistant graders see: ${GLW.VIEWS[WHO.view]}. Chosen at the intake on ${new Date(WHO.chosen_at).toLocaleDateString([], { dateStyle: "long" })} by ${WHO.chosen_by}.`; }
+  $("whoLink").classList.toggle("hide", !WHO.applies); $("copyRow").classList.toggle("hide", !noRub.length);
   $("hbAdd").onclick = addHandback;
-  const viewSave = async () => { const now = new Date().toISOString(), r = $("viewRead").checked, sg = $("viewSugg").checked;
-    const hist = [...(VIEW.history || []), { reading: r, suggestions: sg, set_by: me, set_at: now }];
-    const w = await (await examDirH.getFileHandle("grader_view.json", { create: true })).createWritable();
-    await w.write(JSON.stringify({ reading: r, suggestions: sg, set_by: me, set_at: now, history: hist }, null, 1)); await w.close();
-    log(`what other graders see: reading ${r ? "shown" : "hidden"}, suggestions ${sg ? "shown" : "hidden"} (set by ${me})`); plan(""); };
-  $("viewRead").onchange = viewSave; $("viewSugg").onchange = viewSave;
-  if (VIEW.fromCk) { GLW.fromCheckin($("viewRead")); GLW.fromCheckin($("viewSugg")); }
   document.querySelectorAll("[data-mk]").forEach(btn => btn.onclick = () => makePackage(btn.dataset.mk, qsOf(btn.dataset.mk), btn));
   document.querySelectorAll("[data-rub],[data-rubgo]").forEach(btn => btn.onclick = () => checkout(+(btn.dataset.rub ?? btn.dataset.rubgo), rubricQ));
-  const setWho = async (i, v) => {
-    const a = await readAssign(), q = qid(i);
-    if ((await claims()).some(c => c.alive && c.q === q)) { $("planMsg").innerHTML = `<span class="err">${qName(q)} is checked out: hand it back first.</span>`; return plan(); }
-    if (v && v.toLowerCase() !== me.toLowerCase()) a[q] = v; else delete a[q];
-    delete pendingOther[q]; await writeAssign(a); log(`${Q[i].name}: graded by ${a[q] || "you"}`); plan("");
-  };
-  document.querySelectorAll("[data-me]").forEach(btn => btn.onclick = () => setWho(+btn.dataset.me, ""));
-  document.querySelectorAll("[data-other]").forEach(btn => btn.onclick = () => { pendingOther[qid(+btn.dataset.other)] = true; plan().then(() => { const inp = document.querySelector(`[data-as="${btn.dataset.other}"]`); if (inp) inp.focus(); }); });
-  document.querySelectorAll("[data-as]").forEach(inp => inp.onchange = () => { const v = inp.value.trim(); if (v) setWho(+inp.dataset.as, v); });
-  const mine = info.filter(x => !x.who).length;
-  $("toGrade").textContent = noRub.length ? "Go to grading (it opens once every rubric is approved)" : mine ? `Go to grading: ${mine} question${mine === 1 ? "" : "s"} for you` : "Go to grading";
+  // no plan on record, no package: what it may carry is not chosen yet
+  if (noPlan) document.querySelectorAll("[data-mk]").forEach(b => GLW.need(b, "grey", "Choose who grades each question: Who grades."));
+  $("toGrade").textContent = "Go to grading";
   await exDraw(info);
   show(6);
 }
@@ -926,6 +896,7 @@ async function makePackage(who, qs, btn) {
   const msg = t => { $("pkMsg").innerHTML = t; };
   { const G = await GLW.solutionsGate(examRoot); if (!G.ok) return msg(`<span class="err"><b>${esc(G.line)}</b></span>`); }   // S4
   { const nr = await notReady(); if (nr.length) return msg(`<span class="err">A grader package is made only once every question has an approved rubric with its final answer. Still to do: ${nr.map(esc).join(", ")}.</span>`); }
+  await loadView(); if (WHO.applies && !WHO.saved) return msg('<span class="err">Choose who grades each question: <a href="GradeLoop_intake.html#who">Who grades</a>.</span>');
   const held = (await claims()).filter(c => c.alive && qs.includes(c.q));
   if (held.length) return msg(`<span class="err">${held.map(c => esc(c.grader) + " has " + qName(c.q)).join("; ")} checked out here. Hand it back first.</span>`);
   if (btn) GLW.need(btn, "grey", "Making the package: wait a moment.");
@@ -939,13 +910,15 @@ async function makePackage(who, qs, btn) {
     // and none of the answers in doubt, which stay with the instructor.
     const isDoubt = new Set(doubt.map(d => d.q + "|" + d.ex)), withheld = doubt.filter(d => qs.includes(d.q));
     const region = i => (Q[i].region_id || qid(i)).toLowerCase();
-    await loadView();
-    const entries = [{ name: "package.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_package: 1, id, project: (await GLW.project(examRoot)).name, exam: exam.code, course: exam.course || "", grader: who, questions: qs, withheld, grader_view: { reading: VIEW.reading, suggestions: VIEW.suggestions }, made_by: me, made_at: new Date().toISOString() }, null, 1)) }];
+    // the choice as it was made: the words, who and when (E106); with no AI-assisted grading nothing was asked and there is nothing to carry
+    const sees = { reading: VIEW.reading, suggestions: VIEW.suggestions, ...(WHO.view && WHO.ai ? { choice: WHO.view, chosen_by: WHO.chosen_by, chosen_at: WHO.chosen_at } : {}) };
+    const entries = [{ name: "package.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_package: 1, id, project: (await GLW.project(examRoot)).name, exam: exam.code, course: exam.course || "", grader: who, questions: qs, withheld, grader_view: { ...sees, ...(sees.choice ? { note: `The instructor chose what you see of the AI's work: ${GLW.VIEWS[sees.choice]}.` } : {}) }, made_by: me, made_at: new Date().toISOString() }, null, 1)) }];
     // START_HERE.txt (E112): the assistant graders' guide, ASSISTANT_GRADERS.md as it is in this GradeLoop, without its logo line
     // and the empty line under it. No guide, no package: it is read here, never kept as a copy in the code.
     const guide = await fetch("ASSISTANT_GRADERS.md", { cache: "no-store" }); if (!guide.ok) throw new Error("ASSISTANT_GRADERS.md is missing from the GradeLoop folder. Download GradeLoop again.");
     entries.push({ name: "START_HERE.txt", data: new TextEncoder().encode((await guide.text()).replace(/^(?:[^\n]*\n){2}/, "")) });
-    await filesIn(await root.getDirectoryHandle("exam"), "exam/", entries, n => n !== "exam/exam.json");
+    await filesIn(await root.getDirectoryHandle("exam"), "exam/", entries, n => n !== "exam/exam.json" && n !== "exam/grader_view.json");
+    entries.push({ name: "exam/grader_view.json", data: new TextEncoder().encode(JSON.stringify({ ...sees, set_by: WHO.chosen_by, set_at: WHO.chosen_at }, null, 1)) });
     const pexam = JSON.parse(JSON.stringify(exam)); pexam.crops = "crops"; pexam.boxes.forEach((b, i) => { b.region_id = region(i); });
     entries.push({ name: "exam/exam.json", data: new TextEncoder().encode(JSON.stringify(pexam, null, 1)) });
     const qi = qs.map(q => +q.slice(1));
@@ -989,13 +962,13 @@ async function makePackage(who, qs, btn) {
     const r = await GLW.writeZip(w, entries); await w.close();
     let made = []; try { made = JSON.parse(await (await (await hd.getFileHandle("packages.json")).getFile()).text()); } catch (e) {}
     for (const m of made) if (m.grader === who && !m.handed_back && !m.replaced_by) m.replaced_by = id;   // an earlier package to this grader, not yet back: this one replaces it
-    made.push({ id, file: id + ".zip", grader: who, questions: qs, withheld, grader_view: { reading: VIEW.reading, suggestions: VIEW.suggestions }, made_by: me, made_at: new Date().toISOString(), handed_back: null });
+    made.push({ id, file: id + ".zip", grader: who, questions: qs, withheld, grader_view: sees, made_by: me, made_at: new Date().toISOString(), handed_back: null });
     const w2 = await (await hd.getFileHandle("packages.json", { create: true })).createWritable(); await w2.write(JSON.stringify(made, null, 1)); await w2.close();
     log(`grader package ${id}.zip: ${r.files} files, ${(r.bytes / 1048576).toFixed(1)} MB, for ${who}: ${qs.join(", ")}`);
     await plan();
     const wl = withheld.map(w => `${qName(w.q)} ${esc(w.ex)}`).join(", ");
     msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the exam folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${GLW.count(qs.length, "question")}, no names).` +
-      (withheld.length ? `<div class="youdo"><b>You grade ${GLW.count(withheld.length, "answer")} yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Send <code>handoff\\${esc(id)}.zip</code> to ${esc(who)} (Box or email). ${esc(who)} unzips it (right-click, Extract All), opens GradeLoop's Grade page and chooses the unzipped folder; the package carries ${esc(who)}'s name.</div>`);
+      (withheld.length ? `<div class="youdo"><b>You grade ${GLW.count(withheld.length, "answer")} yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Put <code>handoff\\${esc(id)}.zip</code> in a folder shared with ${esc(who)} only, in your institution's secure storage (such as Box); a package never goes by email. ${esc(who)} downloads and unzips the package and follows <code>START_HERE.txt</code> inside; the package carries ${esc(who)}'s name.</div>`);
   } catch (e) { msg(`<span class="err">The package was not made: ${esc(e.message || e)}</span>`); log("package failed: " + (e.stack || e)); }
   finally { if (btn) GLW.need(btn, ""); }
 }
@@ -1011,7 +984,7 @@ async function makeHandback() {
   const w = await (await root.getFileHandle(name, { create: true })).createWritable();
   await w.write(JSON.stringify({ gradeloop_handback: 1, package: pkg.id, project: pkg.project || "", exam: exam.code, grader: pkg.grader || me, made_at: new Date().toISOString(), questions: pkg.questions, results }, null, 1)); await w.close();
   log(`hand-back file ${name}: ${n} of ${total} answers graded`);
-  msg(`<span class="ok">Made <code>${esc(name)}</code></span>, in the package folder <code>${esc(root.name)}</code>: ${n} of ${total} answers graded${n < total ? " (you can grade the rest and make it again)" : ""}.<div class="youdo">Send <code>${esc(name)}</code>, that one file, to the instructor (Box or email). It is in <code>${esc(root.name)}</code>.</div>`);
+  msg(`<span class="ok">Made <code>${esc(name)}</code></span>, in the package folder <code>${esc(root.name)}</code>: ${n} of ${total} answers graded${n < total ? " (you can grade the rest and make it again)" : ""}.<div class="youdo">Put <code>${esc(name)}</code>, that one file, back in the shared folder the package came from. The file is in <code>${esc(root.name)}</code>.</div>`);
   await pkgPanel();
 }
 async function addHandback() {
@@ -1076,7 +1049,7 @@ async function board(msg) {
   exams = ALLEX.length ? ALLEX.slice() : exams;
   clearInterval(boardTimer);
   if (msg !== undefined) $("claimMsg").innerHTML = msg;
-  const list = await claims(), asg = mode === "instructor" ? await readAssign() : {}, nr = await notReady();
+  const list = await claims(), asg = mode === "instructor" ? await planAssign() : {}, nr = await notReady();
   const rows = [];
   for (const b of Q) {
     if (pkg && !pkg.questions.includes(qid(b.i))) continue;
@@ -1105,6 +1078,7 @@ async function board(msg) {
   }
   $("board").innerHTML = rows.join("");
   await pkgPanel();
+  $("pkgView").classList.toggle("hide", !(pkg && VIEW.choice)); if (pkg && VIEW.choice) { $("pkgView").setAttribute("data-gl-view", VIEW.choice); $("pkgView").textContent = `The instructor chose what you see of the AI's work: ${GLW.VIEWS[VIEW.choice]}.`; }
   $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${GLW.count(pkg.questions.length, "question")}, ${exams.length} exams by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} exams. ${ONE ? "Press Grade in the row of an available question." : "Check out an available question to grade it."} A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
   document.querySelectorAll("[data-take]").forEach(b => b.onclick = () => checkout(+b.dataset.take));
   document.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => checkout(+b.dataset.grade));

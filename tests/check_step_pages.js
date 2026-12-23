@@ -122,7 +122,7 @@ const LATER = new Set();
       f_term: "WQ 2027", f_code: "ENG6FN", f_n: 62, f_statement: true, f_scratch: false, check_questions: false },
     scan: { grade_in: "gradeloop", booklets: 62 }, names: { gate: false },
     reader: { prov: "bedrock", region: "us-east-2", model: "us.anthropic.claude-opus-4-8", ai_grading: true },
-    grade: { grader: "A. Instructor", rBy: "A. Instructor", aiOn: true, viewRead: true, viewSugg: false, sWho: "Claude", exWho1: "Claude", dWho: "Gemini", exWho2: "Gemini", rMode: "subtract", otherGraders: 2 },
+    grade: { grader: "A. Instructor", rBy: "A. Instructor", aiOn: true, sWho: "Claude", exWho1: "Claude", dWho: "Gemini", exWho2: "Gemini", rMode: "subtract" },
     ret: { transformer: "canvas.py", keep_scans: true } };
   const got = { print: pr, scan: sc, names: nm, reader: rd, grade: gr, ret: rt }, diffs = [];
   for (const [pg, w] of Object.entries(want)) for (const [k, v] of Object.entries(w)) if (JSON.stringify(got[pg][k]) !== JSON.stringify(v)) diffs.push(`${pg} ${k}: ${JSON.stringify(got[pg][k])}, not ${JSON.stringify(v)}`);
@@ -629,16 +629,16 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   // 1.2's tasks, E4 as amended by E10: the Author route's, unchanged
   const ORDER_12 = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Proof", "Print file",
     "Solutions and rubrics", "Exam day", "Sort and match", "Check for names", "AI reader", "Grading", "Return"];
-  // the intake's three tasks first (E5: one place for task names; docs/INTAKE_INTERFACE.md section 1; coordinator, 20 December 2026, 18:08)
-  const INTAKE = ["Bringing in your exam", "Checking the answer units", "Approving the solutions and rubrics"], ORDER = [...INTAKE, ...ORDER_12];
-  check("O1a gl_steps.js holds the tasks once, in the ruled order: the intake's three (interface section 1), then 1.2's (E4 as amended by E10)", JSON.stringify(GLS.TASKS.map(t => t.name)) === JSON.stringify(ORDER), GLS.TASKS.map(t => t.name).join(", "));
+  // the intake's four tasks first (E5: one place for task names; docs/INTAKE_INTERFACE.md section 1; coordinator, 20 December 2026, 18:08)
+  const INTAKE = ["Bringing in your exam", "Checking the answer units", "Approving the solutions and rubrics", "Who grades"], ORDER = [...INTAKE, ...ORDER_12];
+  check("O1a gl_steps.js holds the tasks once, in the ruled order: the intake's four (Who grades, E106; interface section 1), then 1.2's (E4 as amended by E10)", JSON.stringify(GLS.TASKS.map(t => t.name)) === JSON.stringify(ORDER), GLS.TASKS.map(t => t.name).join(", "));
   const strip0 = h => h.replace(/<[^>]+>/g, "");
-  check("O1a2 an exam from Author shows exactly 1.2's 13 tasks, in 1.2's order (a check-in from before this release reads as Author, E15); a prepared-folder exam, the intake's three, then the personal-information check, Proof and Print file, with no Solutions and rubrics (approved in the intake) and none of Author's",
+  check("O1a2 an exam from Author shows exactly 1.2's 13 tasks, in 1.2's order (a check-in from before this release reads as Author, E15); a prepared-folder exam, the intake's four, then the personal-information check, Proof and Print file, with no Solutions and rubrics (approved in the intake) and none of Author's",
     JSON.stringify(GLS.routeTasks(GLS.routeOf(null)).map(t => t.name)) === JSON.stringify(ORDER_12) && JSON.stringify(GLS.routeTasks(GLS.routeOf({ exam: { source: "author" } })).map(t => t.name)) === JSON.stringify(ORDER_12)
     && JSON.stringify(GLS.routeTasks(GLS.routeOf({ exam: { source: "prepared_folder" } })).map(t => t.name)) === JSON.stringify([...INTAKE, ...ORDER_12.slice(3).filter(n => n !== "Solutions and rubrics")])
     && strip0(GLS.taskView("print", "v1").strip) === strip0(GLS.taskView("print", "v1", { skip: GLS.ROUTE_SKIP.author }).strip) && !/data-task="(bring|units|approve)"/.test(GLS.taskView("print", "v5").strip),
     GLS.routeTasks("author").map(t => t.name).join(", "));
-  const OWN = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Solutions and rubrics", ...INTAKE];   // the names no page may type (the others are ordinary words a page uses)
+  const OWN = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Solutions and rubrics", ...INTAKE.slice(0, 3)];   // the names no page may type (the others, "Who grades" among them, are ordinary words a page uses)
   const pages = fs.readdirSync(ROOT).filter(f => /^GradeLoop_.*\.html$/.test(f) || f === "gl_workspace.js");
   const typed = pages.flatMap(f => OWN.filter(n => read(f).includes(n)).map(n => `${f}: "${n}"`));
   check("O1b no page states a task's name of its own: the names come from gl_steps.js only", !typed.length, typed.join("; "));

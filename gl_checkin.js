@@ -7,7 +7,7 @@
 //
 // This file holds every rule of the check-in that is not drawing: the defaults, the route (which pages this exam needs),
 // which rows apply, what is still red (an action still to take) and so holds Next, the privacy level and badge, the
-// two-chat rule, the graders, what may never be in checkin.json, Create, reading format 1, the changes a chat assistant
+// two-chat rule, what may never be in checkin.json, Create, reading format 1, the changes a chat assistant
 // proposes, the agreement, the board, and the record-of-use fields. GradeLoop_checkin.html draws the pages and calls
 // these; tests\check_checkin.js tests them in Node. One rule, one place.
 //
@@ -67,7 +67,7 @@
         page2: { signed_statement: true, scratch_page: true },     // Instructions for students: asked by Print, as in 1.1 (ruling 11)
         printing: { students: null, extra_copies: null, paper: "legal", booklets: null } },    // Legal by default (ruling, finding 12)
       grading: { grade_in: "gradeloop", gradescope: null, ai: { service: "bedrock", region: "us-west-2", model: MODELS.bedrock }, ai_use: null,
-        graders: { count: 1, instructor_grades: true }, graders_see: "reading_and_suggestions", scoring: "add", solutions_by: "", rubric_items_by: "" },
+        scoring: "add", solutions_by: "", rubric_items_by: "" },
       return: { learning_system: "canvas" },
       agreement: null,
     };
@@ -130,8 +130,6 @@
     const s = c.exam.printing.students, x = c.exam.printing.extra_copies;
     return Number.isInteger(s) && s >= 0 ? s + (Number.isInteger(x) && x >= 0 ? x : 0) : null;
   }
-  // The other graders: everyone who grades, less the instructor when the instructor grades.
-  const otherGraders = c => Math.max(0, (c.grading.graders.count | 0) - (c.grading.graders.instructor_grades ? 1 : 0));
   // Everything that is derived, made true before every save, so a saved file never disagrees with itself.
   // One protection switched (E53): Level follows, Custom when any is off, Maximum when all four are on. No lock (A6).
   function privacySwitch(c, k, on) {
@@ -161,10 +159,8 @@
     // asks who solved and who drafted; the check-in keeps none of the three, so nothing is written from its hidden controls.
     // Root cause: the rows were hidden, but blank()'s defaults (scoring "add") and fillDefaults' names were still saved.
     if (c.exam.source === "prepared_folder") { delete c.grading.scoring; delete c.grading.solutions_by; delete c.grading.rubric_items_by; }
-    // Graders: never below 1 (André Knoesen: "graders must always be 1 or greater")
-    const g = isObj(c.grading.graders) ? c.grading.graders : {};
-    const n = Number.isFinite(+g.count) ? Math.floor(+g.count) : 1;
-    c.grading.graders = { ...g, count: Math.max(1, n), instructor_grades: g.instructor_grades !== false };
+    // grading.graders and grading.graders_see: asked by 1.4 and earlier. They stay in an older file as they are; who grades is asked
+    // once, after the intake's approval (GLW.whoGrades, E106)
     return c;
   }
 
@@ -232,19 +228,18 @@
     printing: c => !!c.services.print,
     gradescope: c => c.grading.grade_in === "gradescope",
     belowGradeIn: c => c.grading.grade_in !== "paper",
-    // Graders, Other graders see, Rubric scoring and the solution rows work only on GradeLoop's own grading route
+    // Rubric scoring and the solution rows work only on GradeLoop's own grading route
     gradeloopRoute: c => c.grading.grade_in === "gradeloop",
     aiService: c => aiRows(c),
     region: c => aiRows(c) && c.grading.ai.service === "bedrock",
     model: c => aiRows(c) && c.grading.ai.service !== "none",
-    // Other graders see: only when there are other graders, and an AI service (design v2, finding 14)
-    gradersSee: c => aiRows(c) && c.grading.ai.service !== "none" && otherGraders(c) > 0,
     solutionsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_solutions,
     rubricItemsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_rubrics,
     // F1 (reading 4): on the prepared route the rubric and its scoring come with the folder, and the approval screen
     // asks "Solved by" and "Drafted by"; the check-in asks none of the three. Root cause of F1: these rows were shown
     // by the grading route alone, never by the exam's route.
     scoring: c => c.grading.grade_in === "gradeloop" && c.exam.source !== "prepared_folder",
+    rubricRows: c => c.grading.grade_in === "gradeloop" && c.exam.source !== "prepared_folder",
     solutionsAsk: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_solutions && c.exam.source !== "prepared_folder",
     rubricItemsAsk: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_rubrics && c.exam.source !== "prepared_folder",
     // the services: Grade's switch "with AI suggestions", shown only when Grade is ticked
@@ -302,8 +297,6 @@
         if (!String(x.model || "").trim()) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: type its model.` });
         else if (x.service === "bedrock" && !/^us\./.test(x.model)) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: on Amazon Bedrock, the model ID must start with "us.".` });
       }
-      if (show.gradeloopRoute(c) && !(Number.isInteger(c.grading.graders.count) && c.grading.graders.count >= 1))
-        out.push({ page: "grading", path: "grading.graders.count", text: "Graders: 1 or more." });
     }
     // AI help with solutions and rubrics needs two different chat assistants: one solves, the other checks (André Knoesen,
     // 16 December 2026, 16:52). About you holds Next until a second is ticked or the service is unticked.
@@ -352,7 +345,6 @@
     if (!ui.created) asks.delete("exam.folder_name");
     if (page === "exam" || page === "format") asks.add("create");
     if (page === "before") { asks.add("scans"); asks.add("classlist"); }
-    if (page === "grading" && c.services.grade && show.gradeloopRoute(c)) asks.add("grading.graders.count");
     return { reds: R, next: R.length === 0, state: key => red.has(key) ? "red" : asks.has(key) ? "green" : "none" };
   }
   // The booklet (rule 2): one box per page of the route as it is now, so it follows every Services switch at once
@@ -590,15 +582,15 @@
     "exam.printing.extra_copies": ["Number of extra copies", "exam"], "exam.printing.paper": ["Paper size", "exam"], "exam.printing.booklets": ["GradeLoop prints", "exam"],
     "grading.grade_in": ["Grade in", "grading"], "grading.gradescope.course": ["Gradescope course", "grading"], "grading.gradescope.assignment": ["Gradescope assignment", "grading"],
     "grading.gradescope.upload_folder": ["Upload folder", "grading"], "grading.ai.service": ["Service", "grading"], "grading.ai.region": ["Region", "grading"],
-    "grading.ai.model": ["Model", "grading"], "grading.graders.count": ["Graders", "grading"], "grading.graders.instructor_grades": ["You grade too", "grading"],
-    "grading.graders_see": ["Other graders see", "grading"],
+    "grading.ai.model": ["Model", "grading"],
+    
     "grading.scoring": ["Rubric scoring", "grading"], "grading.solutions_by": ["Solutions solved by", "grading"], "grading.rubric_items_by": ["Rubric items drafted by", "grading"],
   };
   for (const [k, l] of SERVICES) LABEL["services." + k] = [l, "services"];
   LABEL["services.format_only"] = ["Only format an exam", "services"];
   for (const [k, l] of PROTECTIONS) LABEL["privacy." + k] = [l, "privacy"];
   // Not entries the person changes: GradeLoop writes them.
-  const BOOKKEEPING = new Set(["format", "saved_at", "saved_by", "started_from", "agreement", "return", "exam.printing.booklets", "privacy.ai_keeps_nothing"]);   // the last: gone (E110), left in an older file as it is
+  const BOOKKEEPING = new Set(["format", "saved_at", "saved_by", "started_from", "agreement", "return", "exam.printing.booklets", "privacy.ai_keeps_nothing", "grading.graders", "grading.graders_see"]);   // the last three: gone (E110, E106), left in an older file as they are
 
   function leaves(o, path = "", out = {}) {
     if (isObj(o)) { for (const k of Object.keys(o)) leaves(o[k], path ? path + "." + k : k, out); if (!Object.keys(o).length && path) out[path] = o; }
@@ -654,16 +646,6 @@ My change:
   const SERVICE_NAME = { bedrock: "Amazon Bedrock", anthropic: "the Anthropic API", none: "no AI service" };
   const LS_NAME = c => c.persona.learning_system === "canvas" ? "Canvas" : c.persona.learning_system === "paper" ? "paper" : (c.persona.learning_system_other || "your learning system");
   const PAPER_NAME = { legal: "Legal", letter: "Letter" };
-  // The graders line (design v2, 5a): "You and 2 other graders grade; ...", "3 graders grade; you do not.", "You grade."
-  function gradersLine(c) {
-    const g = c.grading.graders, o = otherGraders(c);
-    if (g.instructor_grades) return o === 0 ? "You grade." : `You and ${o} other grader${o === 1 ? "" : "s"} grade; send each their package and add the file they send back.`;
-    return `${g.count} grader${g.count === 1 ? " grades" : "s grade"}; you do not. Send each their package and add the file they send back.`;
-  }
-  function gradersToken(c) {
-    const g = c.grading.graders, o = otherGraders(c);
-    return g.instructor_grades ? (o ? `You + ${o} grader${o === 1 ? "" : "s"}` : "You grade") : `${g.count} grader${g.count === 1 ? "" : "s"}`;
-  }
   // One line per thing GradeLoop does, and per job of the instructor, from the saved answers only. page: where the line
   // was set (its link), or null for a line that is always true.
   function agreementLines(c0) {
@@ -703,7 +685,6 @@ My change:
     if (studentWork(c) && ps.on.names_check) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
     const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c);
     if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && show.solutionsAsk(c) && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && show.rubricItemsAsk(c) && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
-    if (s.grade && g.grade_in === "gradeloop") you.push({ text: gradersLine(c), page: "grading" });
     if (studentWork(c) && ps.count) you.push({ text: `Know that you turned off: ${ps.off.map(o => o.label).join(", ")}. Your record of use notes it.`, page: "privacy" });
     return { will, you, badge: ps.badge, shade: ps.shade, count: ps.count };
   }
@@ -772,7 +753,6 @@ My change:
     if (s.print) tokens.push("QR codes");
     if (s.grade && g.grade_in === "gradescope") tokens.push("Gradescope"); else if (s.grade && g.grade_in === "paper") tokens.push("On paper");
     if (aiGrade) tokens.push(g.ai.service === "bedrock" ? "Bedrock" : "Anthropic");
-    if (s.grade && g.grade_in === "gradeloop") tokens.push(gradersToken(c));
     return { title: examTitle(c) || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
       hereName: here === "done" ? "" : GLW.STEP[here].name, continueTo: go, continueName: sol ? sol.name : tg ? tg.name : "", page: sol ? sol.href : tg ? tg.page : null,
       continueScreen: sol ? "solutions" : tg ? tg.screen : null,
@@ -809,9 +789,9 @@ My change:
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
   const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
-    blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, otherGraders, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
+    blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
-    folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, gradersLine, gradersToken, agreementLines, agreementHTML,
+    folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;
 })(typeof window !== "undefined" ? window : globalThis);

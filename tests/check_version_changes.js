@@ -70,7 +70,7 @@ const B64 = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Buffer.
       await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(400); await make(ex); await open(ex); await screen("folder");
       await p.evaluate(e => { window.__pick.push(e); }, ex + "_prep"); await p.click("#folderPick"); await p.waitForSelector("#gateContinue:not(.hide)"); await p.click("#gateContinue"); await screen("units");
       await p.click("#unitsContinue"); await screen("approve"); await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove");
-      await p.waitForSelector("#toZip:not(.hide)"); await still(ex); await p.click("#toUnits"); await screen("units"); };
+      await p.waitForSelector("#toWho:not(.hide)"); await still(ex); await p.click("#toUnits"); await screen("units"); };
     // a change as the page sees one, and the next button in the same instant
     const press = (chg, then) => p.evaluate(([chg, then]) => { for (const [u, f, v] of chg) { const e = document.querySelector(`tr[data-unit="${u}"] [data-f="${f}"]`); if (e.type === "checkbox") e.checked = v; else e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); }
       if (then) document.querySelector(then).click(); }, [chg, then]);
@@ -88,7 +88,7 @@ const B64 = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Buffer.
       check(`F14 ${nm}, then Continue with no wait: version 2 holds the new value, its changes agree, it passes its check, and no other version is made`,
         vs.length === 2 && vs[1].units[0][f] === want && vs[0].units[0][f] !== want && agrees(vs) && run.version === 2 && run.ok, brief(vs, run));
       if (f === "ai") check("F14 after Continue, the solutions and rubrics screen shows version 2's own check, and the answer units show the tick off",
-        await p.isVisible("#toZip") && await p.evaluate(() => GLI.last.version.version) === 2 && (await p.click("#toUnits"), await screen("units")) && !(await p.isChecked('tr[data-unit="0"] [data-f="ai"]')));
+        await p.isVisible("#toWho") && await p.evaluate(() => GLI.last.version.version) === 2 && (await p.click("#toUnits"), await screen("units")) && !(await p.isChecked('tr[data-unit="0"] [data-f="ai"]')));
     }
     });
 
@@ -175,8 +175,8 @@ const B64 = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Buffer.
     const shown = await p.evaluate(() => ({ say: document.getElementById("certSay").textContent, main: [...document.querySelectorAll('section[data-gl-screen="intake-approve"] [data-gl-primary]')].filter(e => e.getClientRects().length).map(e => e.id + ":" + e.textContent).join(","), zip: !document.getElementById("toZip").classList.contains("hide") }));
     check("F15 a version written and not checked, the exam opened again: the page says version 2 was not checked; the main button is Check it now; Change the answer units is there; the zip is not offered; nothing was checked unasked",
       /Version 2 was made, but GradeLoop has not checked it/.test(shown.say) && shown.main === "certAgain:Check it now" && !shown.zip && await p.isVisible("#toUnits") && (await lastRun(E9)).version === 1, JSON.stringify(shown));
-    if (await p.isVisible("#certAgain")) { await p.click("#certAgain"); await p.waitForSelector("#toZip:not(.hide)"); await still(E9); }
-    run = await lastRun(E9); check("F15 Check it now: version 2 is checked and passes, and the zip is offered; the button reads Check again", run.version === 2 && run.ok && await p.isVisible("#toZip") && await p.textContent("#certAgain") === "Check again", JSON.stringify(run));
+    if (await p.isVisible("#certAgain")) { await p.click("#certAgain"); await p.waitForSelector("#toWho:not(.hide)"); await still(E9); }
+    run = await lastRun(E9); check("F15 Check it now: version 2 is checked and passes, and the zip is offered; the button reads Check again", run.version === 2 && run.ok && await p.isVisible("#toWho") && await p.textContent("#certAgain") === "Check again", JSON.stringify(run));
     if (await p.isVisible("#toUnits")) { await p.click("#toUnits"); await screen("units"); await closeUnchecked(E9, 3); }
     if (await p.isVisible("#toUnits")) { await p.click("#toUnits"); await screen("units"); await press([[1, "ai", false]], "#unitsContinue"); await screen("approve"); await still(E9); }
     vs = await versions(E9); run = await lastRun(E9);

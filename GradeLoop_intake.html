@@ -84,12 +84,32 @@
   <div id="certBox" class="hide"><h3>GradeLoop's check of its own files</h3>
     <p id="certSay"></p>
     <ol id="certList"></ol>
-    <div class="row"><button type="button" class="quiet" id="certAgain">Check again</button> <button type="button" class="quiet" id="toUnits" data-gl-goto="intake-units">Change the answer units</button> <button type="button" class="quiet hide" id="toZip" data-gl-goto="intake-zip">Continue: your exam's zip</button></div></div>
+    <div class="row"><button type="button" class="quiet" id="certAgain">Check again</button> <button type="button" class="quiet" id="toUnits" data-gl-goto="intake-units">Change the answer units</button> <button type="button" class="quiet hide" id="toWho" data-gl-goto="intake-who">Continue: Who grades</button></div></div>
   <table><thead><tr><th>Unit</th><th>Points</th><th>Final answer (the rubric's)</th><th>Grading items</th></tr></thead><tbody id="approveBody"></tbody></table>
   <details data-gl-why><summary>What happens and why</summary>
     <p>The solutions and the rubric came with your folder. GradeLoop shows each unit's final answer as the rubric gives it, and, where the solutions word it differently, theirs beside it, for you to compare (E26). Kind A items add points from zero; kind B items take points off the unit's points, and a unit's score never goes below zero.</p>
     <p>When you approve, GradeLoop writes version 1 of the exam record and the files the print shop and the grading shop read, and records who approved and when. A later change makes a new version, never an edit in place.</p>
   </details>
+</section>
+
+<section id="sWho" data-gl-screen="intake-who" class="hide">
+  <h2>Who grades</h2>
+  <p class="lead">Choose who grades each question. You can come back to this screen and change it at any time, also after the print file is made.</p>
+  <table class="who"><thead><tr><th>Question</th><th>Who grades it</th></tr></thead><tbody id="whoBody"></tbody></table>
+  <datalist id="whoNames"></datalist>
+  <p class="muted">A name you type once is offered again for the other questions. The name appears on the package and in the record of use.</p>
+  <div id="graderView" class="hide">
+    <h3>What assistant graders see of the AI's work</h3>
+    <p>Choose one. You always see both the typed reading and the suggested rubric items.</p>
+    <div id="viewRows"></div>
+    <p class="muted">Your choice is recorded with your name and the time, written into each package, and shown in the record of use.</p>
+  </div>
+  <div id="whoChange" class="box hide" role="alertdialog" aria-labelledby="whoChangeSay">
+    <p id="whoChangeSay"></p>
+    <div class="row"><button type="button" id="whoChangeSave">Save the change</button> <button type="button" class="quiet" id="whoChangeCancel">Cancel</button></div></div>
+  <div class="row"><button type="button" id="whoSave" data-gl-primary>Save who grades</button> <span id="whoSaid" role="status"></span></div>
+  <ul id="whoMissing" class="whyline"></ul>
+  <div class="row"><button type="button" class="hide" id="toZip" data-gl-goto="intake-zip">Continue: Your exam's zip</button></div>
 </section>
 
 <section id="sZip" data-gl-screen="intake-zip" class="hide">
@@ -138,7 +158,7 @@ async function dirOf(d, ...path) { try { for (const x of path) d = await d.getDi
 async function fileOf(d, ...path) { const dir = await dirOf(d, ...path.slice(0, -1)); try { return dir ? await (await dir.getFileHandle(path.at(-1))).getFile() : null; } catch (e) { return null; } }
 async function jsonOf(d, ...path) { const f = await fileOf(d, ...path); try { return f ? JSON.parse(await f.text()) : null; } catch (e) { return null; } }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const SCREENS = { folder: "sFolder", gate: "sGate", units: "sUnits", approve: "sApprove", zip: "sZip" };
+const SCREENS = { folder: "sFolder", gate: "sGate", units: "sUnits", approve: "sApprove", who: "sWho", zip: "sZip" };
 let root = null, src = null, ci = null, roles = {}, last = null;
 
 // One thing at a time (F14): every button that reads or writes this exam's record takes its turn here, in the order pressed,
@@ -166,8 +186,9 @@ document.addEventListener("click", e => {
 function show(which) {
   for (const [k, id] of Object.entries(SCREENS)) $(id).classList.toggle("hide", k !== which);
   // the task now and the strip, from gl_steps.js (E5): this route's tasks, the Author route's left out (interface section 1)
-  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : [])];
-  GLS.tasks("intake", $(SCREENS[which]).dataset.glScreen, { skip });
+  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : []), ...(WHO && !WHO.applies ? ["who"] : [])];
+  // graded elsewhere (Gradescope): no Who grades, so the zip stays with the task before it
+  GLS.tasks("intake", which === "zip" && WHO && !WHO.applies ? "intake-approve" : $(SCREENS[which]).dataset.glScreen, { skip });
   // one main button per screen (U-1): on the gate screen, Continue when nothing stops, otherwise Check the folder again
 }
 const busy = (sec, on) => { if (on) $(sec).setAttribute("data-gl-busy", ""); else $(sec).removeAttribute("data-gl-busy"); };
@@ -177,10 +198,15 @@ const setLast = part => { last = freeze(JSON.parse(JSON.stringify({ ...(last || 
 GLW.bar($("wsBar"), { accept: ["exam"], onOpen: h => {
   for (const id of Object.values(SCREENS)) $(id).classList.add("hide");   // nothing of the exam before can be changed while this one opens
   return inTurn(() => openExam(h), true); } });
+let WHO = null;   // who grades, as the exam folder has it (GLW.whoGrades)
 async function openExam(h) {
-  root = h; ci = await GLW.checkin(h);
+  root = h; ci = await GLW.checkin(h); WHO = await GLW.whoGrades(h);
   const source = ci && ci.exam && ci.exam.source;
   $("route").textContent = source === "prepared_folder" || !ci ? "" : "This exam's check-in chose Author. You can still bring in a prepared folder here.";
+  // opened from Grade (Choose or Change who grades): this screen, for any exam graded here, one with no intake record too (E106)
+  if (location.hash === "#who" && WHO.applies && WHO.questions.length) { $("route").textContent = ""; const k = await lastVersion();
+    if (k) { roles = ((await jsonOf(h, "record", "gate.json")) || {}).choices || {}; try { await openVersion(k); } catch (e) { /* the exam's own screens say why; who grades needs none of it */ } }
+    await openWho(); drawNext(); return; }
   const copy = await dirOf(h, "record", "pre_prepared");
   await dropUnwritten();
   const k = await lastVersion();
@@ -530,15 +556,15 @@ function drawCert(res) {
   $("certSay").innerHTML = res.ok ? `<span class="ok">${esc(GLI.CERT_OK)}</span>` : `<span class="bad">GradeLoop found a fault in its own files. Nothing goes to Proof until it is put right.</span>`;
   $("certList").innerHTML = res.checks.map(c => `<li data-code="${esc(c.code)}" data-ok="${c.ok}">${c.ok ? "" : esc(c.text)}</li>`).join("");
   $("certList").querySelectorAll("li[data-ok=true]").forEach(li => li.classList.add("hide"));
-  $("toZip").classList.toggle("hide", !res.ok);
+  $("toWho").classList.toggle("hide", !res.ok); $("toWho").textContent = WHO && !WHO.applies ? "Continue: your exam's zip" : "Continue: Who grades";
   approvePrimary();
 }
 // U-1, U-8: once the exam is approved, the one main button is what to do now: the zip when the check passes, Check again
 // when not; before the approval it is Approve
 function approvePrimary() {
-  const done = $("intakeApprove").disabled, ok = !$("toZip").classList.contains("hide");
-  for (const b of [$("intakeApprove"), $("toZip"), $("certAgain")]) b.removeAttribute("data-gl-primary");
-  (!done ? $("intakeApprove") : ok ? $("toZip") : $("certAgain")).setAttribute("data-gl-primary", "");
+  const done = $("intakeApprove").disabled, ok = !$("toWho").classList.contains("hide");
+  for (const b of [$("intakeApprove"), $("toWho"), $("certAgain")]) b.removeAttribute("data-gl-primary");
+  (!done ? $("intakeApprove") : ok ? $("toWho") : $("certAgain")).setAttribute("data-gl-primary", "");
 }
 // an exam whose version is already made opens on the approval screen, with its last check (section 4)
 async function openVersion(k) {
@@ -555,7 +581,7 @@ async function openVersion(k) {
 function drawUnchecked(k) {
   $("certSay").innerHTML = `<span class="bad">Version ${k} was made, but GradeLoop has not checked it: the page was closed before the check finished. Nothing goes to Proof until it is checked.</span> <b>Press Check it now</b>, or change the answer units.`;
   $("certList").innerHTML = ""; $("certList").removeAttribute("data-gl-done"); $("certAgain").textContent = "Check it now";
-  $("certBox").classList.remove("hide"); $("certBox").setAttribute("data-gl-unchecked", ""); $("toZip").classList.add("hide"); approvePrimary();
+  $("certBox").classList.remove("hide"); $("certBox").setAttribute("data-gl-unchecked", ""); $("toWho").classList.add("hide"); approvePrimary();
 }
 // The page's own Continue (P1, E59): shown once it leads elsewhere, that is once version 1 is certified (then: Proof)
 async function drawNext() {
@@ -563,7 +589,68 @@ async function drawNext() {
   try { n = await GLW.continueBar(el, root); } catch (e) { n = null; }
   el.classList.toggle("hide", !n || n.href === "GradeLoop_intake.html");
 }
-$("toZip").onclick = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); };
+const openZip = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); };
+$("toZip").onclick = openZip;
+$("toWho").onclick = () => inTurn(async () => { WHO = await GLW.whoGrades(root); return WHO.applies ? openWho() : openZip(); });
+
+// ------------------------------------------------------------------ who grades (E105 to E107): asked here once, for every question
+// WD, the screen's draft: for each question "" (Me), a name, null (Assistant grader, no name yet) or undefined (not chosen);
+// view: what assistant graders see, asked only with an assistant grader and AI-assisted grading. Written by GLW.saveWhoGrades to
+// record\who_grades.json, never into the exam's record: it makes no version and is not frozen by the print file.
+let WD = { g: {}, view: null };
+const names = qs => qs.map(x => x.name).join(", ");
+const whoBy = () => byName() || $("intakeBy").value.trim() || WHO.by || "";
+async function openWho() {
+  WHO = await GLW.whoGrades(root);
+  // an exam with no check-in: the name typed on Grade, where this screen was opened from, else the approver's
+  if (!byName()) { let n = ""; try { n = localStorage.getItem("gl-grader") || ""; } catch (e) { /* none kept */ } const a = await jsonOf(root, "solutions_approval.json"); WHO.by = n.trim() || (a && a.approved_by) || ""; }
+  WD = { g: { ...WHO.graders }, view: WHO.view };
+  $("whoChange").classList.add("hide"); drawWho(); show("who");
+}
+function whoLacks() {
+  const none = WHO.questions.filter(x => WD.g[x.q] === undefined), noName = WHO.questions.filter(x => WD.g[x.q] === null), any = WHO.questions.some(x => WD.g[x.q] || WD.g[x.q] === null), out = [];
+  if (none.length) out.push(`Choose who grades ${names(none)}.`);
+  if (noName.length) out.push(`Type the assistant grader's name for ${names(noName)}.`);
+  if (any && WHO.ai && !WD.view) out.push("Choose what assistant graders see of the AI's work.");
+  return { out, any };
+}
+const whoSame = () => WHO.saved && WHO.questions.every(x => WHO.graders[x.q] === WD.g[x.q]) && (!whoLacks().any || !WHO.ai || WHO.view === WD.view);
+const when = t => new Date(t).toLocaleString([], { dateStyle: "long", timeStyle: "short" }), day = t => new Date(t).toLocaleDateString([], { dateStyle: "long" });
+function drawWho() {
+  $("whoBody").innerHTML = WHO.questions.map(x => { const v = WD.g[x.q], other = v === null || !!v;
+    return `<tr data-who="${x.q}"><td><b>${esc(x.name)}</b> <span class="muted">${x.points} pts</span></td><td><button type="button" class="small${v === "" ? "" : " quiet"}" data-me="${x.q}" aria-pressed="${v === ""}">Me</button> <button type="button" class="small${other ? "" : " quiet"}" data-other="${x.q}" aria-pressed="${other}">Assistant grader</button>`
+      + (other ? ` <input type="text" list="whoNames" data-as="${x.q}" value="${esc(v || "")}" placeholder="the assistant grader's name" aria-label="${esc(x.name)}: the assistant grader's name" autocomplete="off">` : "") + "</td></tr>"; }).join("");
+  $("viewRows").innerHTML = Object.entries(GLW.VIEWS).map(([v, t]) => `<p><label><input type="radio" name="graderView" data-gl-view="${v}" value="${v}"${WD.view === v ? " checked" : ""}> ${t}</label>`
+    + (WHO.carried && WHO.view === v ? ` <span class="muted" data-carried>Chosen on ${esc(day(WHO.chosen_at))} by ${esc(WHO.chosen_by)}. Change it here if you wish.</span>` : "") + "</p>").join("");
+  $("whoBody").querySelectorAll("[data-me]").forEach(b => b.onclick = () => { WD.g[b.dataset.me] = ""; drawWho(); });
+  $("whoBody").querySelectorAll("[data-other]").forEach(b => b.onclick = () => { const q = b.dataset.other; if (!WD.g[q]) WD.g[q] = null; drawWho(); $("whoBody").querySelector(`[data-as="${q}"]`).focus(); });
+  // typing never redraws the box being typed in; a name that is the instructor's own is Me, once the box is left
+  $("whoBody").querySelectorAll("[data-as]").forEach(i => { i.oninput = () => { WD.g[i.dataset.as] = i.value.trim() || null; paintWho(); }; i.onchange = () => { if (i.value.trim() && i.value.trim().toLowerCase() === whoBy().toLowerCase()) { WD.g[i.dataset.as] = ""; drawWho(); } }; });
+  $("viewRows").querySelectorAll("[data-gl-view]").forEach(i => i.onchange = () => { WD.view = i.value; $("viewRows").querySelectorAll("[data-carried]").forEach(e => e.classList.toggle("hide", WHO.view !== i.value)); paintWho(); });
+  paintWho();
+}
+function paintWho() {
+  const { out, any } = whoLacks(), done = whoSame();
+  $("whoNames").innerHTML = [...new Set(Object.values(WD.g).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join("");
+  $("graderView").classList.toggle("hide", !(any && WHO.ai));
+  $("whoMissing").innerHTML = out.map(t => `<li>${esc(t)}</li>`).join(""); $("whoMissing").classList.toggle("hide", !out.length);
+  GLW.need($("whoSave"), out.length ? "grey" : done ? "isdone" : "need", out.join(" "));
+  $("whoSaid").innerHTML = done ? `<span class="ok">Saved by ${esc(WHO.saved_by)} on ${esc(when(WHO.saved_at))}.</span>` : "";
+  $("toZip").classList.toggle("hide", !(done && last && last.version));     // an exam with no intake record has no zip: the page's own Continue leads on
+  for (const b of [$("whoSave"), $("toZip")]) b.removeAttribute("data-gl-primary");
+  (done && !$("toZip").classList.contains("hide") ? $("toZip") : $("whoSave")).setAttribute("data-gl-primary", "");
+}
+$("whoSave").onclick = () => { if (whoLacks().out.length || whoSame()) return;
+  return inTurn(async () => { const hit = GLW.packagesAffected(await jsonOf(root, "handoff", "packages.json"), WHO, { ...WD.g }, whoLacks().any && WHO.ai ? WD.view : null);
+    if (!hit.length) return keepWho();
+    $("whoChangeSay").textContent = `This change affects packages already made: ${hit.join(", ")}. After you save, make them again on the Grade page. Grades already added stay as they are.`;
+    $("whoChange").classList.remove("hide"); $("whoChange").scrollIntoView({ block: "center" }); }); };
+$("whoChangeSave").onclick = () => { $("whoChange").classList.add("hide"); if (whoLacks().out.length) return; return inTurn(keepWho); };
+$("whoChangeCancel").onclick = () => inTurn(openWho);
+async function keepWho() {
+  const by = WHO.by; WHO = await GLW.saveWhoGrades(root, { graders: Object.fromEntries(WHO.questions.map(x => [x.q, WD.g[x.q]])), view: WD.view, by: whoBy() }); WHO.by = by;
+  WD = { g: { ...WHO.graders }, view: WHO.view || WD.view }; drawWho(); await drawNext();
+}
 $("zipBack").onclick = () => inTurn(async () => { const k = await lastVersion(); if (k) await openVersion(k); });
 $("zipUnits").onclick = () => $("toUnits").onclick();
 
@@ -596,7 +683,7 @@ async function zipEntries(rec) {
   files["gradeloop/solutions_approval.json"] = await rawOf("solutions_approval.json");
   files["gradeloop/exam_record.json"] = await rawOf("record", "v" + k, "exam_record.json");
   for (let j = 1; j < k; j++) files[`gradeloop/versions/v${j}.json`] = await rawOf("record", "v" + j, "exam_record.json");
-  for (const [n, path] of [["gate.json", ["record", "gate.json"]], ["certifications.json", ["record", "certifications.json"]], ["steps.json", ["record", "steps.json"]], ["checkin.json", ["checkin.json"]]]) { const b = await rawOf(...path); if (b) files["gradeloop/" + n] = b; }
+  for (const [n, path] of [["gate.json", ["record", "gate.json"]], ["certifications.json", ["record", "certifications.json"]], ["steps.json", ["record", "steps.json"]], ["checkin.json", ["checkin.json"]], ["who_grades.json", ["record", "who_grades.json"]]]) { const b = await rawOf(...path); if (b) files["gradeloop/" + n] = b; }
   const pr = await rawOf("exam", "exam.json"); if (pr) files["gradeloop/print_record.json"] = pr;
   for (const [p, b] of Object.entries(pre)) files["gradeloop/pre_prepared/" + p] = b;
   for (const [p, b] of Object.entries(files)) if (!b) delete files[p];
@@ -682,7 +769,7 @@ async function resumeFromZip(files, m, same) {
     for (const [p, b] of Object.entries(files)) {
       if (p.startsWith("gradeloop/pre_prepared/")) await put(rec, "pre_prepared/" + p.slice("gradeloop/pre_prepared/".length), b);
       else if (p.startsWith("gradeloop/versions/")) await put(rec, p.slice("gradeloop/versions/".length).replace(/\.json$/, "") + "/exam_record.json", b);
-      else if (["gradeloop/gate.json", "gradeloop/certifications.json", "gradeloop/steps.json"].includes(p)) await put(rec, p.slice("gradeloop/".length), b);
+      else if (["gradeloop/gate.json", "gradeloop/certifications.json", "gradeloop/steps.json", "gradeloop/who_grades.json"].includes(p)) await put(rec, p.slice("gradeloop/".length), b);
     }
     await put(rec, `v${m.version}/exam_record.json`, files["gradeloop/exam_record.json"]);
     await put(rec, "given_back.json", enc(JSON.stringify({ gradeloop_given_back: 1, zips: [{ name: "(picked up)", version: m.version, version_fingerprint: m.fingerprint, fingerprint: null, at: new Date().toISOString() }] }, null, 2) + "\n"));

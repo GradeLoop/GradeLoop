@@ -12,7 +12,7 @@
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), http = require("http");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8817, B = `http://127.0.0.1:${PORT}/`;
-const CASES = [["gb99_one", 1, "one grader"], ["gb99_three", 3, "three graders"]];
+const CASES = [["gb99_one", 1, "one grader"], ["gb99_three", 3, "assistant graders"]];
 const results = [];
 function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? "  (" + detail + ")" : ""}`); }
 
@@ -39,7 +39,7 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
       await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.waitForTimeout(800);
       await p.evaluate(async n => { document.getElementById("grader").value = "A. Tester99"; await openFolder(await (await navigator.storage.getDirectory()).getDirectoryHandle(n), "exam"); }, name);
       await until(vis, "v6"); };
-    const toBoard = async () => { await p.click("#toGrade"); await until(vis, "v2"); await until(() => document.querySelectorAll("#board tr").length === 3); };
+    const toBoard = async () => { await p.click("#toGrade"); await until(vis, "v2"); await until(() => document.querySelectorAll("#board tr").length >= 3); };
     const claims = name => p.evaluate(async n => { const out = []; for await (const [k] of (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(n)).getDirectoryHandle("grading")).getDirectoryHandle("checkout")).entries()) out.push(k); return out; }, name);
 
     await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.waitForTimeout(800);
@@ -49,13 +49,15 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
       const put = async (dir, m, data) => { const w = await (await dir.getFileHandle(m, { create: true })).createWritable(); await w.write(data); await w.close(); };
       const c = GLC.blank(); Object.assign(c.persona, { name: "A. Tester99", chat_assistants: ["Claude", "Gemini"] });
       Object.assign(c.exam, { course: "DEMO 101", title: "Final Exam", term: "Winter 2027", folder_name: n }); Object.assign(c.exam.printing, { students: 3, extra_copies: 0 });
-      c.grading.graders = { count, instructor_grades: true };
       GLC.settle(c); GLC.aiSettle(c);
       const sig = { signed_by: "A. Tester99", signed_at: "2026-12-21T09:00:00-08:00" }, html = GLC.agreementHTML(c, sig); c.agreement = { ...sig, sha256: await GLC.sha256(html) };
       await put(d, "agreement.html", html); await put(d, "checkin.json", JSON.stringify(c));
       const g = await sub(d, "grading"), cr = await sub(g, "crops"), rb = await sub(g, "rubric");
-      const boxes = ["Q1", "Q2", "Q3"].map((name, i) => ({ name, points: 10, page: 3, rect_mm: [15, 80, 200, 180], region_id: "q0" + i, text: "An invented question." }));
+      const boxes = ["Q1", "Q2", "Q3", ...(count > 1 ? ["Q4"] : [])].map((name, i) => ({ name, points: 10, page: 3, rect_mm: [15, 80, 200, 180], region_id: "q0" + i, text: "An invented question." }));
       await put(await sub(g, "exam"), "exam.json", JSON.stringify({ code: "GB99", course: "DEMO 101", pages: 4, identity: [1, 2], crops: "crops", boxes }));
+      // who grades (E107): with Q4 given to an assistant grader there is check-out; with every question the instructor's, none
+      await put(await sub(d, "record"), "who_grades.json", JSON.stringify({ gradeloop_who_grades: 1, graders: Object.fromEntries(boxes.map((b, i) => ["q0" + i, i === 3 ? "Sam" : ""])), assistant_graders_see: count > 1 ? "both" : null,
+        chosen_by: "A. Tester99", chosen_at: "2026-12-21T09:00:00-08:00", saved_by: "A. Tester99", saved_at: "2026-12-21T09:00:00-08:00", history: [] }));
       const cv = document.createElement("canvas"); cv.width = 740; cv.height = 400; const x = cv.getContext("2d");
       for (const bk of ["991", "992", "993"]) { const bd = await sub(cr, bk);
         for (const u of boxes) { x.fillStyle = "#fff"; x.fillRect(0, 0, 740, 400); x.fillStyle = "#000"; x.font = "48px serif"; x.fillText(`invented ${bk} ${u.name}`, 40, 120);
@@ -79,7 +81,7 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
         states: [...document.querySelectorAll("#board [data-state]")].map(r => r.getAttribute("data-state")) }));
       if (one) check("F12 one grader: nowhere on the board \"check out\", \"free\" or \"you have\"; the sentence says \"available\"; no [data-take]",
         !/check(ed|ing|s)?[ -]?out|\bfree\b|you have/i.test(brd.text) && /Press Grade in the row of an available question\./.test(brd.sentence) && brd.take === 0 && brd.states.every(x => x === "available"), JSON.stringify(brd));
-      else check("F12 three graders: check-out stays, and the sentence says \"available\", not \"free\" (G8)",
+      else check("F12 with an assistant grader: check-out stays, and the sentence says \"available\", not \"free\" (G8)",
         /Check out an available question to grade it\./.test(brd.sentence) && !/\bfree\b/.test(brd.text) && brd.take === 3, JSON.stringify(brd));
 
       // ---- F13: opened from the board
@@ -92,7 +94,7 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
       check(`F13 ${who}: the row's button opens Q1 with its three answer cards, with no page error`, opened && !pe.length, pe.join(" | "));
       check(`F12 ${who}: while Q1 opens, the board says ${one ? "\"Opening Q1\", with no check-out" : "\"Checking out Q1\""}`, one ? /Opening Q1/.test(msg) && !/check/i.test(msg) : /Checking out Q1/.test(msg), msg);
       await p.click("#c0 [data-it=\"i1\"]"); await p.waitForTimeout(300); await p.click("#handBack"); await until(vis, "v2");
-      await until(() => document.querySelectorAll("#board tr").length === 3 && !document.querySelector("#board [aria-disabled]"));
+      await until(() => document.querySelectorAll("#board tr").length >= 3 && !document.querySelector("#board [aria-disabled]"));
 
       // ---- F13: Done pressed while the answers still load
       await slow(700); await p.click(take(1)); await until(vis, "v3"); await p.waitForTimeout(300); await p.click("#handBack"); await until(vis, "v2"); await p.waitForTimeout(3500);

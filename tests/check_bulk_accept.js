@@ -62,8 +62,8 @@ const CASE = "ba99_exam";
     await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.waitForTimeout(1200);
     await p.evaluate(async name => { document.getElementById("grader").value = "Dr. Test99"; await openFolder(await (await navigator.storage.getDirectory()).getDirectoryHandle(name), "exam"); }, CASE);
     await until(() => typeof shown !== "undefined" && shown === 6);
-    await p.click("#toGrade"); await until(() => document.querySelectorAll("[data-take]").length > 0);
-    await p.click('[data-take="0"]');   // Check out, for Q1
+    await p.click("#toGrade"); await until(() => document.querySelectorAll("[data-grade]").length > 0);
+    await p.click('[data-grade="0"]');   // Grade, for Q1: every question is the instructor's, so there is no check-out (E107)
     await until(() => !document.getElementById("v3").classList.contains("hide") && document.querySelectorAll("[data-it]").length > 0);
     if (!(await p.isChecked("#aiOn"))) await p.click("#aiOn");
     await until(() => !!document.getElementById("acceptAll"));

@@ -104,8 +104,6 @@
 
     // ---------------------------------------------------------------- 5 Grade
     F("grade", "Open", "grader", "Your name", true, from("persona.name")),
-    F("grade", "Rubrics and who grades what", "viewRead", "Other graders see the AI's typed reading", false, from("grading.graders_see")),
-    F("grade", "Rubrics and who grades what", "viewSugg", "Other graders see the AI's suggested rubric items", false, from("grading.graders_see")),
     F("grade", "Rubrics for the whole exam", "exWho1", "Which chat assistant will you use? (solve)", true, from("grading.solutions_by")),
     F("grade", "Rubrics for the whole exam", "exWho2", "Which chat assistant will you use? (draft)", true, from("grading.rubric_items_by")),
     A("grade", "Rubrics and who grades what", "writeRubric", "Write the rubric (one per question)", [], "", "approved", { row: true, ...asked("each question's rubric is yours to approve") }),
@@ -201,7 +199,6 @@
   const placeholderCode = code => { const c = String(code || "").trim().toUpperCase(); return !c || c === "EXAM" || /^(.)\1+$/.test(c); };
   const CHAT_NAMES = GLC ? GLC.CHATS.filter(x => x !== "Other") : ["Claude", "ChatGPT", "Gemini", "Microsoft Copilot"];
   const chatOf = v => (CHAT_NAMES.includes(v) ? v : "");
-  const SEE = { reading_and_suggestions: [true, true], reading: [true, false], suggestions: [false, true], neither: [false, false] };
   const TRANSFORMER = { canvas: "canvas.py" };
 
   // prefill(page, c): { id: value } for the page's fields, from the check-in c (format 2, as GLC.load gives it).
@@ -228,13 +225,12 @@
     if (page === "reader") { const ai = g.ai || {};
       return { prov: ["bedrock", "anthropic", "none"].includes(ai.service) ? ai.service : undefined, region: ai.service === "bedrock" && ai.region ? ai.region : undefined,
         model: ai.service !== "none" && ai.model ? ai.model : undefined, ai_grading: !!s.ai_grading }; }
-    if (page === "grade") { const see = SEE[g.graders_see];
-      return { grader: name, rBy: name, aiOn: !!s.ai_grading, viewRead: see ? see[0] : undefined, viewSugg: see ? see[1] : undefined,
+    if (page === "grade") {
+      return { grader: name, rBy: name, aiOn: !!s.ai_grading,
         sWho: chatOf(g.solutions_by) || undefined, exWho1: chatOf(g.solutions_by) || undefined,
         dWho: chatOf(g.rubric_items_by) && g.rubric_items_by !== g.solutions_by ? g.rubric_items_by : undefined,
         exWho2: chatOf(g.rubric_items_by) && g.rubric_items_by !== g.solutions_by ? g.rubric_items_by : undefined,
-        rMode: ["add", "subtract"].includes(g.scoring) ? g.scoring : undefined,
-        otherGraders: g.grade_in === "gradeloop" && g.graders && GLC ? GLC.otherGraders(c) : undefined }; }
+        rMode: ["add", "subtract"].includes(g.scoring) ? g.scoring : undefined }; }
     if (page === "ret") return { transformer: p.learning_system === "other" ? "" : TRANSFORMER[p.learning_system], keep_scans: !!on.keep_scans };
     return {};
   }
@@ -263,7 +259,8 @@
   const TASKS = [
     { id: "bring", name: "Bringing in your exam", page: "intake", screens: ["intake-folder", "intake-gate"] },
     { id: "units", name: "Checking the answer units", page: "intake", screens: ["intake-units"] },
-    { id: "approve", name: "Approving the solutions and rubrics", page: "intake", screens: ["intake-approve", "intake-zip"] },
+    { id: "approve", name: "Approving the solutions and rubrics", page: "intake", screens: ["intake-approve"] },
+    { id: "who", name: "Who grades", page: "intake", screens: ["intake-who", "intake-zip"] },
     { id: "format", name: "Formatting your exam", page: "print", screens: ["author-format"] },
     { id: "figures", name: "Marking the figures", page: "print", screens: ["author-figures"] },
     { id: "content", name: "Checking every question", page: "print", screens: ["author-content"] },
@@ -280,7 +277,7 @@
   ];
   // The tasks each route leaves out (checkin.json exam.source: "prepared_folder", or "author", which a check-in from before
   // this release is read as, E15)
-  const ROUTE_SKIP = { author: ["bring", "units", "approve"], prepared_folder: ["format", "figures", "content", "solutions"] };   // solutions: approved in the intake (interface section 1 item 4)
+  const ROUTE_SKIP = { author: ["bring", "units", "approve", "who"], prepared_folder: ["format", "figures", "content", "solutions"] };   // solutions: approved in the intake (interface section 1 item 4)
   const routeOf = c => c && c.exam && c.exam.source === "prepared_folder" ? "prepared_folder" : "author";
   const routeTasks = route => TASKS.filter(t => !(ROUTE_SKIP[route] || []).includes(t.id));
   // Screens that open a page and belong to no task (E11: choosing the folder)

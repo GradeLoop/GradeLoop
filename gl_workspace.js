@@ -606,6 +606,62 @@
     if (n(false, "cleared")) out.push(`${count(n(false, "cleared"), "other answer")} cleared by you`);
     return out.join("; ");
   }
+  // ------------------------------------------------------------------ who grades (E105, E106): one plan, one reader and one writer
+  // <exam folder>\record\who_grades.json: who grades each question ("" is the instructor), what assistant graders see of the AI's
+  // work, who chose and saved it and when, with every earlier plan in history. It is kept outside grading\, which Sort and match
+  // makes again. Written by Bring in your exam's Who grades screen only; Grade, Where am I? and the record of use read it here.
+  const VIEWS = { both: "The typed reading and the suggested rubric items", reading: "The typed reading only", suggestions: "The suggested rubric items only", neither: "Neither: the handwriting only" };
+  const viewFlags = v => ({ reading: v === "both" || v === "reading", suggestions: v === "both" || v === "suggestions" });
+  const viewName = f => f.reading && f.suggestions ? "both" : f.reading ? "reading" : f.suggestions ? "suggestions" : "neither";
+  const VIEW14 = { reading_and_suggestions: "both", reading: "reading", suggestions: "suggestions", neither: "neither" };
+  // a time as people read it here, "2026-12-23T11:02:31-08:00" (the check-in's rule 13); one kept in UTC by 1.4 is put in this form
+  const localISO = t => { const d = t ? new Date(t) : new Date(); if (isNaN(d) || (t && !/Z$/.test(t))) return String(t || ""); const o = -d.getTimezoneOffset(), p = n => String(Math.abs(n)).padStart(2, "0");
+    return new Date(d.getTime() + o * 60000).toISOString().slice(0, 19) + (o < 0 ? "-" : "+") + p(Math.trunc(o / 60)) + ":" + p(o % 60); };
+  const asObj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+  // The questions: the exam record's last version on the prepared route, else the print file's, else the grading folder's
+  async function whoQuestions(ex) {
+    let k = 0; while (await fileOf(ex, "record", "v" + (k + 1), "exam_record.json")) k++;
+    const rec = k ? await jsonOf(ex, "record", "v" + k, "exam_record.json") : null;
+    if (rec && Array.isArray(rec.units)) return rec.units.map(u => ({ q: qidOf(u.n), name: u.name, points: u.points }));
+    const e = (await jsonOf(ex, "exam", "exam.json")) || (await jsonOf(ex, "grading", "exam", "exam.json"));
+    return ((e && e.boxes) || []).map((b, i) => ({ q: qidOf(i), name: b.name || qidOf(i), points: b.points }));
+  }
+  // { applies: graded in GradeLoop; ai: the AI assists, so what assistant graders see is asked; questions; graders; view (null: not
+  //   chosen); chosen_by, chosen_at; saved: a plan is on record for every question; saved_by, saved_at, history; carried: the view
+  //   comes from 1.4 }. A 1.4 folder is read, never rewritten: who grades from grading\assign.json (no file: the instructor grades
+  // every question), the view from grader_view.json, else from a signed check-in that had other graders and so showed the question.
+  async function whoGrades(ex) {
+    const ck = await jsonOf(ex, "checkin.json"), g = asObj(ck && ck.grading), s = asObj(ck && ck.services);
+    const out = { applies: !ck || (!s.format_only && !!s.grade && g.grade_in === "gradeloop"), ai: !ck || (!!s.ai_grading && asObj(g.ai).service !== "none"),
+      questions: await whoQuestions(ex), graders: {}, view: null, chosen_by: "", chosen_at: "", saved: false, saved_by: "", saved_at: "", history: [], carried: false };
+    const j = await jsonOf(ex, "record", "who_grades.json");
+    if (j && j.gradeloop_who_grades) {
+      Object.assign(out, { graders: asObj(j.graders), view: VIEWS[j.assistant_graders_see] ? j.assistant_graders_see : null, chosen_by: j.chosen_by || "", chosen_at: j.chosen_at || "", saved_by: j.saved_by || "", saved_at: j.saved_at || "", history: Array.isArray(j.history) ? j.history : [] });
+      out.saved = out.questions.length > 0 && out.questions.every(x => typeof out.graders[x.q] === "string"); return out;
+    }
+    const asg = await jsonOf(ex, "grading", "assign.json"), old = asObj(g.graders);
+    if (!ck || g.graders || asg) for (const x of out.questions) out.graders[x.q] = String(asObj(asg)[x.q] || "");
+    const gv = await jsonOf(ex, "grading", "exam", "grader_view.json"), sig = asObj(ck && ck.agreement);
+    if (gv && gv.set_at) Object.assign(out, { view: viewName({ reading: gv.reading !== false, suggestions: gv.suggestions !== false }), chosen_by: gv.set_by || "", chosen_at: localISO(gv.set_at), carried: true });
+    else if (out.ai && VIEW14[g.graders_see] && sig.signed_at && (old.count | 0) - (old.instructor_grades ? 1 : 0) > 0) Object.assign(out, { view: VIEW14[g.graders_see], chosen_by: sig.signed_by || "", chosen_at: sig.signed_at, carried: true });
+    return out;
+  }
+  const assistants = who => [...new Set(Object.values((who && who.graders) || {}).filter(Boolean))];
+  async function saveWhoGrades(ex, { graders, view, by }) {
+    const was = await whoGrades(ex), at = localISO(), old = await jsonOf(ex, "record", "who_grades.json"), any = Object.values(graders).some(Boolean) && was.ai;
+    const same = any && was.view === view && !!was.chosen_at;       // a choice left as it was keeps who made it and when
+    const j = { gradeloop_who_grades: 1, graders, assistant_graders_see: any ? view : null, chosen_by: any ? (same ? was.chosen_by : by) : "", chosen_at: any ? (same ? was.chosen_at : at) : "", saved_by: by, saved_at: at,
+      history: [...((old && Array.isArray(old.history) && old.history) || []), ...(old ? [{ graders: old.graders, assistant_graders_see: old.assistant_graders_see, chosen_by: old.chosen_by, chosen_at: old.chosen_at, saved_by: old.saved_by, saved_at: old.saved_at }] : [])] };
+    await writeFile(await ex.getDirectoryHandle("record", { create: true }), "who_grades.json", JSON.stringify(j, null, 2) + "\n");
+    return whoGrades(ex);
+  }
+  // The packages already made that a plan leaves out of date: other questions, or, while its grades are not in, another view
+  function packagesAffected(made, was, graders, view) {
+    const qs = (o, n) => Object.keys(o).filter(q => o[q] === n).sort().join(), F = v => JSON.stringify(viewFlags(v));
+    return [...new Set((made || []).filter(m => !m.replaced_by && (qs(graders, m.grader) !== [...m.questions].sort().join()
+      || (!m.handed_back && was.ai && view && F(view) !== JSON.stringify(viewFlags(m.grader_view ? viewName(m.grader_view) : "both"))))).map(m => m.grader))];
+  }
+
   async function examStatus(ex) {
     const top = await names(ex), hasDir = n => has(top, n, "directory");
     const S = { name: ex.name, items: [] }, add = it => { S.items.push(it); return it; };
@@ -639,7 +695,8 @@
     if (S.route === "prepared_folder") {
       let k = 0; while (await fileOf(ex, "record", "v" + (k + 1), "exam_record.json")) k++;
       const cf = k ? await jsonOf(ex, "record", "certifications.json") : null, run = cf && Array.isArray(cf.runs) ? cf.runs.filter(r => r.version === k).at(-1) : null, cert = !!(run && run.ok);
-      add({ id: "intake", step: "1a", title: "Exam brought in and approved", href: PAGES.intake, done: cert || !!printFile,
+      const who = await whoGrades(ex);    // who grades is asked here, right after the approval; an exam already printed is past it (E106)
+      add({ id: "intake", step: "1a", title: "Exam brought in and approved", href: PAGES.intake, done: (cert && (who.saved || !who.applies)) || !!printFile,
         detail: cert ? `version ${k} approved and checked` : k ? `version ${k}: GradeLoop's check of its own files has not passed` : "Bring in your exam: the folder, the answer units, one approval" });
     } else add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
     add({ id: "print", step: "1b", title: "Print file made", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Print: one booklet per student" });
@@ -687,7 +744,7 @@
     const g = await dirOf(ex, "grading"), exam = g ? await jsonOf(g, "exam", "exam.json") : null, boxes = exam && exam.boxes ? exam.boxes : [];
     let exams = [];
     if (g) { const b = await dirOf(g, exam && exam.crops ? exam.crops : "bodies"); if (b) exams = (await names(b)).filter(([n, k]) => exam && exam.crops ? k === "directory" : /\.pdf$/i.test(n)).map(([n]) => n.replace(/\.pdf$/i, "")); }
-    const asg = (g && await jsonOf(g, "assign.json")) || {}, made = (await jsonOf(ex, "handoff", "packages.json")) || [];
+    const plan = await whoGrades(ex), asg = plan.graders, made = (await jsonOf(ex, "handoff", "packages.json")) || [];
     let lastResult = 0; const Qs = [], heldAll = [];   // heldAll: every answer ever held or kept out (heldInfo)
     // G1, G13: Check for names covers neither a unit graded by people only nor a box confirmed blank
     const bj = g ? await jsonOf(g, "ai", "blank.json") : null, blank = new Set(bj && bj.confirmed && Array.isArray(bj.boxes) ? bj.boxes.filter(b => !(bj.confirmed.unmarked || []).includes(b)) : []);
@@ -1189,7 +1246,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

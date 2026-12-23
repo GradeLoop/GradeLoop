@@ -177,7 +177,12 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   // 1.4.1 (W24, E95): the demo ships with its five rubrics approved, so Grade opens with nothing to copy or approve
   const appr = await p.evaluate(async () => (await GLW.solutionsState(examRoot)).questions.map(x => x.ok));
   if (appr.length !== 5 || !appr.every(Boolean) || (await p.getAttribute("#toGrade", "aria-disabled")) === "true") throw new Error("Grade did not open the demo with all five rubrics approved: " + JSON.stringify(appr));
-  for (const q of [3, 4]) { await p.click(`[data-other="${q}"]`); await p.waitForTimeout(400); await p.fill(`[data-as="${q}"]`, "TA One"); await p.dispatchEvent(`[data-as="${q}"]`, "change"); await p.waitForTimeout(700); }
+  // who grades, on Bring in your exam (E106): Q3 and Q4 to an assistant grader, who sees both; then Grade again
+  await p.click("#whoLink"); await p.waitForSelector("#sWho:not(.hide)"); await p.waitForTimeout(500);
+  for (const q of ["q03", "q04"]) { await p.click(`[data-other="${q}"]`); await p.fill(`[data-as="${q}"]`, "TA One"); }
+  await p.click('[data-gl-view="both"]'); await p.click("#whoSave"); await p.waitForFunction(() => /^Saved by /.test(document.getElementById("whoSaid").textContent), null, { timeout: 20000 });
+  await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(600);
+  await p.fill("#grader", "Demo Instructor"); await p.click("[data-open]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(1200);
   await p.click("#toGrade"); await p.waitForSelector("#v2:not(.hide)");
   const gradeAll = async () => { await p.waitForFunction(() => document.querySelectorAll(".card").length > 0, null, { timeout: 180000 }); await p.waitForTimeout(300);
     const n = await p.$$eval(".card", c => c.length); for (let k = 0; k < n; k++) { await p.keyboard.press("1"); if (k % 2) await p.keyboard.press("2"); await p.keyboard.press("Enter"); }
@@ -190,6 +195,9 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const z = await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), hd = await (await r.getDirectoryHandle("DEMO101_exam")).getDirectoryHandle("handoff");
     for await (const [nm, h] of hd.entries()) if (nm.endsWith(".zip")) { const u8 = new Uint8Array(await (await h.getFile()).arrayBuffer()); let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); } });
   const pkg = unzip(Buffer.from(z, "base64")), pkgFiles = Object.keys(pkg);
+  // E112: the assistant graders' guide is in the package, byte for byte, without its logo line and the empty line under it
+  { const g = fs.readFileSync(path.join(ROOT, "ASSISTANT_GRADERS.md")), cut = g.subarray(g.indexOf(10, g.indexOf(10) + 1) + 1);
+    if (!pkg["START_HERE.txt"] || Buffer.compare(Buffer.from(pkg["START_HERE.txt"]), cut)) throw new Error("START_HERE.txt in the package is not ASSISTANT_GRADERS.md without its first two lines"); }
   setupDir("TA_package", pkgFiles, f => pkg[f]); await copyIn("TA_package", pkgFiles);
   await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(500);
   await p.fill("#grader", "TA One"); await pick("TA_package"); await p.click("[data-choose]"); await p.waitForSelector("#v2:not(.hide)"); await p.waitForTimeout(800);

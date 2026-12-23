@@ -57,7 +57,12 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   check("P1b version 1 whose last check failed: still Bring in your exam (nothing goes to Proof)", t.page === "GradeLoop_intake.html", JSON.stringify(t));
   ex.dir("record").put("certifications.json", JSON.stringify({ runs: [{ version: 1, ok: false }, { version: 1, ok: true }] }));
   S = await W.examStatus(ex); t = W.stepTarget(S, W.hereStep(S, S.path)); n = await W.nextStep(ex);
-  check("P1c version 1 certified: Continue goes straight to Proof on Print (E59)", t.page === "GradeLoop_print.html" && t.name === "Proof" && n.href === "GradeLoop_print.html" && n.name === "Proof", JSON.stringify(t));
+  check("P1c0 version 1 certified, who grades not yet saved: still Bring in your exam (E106)", t.page === "GradeLoop_intake.html", JSON.stringify(t));
+  { const rec = JSON.stringify({ version: 1, units: [{ n: 0, name: "Q1", points: 10 }, { n: 1, name: "Q2", points: 10 }] }), plan = g => JSON.stringify({ gradeloop_who_grades: 1, graders: g }); ex.dir("record").dir("v1").put("exam_record.json", rec);
+    ex.dir("record").put("who_grades.json", plan({ q00: "" })); S = await W.examStatus(ex);
+    check("P1c1 a plan that leaves a question out is not a plan", W.stepTarget(S, W.hereStep(S, S.path)).page === "GradeLoop_intake.html"); ex.dir("record").put("who_grades.json", plan({ q00: "", q01: "" })); }
+  S = await W.examStatus(ex); t = W.stepTarget(S, W.hereStep(S, S.path)); n = await W.nextStep(ex);
+  check("P1c version 1 certified and who grades saved: Continue goes straight to Proof on Print (E59)", t.page === "GradeLoop_print.html" && t.name === "Proof" && n.href === "GradeLoop_print.html" && n.name === "Proof", JSON.stringify(t));
   const au = examFolder("DEMO101_Author", filled()), SA = await W.examStatus(au), tA = W.stepTarget(SA, W.hereStep(SA, SA.path));
   check("P1d the Author route is unchanged: Author and Print, on Print", SA.route === "author" && tA.page === "GradeLoop_print.html" && tA.name === "Author and Print", JSON.stringify(tA));
   const zipScreen = read("GradeLoop_intake.html");
