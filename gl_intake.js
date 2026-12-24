@@ -566,9 +566,13 @@
   // --- the exam record and the shop files (interface sections 3 and 4; B4) ------------------------------------------
   // A unit's words as Print prints them (section 3.1.1): the part's label and its points phrase taken out (N1), each figure
   // placeholder turned into its figure line, a drawn-on figure left out (it prints inside the box, R5).
+  // A figure's line, read in one place for the printed page and the student package: it ends at the bracket that ends the line,
+  // so a description may hold brackets of its own, as in v[n]. It never runs past an empty line or another figure's line.
+  // Root cause of the fault of 24 December 2026 (every release up to 1.4.2): this function stopped at the first bracket.
+  const FIGLINE = () => /^[ \t]*\[FIGURE\s+(Q\d+_\d+)\s*:((?:[^\]\n]|\](?![ \t]*$)|\n(?![ \t]*(?:\n|\[FIGURE\b)))*)\][ \t]*$/gim;
   function printWords(t, figs, drawn) {
     return t.replace(/^\s*(?:\*\*)?\([a-h]\)(?:\*\*)?\s*/, "").replace(new RegExp("\\s*" + PTS.source, "gi"), "")
-      .replace(/^[ \t]*\[FIGURE\s+(Q\d+_\d+)\s*:[^\]]*\][ \t]*$/gim, (m, nm) => nm === drawn ? "" : `![](figures/${base(figs[nm] || nm + ".png")})`)
+      .replace(FIGLINE(), (m, nm) => nm === drawn ? "" : `![](figures/${base(figs[nm] || nm + ".png")})`)
       .replace(/\n{3,}/g, "\n\n").trim();
   }
   // the author input Print reads (section 3.1.1), from the version and the gate's reading
@@ -580,11 +584,13 @@
       "## Instructions for students (optional)", "", instr, "", "---", "", "## Questions (required)", ""];
     const gu = new Map(g.units.map(u => [u.n, u]));
     const lines = (u, w) => { const o = [`label: ${u.name}`, `points: ${u.points}`];
-      o.push(u.form === "mc" && u.choices.length ? `answer: mark one of ${u.choices.join(" ")}` : u.form === "draw_on_figure" && u.figure ? `answer: draw on figure ${u.figure}` : `answer space: ${isElectronic(u) ? 2 : u.space_cm} cm`);   // an assignment prints no box: a small one, for the layout's sake
+      // an assignment prints no answer box, so its choices and its figure stay among the question's words, where Grade and AI
+      // assistance show them; the box is a small one of one size, for the layout's sake
+      o.push(isElectronic(u) ? "answer space: 2.5 cm" : u.form === "mc" && u.choices.length ? `answer: mark one of ${u.choices.join(" ")}` : u.form === "draw_on_figure" && u.figure ? `answer: draw on figure ${u.figure}` : `answer space: ${u.space_cm} cm`);
       return o.concat(["", w, ""]); };
     let lastQ = null, lastP = null, lastS = null;
     for (const u of rec.units) {
-      const r = gu.get(u.n), drawn = u.form === "draw_on_figure" ? u.figure : null;
+      const r = gu.get(u.n), drawn = u.form === "draw_on_figure" && !isElectronic(u) ? u.figure : null;
       if (u.question !== lastQ) {
         lastQ = u.question; lastP = null; lastS = null;
         const qName = rec.labels === "generic" ? u.question : (r.label_as_written.match(/^[^(]+/) || [u.question])[0];
@@ -850,6 +856,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { readTag, takesText, takesImage, isElectronic, MAX, rewritePoints, mathHTML, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { FIGLINE, readTag, takesText, takesImage, isElectronic, MAX, rewritePoints, mathHTML, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

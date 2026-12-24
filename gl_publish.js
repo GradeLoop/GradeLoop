@@ -19,10 +19,9 @@
   // The instructor's words as the app shows them: plain text, $mathematics$ and figures. The app draws no Markdown, so
   // emphasis marks go and a list's marks become plain dashes; mathematics is never touched. figures: { Q1_1: data URL }.
   function studentWords(text, figures) {
-    const FIG = /^[ \t]*\[FIGURE\s+(Q\d+_\d+)\s*:([^\]]*(?:\][^\]\n]*)*?)\][ \t]*$/i, out = [];
-    for (const ln of String(text || "").replace(/\r\n?/g, "\n").split("\n")) {
-      const f = ln.match(FIG);
-      if (f) { const url = figures[f[1].toUpperCase()] || figures[f[1]]; if (!url) throw new Error(`no image for ${f[1]}`); out.push("", `![${f[2].replace(/[\[\]\r\n]/g, " ").replace(/\s+/g, " ").trim()}](${url})`, ""); continue; }
+    const out = [], drawn = String(text || "").replace(/\r\n?/g, "\n").replace(GLI.FIGLINE(), (m, nm, say) => { const url = figures[nm.toUpperCase()] || figures[nm]; if (!url) throw new Error(`no image for ${nm}`);
+      return `\n![${say.replace(/[\[\]\r\n]/g, " ").replace(/\s+/g, " ").trim()}](${url})\n`; });
+    for (const ln of drawn.split("\n")) {
       out.push(ln.replace(/^#{1,6}\s+/, "").replace(/^(\s*)[*+]\s+/, "$1- "));
     }
     const keep = [], hold = m => { keep.push(m); return `\u0001${keep.length - 1}\u0001`; };

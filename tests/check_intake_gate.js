@@ -85,6 +85,12 @@ run("F2 draw on the figure that follows: proposed as draw on the figure", f => {
   for (const ch of [f => { f["ZZ999_exam_copy.md"] = EXAM; }, f => { delete f["figures/Q2_1.png"]; f["figures/Q9_1.png"] = PNG; }, f => { f["ZZ999_rubric.md"] = f["ZZ999_rubric.md"].replace("Rubric kind: A (add up the items).", "Rubric kind: B."); }]) { const f = folder(); ch(f); all = all.concat(GLI.gate(f).findings); }
   check("W1 every finding carries a full sentence over 20 characters (the Certifier's reading 7)", all.length >= 4 && all.every(f => typeof f.text === "string" && f.text.length > 20 && /[.]$/.test(f.text)), all.map(f => f.text).join(" | ")); }
 
+// a figure's line, read in one place (the Certifier's 0832, fault 3): it ends at the bracket that ends the line
+{ const f = t => [...t.matchAll(GLI.FIGLINE())].map(m => [m[1], m[2].trim()]), S = JSON.stringify;
+  check("F3 a figure's line with brackets in its description is read whole; two lines are two figures; a description over two lines is one; words after the line, or an empty line within it, make it no figure line",
+    S(f("[FIGURE Q1_1: the samples v[n] against n]")) === S([["Q1_1", "the samples v[n] against n"]]) && S(f("a\n\n  [FIGURE Q1_1: x[1]]  \n[FIGURE Q1_2: y]\nb")) === S([["Q1_1", "x[1]"], ["Q1_2", "y"]])
+    && S(f("[FIGURE Q2_1: a circuit\nwith two loops]")) === S([["Q2_1", "a circuit\nwith two loops"]]) && !f("[FIGURE Q1_1: a] and more").length && !f("[FIGURE Q1_1: a\n\nb]").length); }
+
 // the answer units as the screen starts them, and its changes (B3; sections 3.3 and 6.2)
 { const u = GLI.unitsFrom(clean, { services: { ai_grading: true }, grading: {} });
   check("U1 every unit at its default: 10 cm a part, 15 cm a question without parts, marked; handwritten by default; the gate's form; AI ticked when the check-in has AI",
