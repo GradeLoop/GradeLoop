@@ -68,7 +68,8 @@
   // Homework or a lab (S.work, E133) goes round the same loop; two steps have their own names. An exam reads STEP as ever.
   const WORK_STEP = { checkin: { needs: "Answer the questions this assignment needs, then review and sign its agreement." },
     author: { needs: "GradeLoop checks your prepared assignment and its answer units; you approve them and publish the student file." }, examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
-  const stepOf = (S, id) => S && S.work && WORK_STEP[id] ? { ...STEP[id], ...WORK_STEP[id] } : STEP[id];
+  // the intake of an assignment has a page and a sentence of its own, too
+  const stepOf = (S, id) => !(S && S.work && WORK_STEP[id]) ? STEP[id] : { ...STEP[id], ...WORK_STEP[id], ...(id === "scan" ? { page: PAGES.subs, needs: "\u27E8WORDS 20\u27E9" } : {}) };
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
   // homework or a lab from a prepared folder: published for the Student Submission app, never printed or scanned (E133). One
   // made with Author stays on paper, as in 1.4.2. Before the check-in asks how it comes in, it counts as published.
@@ -82,7 +83,7 @@
   }
   // The step each line of Where am I? belongs to (examStatus's ids). The instructor's part between Print and Scan in is
   // Exam day when Print booklets is on the path, else part of Sort and match.
-  const ITEM_STEP = { checkin: "checkin", intake: "author", author: "author", print: "author", inputs: "examday", scan: "scan", match: "scan", gs: "grade", names: "names",
+  const ITEM_STEP = { checkin: "checkin", intake: "author", author: "author", print: "author", inputs: "examday", scan: "scan", match: "scan", held: "scan", gs: "grade", names: "names",
     reader: "reader", rubric: "grade", grade: "grade", return: "return", sent: "return" };
   function itemStep(it, path) {
     if (it.id === "solutions") return it.atGrade ? "grade" : "author";   // put off and scanned in: drawn at Grade (E16)
@@ -226,6 +227,7 @@
       const it = ((S && S.items) || []).find(x => x.id === "intake");
       return it && it.done ? { page: "GradeLoop_print.html", name: S.work ? "Publish" : "Proof", screen: S.work ? "publish" : "proof" } : { page: "GradeLoop_intake.html", name: "Bring in your exam", screen: "intake-folder" };
     }
+    if (id === "scan" && S && S.work) return { page: PAGES.subs, name: SUBS_NAME, screen: "submissions" };
     return { page: STEP[id].page, name: stepOf(S, id).name, screen: CONTINUE_SCREEN[id] || id };
   }
   // the screen a step's page opens on, for data-gl-continue (interface section 0)
@@ -491,18 +493,20 @@
   // ------------------------------------------------------------------ "Where am I?": this exam's punch list, read from the exam folder
   // One list for the instructor, on every page: what is done (green), the one thing to do next (red), what comes later (grey).
   // Everything is worked out from the files in the exam folder; nothing is stored for it. Graders working from a package never see it.
-  const PAGES = { intake: "GradeLoop_intake.html", print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
-  const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Typeset", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.names]: "Check for names", [PAGES.reader]: "AI assistance", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
+  const PAGES = { intake: "GradeLoop_intake.html", print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", subs: "GradeLoop_submissions.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
+  const SUBS_NAME = "\u27E8WORDS 19\u27E9";   // the assignment intake's name: the coordinator's words are to come (E107)
+  const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Typeset", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.subs]: SUBS_NAME, [PAGES.names]: "Check for names", [PAGES.reader]: "AI assistance", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
   // The step each page belongs to (Name kept exams is part of Sort and match)
-  const PAGE_STEP = { [PAGES.intake]: "author", [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
+  const PAGE_STEP = { [PAGES.intake]: "author", [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.subs]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
   // what kind of data each page holds, in plain words: one place for the badge on every page and the tags in Where am I
   const DATA = { [PAGES.intake]: ["none", "No student work on this page", "the exam only"], [PAGES.print]: ["none", "No student work on this page", "the exam only"],
     [PAGES.scan]: ["names", "This page holds names", "student records: the scans with their front pages, and the class list"],
     [PAGES.match]: ["names", "This page holds names", "student records: front pages and the class list"],
+    [PAGES.subs]: ["names", "This page holds names", "\u27E8WORDS 19\u27E9 student records"],
     [PAGES.names]: ["names", "This page may hold names", "answers by booklet number, not yet checked for a name, ID or email a student wrote inside one: student records until checked"],
     [PAGES.reader]: ["nonames", "No names on this page", "answers by booklet number only"], [PAGES.grade]: ["nonames", "No names on this page", "answers by booklet number only"],
     [PAGES.ret]: ["names", "This page holds names", "student records: this step joins names to grades again"] };
-  const DATA_TAG = { [PAGES.scan]: "with names", [PAGES.match]: "with names", [PAGES.names]: "may hold names", [PAGES.reader]: "no names", [PAGES.grade]: "no names", [PAGES.ret]: "with names" };
+  const DATA_TAG = { [PAGES.scan]: "with names", [PAGES.match]: "with names", [PAGES.subs]: "with names", [PAGES.names]: "may hold names", [PAGES.reader]: "no names", [PAGES.grade]: "no names", [PAGES.ret]: "with names" };
   const FINISHED_WORK = "<b>This assignment is finished:</b> the grades are in your learning system and every graded assignment is back with its student. The assignment folder holds student records: keep the folder where your campus requires, for as long as it requires, then delete it.";
   const FINISHED = "<b>This exam is finished:</b> the grades are in your learning system and every graded exam is back with its student. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it.";
   async function dirOf(d, ...path) { try { for (const p of path) d = await d.getDirectoryHandle(p); return d; } catch (e) { return null; } }
@@ -758,7 +762,8 @@
     const cl = await dirOf(ex, "classlist"), sc = await dirOf(ex, "scans");
     const clNames = cl ? (await names(cl)).map(([n]) => n) : [], hasList = clNames.some(n => n.toLowerCase() === "classlist.csv"), hasExport = !hasList && clNames.some(n => /\.csv$/i.test(n));
     const nCsv = hasList ? 1 : 0, nPdf = sc ? (await names(sc)).filter(([n]) => /\.pdf$/i.test(n)).length : 0;
-    add({ id: "inputs", step: "", you: true, href: PAGES.scan, done: nCsv > 0 && nPdf > 0,
+    if (S.work) add({ id: "inputs", step: "", you: true, href: PAGES.subs, done: nCsv > 0, title: "You: the class list", detail: "\u27E8WORDS 20\u27E9" });
+    else add({ id: "inputs", step: "", you: true, href: PAGES.scan, done: nCsv > 0 && nPdf > 0,
       title: nCsv && !nPdf ? "You: scan the booklets" : !nCsv && nPdf ? "You: the class list" : "You: print, give the exam, scan the booklets",
       detail: nCsv && nPdf ? `class list and ${nPdf} scan file${nPdf === 1 ? "" : "s"} in the exam folder`
         : !nCsv && nPdf ? (hasExport ? "make classlist.csv from your learning system's export: Sort and match does it, with one button" : "put the class list, or your learning system's gradebook export, in <code>classlist</code>")
@@ -773,7 +778,11 @@
     // before the exam (E10), not a grading folder. Root cause: the folder's name alone was read, so an exam with its rubrics
     // approved first had Sort and match done, and graded in GradeLoop, before the instructor chose either (W24)
     const gl = hasDir("grading") && !!(await fileOf(ex, "grading", "exam", "exam.json")), gs = hasDir("gradescope");
-    add({ id: "scan", step: "2", title: "Sort and match", href: PAGES.scan, done: !!rec && (gl || gs),
+    if (S.work) {   // the assignment intake's own record, in identity: how many are in, and how many wait for a decision
+      const sb = await jsonOf(ex, "identity", "submissions.json"), fs = sb && Array.isArray(sb.files) ? sb.files : [], n = fs.filter(f => f.outcome === "taken_in" || f.outcome === "let_in").length, held = fs.filter(f => f.outcome === "held").length;
+      add({ id: "scan", step: "2", title: SUBS_NAME, href: PAGES.subs, done: gl && n > 0, detail: n ? `\u27E8WORDS 25\u27E9 ${n}` : "\u27E8WORDS 19\u27E9" });
+      if (held) add({ id: "held", step: "2b", task: true, title: "\u27E8WORDS 26\u27E9", href: PAGES.subs, done: false, detail: `\u27E8WORDS 26\u27E9 ${held}` });
+    } else add({ id: "scan", step: "2", title: "Sort and match", href: PAGES.scan, done: !!rec && (gl || gs),
       detail: !rec ? "every page back in its booklet, each booklet matched to its student" : !(gl || gs) ? "at the end of Sort and match, choose: in GradeLoop, or the files for Gradescope" : `${nMatched + nReview} exams; grading ${gl ? "in GradeLoop" : "in Gradescope"}` });
     if (nReview || (rec && rec.decisions && Object.values(rec.decisions).includes("keep")))
       // a task, not a step (addendum 7, E5): Continue goes on to the next step; the exam to name stays a red line of its own
@@ -1354,7 +1363,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();
