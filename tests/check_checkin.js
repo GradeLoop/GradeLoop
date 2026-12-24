@@ -246,6 +246,10 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
       return o.privacy.level === "maximum" && JSON.parse(C.serialize(o, { now: NOW })).privacy.ai_keeps_nothing === val && C.diff(JSON.stringify(o), JSON.stringify(filled())).every(x => !/keeps/.test(x.path))
         && JSON.stringify(C.agreementLines(o)) === JSON.stringify(C.agreementLines(filled())); }));
   const stored = { ...JSON.parse(C.serialize(filled(), { now: NOW })), privacy: { level: "custom", check_questions: true, names_check: true, ai_keeps_nothing: false, one_class_list: true, keep_scans: true } }, facts = GLR.checkinFacts(stored);
+  const lev = (level, off) => GLR.checkinFacts({ ...stored, privacy: { ...stored.privacy, ...(level === undefined ? {} : { level }), ...(off ? { [off]: false } : {}) } });
+  check("8g a stored level that disagrees is not printed: Maximum with any one protection off reads Custom and names it; any other stored level with all four on reads Maximum",
+    C.PROTECTIONS.every(([k, l]) => { const f = lev("maximum", k); return f.privacy_level === "custom" && JSON.stringify(f.protections_off) === JSON.stringify([l]); }) && ["custom", "", "high", null].every(v => lev(v).privacy_level === "maximum")
+    && GLR.checkinFacts({ ...stored, services: { ...stored.services, format_only: true } }).privacy_level === "" && GLR.checkinFacts({ saved_at: "", privacy: {} }).privacy_level === "", JSON.stringify([lev("maximum", "keep_scans"), lev(null)]));
   check("8f the record of use works the level out from the four, never the stored one", facts.privacy_level === "maximum" && !facts.protections_off.length && GLR.checkinFacts({ ...stored, privacy: { ...stored.privacy, keep_scans: false } }).privacy_level === "custom", JSON.stringify(facts));
   check("8b each line links to the page that set it; the lines always true have no link", all.every(x => x.page === null ? /^Never send|^Keep a record of use/.test(x.text) : !!C.PAGE[x.page]));
   const sig = { signed_by: "A. Instructor", signed_at: "2026-12-15T19:02:31-08:00" }, ah = C.agreementHTML(filled(), sig), as = await C.sha256(ah);

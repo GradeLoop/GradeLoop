@@ -52,12 +52,13 @@
     return `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()]} ${+m[3]} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][+m[2] - 1]} ${m[1]}, ${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
   }
   // The record's four check-in fields, from checkin.json (null when the exam has no check-in). The level is worked out from the
-  // four protections, never the stored one (E110): a check-in at Custom for a protection now gone has every protection on.
+  // four protections as they are stored, and the stored level is not read at all (E110): a check-in at Custom for a protection now
+  // gone has every protection on, and one that says Maximum with a protection off is Custom.
   function checkinFacts(c) {
     if (!c || typeof c !== "object") return null;
-    const p = c.privacy || {}, on = protectionsOn(p), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), off = PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l);
+    const { level: _, ...p } = c.privacy || {}, on = protectionsOn(p), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), off = PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l);
     return { checkin_saved_at: c.saved_at || "", checkin_saved_by: c.saved_by || "",
-      privacy_level: fmt || !p.level ? "" : off.length ? "custom" : "maximum", protections_off: fmt ? [] : off,
+      privacy_level: fmt || !PROTECTIONS.some(([k]) => k in p) ? "" : off.length ? "custom" : "maximum", protections_off: fmt ? [] : off,
       agreement_signed_at: a ? a.signed_at || "" : "", agreement_signed_by: a ? a.signed_by || "" : "" };
   }
 

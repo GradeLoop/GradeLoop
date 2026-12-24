@@ -37,6 +37,14 @@ const J = JSON.stringify, slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-"
     const read = []; for (const h of heads.slice(1, 12)) { await p.evaluate(id => { const e = document.getElementById(id); scrollTo(0, e.getBoundingClientRect().top + scrollY - document.querySelector("header.top").offsetHeight - 5); }, h.id); await p.waitForTimeout(60); const s = await at(h.id); if (s.marked !== h.id || s.col < 0) read.push(h.id + "/" + s.marked); }
     check("HC1c scrolling by hand moves the mark to the section being read", !read.length, read.join(", "));
 
+    // the column's place at every scroll position, the end of the page included (E111, 1145)
+    const place = []; for (const [w, h] of [[1280, 800], [900, 600], [1600, 1100], [1000, 420]]) { await p.setViewportSize({ width: w, height: h }); await go("");
+      const at = await p.evaluate(async () => { const out = [], end = document.documentElement.scrollHeight - innerHeight; for (const y of [0, 60, 200, end * .25, end * .5, end * .75, end - 100, end - 30, end]) { scrollTo(0, y); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const c = document.getElementById("contents").getBoundingClientRect(), n = document.getElementById("nav"), hd = document.querySelector("header.top").getBoundingClientRect(); out.push([Math.round(scrollY), Math.round(c.top - hd.bottom), Math.round(innerHeight - c.bottom), c.height <= innerHeight - hd.height, n.scrollHeight > n.clientHeight]); } return out; });
+      for (const [y, top, below, fits, scrolls] of at) if (!(top >= 0 && (y < 100 || top <= 12) && (y < 100 || below >= 0) && fits && (h > 1000 || scrolls))) place.push(`${w}x${h} at ${y}: ${top} below the header, ${below} above the window's end, ${fits}, ${scrolls}`); }
+    check("HC1d at the top, the middle and the end of the page, in four window sizes: the column starts below the header, is no taller than the window less the header, and scrolls inside itself when the list is longer", !place.length, place.join("; "));
+    await p.setViewportSize({ width: 1280, height: 800 });
+
     const deep = []; for (const id of ["grade", "typeset", "ai-assistance", "navigation", "for-assistant-graders", heads.at(-1).id]) for (const w of [1280, 700]) { await p.setViewportSize({ width: w, height: 800 }); await go("#" + id); const s = await at(id); if (!(s.gap >= 0 && s.low && s.clear && (s.end || s.gap < 100) && s.marked === id)) deep.push(`${id} at ${w}: ${J(s)}`); }
     check("HC3 help.html#<section> opens with the heading in sight below the header (and the button, when narrow), and marked", !deep.length, deep.join("; "));
 

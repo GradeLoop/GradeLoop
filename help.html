@@ -5,12 +5,14 @@
 <title>GradeLoop help</title>
 <link rel="stylesheet" href="gl_style.css">
 <style>
-/* the contents (HC1, E111): a column on the left that stays in view, below the bar at the top, whose height is --hh (set below) */
+/* the contents (HC1, E111): a column on the left that stays in view, below the bar at the top, whose height is --hh.
+   --end is what the page has below the text (its foot): the column leaves that much free, so the end of the page does not push it up
+   under the bar. Both are set below. */
 #help{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 28px;align-items:start}
 #contents{position:sticky;top:calc(var(--hh, 80px) + 10px);font-size:14px;z-index:10}
 #contents b{display:block;color:var(--accent);margin:0 0 4px 11px}
 #contents button{display:none}
-#nav{max-height:calc(100vh - var(--hh, 80px) - 50px);overflow-y:auto;position:relative}
+#nav{max-height:calc(100vh - var(--hh, 80px) - var(--end, 80px) - 40px);overflow-y:auto;position:relative}
 #nav a{display:block;padding:3px 8px;border-left:3px solid var(--line);color:var(--fg);text-decoration:none}
 #nav a.sub{padding-left:24px} #nav a:hover{text-decoration:underline}
 #nav a[aria-current]{border-left-color:var(--gold);background:var(--card);color:var(--accent);font-weight:700}
@@ -105,9 +107,11 @@ function mark() {
     if (!on) { a.removeAttribute("aria-current"); continue; }
     a.setAttribute("aria-current", "true"); if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight) nav.scrollTop = a.offsetTop - nav.clientHeight / 2; }
 }
-// the bar's height, before the page first goes to a section, and again whenever it changes
-const fit = () => document.documentElement.style.setProperty("--hh", head.offsetHeight + "px"); fit();
-new ResizeObserver(() => { fit(); mark(); }).observe(head);
+// the bar's height, and the height of what stands below the text, before the page first goes to a section, and again whenever one changes
+const page = document.documentElement, foot = document.querySelector("footer");
+const fit = () => { page.style.setProperty("--hh", head.offsetHeight + "px");
+  page.style.setProperty("--end", Math.ceil(document.body.getBoundingClientRect().bottom - document.getElementById("help").getBoundingClientRect().bottom) + "px"); }; fit();
+const sizes = new ResizeObserver(() => { fit(); mark(); }); sizes.observe(head); sizes.observe(foot);
 addEventListener("scroll", mark, { passive: true }); addEventListener("resize", mark); addEventListener("hashchange", mark);
 document.title = DOCS[DOC]; document.querySelector("header h1").textContent = DOCS[DOC];
 if (DOC !== "HELP.md") document.querySelector("header .links").insertAdjacentHTML("beforeend", '<a href="help.html">GradeLoop help</a>');
