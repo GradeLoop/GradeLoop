@@ -7,7 +7,7 @@ This folder lets you run GradeLoop from Sort and match to returned grades withou
 | Folder | What it is |
 |---|---|
 | `DEMO101_exam` | An exam folder exactly as GradeLoop Print leaves it, plus what an instructor adds after the exam: the class list in `classlist` and the scanner's two PDFs in `scans` |
-| `DEMO101_rubrics` | Approved rubrics for the demo exam, to copy in on Grade instead of making the solutions and rubrics yourself |
+| `DEMO101_rubrics` | The demo exam's approved rubrics, a second copy; the demo already has them |
 | `how_it_was_made` | Who wrote which booklet, to check GradeLoop's work. The scans were made by printing the demo exam to PDF, writing invented answers onto its pages as images, and saving them as 300 dpi greyscale PDF; every page is stamped "SYNTHETIC TEST PAGE: NO REAL STUDENT" |
 
 The demo exam is "Demo Final (synthetic)", DEMO 101: four questions, five answer boxes, 100 points. Twelve booklets were printed. Ten students wrote the exam; two booklets came back unused.
