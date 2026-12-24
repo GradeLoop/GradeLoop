@@ -494,7 +494,7 @@ if (false && typeof module !== "undefined") module.exports = GL;
 // Layout: each page is laid out as HTML with KaTeX for the mathematics, drawn at 300 dpi into the PDF, and every answer box
 // is drawn as a true rectangle on top, at the position the layout measured, so Print finds it exactly.
 const GLA = (() => {
-  const { math, fontCSS, drawPage: drawAt, escH, MM, DPI } = GLT;   // the mathematics and the drawing: gl_typeset.js
+  const { math, fontCSS, drawPage: drawAt, escH, MM, DPI } = GLTY;   // the mathematics and the drawing: gl_typeset.js
   const PAGE = { w: 215.9, h: 330.2, top: 55, bottom: 15, side: 15 };
   const TEXT_W = PAGE.w - 2 * PAGE.side, TEXT_H = PAGE.h - PAGE.top - PAGE.bottom;
   const fmt = x => (x === Math.round(x) ? String(x) : String(x));

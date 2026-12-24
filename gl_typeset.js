@@ -5,7 +5,7 @@
 // Each page brings its own text, its own stylesheet and its own size; which words are mathematics is each page's own rule.
 //
 // Moved unchanged out of GradeLoop_print.html (1.5). Needs lib/katex (katex.min.js loaded before this file).
-// Runs in the browser only (window.GLT).
+// Runs in the browser only (window.GLTY).
 "use strict";
 (function (root) {
   const MM = 96 / 25.4;                                  // CSS pixels per mm
@@ -45,5 +45,5 @@
     const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
     return c;
   }
-  root.GLT = { math, fontCSS, drawPage, escH, MM, DPI };
+  root.GLTY = { math, fontCSS, drawPage, escH, MM, DPI };
 })(window);
