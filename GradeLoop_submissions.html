@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GradeLoop [words 19 name]</title>
+<title>GradeLoop ⟨WORDS 19⟩</title>
 <link rel="stylesheet" href="gl_style.css">
 <style>
   .check { list-style:none; padding:0; margin:12px 0 18px; }
@@ -20,7 +20,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop <span data-w="19 name"></span></h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop ⟨WORDS 19⟩</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <p class="lead" data-w="19 sentence"></p>
 <div id="wsBar"></div>
@@ -77,9 +77,9 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 // Every sentence of this page is the coordinator's (E107). Until they come, each place shows its number in the list of
 // the interface's section 4, with the values it will carry. WORDS holds them: { "19 name": "...", "26 files": "..." }.
 const WORDS = {};
-const W = (key, vals = {}) => WORDS[key] ? WORDS[key].replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "") : `[words ${key}${Object.keys(vals).length ? ": " + Object.values(vals).join(", ") : ""}]`;
+const W = (key, vals = {}) => WORDS[key] ? WORDS[key].replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "") : `\u27E8WORDS ${key}\u27E9${Object.keys(vals).length ? " " + Object.values(vals).join(", ") : ""}`;
 document.querySelectorAll("[data-w]").forEach(e => { e.textContent = W(e.dataset.w); });
-document.title = "GradeLoop " + W("19 name");
+
 
 // ---------------------------------------------------------------- what the page draws with, loaded now
 let DRAW = null;
