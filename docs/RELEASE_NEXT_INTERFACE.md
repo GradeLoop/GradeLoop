@@ -433,6 +433,8 @@ Otherwise the box is blank. This replaces 1.3's row rule ("more than 3 dark pixe
 
 ### G3. The keep-nothing protection carried out: the Bedrock checklist (E50 (2), E54; TODO 4)
 
+Withdrawn in 1.4.1 (E110): GradeLoop checks, signs and blocks nothing for the AI provider.
+
 **Root cause.** The protection is worded, since 1.3, as the instructor's commitment; the AI reader does not act on it (E50 (2)).
 
 **Behaviour proposed (E54, TODO 4):**
@@ -780,7 +782,7 @@ Each line is a behaviour a 1.2 or 1.3 check expects, the change, and the ruling.
 | 1 | Board, every `#stepNext` | Prepared route: Continue opens Print | Opens Bring in your exam until version 1 is certified, then Proof | E59, E19, E25 |
 | 2 | Where am I? | Not on the intake page | On it | P4 (plan) |
 | 3 | Where am I? | Solutions listed under "Author and Print", only after printing | Its own stage, "Solutions and rubrics" | E58 |
-| 4 | Check-in, privacy | Switches disabled under Maximum; Level stays Custom with all five on | Switches always enabled; Level follows the five, both ways | E53, E34 |
+| 4 | Check-in, privacy | Switches disabled under Maximum; Level stays Custom with all five on | Switches always enabled; Level follows the five, both ways (until 1.4.1, E110) | E53, E34 |
 | 5 | Intake, approval | Formulas as `$...$` text | Rendered (display only) | C3 |
 | 6 | Check-in, grading | Rubric scoring and who solves asked on every route | Not asked on the prepared route | E49, C4 |
 | 7 | Intake, approval | No solver or drafter field | Asked when the folder lacks it | C4 |
@@ -790,7 +792,7 @@ Each line is a behaviour a 1.2 or 1.3 check expects, the change, and the ruling.
 | 11 | Print | `layout` changes with each save | Same layout, same code; `layout_inputs` written | E42, C6 |
 | 12 | Check for names | Every box checked, people-only units included | Blank boxes and people-only units skipped, after the blank-box page | E35, E45 |
 | 13 | Check for names | No estimate; "Check every answer again" shown plainly | Estimate from the count; the button under Details | E35 |
-| 14 | AI reader | Bedrock sends with no checklist; the Anthropic API allowed with keep-nothing on | Checklist before sending; the Anthropic API refused with keep-nothing on | E50, E54 |
+| 14 | AI reader | Bedrock sends with no checklist; the Anthropic API allowed with keep-nothing on | Checklist before sending; the Anthropic API refused with keep-nothing on (until 1.4.1, E110) | E50, E54 |
 | 15 | AI reader | One request to one service | One request per kind on, to its own service | E40, E46, E47 |
 | 16 | AI reader | `#addList`, "Check against the class list too" | Removed | E55 |
 | 17 | AI reader | Suggest always pressable | Grey until rubrics are approved | Plan G7 |

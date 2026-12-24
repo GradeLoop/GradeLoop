@@ -51,10 +51,7 @@ What you should see: 9 booklets matched by their bubbled numbers. Booklet 002 wa
 
 **Name kept exams.** Press **Continue** on the board, then **Open DEMO101_exam**. Exam 009 is shown with its front page and the closest student on the class list, Testfam08. Pick that student and confirm.
 
-**The solutions and rubrics.** For a real exam they are made right after the print file, before the exam is given ("Solutions and rubrics, before the exam is given", in [HELP.md](../HELP.md)). The demo exam was printed before the check-in, so here you make them now, in Grade, before any AI grading: open the Grade page, type your name, and press **Open DEMO101_exam**. The first screen is **Rubrics and who grades what**.
-
-- **The shortcut:** press **Copy the rubrics from another exam folder…**, below the table, and choose `DEMO101_rubrics` in the GradeLoop folder's `demo` folder. All five come in as drafts; press each question in the red box, read its rubric, and press **Approve the rubric** in the bar at the bottom.
-- **Or make them yourself:** press **Write the rubric** beside each question, type the final answer (for example Question 1: $I = 1$ A, $V = 8$ V; 2(a): $2\,\Omega$; 2(b): $18$ W; Question 4: $V_{th} = 5$ V, $R_{th} = 2.5\,\Omega$), write two or three items, and approve. To try the AI draft, open **Or let an LLM chat assistant draft the items for you**, copy the prompt into any chat assistant, and paste its reply back.
+**The solutions and rubrics.** The demo comes with its five rubrics already approved, so Grade opens on **Rubrics and who grades what** with every rubric in place. For a real exam you approve the solutions and rubrics on **Bring in your exam** (see "Typeset" in [HELP.md](../HELP.md)).
 
 **Check for names.** Press **Continue** on the board, then **Open DEMO101_exam**, and press **Check every answer on this computer**. It needs Ollama and its model ([INSTALL.md](../INSTALL.md)); it runs whether or not the rubrics are approved. Booklet 005 has an invented name written in its Question 3 box (a planted test, E57). Check for names should hold that answer back; clear it or leave it out, and AI assistance never sends it before you do.
 
@@ -62,7 +59,7 @@ What you should see: 9 booklets matched by their bubbled numbers. Booklet 002 wa
 
 **Grade.** Back on the Grade page (**Open DEMO101_exam**), on **Rubrics and who grades what**:
 
-- **Who grades:** press **Who grades** in the red box, give Question 4 to an assistant grader named `Sam`, choose what Sam sees of the AI's work, and save. On **Rubrics and who grades what**, press **Make Sam's package** in Question 4's row: a zip appears in `Documents\GradeLoop exams\DEMO101_exam\handoff`.
+- **Who grades:** the demo comes with who grades already saved: Sam, an assistant grader, grades Question 4 and sees the typed reading and the suggested rubric items; you grade the rest. **Change who grades**, below the table, opens the screen where that choice is made. In Question 4's row, press **Make Sam's package**: a zip appears in `Documents\GradeLoop exams\DEMO101_exam\handoff`.
 - Press **Go to grading** and grade your own questions: check out each one; keys 1 to 9 apply the rubric's items, Enter moves to the next answer. Hand each question back when it is done.
 
 **Then play Sam.** Unzip the package (right-click, **Extract All**) into, say, `Documents\Sam_package`. On the Grade page, press **Change** on the line at the top, then **Choose another folder**, and choose `Documents\Sam_package`: only that question is there, and the page grades as Sam, the name in the package. Grade Question 4 and press **Make my hand-back file**. Then press **Change** again and **Choose another folder**, choose `Documents\GradeLoop exams\DEMO101_exam`, press **Add a hand-back file…** and choose the `handback_….json` file in `Documents\Sam_package`. The question's status turns green.

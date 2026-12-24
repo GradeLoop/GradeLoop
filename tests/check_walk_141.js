@@ -157,7 +157,9 @@ const anthropic = c => { c.grading.ai = { service: "anthropic", region: "", mode
     await open("GradeLoop_grade.html"); const band = await text(".gldata");
     const kept = await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("DEMO101_exam"); return { plan: (await GLW.whoGrades(d)).saved, red: document.getElementById("planNext").textContent }; });
     check("E106 who grades, saved before the exam, is still there after Sort and match made the grading folder; Grade does not ask", kept.plan && !/Choose who grades/.test(kept.red), JSON.stringify(kept));
-    await p.click("#toGrade"); await p.waitForSelector('[data-grade="3"]'); await p.click('[data-grade="3"]'); await until(() => document.querySelectorAll("#grid .card").length === 10, null, 120000);
+    const sam = await p.$$eval("#plan tr", rs => rs.slice(1).map(r => [r.cells[0].textContent.split(" ")[0], r.cells[2].textContent.trim(), (r.cells[3].querySelector("[data-mk]") || {}).textContent || ""].join("|")));
+    check("D1 the fresh demo comes with who grades saved: Sam in Question 4's row, with Make Sam's package; you in the others", sam.join(" ") === "Q1|You| 2(a)|You| 2(b)|You| Q3|You| Q4|Sam|Make Sam's package (Q4)" && !/disabled/.test(await p.getAttribute('[data-mk="Sam"]', "class") || ""), sam.join(" "));
+    await p.click("#toGrade"); await p.waitForSelector('[data-take="3"]'); await p.click('[data-take="3"]'); await until(() => document.querySelectorAll("#grid .card").length === 10, null, 120000);
     const notes = await p.$$eval("[data-held-note]", x => x.map(e => [e.dataset.heldNote, e.textContent.trim(), !!e.closest(".card").querySelector('img[data-ex="' + e.dataset.heldNote + '"]')]));
     check("W30g Grade, with booklet 005's name kept out: the banner and its line, and the note on that answer alone",
       band === "This page may hold namesa student wrote a name inside an answer; that answer was never sent" && JSON.stringify(notes) === JSON.stringify([["005", NOTE, true]]), JSON.stringify({ band, notes }));

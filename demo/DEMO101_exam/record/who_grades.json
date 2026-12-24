@@ -5,11 +5,11 @@
     "q01": "",
     "q02": "",
     "q03": "",
-    "q04": ""
+    "q04": "Sam"
   },
-  "assistant_graders_see": null,
-  "chosen_by": "",
-  "chosen_at": "",
+  "assistant_graders_see": "both",
+  "chosen_by": "Test Person",
+  "chosen_at": "2026-12-10T18:06:00-08:00",
   "saved_by": "Test Person",
   "saved_at": "2026-12-10T18:06:00-08:00",
   "history": []
