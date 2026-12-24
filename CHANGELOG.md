@@ -4,7 +4,7 @@
 
 **What changed in each release.**
 
-## 1.4.1, not yet released
+## 1.4.1, Monday 28 December 2026
 
 **Three protections in the steps that use AI, and corrections from André Knoesen's walk of 1.4.**
 
