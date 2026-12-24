@@ -88,6 +88,10 @@ async function plantedFaults() {
   check("F5 three faults: each is met in its order, one let in at a time", J(got) === '["format","unit","piece",null]' && last.answers.q00.text === null && !("q77" in last.answers), got);
   const three = await run(F.bsz({ images: { q02: 3 } }), ["piece"]);
   check("F6 too many images, let in: the unit's pages are filled in order and no more", three.answers.q02.images.length === 2 && Buffer.from(three.answers.q02.images[1]).includes("q02 2"));
+  const files = await run(F.bsz({ images: { q02: 1 }, after: (p, e) => { e.find(x => x[0] === "q02_image_1.jpg")[1] = B("edited"); e.push(["q02_image_2.jpg", B("x")], ["q77_image_1.jpg", B("x")]); p.files["q03_image_9.jpg"] = "0".repeat(64); p.files["gone.txt"] = "0".repeat(64); } }));
+  const spots = files.faults.filter(f => f.code === "files").map(f => [f.entry, f.what, f.unit || ""].join(" ")).sort();
+  check("F7 an image that is changed, extra or missing is recorded with its unit beside its entry; what belongs to no unit has none (interface 3.5)",
+    J(spots) === J(["gone.txt missing ", "q02_image_1.jpg changed q02", "q02_image_2.jpg extra q02", "q03_image_9.jpg missing q03", "q77_image_1.jpg extra "]), files.faults);
 }
 
 async function dropped() {

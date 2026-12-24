@@ -13,6 +13,7 @@
   const FORMAT = "gradeloop-submission-1.0";
   const LIMIT = { bytes: 200 * 1024 * 1024, entries: 200 };        // one submission, unpacked
   const MAX_CHARACTERS = 4000;                                     // E140, when the exam record does not say
+  const IMAGE = /^(.+)_image_([1-9]\d*)\.jpg$/;                      // an image's entry: its unit and its number
   // The checks, in order. Step 5 holds nothing: it drops and records.
   const STEPS = [["0", "student"], ["1a", "ending"], ["1b", "payload"], ["2", "format"], ["3", "assignment"], ["4", "files"], ["6a", "unit"], ["6b", "piece"], ["6c", "length"]];
   const STEP_OF = Object.fromEntries(STEPS.map(([s, c]) => [c, s]));
@@ -163,13 +164,14 @@
       else if (!b || await sha256Hex(b) !== listed[e.name]) bad.push({ entry: e.name, what: "changed" });
     }
     for (const n of Object.keys(listed || {})) if (!others.some(e => e.name === n)) bad.push({ entry: n, what: "missing" });
+    for (const x of bad) { const m = String(x.entry || "").match(IMAGE); if (m && asg.units.some(u => u.id === m[1])) x.unit = m[1]; }   // an image's unit, beside its entry (interface 3.5)
     if (fault("files", bad)) return r;
 
     // 5 identity-shaped keys and entries the format does not name: dropped and recorded, never held
     r.dropped = dropIdentity(payload);
     const images = {};                                               // unit id: { n: entry name }
     for (const e of others) {
-      const m = e.name.match(/^(.+)_image_([1-9]\d*)\.jpg$/);
+      const m = e.name.match(IMAGE);
       if (m) { (images[m[1]] ||= {})[m[2]] = e.name; continue; }
       // the app's own PDF, and the pages and crops of a handwritten assignment, are named by the format and not read
       if (/_submission(_\d{8}-\d{4})?\.pdf$|_answers\.pdf$|^page_\d+\.jpg$|^crops\/[^/]+\.jpg$/.test(e.name)) continue;
