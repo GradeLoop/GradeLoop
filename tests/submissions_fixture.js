@@ -28,7 +28,7 @@ const EXAM = { code: "ENG99HW1", title: "Homework 1", course: "ENG 99", term: "W
   boxes: [["q00", "1(a)", 5, "typed", [typed(1)]], ["q01", "1(b)", 10, "typed", [typed(2)]], ["q02", "1(c)", 10, "typed and image", [typed(3), image(1, 4), image(2, 5)]], ["q03", "1(d)", 5, "image", [image(1, 6)]]]
     .map(([unit_id, name, points, answer_type, pieces]) => ({ page: pieces[0].page, rect_mm: RECT, name, wording: name, points, people_only: answer_type === "image", drawn: false, unit_id, answer_type, form: "written", pieces })) };
 const RECORD = { units: [{ n: 0, max_characters: 4000, min_words: null }, { n: 1, max_characters: 4000, min_words: 5 }, { n: 2, max_characters: 4000, min_words: null }, { n: 3, max_characters: null, min_words: null }] };
-const PUBLISHED = [{ version: 1, fingerprint: OLD }, { version: 2, fingerprint: FP }];
+const PUBLISHED = [{ version: 1, fingerprint: OLD, file: "ENG99_Homework_1_OPEN_IN_APP.json" }, { version: 2, fingerprint: FP, file: "ENG99_Homework_1_OPEN_IN_APP.json" }];   // as Publish writes them (gl_publish.js), its other keys left out
 const STEM = "ENG99_Homework_1_submission_20270104-2015";
 
 // One valid file, and every way to spoil it. answers and images: by unit; jpg(name): an image's bytes, instead of a stand-in;
