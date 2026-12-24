@@ -1,4 +1,4 @@
-// Check GradeLoop 1.4.1's three AI protections in the browser, against stand-ins for Ollama and the AI service
+// Check GradeLoop 1.4.1's three AI protections in the browser, against stand-ins for Ollama and the AI provider
 // (rulings E80, E81 and E82, 22 December 2026):
 //   E80  Check for names runs only the tested build of its model, by the digest Ollama reports, and records the digest
 //   E81  its reply is capped (num_predict), and a reply that stopped at the cap is held, even when it can be parsed

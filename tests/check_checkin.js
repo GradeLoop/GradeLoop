@@ -363,7 +363,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && (page.match(/localStorage\.[a-zA-Z]+\(/g) || []).length === (page.match(/localStorage\.getItem\("gradeloop\.models\." \+ v\)/g) || []).length);
   check("9c every row of the design has a control with its name", ["Name", "Institution", "Department", "Chat assistants you can use", "Students see grades in", "Level", "Provide exam file", "Course", "Term", "Title",
     "Exam folder", "Signed statement", "Scratch page", "Number of students", "Number of extra copies", "Paper size", "GradeLoop prints", "Grade in", "Gradescope course",
-    "Gradescope assignment", "Upload folder", "Service", "Region", "Model", "Rubric scoring", "Solutions solved by", "Rubric items drafted by", "I agree",
+    "Gradescope assignment", "Upload folder", "AI provider", "Region", "Model", "Rubric scoring", "Solutions solved by", "Rubric items drafted by", "I agree",
     "Start from the answers of"].every(t => page.includes(`>${t}<`) || page.includes(`"${t}"`) || page.includes(`>${t} `)));
   check("9d removed: Canvas course address and assignment name, the delete date and its calendar, the grader list", !/Canvas course address|Canvas assignment name|delete_scans_on|I will delete|Add reminder|\.ics/.test(page));
   const sections = [...page.matchAll(/<(\w+)\b[^>]*\bdata-section="([^"]+)"[^>]*>/g)];

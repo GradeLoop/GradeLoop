@@ -105,9 +105,9 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
 
   // ------------------------------------------------------------------ P6: the agreement
   const cb = filled(c => { c.grading.ai = { service: "bedrock", region: "us-east-2", model: "us.anthropic.example-model" }; c.services.ai_grading = true; C.settle(c); });
-  const L = C.agreementLines(cb).will.map(x => x.text), iSend = L.indexOf("Send answers, with no names, to Amazon Bedrock (us-east-2)."), iNever = L.indexOf("Never send cover pages, answers marked never send, or student names to an AI service.");
+  const L = C.agreementLines(cb).will.map(x => x.text), iSend = L.indexOf("Send answers, with no names, to Amazon Bedrock (us-east-2)."), iNever = L.indexOf("Never send cover pages, answers marked never send, or student names to an AI provider.");
   check("P6a GradeLoop will: the send line names the service and comes before \"Never send ...\"; the record line says what and where", iSend >= 0 && iNever > iSend
-    && L.includes("Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which service, and when.") && !L.includes("Keep a record of use."), L.join(" | "));
+    && L.includes("Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which AI provider, and when.") && !L.includes("Keep a record of use."), L.join(" | "));
   const ck = read("GradeLoop_checkin.html");
   check("P6b the reminder at the top and an id for every line", ck.includes('<p id="agreementReminder" class="lead"><b>Check every line and change what is wrong.</b></p>') && /<li id="agreeLine-\$\{\+\+nLine\}"/.test(ck));
   const served = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f)).filter(f => /service contract/i.test(read(f)));
@@ -161,7 +161,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   }
   check("P7c the list beside the typed box (#model stays an input), data-from service or fallback, and the line when the list cannot be had",
     /<input type="text" id="model" class="svcPick" style="width:100%" list="modelList"><datalist id="modelList" data-from="fallback"><\/datalist>/.test(rp)
-    && rp.includes('"Could not get the service\'s list; showing GradeLoop\'s own list."') && rp.includes('localStorage.setItem("gradeloop.models." + svc.prov'));
+    && rp.includes('"Could not get the AI provider\'s list; showing GradeLoop\'s own list."') && rp.includes('localStorage.setItem("gradeloop.models." + svc.prov'));
   check("P7d the check-in offers the last list fetched in this browser, or GradeLoop's own, beside each typed model box",
     /list="ciModels_\$\{esc\(x\.service\)\}"/.test(read("GradeLoop_checkin.html")) && /localStorage\.getItem\("gradeloop\.models\." \+ v\)/.test(read("GradeLoop_checkin.html")));
   // ------------------------------------------------------------------ P8: HELP, choosing an AI provider; G10's prices

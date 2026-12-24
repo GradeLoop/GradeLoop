@@ -581,7 +581,7 @@
     "exam.printing.students": ["Number of students", "exam"],
     "exam.printing.extra_copies": ["Number of extra copies", "exam"], "exam.printing.paper": ["Paper size", "exam"], "exam.printing.booklets": ["GradeLoop prints", "exam"],
     "grading.grade_in": ["Grade in", "grading"], "grading.gradescope.course": ["Gradescope course", "grading"], "grading.gradescope.assignment": ["Gradescope assignment", "grading"],
-    "grading.gradescope.upload_folder": ["Upload folder", "grading"], "grading.ai.service": ["Service", "grading"], "grading.ai.region": ["Region", "grading"],
+    "grading.gradescope.upload_folder": ["Upload folder", "grading"], "grading.ai.service": ["AI provider", "grading"], "grading.ai.region": ["Region", "grading"],
     "grading.ai.model": ["Model", "grading"],
     
     "grading.scoring": ["Rubric scoring", "grading"], "grading.solutions_by": ["Solutions solved by", "grading"], "grading.rubric_items_by": ["Rubric items drafted by", "grading"],
@@ -643,7 +643,7 @@ My change:
   }
 
   // ------------------------------------------------------------------ the agreement (page 5a)
-  const SERVICE_NAME = { bedrock: "Amazon Bedrock", anthropic: "the Anthropic API", none: "no AI service" };
+  const SERVICE_NAME = { bedrock: "Amazon Bedrock", anthropic: "the Anthropic API", none: "no AI provider" };
   const LS_NAME = c => c.persona.learning_system === "canvas" ? "Canvas" : c.persona.learning_system === "paper" ? "paper" : (c.persona.learning_system_other || "your learning system");
   const PAPER_NAME = { legal: "Legal", letter: "Letter" };
   // One line per thing GradeLoop does, and per job of the instructor, from the saved answers only. page: where the line
@@ -666,7 +666,7 @@ My change:
         will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading.`, page: "grading" });
       else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
         will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : SERVICE_NAME[x.service]}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}.`, page: "grading" }); }
-      else will.push({ text: "Use no AI service: people grade every answer.", page: "grading" });
+      else will.push({ text: "Use no AI provider: people grade every answer.", page: "grading" });
       // P6: for each online service the exam uses, what is sent and to whom (the 1.2 walk, 07:00 to 07:05)
       if (aiRows(c) && g.ai.service !== "none") {
         const used = on.length ? on.map(([k]) => u[k]) : [g.ai], seen = new Set();
@@ -678,8 +678,8 @@ My change:
         : `Score with rubrics that ${g.scoring === "subtract" ? "start at full marks, items taking off points" : "start at 0, items adding points"}.`, page: "grading" });
     }
     if (s.return && g.grade_in !== "paper") will.push({ text: `Return one graded PDF per student${c.persona.learning_system !== "paper" ? `, and the grades file for ${LS_NAME(c)}` : ""}.`, page: "persona" });
-    will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI service.", page: null });
-    will.push({ text: "Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which service, and when.", page: null });
+    will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI provider.", page: null });
+    will.push({ text: "Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which AI provider, and when.", page: null });
 
     if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
     if (studentWork(c) && ps.on.names_check) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });

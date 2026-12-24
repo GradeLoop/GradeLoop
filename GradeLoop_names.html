@@ -29,7 +29,7 @@
 <!-- G1 (E35): the blank boxes, confirmed once, before the check; a blank box is neither checked nor sent -->
 <section id="vBlank" class="hide" data-gl-screen="names-blank">
   <h2 id="blankHead"></h2>
-  <p id="blankLine">GradeLoop skips these: they are not checked for names and never sent to an AI service. When in doubt, it counts a box as written.</p>
+  <p id="blankLine">GradeLoop skips these: they are not checked for names and never sent to an AI provider. When in doubt, it counts a box as written.</p>
   <p class="muted" id="blankEstimate"></p>
   <div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" id="blankLook" data-gl-primary>Look them over</button> <button type="button" class="quiet" id="blankGo">Go ahead without looking</button></div>
   <div class="thumbs hide" id="blankList"></div>
@@ -199,8 +199,8 @@ function gateDraw() {
   $("gateWord").textContent = on ? "On" : "Off"; $("gateWord").className = "tog-w " + (on ? "" : "warn"); $("gateWord").style.color = on ? "var(--accent)" : ""; $("gateBox").classList.toggle("off", !on);
   $("gateText").innerHTML = on
     ? `<p style="margin:0"><b>On (recommended):</b> every answer is checked on this computer before AI assistance sends it.</p>
-       <p class="muted" style="margin:6px 0 0;font-size:14px"><b>To skip this check, switch it Off.</b> Do this only if you decide that answers may go to the online AI service without it, for example when your institution allows that, or this computer cannot run the check. Your choice is recorded in the exam folder.</p>`
-    : `<p style="margin:0"><b class="warn">Off:</b> answers will go to the online AI service without this check.${when ? ` Switched off by you on ${esc(when)}.` : ""} Switch it On again at any time.</p>`;
+       <p class="muted" style="margin:6px 0 0;font-size:14px"><b>To skip this check, switch it Off.</b> Do this only if you decide that answers may go to the AI provider without it, for example when your institution allows that, or this computer cannot run the check. Your choice is recorded in the exam folder.</p>`
+    : `<p style="margin:0"><b class="warn">Off:</b> answers will go to the AI provider without this check.${when ? ` Switched off by you on ${esc(when)}.` : ""} Switch it On again at any time.</p>`;
 }
 $("gate").onchange = async () => {
   const on = $("gate").checked;

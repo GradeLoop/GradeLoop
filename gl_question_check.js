@@ -1,7 +1,7 @@
 // GradeLoop: the question check, run in Typeset before the print file is approved.
 //
 // Step: 1 Typeset. Invariants: 1 and 2 (names and IDs never leave the instructor's computer; the online
-// AI service gets nothing identifying). A question that asks students for personal information puts that
+// AI provider gets nothing identifying). A question that asks students for personal information puts that
 // information into the answers, where the check for names may or may not catch it; GradeLoop is the one tool that
 // sees the exam before it is printed, so the question itself is checked here, and the instructor signs off.
 //
@@ -16,7 +16,7 @@
 //
 // Three sign-off choices for a flagged question (lead maintainer, 15 December 2026): "confirmed" (it asks for no
 // personal information), "changed" (the instructor will change it; the gate refuses until it is checked again), and
-// "never send" (keep the question, but its answers never go to an online AI service). "Never send" marks the
+// "never send" (keep the question, but its answers never go to an AI provider). "Never send" marks the
 // question's answer boxes "graded by people only" in Print; AI assistance never sends a people-only box, to read or
 // to suggest. The question is mapped to its boxes by name ("Question 2" is "Q2", "2(a)", "2(b)") or, for a "Page k"
 // item, by page; the gate checks that every one of those boxes is still people-only when the print file is approved.
@@ -79,7 +79,7 @@
     // Feelings and wellbeing: check-in questions ("How do you feel today?") are the ones most likely to draw out
     // health, mood, family or money matters (lead maintainer, 15 December 2026).
     { id: "wellbeing", kind: "soft", re: /\bhow\s+(are|do|have)\s+you\s+(been\s+)?(feel(ing)?|doing|coping)\b|\bhow\s+you\s+(feel|are\s+feeling|are\s+doing|are\s+coping)\b|\byour\s+(mood|well-?being|feelings?|stress(\s+levels?)?|mental\s+state|week)\b|\bwhat\s+(has\s+been|is|was|'s)\s+(hard|difficult|stressful|challenging|tough)\s+for\s+you\b|\b(anything|something)\s+(going\s+on\s+)?outside\s+(of\s+)?(class|school)\b|\boutside\s+(of\s+)?(class|school)\b[^.?!]*\b(affect|affects|affecting|affected)\b/i,
-      reason: "This question may invite students to share personal matters, such as how they feel. Answers to it should not go to an online AI service." },
+      reason: "This question may invite students to share personal matters, such as how they feel. Answers to it should not go to an AI provider." },
   ];
   const DECISIONS = { confirmed: "confirmed", changed: "changed", never: "never send" };
 
@@ -248,7 +248,7 @@
       if (r.fingerprint !== c.fingerprint) p.push(`${c.label} has changed since the check. Run the question check again.`);
       else if (r.decision === DECISIONS.never) {
         const names = r.never_send_boxes || [], loose = names.filter(n => !boxes.some(b => b.name === n && b.people));
-        if (!names.length) p.push(`${c.label} is to keep its answers from the AI service, but no answer box was marked for it. Run the question check again.`);
+        if (!names.length) p.push(`${c.label} is to keep its answers from the AI provider, but no answer box was marked for it. Run the question check again.`);
         else if (loose.length) p.push(`${c.label}'s answers must never be sent, but ${loose.join(", ")} ${loose.length === 1 ? "is" : "are"} not graded by people only. Tick "people only" for ${loose.length === 1 ? "it" : "them"} in the boxes, or run the question check again.`);
       }
       else if (r.decision !== "no flag" && r.decision !== DECISIONS.confirmed)

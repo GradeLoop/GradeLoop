@@ -17,25 +17,25 @@
 
 <!-- 1 the grading folder -->
 <section id="v1" data-gl-screen="reader-folder">
-  <p><b>The online AI service</b> you name reads each handwritten answer (a typed reading, mathematics in LaTeX) and suggests which rubric items apply. Both appear on the grading page beside the handwriting; a person decides every score.</p>
-  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only; no names, no class list. The online AI service gets one cut-out answer at a time, with the question it answers, and nothing else. Only AI assistance sends anything out: answers with no names, to the AI service you choose.</p>
+  <p><b>The AI provider</b> you name reads each handwritten answer (a typed reading, mathematics in LaTeX) and suggests which rubric items apply. Both appear on the grading page beside the handwriting; a person decides every score.</p>
+  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only; no names, no class list. The AI provider gets one cut-out answer at a time, with the question it answers, and nothing else. Only AI assistance sends anything out: answers with no names, to the AI provider you choose.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
 
 <!-- 2 the service and the questions -->
 <section id="v2" class="hide" data-gl-screen="reader">
-  <p class="lead">The online AI service types out each answer and suggests rubric items. <b>Paste your API key, tick the questions, then press Read or Suggest.</b></p>
+  <p class="lead">The AI provider types out each answer and suggests rubric items. <b>Paste your API key, tick the questions, then press Read or Suggest.</b></p>
   <p class="muted hide" id="routeLine"></p>
   <p id="examLine"></p>
   <div class="box" id="recordBox"></div>
   <div class="box" id="nameBox"></div>
 
-  <h2>The online AI service</h2>
-  <div class="youdo" data-auto id="youdoKey">Choose the online AI service and paste your own API key for it below. GradeLoop comes with none.</div>
+  <h2>The AI provider</h2>
+  <div class="youdo" data-auto id="youdoKey">Choose the AI provider and paste your own API key for it below. GradeLoop comes with none.</div>
   <div class="box">
     <p class="hide" id="signedSvc" style="margin:0 0 10px"></p>
     <div class="grid2">
-      <label for="prov" class="svcPick">Service</label>
+      <label for="prov" class="svcPick">AI provider</label>
       <select id="prov" class="svcPick">
         <option value="anthropic">Anthropic API (an API key from console.anthropic.com)</option>
         <option value="bedrock">Amazon Bedrock (a Bedrock API key from your institution's AWS account)</option>
@@ -50,11 +50,11 @@
       <input type="text" id="model" class="svcPick" style="width:100%" list="modelList"><datalist id="modelList" data-from="fallback"></datalist>
       <label for="key">API key</label>
       <input type="password" id="key" autocomplete="off" spellcheck="false" style="width:100%" placeholder="paste your key; it is kept in this page only">
-      <label for="key2" class="key2 hide" id="key2Label">API key, second service</label>
+      <label for="key2" class="key2 hide" id="key2Label">API key, second AI provider</label>
       <input type="password" id="key2" class="key2 hide" autocomplete="off" spellcheck="false" style="width:100%" placeholder="paste your key; it is kept in this page only">
     </div>
-    <p class="muted" style="font-size:14px;margin:10px 0 0">GradeLoop comes with no key. The key you paste is held in this page's memory only: it is never written to a file or to the browser's storage, and it is sent only to the service chosen above. Close or reload the page and it is gone. Use a service your institution approves for this kind of student work; what the service keeps is set by the service and the institution's agreement with it. Model IDs change; the one you use is written with every reading.</p>
-    <p style="margin:10px 0 0"><button class="small quiet" id="test">Test the connection</button> <span id="testMsg" class="muted">(sends one short line of text, no student work, and asks the service for its list of models)</span></p>
+    <p class="muted" style="font-size:14px;margin:10px 0 0">GradeLoop comes with no key. The key you paste is held in this page's memory only: it is never written to a file or to the browser's storage, and it is sent only to the AI provider chosen above. Close or reload the page and it is gone. Use an AI provider your institution approves for this kind of student work. What is kept, and for how long, is set by that AI provider's terms and your institution's agreement. Model IDs change; the one you use is written with every reading.</p>
+    <p style="margin:10px 0 0"><button class="small quiet" id="test">Test the connection</button> <span id="testMsg" class="muted">(sends one short line of text, no student work, and asks the AI provider for its list of models)</span></p>
     <p class="muted hide" id="modelListNote"></p>
     <p class="muted" id="kindsLine"></p>
   </div>
@@ -62,9 +62,9 @@
   <h2>The questions</h2>
   <ol class="seq">
     <li><b>Check for names</b>, in <a href="GradeLoop_names.html">Check for names</a>: the AI on this computer holds back any answer that shows a name, ID or email. Nothing is sent. Required unless you switch it off there.</li>
-    <li><b>Read</b> the handwriting (OCR): the online AI service types out every answer, mathematics included. Needs no rubric.</li>
+    <li><b>Read</b> the handwriting (OCR): the AI provider types out every answer, mathematics included. Needs no rubric.</li>
     <li><b>Write and approve the rubric</b> for the question, in <a href="GradeLoop_grade.html">Grade</a> (if not done yet).</li>
-    <li><b>Suggest</b> rubric items (AI assistance): the online AI service says which rubric items apply to each answer, using the reading and the rubric. Each answer is sent twice.</li>
+    <li><b>Suggest</b> rubric items (AI assistance): the AI provider says which rubric items apply to each answer, using the reading and the rubric. Each answer is sent twice.</li>
     <li><b>Grade</b> in <a href="GradeLoop_grade.html">Grade</a>: the typed reading and the suggested score are beside each handwritten answer; you accept (key <b>A</b>) or change each one.</li>
   </ol>
   <p class="muted">The <b>Next</b> column says what each question needs. Tick the questions to work on, then press the button for that step.</p>
@@ -97,7 +97,7 @@
     <p class="muted">A name, ID or email written inside an answer goes wherever the answer goes. Click any answer that shows one: it stays on this computer and is graded from the handwriting alone.</p>
     <div id="looks"></div>
   </details></div>
-  <div class="youdo" data-auto id="ydOk"><label><input type="checkbox" id="cOk"> I have read the prompt and what will be sent, and the service above is one my institution allows for student work.</label></div>
+  <div class="youdo" data-auto id="ydOk"><label><input type="checkbox" id="cOk"> I have read the prompt and what will be sent, and the AI provider above is one my institution allows for student work.</label></div>
   <p><button id="send">Send</button> <button class="quiet" id="cBack">Back</button> <span class="muted" id="sendWhy">Send opens once you tick the box.</span></p>
 </section>
 
@@ -177,11 +177,11 @@ async function openFolderNow(h, kind) {
   // the key is still asked, every session, and never saved
   { const c = examFolder ? await GLW.checkin(examFolder) : null, v = GLS.prefill("reader", c); CK = c;
     GLW.notOnRoute($("routeLine"), c, "reader", "AI-assisted grading");
-    if (v.prov === "none") { $("routeLine").classList.remove("hide"); $("routeLine").textContent = "This exam's check-in chose no online AI service. You can still use this page."; }
+    if (v.prov === "none") { $("routeLine").classList.remove("hide"); $("routeLine").textContent = "This exam's check-in chose no AI provider. You can still use this page."; }
     else if (v.prov) { GLW.fill(v, ["prov"]); provChanged(false); GLW.fill(v, ["region", "model"], { force: true }); provChanged(false);
       // the signed service, read only (addendum 2, A7): the page never offers another; a change goes through the agreement
       for (const el of document.querySelectorAll(".svcPick")) el.classList.add("hide");
-      $("signedSvc").innerHTML = `<b>Service:</b> ${esc(GLS.SERVICE_NAME[v.prov])}${v.prov === "bedrock" ? `, ${esc(v.region)}` : ""} · <b>Model:</b> <code>${esc(v.model)}</code> <span class="fromci">From your signed agreement.</span> <a href="GradeLoop_checkin.html#change">Update the agreement</a>`;
+      $("signedSvc").innerHTML = `<b>AI provider:</b> ${esc(GLS.SERVICE_NAME[v.prov])}${v.prov === "bedrock" ? `, ${esc(v.region)}` : ""} · <b>Model:</b> <code>${esc(v.model)}</code> <span class="fromci">From your signed agreement.</span> <a href="GradeLoop_checkin.html#change">Update the agreement</a>`;
       $("signedSvc").classList.remove("hide");
       // the service is fixed by the contract: the line asks only for the key (addendum 7, E7)
       $("youdoKey").textContent = GLS.keyLine(v); } }
@@ -249,11 +249,11 @@ async function call(svc, system, content, max) {
   for (let attempt = 1; ; attempt++) {
     let r, txt = "";
     try { r = await fetch(svc.url, { method: "POST", headers: svc.headers, body: JSON.stringify(svc.body(system, content, max)) }); txt = await r.text(); }
-    catch (e) { if (attempt >= 5) throw new Error("the service could not be reached (" + e.message + "). Check the connection and that the service allows calls from a browser."); await new Promise(res => setTimeout(res, wait)); wait *= 2; continue; }
+    catch (e) { if (attempt >= 5) throw new Error("the AI provider could not be reached (" + e.message + "). Check the connection and that the AI provider allows calls from a browser."); await new Promise(res => setTimeout(res, wait)); wait *= 2; continue; }
     if (r.ok) { const j = JSON.parse(txt); return { text: (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""), usage: j.usage || {}, status: r.status, stop: j.stop_reason }; }
     if ((r.status === 429 || r.status >= 500) && attempt < 6) { const ra = +r.headers.get("retry-after"); await new Promise(res => setTimeout(res, ra > 0 && ra < 120 ? ra * 1000 : wait)); wait *= 2; continue; }
     let why = txt.slice(0, 300); try { const j = JSON.parse(txt); why = (j.error && j.error.message) || j.message || j.Message || why; } catch (e) {}
-    const err = new Error(`the service answered ${r.status}: ${why}`); err.status = r.status; throw err;
+    const err = new Error(`the AI provider answered ${r.status}: ${why}`); err.status = r.status; throw err;
   }
 }
 $("test").onclick = async () => {
@@ -320,7 +320,7 @@ async function fetchModels(svc) {
     const ids = []; let after = null;
     for (let n = 0; n < 10; n++) {
       const r = await fetch("https://api.anthropic.com/v1/models?limit=1000" + (after ? "&after_id=" + encodeURIComponent(after) : ""), { headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" } });
-      if (!r.ok) throw new Error("the service answered " + r.status);
+      if (!r.ok) throw new Error("the AI provider answered " + r.status);
       const j = await r.json(); ids.push(...(j.data || []).map(m => m.id).filter(Boolean)); if (!j.has_more || !j.last_id) break; after = j.last_id;
     }
     return ids;
@@ -329,7 +329,7 @@ async function fetchModels(svc) {
     const ids = []; let tok = null;
     for (let n = 0; n < 10; n++) {
       const r = await fetch(`https://bedrock.${svc.region}.amazonaws.com/inference-profiles?typeEquals=SYSTEM_DEFINED&maxResults=1000` + (tok ? "&nextToken=" + encodeURIComponent(tok) : ""), { headers: { authorization: "Bearer " + key, accept: "application/json" } });
-      if (!r.ok) throw new Error("the service answered " + r.status);
+      if (!r.ok) throw new Error("the AI provider answered " + r.status);
       const j = await r.json();
       ids.push(...bedrockProfiles(j));
       if (!j.nextToken) break; tok = j.nextToken;
@@ -346,7 +346,7 @@ async function modelListNow(svc) {
     try { localStorage.setItem("gradeloop.models." + svc.prov, JSON.stringify({ fetched_at: new Date().toISOString(), ids })); } catch (e) {}
     log(`model list from ${svc.label}: ${ids.length} models`);
   } catch (e) {
-    modelListShow(svc.prov, null); $("modelListNote").textContent = "Could not get the service's list; showing GradeLoop's own list."; $("modelListNote").classList.remove("hide");
+    modelListShow(svc.prov, null); $("modelListNote").textContent = "Could not get the AI provider's list; showing GradeLoop's own list."; $("modelListNote").classList.remove("hide");
     log(`model list not had from ${svc.label}: ${e.message}`);
   }
 }
@@ -373,7 +373,7 @@ function nextStep(i, nr, ns, old) {
 function table() {
   $("qrows").innerHTML = Q.map(b => {
     if (b.people_only) return `<tr><td><input type="checkbox" disabled title="Graded by people only"></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
-      <td colspan="4" class="muted">Graded by people only: its answers are never sent to an online AI service, to read or to suggest.</td></tr>`;
+      <td colspan="4" class="muted">Graded by people only: its answers are never sent to an AI provider, to read or to suggest.</td></tr>`;
     const A = AI[b.i].answers, nr = exams.filter(ex => isRead(A[ex])).length, ns = exams.filter(ex => isSugg(A[ex])).length;
     const old = ns && AI[b.i].suggest && AI[b.i].suggest.rubric !== rubStamp(RUB[b.i]);
     return `<tr><td><label><input type="checkbox" data-q="${b.i}" data-req="qTick"></label></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
@@ -472,7 +472,7 @@ function planWork(step, qs, again) {
   let heldN = 0;   // held back by the check for names, in the ticked questions: written in the run's log line
   for (const i of qs) {
     const A = AI[i].answers;
-    if (Q[i].people_only) { skipped.push(`${Q[i].name}: graded by people only: its answers are never sent to an online AI service`); continue; }
+    if (Q[i].people_only) { skipped.push(`${Q[i].name}: graded by people only: its answers are never sent to an AI provider`); continue; }
     // G4: reading is for handwritten answers only (an answer typed or given as an image is not read)
     if (step === "read" && Q[i].arrives && Q[i].arrives !== "handwritten") { skipped.push(`${Q[i].name}: its answers are not handwritten, so they are not read`); continue; }
     if (step === "suggest" && !rubOk(i)) { skipped.push(`${Q[i].name}: the rubric is not ready (approved, with its final answer): finish it on the grading page`); continue; }
@@ -666,7 +666,7 @@ $("send").onclick = async () => {
   $("rText").textContent = msg; log(msg);
   // G10 (E60): the cost in plain terms, at the dated published price GradeLoop carries; never a count of tokens
   { const pr = GLP.price(svc.prov, svc.model);
-    $("runCost").textContent = pr ? `about $${Math.max(0.01, (tin * pr.input_per_mtok + tout * pr.output_per_mtok) / 1e6).toFixed(2)} at the service's published price, checked ${pr.checked}` : `price not in GradeLoop for this model; see ${GLP.pricePage(svc.prov)}`; }
+    $("runCost").textContent = pr ? `about $${Math.max(0.01, (tin * pr.input_per_mtok + tout * pr.output_per_mtok) / 1e6).toFixed(2)} at the AI provider's published price, checked ${pr.checked}` : `price not in GradeLoop for this model; see ${GLP.pricePage(svc.prov)}`; }
   $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
   // F11: once the files are written, the status, Where am I? and a Continue on this screen are drawn again from them
   // (busy until then). Root cause, with the count in gl_workspace.js: the run screen had no Continue and nothing redrew.

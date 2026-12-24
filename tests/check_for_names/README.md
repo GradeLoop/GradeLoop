@@ -1,6 +1,6 @@
 # Test sets for Check for names
 
-Step 3 of GradeLoop, **Check for names**, runs a small AI model on the instructor's own computer and holds back any answer that shows a name, a number shaped like a student ID, or an email address, before anything is sent to an online AI service. These test sets let anyone check how well it does, with GradeLoop's own check, on their own computer.
+Step 3 of GradeLoop, **Check for names**, runs a small AI model on the instructor's own computer and holds back any answer that shows a name, a number shaped like a student ID, or an email address, before anything is sent to an AI provider. These test sets let anyone check how well it does, with GradeLoop's own check, on their own computer.
 
 **Everything here is invented.** Every answer box was written by hand for testing, with made-up names, ID numbers and emails. There is no student data in this folder.
 

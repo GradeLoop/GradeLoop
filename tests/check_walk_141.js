@@ -9,7 +9,7 @@
 // Steps: check-in, 2 Sort and match, 3 Check for names, 4 AI assistance, 5 Grade. Fixtures, in the browser's private storage: an invented
 // check-in signed by "A. Tester99", and a fresh copy of demo/DEMO101_exam (invented students) taken through the pages as an
 // instructor does. Ollama is a stand-in that reports a name for booklet 005's Question 3 only (the demo's planted answer,
-// E57); no AI service is called. Serves this folder on http://127.0.0.1:8818, GET only.
+// E57); no AI provider is called. Serves this folder on http://127.0.0.1:8818, GET only.
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), http = require("http");

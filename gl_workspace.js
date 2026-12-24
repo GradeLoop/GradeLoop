@@ -60,7 +60,7 @@
     { id: "examday", name: "Exam day", page: null, needs: "Print the booklets and give the exam. Afterwards, scan the booklets, and put the scans and the class list in their folders inside the exam folder." },
     { id: "scan", name: "Sort and match", page: "GradeLoop_scan_in.html", needs: "The scans and the class list in their folders. You confirm any booklet GradeLoop cannot match to a student." },
     { id: "names", name: "Check for names", page: "GradeLoop_names.html", needs: "Ollama and its model, installed on this computer. You clear any answer it holds back." },
-    { id: "reader", name: "AI assistance", page: "GradeLoop_reader.html", needs: "Your AI service's key, typed when asked and never saved. You see the request in full before anything is sent." },
+    { id: "reader", name: "AI assistance", page: "GradeLoop_reader.html", needs: "Your AI provider's key, typed when asked and never saved. You see the request in full before anything is sent." },
     { id: "grade", name: "Grade", page: "GradeLoop_grade.html", needs: "An approved rubric for each question. You decide every score; assistant graders get a package of their own." },
     { id: "return", name: "Return", page: "GradeLoop_return.html", needs: "The grades file to import into your learning system, and each student's graded PDF to hand back. Then tick Done." },
   ];
@@ -178,7 +178,7 @@
   <text class="mark" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
   ${mode === "step" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
-</svg>` + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI service and assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
+</svg>` + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI provider and assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
   }
   // The exam's name in the loop's middle is never clipped (addendum 17, L3): it wraps at a word or after an underscore
   // (never inside a word, A4); a name still wider than the box is drawn smaller until it fits.
@@ -572,7 +572,7 @@
   // What is known about one answer, from its record in grading\ai: null when it was never held or kept out. The one reading
   // of it for Grade's note, the page banners and Where am I?. what: "name", "id", "email", "marked" (Read put its own mark,
   // which does not say which of the three), "unread" (the check's reply could not be used) or "you" (kept out by the instructor, nothing found); state: "held" (waiting for the instructor), "out"
-  // (kept out) or "cleared" (a false alarm, by the instructor); sent: it went to the AI service before it was held (Read's
+  // (kept out) or "cleared" (a false alarm, by the instructor); sent: it went to the AI provider before it was held (Read's
   // typed reading is checked after Read). Root cause of 30 and 21: the banner was fixed for each page, and Where am I? looked
   // only at answers still waiting, so an answer kept out for a name counted as "no names found".
   const FOUND_WORDS = { name: "A name was found here", id: "A number shaped like a student ID was found here", email: "An email address was found here", marked: "The AI marked a name, ID or email here",
@@ -776,7 +776,7 @@
     // an in-between state: may hold names until every answer is checked and none is held back
     const clean = required && cTot > 0 && cChk === cTot && !cHeld && !heldAll.length, hw = required && cTot > 0 && cChk === cTot ? heldWords(cChk, heldAll) : "";
     add({ id: "names", step: "3", title: "Check for names", href: PAGES.names, done: !required || (cTot > 0 && cChk === cTot), dtag: clean ? "checked: no names found" : "may hold names",
-      detail: !required ? "switched off by the instructor: answers may go to the online AI service without it"
+      detail: !required ? "switched off by the instructor: answers may go to the AI provider without it"
         : hw || `${cChk} of ${cTot} answers checked on this computer${cHeld ? `, ${cHeld} held back` : ""}`,
       sub: required ? Qs.map(x => ({ name: x.name, done: x.nChk === x.nLive, detail: `${x.nChk}/${x.nLive} checked${x.nHeld ? `, ${x.nHeld} held back` : ""}` })) : null });
     // the kinds the check-in turned on (C9): with categorizing and suggesting off, a full reading is the whole step

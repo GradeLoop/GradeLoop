@@ -709,7 +709,7 @@
     for (const [p, sha] of Object.entries(rec.content || {})) { const b = files[p]; if (b == null || await sha256Hex(b) !== sha) changed.push(p); }
     add("content-changed", !changed.length, `${list(changed)} ${changed.length === 1 ? "has" : "have"} changed since GradeLoop wrote ${changed.length === 1 ? "it" : "them"} for version ${version}.`);
     const u = rec.ai_use || {}, gap = ["reading", "categorizing", "suggesting"].filter(k => { const x = u[k]; return !x || (x.on ? !(x.service && x.model) : !!(x.service || x.model)); });
-    add("ai-use-incomplete", !gap.length, `The exam record's AI choice is incomplete for ${list(gap)}: a kind that is on names its service and model; a kind that is off names none.`);
+    add("ai-use-incomplete", !gap.length, `The exam record's AI choice is incomplete for ${list(gap)}: a kind that is on names its AI provider and model; a kind that is off names none.`);
     // the grading shop's part
     const rub = units.map(x => { try { return [x, JSON.parse(dec(files[`grading/rubric/${qid(x.n)}.json`]))]; } catch (e) { return [x, null]; } });
     const none = rub.filter(([, r]) => !r).map(([x]) => x.name);

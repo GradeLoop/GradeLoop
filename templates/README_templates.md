@@ -22,7 +22,7 @@ Write the exam in LaTeX or Word, starting from one of these files, and give the 
 Two things follow from these rules:
 
 - **The text just above a box becomes the box's name** (for example "1(b) Find the acceleration"). You confirm or change the names, and set the points, in GradeLoop Print.
-- **A box with something drawn inside** (axes, or a circuit to complete) is graded by people only. An empty box can be graded by people or with help from an approved external AI service (kind C; see the main README); you choose for each box.
+- **A box with something drawn inside** (axes, or a circuit to complete) is graded by people only. An empty box can be graded by people or with help from an approved external AI provider (kind C; see the main README); you choose for each box.
 
 ## What GradeLoop adds
 

@@ -144,8 +144,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 .note{background:#f5f6f8;border-left:4px solid #022851;padding:8px 12px}pre{background:#f5f6f8;padding:10px;white-space:pre-wrap;font-size:13px}</style></head><body>
 <h1>GradeLoop record of use${f.about.exam_code ? ": " + esc(f.about.exam_code) : ""}</h1>
 <p class="note">This record is yours. GradeLoop reports to you, and to no one else: the record stays on this computer, in the exam folder, and GradeLoop sends it nowhere. It holds booklet numbers, so keep it with the exam folder. Made ${esc(String(f.about.made_at).replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))} by GradeLoop ${esc(f.about.gradeloop_version)}, from the files GradeLoop keeps in the exam folder.</p>
-<h2>What GradeLoop sent to an online AI service</h2>
-${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><th>Service and model</th><th>Answers sent</th><th>Calls</th><th>Held back by Check for names</th><th>Failed calls</th></tr></thead><tbody>${runRows}</tbody></table>`
+<h2>What GradeLoop sent to an AI provider</h2>
+${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><th>AI provider and model</th><th>Answers sent</th><th>Calls</th><th>Held back by Check for names</th><th>Failed calls</th></tr></thead><tbody>${runRows}</tbody></table>`
   : "<p>Nothing: AI assistance has not sent anything from this exam folder.</p>"}
 ${f.bedrock ? `<p id="bedrockLine">${esc(f.bedrock)}</p>` : ""}
 ${f.graderView ? `<p id="graderViewLine">${esc(f.graderView)}</p>` : ""}
@@ -193,7 +193,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
 
   // mount(el, getExamFolder, log): the "Your record of use" box, on the AI assistance page and the Return page.
   function mount(el, getExamFolder, log = () => {}) {
-    el.innerHTML = `<b>Your record of use.</b> What GradeLoop sent to an online AI service, when, and to which service, and every sign-off, in one page in the exam folder (<code>record_of_use.html</code>). The record stays on this computer: GradeLoop sends it nowhere.
+    el.innerHTML = `<b>Your record of use.</b> What GradeLoop sent, when, and to which AI provider, and every sign-off, in one page in the exam folder (<code>record_of_use.html</code>). The record stays on this computer: GradeLoop sends it nowhere.
       <p style="margin:8px 0 0"><button class="quiet" data-glr="make">Make the record of use</button> <button class="quiet" data-glr="copy">Copy for a bug report</button> <span data-glr="msg" class="muted"></span></p>
       <p class="muted hide" data-glr="zip" style="margin:6px 0 0"></p>`;
     const msg = t => { el.querySelector('[data-glr="msg"]').textContent = t; };

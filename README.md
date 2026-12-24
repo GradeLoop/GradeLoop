@@ -2,7 +2,7 @@
 
 # GradeLoop
 
-**Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only.
+**Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The AI provider gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only.
 
 GradeLoop is free software from the University of California, developed at UC Davis, for instructors who examine on paper. It is a local app: it runs on your own computer and uses your browser as its screen. There is no website, no online server and no account, and no student file leaves your computer unless you send it.
 
@@ -16,7 +16,7 @@ GradeLoop is free software from the University of California, developed at UC Da
 | An assistant grader with a package | [ASSISTANT_GRADERS.md](ASSISTANT_GRADERS.md) |
 | Staff scanning exams | [SCANNING.md](SCANNING.md) |
 | Reviewing GradeLoop for your institution | [VERIFYING.md](VERIFYING.md) |
-| If personal information was sent to an AI service | [INCIDENT.md](INCIDENT.md) |
+| If personal information was sent to an AI provider | [INCIDENT.md](INCIDENT.md) |
 | Wanting to contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 The principles GradeLoop is built on: [PRINCIPLES.md](PRINCIPLES.md). Who GradeLoop is for, and how requests and releases are handled: [GOVERNANCE.md](GOVERNANCE.md).
@@ -105,35 +105,35 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 
 ## Student privacy
 
-**Why it matters.** Frontier AI models, such as Gemini, ChatGPT and Claude, can now read handwriting, mathematics included, and can help prepare and grade exams. But graded exams are student records, protected in the United States by FERPA: a student's name, ID and graded work may go only where the institution allows. Sending scanned exams to an AI service sends student records outside the university.
+**Why it matters.** Frontier AI models, such as Gemini, ChatGPT and Claude, can now read handwriting, mathematics included, and can help prepare and grade exams. But graded exams are student records, protected in the United States by FERPA: a student's name, ID and graded work may go only where the institution allows. Sending scanned exams to an AI provider sends student records outside the university.
 
-**How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only. In more detail:
+**How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The AI provider gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only. In more detail:
 
 - **Frontier models see the exam, not the students.** The chat assistant that prepares the exam is given the questions only, never student work.
 - **No online server holds student data.** Scans, class lists and grades stay in folders on the instructor's computer. No file leaves it unless a person sends it.
 - **Names are separated from the answers at the first step.** Sort and match reads the front page on the instructor's computer; from then on, answers travel by booklet number only. Assistant graders never see names: each gets a package, a zip of the answers to that assistant grader's questions by booklet number, and sends back one small file of grades. Names rejoin the grades only at Return.
 - **The student ID is read from bubbles, not handwriting, with no AI involved.** Anything uncertain is shown to a person, never guessed.
-- **When an AI model reads answers** (AI assistance), it sees one cut-out answer at a time and the question it answers, with no name and no booklet number, through an online AI service the instructor chooses, which should be one the institution approves for this kind of student work. The instructor sees the prompt and what will be sent, and confirms, before any call.
+- **When an AI model reads answers** (AI assistance), it sees one cut-out answer at a time and the question it answers, with no name and no booklet number, through an AI provider the instructor chooses, which should be one the institution approves for this kind of student work. The instructor sees the prompt and what will be sent, and confirms, before any call.
 
-**Security reports and institutional approval.** GradeLoop is software, provided at no cost, that runs on your computer, not a company or an online service, so no company holds your students' work, and GradeLoop has no vendor security report of its own (such as SOC 2). An institution reviewing GradeLoop can answer its own questionnaires, such as the HECVAT, from the public code and [VERIFYING.md](VERIFYING.md). Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.
+**Security reports and institutional approval.** GradeLoop is software, provided at no cost, that runs on your computer, not a company or an online service, so no company holds your students' work, and GradeLoop has no vendor security report of its own (such as SOC 2). An institution reviewing GradeLoop can answer its own questionnaires, such as the HECVAT, from the public code and [VERIFYING.md](VERIFYING.md). Whether your institution has reviewed GradeLoop, and whether the AI provider you use may receive student work, is your institution's decision, not GradeLoop's. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.
 
 ### What GradeLoop never sends
 
-- **The front page, and any page with a name, ID or signature, never goes to an AI service.** Only cut-out answers are sent, and only from the answer pages ([VERIFYING.md, claims 6 and 13](VERIFYING.md#the-claims)).
-- **Matching scans to students happens on your computer, with no AI service.** Sort and match reads the booklet number and the student ID bubbles itself; the page cannot connect anywhere else ([claim 1](VERIFYING.md#the-claims)).
+- **The front page, and any page with a name, ID or signature, never goes to an AI provider.** Only cut-out answers are sent, and only from the answer pages ([VERIFYING.md, claims 6 and 13](VERIFYING.md#the-claims)).
+- **Matching scans to students happens on your computer, with no AI provider.** Sort and match reads the booklet number and the student ID bubbles itself; the page cannot connect anywhere else ([claim 1](VERIFYING.md#the-claims)).
 - **Only cut-out answers are sent, one at a time, with no name, ID or booklet number** ([claim 6](VERIFYING.md#the-claims)).
 - **Each answer is first checked on your computer for a name, student ID or email written inside,** and held back if one is found. The check is on unless you switch it off, and switching it off is recorded ([claim 7](VERIFYING.md#the-claims)).
 - **GradeLoop itself keeps nothing online.** It has no online server, no account and no cloud storage; student data stays in your exam folder ([claims 4 and 9](VERIFYING.md#the-claims)).
 
 ### Names written inside answers
 
-Taking the front page off is not enough. Students sometimes write their name, student ID or email inside an answer, out of habit or to be sure the page is credited to them, and that answer then identifies the student wherever it goes, including to an AI service. Removing names from the identity pages alone does not catch this. GradeLoop deals with it in layers, because no single step catches everything:
+Taking the front page off is not enough. Students sometimes write their name, student ID or email inside an answer, out of habit or to be sure the page is credited to them, and that answer then identifies the student wherever it goes, including to an AI provider. Removing names from the identity pages alone does not catch this. GradeLoop deals with it in layers, because no single step catches everything:
 
 1. **Do not invite it.** No question asks for a name or ID, and the front page tells students to keep their name, ID and email off every other page.
 2. **Keep the pages with names at home.** The front page and the signed instructions page never leave the instructor's computer; answers go on by booklet number only.
 3. **A machine looks first, on the instructor's computer (Check for names).** A small AI model running locally (Ollama) looks at every cut-out answer before anything is sent, and holds back any that shows a name, a number shaped like a student ID, or an email address. Nothing leaves the computer. It is required before AI assistance sends anything, unless the instructor switches it off, and that choice is recorded. Tested on 92 invented answer boxes, 29 with a planted name, ID or email (some hidden in hard ways) and 10 traps such as Maxwell's equations and the speed of light written out: it held every planted answer and none of the others. The test sets, and a script that reruns them with GradeLoop's own check on your computer, are in [tests/check_for_names](tests/check_for_names/).
 4. **The instructor confirms before anything leaves, and the app checks what comes back.** Before sending, AI assistance shows the prompt and what each call carries, and the instructor confirms; the instructor may also look through the answers and click out any, which then stays on the computer. The AI is told never to copy a name, ID or email but to mark it [NAME], [ID] or [EMAIL] and flag it. After reading, the app checks every typed reading on the instructor's computer for those marks, email addresses and numbers shaped like a student ID.
-5. **A person decides on each flagged answer:** clear a false alarm with one click, or keep the answer away from the AI service and grade it from the handwriting. A flagged answer is not sent, to read or to suggest, until it is cleared.
+5. **A person decides on each flagged answer:** clear a false alarm with one click, or keep the answer away from the AI provider and grade it from the handwriting. A flagged answer is not sent, to read or to suggest, until it is cleared.
 
 For handwriting no check is perfect, which is why the first two layers matter.
 
@@ -150,7 +150,7 @@ GradeLoop 1.4, 21 December 2026. What changed, release by release: [CHANGELOG.md
 | Typeset | In use since Fall 2026 (as Author and Print); prepared-folder route added December 2026 |
 | Bring in your exam: a prepared folder (exam, solutions and rubric as Markdown) checked, confirmed once and laid out for print | New in this release; tested on invented folders and on the demo exam |
 | Sort and match, with the hand-off to Gradescope (good practice for the upload: [GRADESCOPE.md](GRADESCOPE.md)) | In use since Fall 2026 |
-| AI assistance: read, then suggest | New in this release; tested against a simulated service, and with the Anthropic API on the demo exam. Two services: the Anthropic API, and Amazon Bedrock in the institution's own AWS account (tested against a simulated Bedrock) |
+| AI assistance: read, then suggest | New in this release; tested against a simulated AI provider, and with the Anthropic API on the demo exam. Two AI providers: the Anthropic API, and Amazon Bedrock in the institution's own AWS account (tested against a simulated Bedrock) |
 | Rubric, Grade and Return | New in this release; tried on one exam and on the demo exam |
 | Check for names: a local model looks for names before anything is sent, behind a switch the instructor sets; blank answer boxes confirmed once and skipped | Blank boxes new in 1.4; needs Ollama. Tested on invented exams and on GradeLoop's own test set (92 handwritten boxes) |
 | Learning systems (class list in, grades out) | New in this release: generic files, and a transformer for Canvas, tested on Canvas sandbox courses with a few students |
@@ -187,13 +187,13 @@ GradeLoop keeps AI models in three kinds, by what each may see:
 |---|---|---|---|
 | **A. LLM chat assistant** (ChatGPT, Gemini, Copilot, Claude or another) | Anywhere, the instructor's choice: the ordinary chat window, no API and no key; a free version is often enough | The exam only, never student work | Preparing the exam (Author); helping draft each question's worked solution and rubric, which the instructor checks and approves (Grade) |
 | **B. Local model** | On the instructor's computer only | Student work, which never leaves that computer | Flagging names written inside answers before anything is sent (on by default; the instructor can switch the check off, but should keep the check on whenever AI assistance is used) |
-| **C. Frontier model, through an online AI service** | Online, by API calls from the app (no chat window): a frontier model (for example Claude), through an online AI service the institution should approve for this kind of student work; what the service keeps is set by the service and the institution's agreement with the service | One cut-out answer at a time and the question it answers; no name, no booklet number; only after the instructor has seen the prompt and confirmed | Reading handwriting (OCR), then suggesting rubric items (see [Reading and suggesting with AI](#reading-and-suggesting-with-ai)) |
+| **C. Frontier model, through an AI provider** | Online, by API calls from the app (no chat window): a frontier model (for example Claude), through an AI provider the institution should approve for this kind of student work; what is kept is set by the AI provider's terms and the institution's agreement | One cut-out answer at a time and the question it answers; no name, no booklet number; only after the instructor has seen the prompt and confirmed | Reading handwriting (OCR), then suggesting rubric items (see [Reading and suggesting with AI](#reading-and-suggesting-with-ai)) |
 
 Names written inside answers are dealt with in five layers; see [Names written inside answers](#names-written-inside-answers).
 
 ### Reading and suggesting with AI
 
-Handwritten answers in engineering and science are hard to read by machine: equations, subscripts, arrows, crossed-out working and small sketches. In our tests, only frontier models, the most capable AI models, read them reliably, so AI assistance uses one (kind C above), reached through an online AI service the institution should approve for this kind of student work. GradeLoop 1.0.0 offers two: the Anthropic API, and Amazon Bedrock in the institution's own AWS account. Both are set up for Anthropic's Claude. Other frontier models can be expected to work well too; using one today needs a change to the code, and an option to choose another model is planned. The app reaches the model by **API calls**, one call per cut-out answer for each step, not through a chat window: no person pastes student work into a chat, and every call is made the same way, with the same prompt. **You provide the API key** (an Anthropic API key, or a Bedrock API key): GradeLoop comes with none. The key you paste is kept in the page's memory only, never written to a file or the browser's storage, and sent only to the service you chose.
+Handwritten answers in engineering and science are hard to read by machine: equations, subscripts, arrows, crossed-out working and small sketches. In our tests, only frontier models, the most capable AI models, read them reliably, so AI assistance uses one (kind C above), reached through an AI provider the institution should approve for this kind of student work. GradeLoop 1.0.0 offers two: the Anthropic API, and Amazon Bedrock in the institution's own AWS account. Both are set up for Anthropic's Claude. Other frontier models can be expected to work well too; using one today needs a change to the code, and an option to choose another model is planned. The app reaches the model by **API calls**, one call per cut-out answer for each step, not through a chat window: no person pastes student work into a chat, and every call is made the same way, with the same prompt. **You provide the API key** (an Anthropic API key, or a Bedrock API key): GradeLoop comes with none. The key you paste is kept in the page's memory only, never written to a file or the browser's storage, and sent only to the AI provider you chose.
 
 The AI works in **two separate steps**, each with its own prompt:
 
@@ -224,7 +224,7 @@ Named for information only, not as an endorsement; anything that does the same j
 
 ## Support, licence and credits
 
-**GradeLoop is provided as is, without support or warranty.** Fixes and suggestions are welcome and will be considered as time allows. The instructor who runs GradeLoop is responsible for the student records it handles, and for the terms of any online AI service used with student work. **Security reports:** privately through GitHub or by email to the lead maintainer, as [SECURITY.md](SECURITY.md) describes; reports are answered even though support is not offered.
+**GradeLoop is provided as is, without support or warranty.** Fixes and suggestions are welcome and will be considered as time allows. The instructor who runs GradeLoop is responsible for the student records it handles, and for the terms of any AI provider used with student work. **Security reports:** privately through GitHub or by email to the lead maintainer, as [SECURITY.md](SECURITY.md) describes; reports are answered even though support is not offered.
 
 MIT License. Copyright © 2026 The Regents of the University of California, Davis campus. See [LICENSE](LICENSE). The outside libraries GradeLoop's pages run on are downloaded from their own projects at first start and keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

@@ -75,10 +75,10 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|
-| The online AI service | `prov`: Service | field | no: optional | `grading.ai.service` (item 4) |
-| The online AI service | `region`: AWS region | field | no: optional | `grading.ai.region` (item 4) |
-| The online AI service | `model`: Model ID | field | yes (item 3) | `grading.ai.model` (item 4) |
-| The online AI service | `key`: API key | field | yes (item 3) | asked here, because the key is asked every session and never saved, by design |
+| The AI provider | `prov`: AI provider | field | no: optional | `grading.ai.service` (item 4) |
+| The AI provider | `region`: AWS region | field | no: optional | `grading.ai.region` (item 4) |
+| The AI provider | `model`: Model ID | field | yes (item 3) | `grading.ai.model` (item 4) |
+| The AI provider | `key`: API key | field | yes (item 3) | asked here, because the key is asked every session and never saved, by design |
 | The questions | `qTick` (one per exam): The question's tick | action | yes (item 3) | asked here, because you choose the questions here |
 | The questions | `goRead`: Read the handwriting (OCR) of the ticked questions | action | yes (item 3); grey until keyIn, ticked: "First paste your API key above, and tick the questions." | asked here, because you choose the questions here |
 | The questions | `goSuggest`: Suggest rubric items (AI assistance) for the ticked questions | action | yes (item 3); grey until solutionsOk, keyIn, ticked: "First paste your API key above, and tick the questions." | `services.ai_grading` (item 4) |

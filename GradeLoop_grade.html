@@ -372,7 +372,7 @@ function viewApply() {   // a grader's own switches: off, and not changeable, wh
     if (forGrader() && !allowed) { c.checked = false; c.disabled = true; l.title = `The instructor has chosen not to show the ${what} for this exam.`; l.style.opacity = ".55"; }
     else { c.disabled = false; l.title = ""; l.style.opacity = ""; } };
   fix("aiOn", "aiOnL", VIEW.suggestions, "AI's suggestions"); fix("readOn", "readOnL", VIEW.reading, "typed readings"); }
-// Answers in doubt (held back for a possible name, or kept out because they show one) go neither to the online AI service nor to
+// Answers in doubt (held back for a possible name, or kept out because they show one) go neither to the AI provider nor to
 // assistant graders: the instructor grades them. An assistant grader package leaves them out and lists them, by question and booklet number.
 let ALLEX = [], WITHHELD = new Set();
 const examsOf = q => ALLEX.filter(ex => !WITHHELD.has(q + "|" + ex));

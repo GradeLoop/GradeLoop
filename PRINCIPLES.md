@@ -9,7 +9,7 @@ The instructor is fully responsible for the exam questions, the answers and rubr
 *Why:* students and institutions must be able to hold a person to account for every question and every grade.
 
 **2. Student identity never leaves the computer.**
-Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only.
+Names and IDs stay on your computer. The AI provider gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only.
 *Why:* keeping identity on the computer is what makes AI on student work acceptable to an institution, and every other privacy claim in GradeLoop depends on principle 2.
 
 **3. Open source, under the MIT licence, from the University of California.**
@@ -21,7 +21,7 @@ Open code, published prompts, privacy claims each with a way to verify the claim
 *Why:* a closed tool asks an institution to trust the maker; open code can be read line by line.
 
 **5. The right model for the data.**
-Each step gets only the data the step needs: any chat assistant for exams and rubrics, which involve no student work; a model on the computer itself for looking for names; an online AI service, approved by the institution, only for cut-out answers.
+Each step gets only the data the step needs: any chat assistant for exams and rubrics, which involve no student work; a model on the computer itself for looking for names; an AI provider, approved by the institution, only for cut-out answers.
 *Why:* matching the model to the data is what makes GradeLoop both useful and safe, and keeps each AI step replaceable.
 
 **6. GradeLoop is a local app, on the instructor's own computer.**

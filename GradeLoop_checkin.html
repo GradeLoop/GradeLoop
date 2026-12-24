@@ -224,7 +224,7 @@
     <div data-show="aiService">
       <h2>AI-assisted grading</h2>
       <div class="box grid2">
-        <label for="g_svc">Service</label><select id="g_svc" data-p="grading.ai.service" data-req="grading.ai.service"><option value="bedrock">Amazon Bedrock</option><option value="anthropic">Anthropic</option><option value="none">None</option></select>
+        <label for="g_svc">AI provider</label><select id="g_svc" data-p="grading.ai.service" data-req="grading.ai.service"><option value="bedrock">Amazon Bedrock</option><option value="anthropic">Anthropic</option><option value="none">None</option></select>
         <label for="g_reg" data-show="region">Region</label><select id="g_reg" data-p="grading.ai.region" data-show="region" data-req="grading.ai.region"><option>us-west-2</option><option>us-east-1</option><option>us-east-2</option></select>
         <label for="g_model" data-show="model">Model</label><select id="g_model" data-show="model" data-req="grading.ai.model"></select>
         <label for="g_mid" class="hide" id="lab_mid">Another model: type its ID</label><input type="text" id="g_mid" class="hide" data-req="grading.ai.model">
@@ -232,7 +232,7 @@
       <p class="muted" id="aiLine"></p>
       <div id="providerFacts"></div>
       <div class="box" id="aiKinds"></div>
-      <p class="muted">What the AI may do, each with its own service and model. The service above sets all three; change one here to send it elsewhere (Ollama runs on this computer and sends nothing out). Nothing here is chosen per question: that is on the answer units.</p>
+      <p class="muted">What the AI may do, each with its own AI provider and model. The AI provider above sets all three; change one here to send it elsewhere (Ollama runs on this computer and sends nothing out). Nothing here is chosen per question: that is on the answer units.</p>
     </div>
     <div data-show="rubricRows">
       <div class="box grid2">
@@ -257,7 +257,7 @@
   <h2>You will</h2><ul id="agYou"></ul>
   <!-- Before you sign (addendum 9, ruling of André Knoesen, 17 December 2026): what GradeLoop is and lacks, true whether or not an institution has reviewed it -->
   <div class="box beforesign" id="beforeSign"><h2>Before you sign.</h2>
-    <p>GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in <a href="help.html?doc=VERIFYING.md" target="_blank" rel="noopener">VERIFYING.md</a>, which anyone, including your campus security office, can check. <b>Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.</b> It is good to check whether your institution has a policy on which AI services may receive student work. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.</p>
+    <p>GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in <a href="help.html?doc=VERIFYING.md" target="_blank" rel="noopener">VERIFYING.md</a>, which anyone, including your campus security office, can check. <b>Whether your institution has reviewed GradeLoop, and whether the AI provider you use may receive student work, is your institution's decision, not GradeLoop's.</b> It is good to check whether your institution has a policy on which AI providers may receive student work. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.</p>
     <p class="muted">More in <a href="help.html#security-reports-and-institutional-approval" target="_blank" rel="noopener">Help: Security reports and institutional approval</a>.</p></div>
   <div class="box grid2">
     <span>Signed by</span><b id="agName"></b>
@@ -391,7 +391,7 @@ function fill() {
   $("g_scope").value = u.scope || "none";
   $("aiKinds").innerHTML = GLC.AI_KINDS.map(([k, label]) => { const x = u[k] && u[k].on ? u[k] : { on: false, service: C.grading.ai.service, region: C.grading.ai.region, model: C.grading.ai.model };
     return `<div class="grid2" data-kind="${k}"><label class="tk"><input type="checkbox" data-f="ai_${k}"${x.on ? " checked" : ""}><span>${esc(label)}</span></label><span>`
-      + `<select data-f="ai_${k}_service" data-req="grading.ai_use.${k}.service" aria-label="${esc(label)}: service"${x.on ? "" : " disabled"}>${Object.entries(GLC.AI_SERVICES).map(([v, t]) => opt(v, t, x.service)).join("")}</select> `
+      + `<select data-f="ai_${k}_service" data-req="grading.ai_use.${k}.service" aria-label="${esc(label)}: AI provider"${x.on ? "" : " disabled"}>${Object.entries(GLC.AI_SERVICES).map(([v, t]) => opt(v, t, x.service)).join("")}</select> `
       + (x.service === "bedrock" ? `<select data-f="ai_${k}_region" aria-label="${esc(label)}: Region"${x.on ? "" : " disabled"}>${["us-west-2", "us-east-1", "us-east-2"].map(r => opt(r, r, x.region)).join("")}</select> ` : "")
       + `<input type="text" data-f="ai_${k}_model" data-req="grading.ai_use.${k}.model" value="${esc(x.model || "")}" aria-label="${esc(label)}: model" size="34" list="ciModels_${esc(x.service)}"${x.on ? "" : " disabled"}></span></div>`; }).join("")
     + modelLists();
@@ -441,7 +441,7 @@ const TYPED = new Set(["text", "number", "search", "email", "url", "textarea"]);
 document.addEventListener("change", e => { if (TYPED.has(e.target.type)) return; if (e.target.id === "e_figs") return e.target.dispatchEvent(new Event("input", { bubbles: true })); if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat || e.target.dataset.tick || (e.target.dataset.f && /^ai_/.test(e.target.dataset.f)))) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
 const PROT_TEXT = {
   check_questions: ["Before the exam can be printed, every question is checked for a request for personal information, by fixed rules and by your chat assistant, and you sign off on each flag.", "your chat assistant"],
-  names_check: ["Before an answer goes to an AI service, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],
+  names_check: ["Before an answer goes to an AI provider, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],
   one_class_list: ["The class list lives in the exam folder only; you delete every other copy.", "nothing extra"],
   keep_scans: ["The full scans stay in the exam folder for grade challenges. At Return, GradeLoop reminds you to delete them.", "nothing extra"],
 };
@@ -472,7 +472,7 @@ function refresh() {
   $("g_model").value = other ? "other" : "tested";
   for (const id of ["g_mid", "lab_mid"]) $(id).classList.toggle("hide", !(other && GLC.show.model(C)));
   if (document.activeElement !== $("g_mid")) $("g_mid").value = other ? C.grading.ai.model : "";
-  $("aiLine").textContent = svc === "none" ? "People grade every answer. No AI service is used." : "Your key is asked for at grading time and never saved.";
+  $("aiLine").textContent = svc === "none" ? "People grade every answer. No AI provider is used." : "Your key is asked for at grading time and never saved.";
   $("providerFacts").innerHTML = GLC.providerFacts(C).map(x => `<p class="muted" data-provider-fact="${x.provider}">${esc(x.text)}</p>`).join("");
   $("paperLine").classList.toggle("hide", C.grading.grade_in !== "paper");
   const nB = GLC.booklets(C); setText($("e_booklets"), nB == null ? "" : `${nB} booklets`);

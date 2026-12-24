@@ -9,7 +9,7 @@
 // by "A. Tester99", every protection on, Amazon Bedrock) whose grading folder holds cut-out answers (exam.crops) taken from
 // GradeLoop's own test set, tests/check_for_names: four invented booklets, 991 to 994, units Q1 to Q3, and Q4 graded by
 // people only. 991/Q1 and 992/Q2 are empty boxes of set 1 (blank); 993/Q3 is set 2's B01 (a planted name). No real call:
-// the local model's stand-in names a name for the boxes named by data-gl-checking 993/Q3 (as a string) and 994/Q2 (in a code fence, under "name"), F4; the AI services' stand-ins answer
+// the local model's stand-in names a name for the boxes named by data-gl-checking 993/Q3 (as a string) and 994/Q2 (in a code fence, under "name"), F4; the AI providers' stand-ins answer
 // at their own addresses with invented replies; the key is "INVENTED-NOT-A-KEY-0000".
 // Serves this folder on http://127.0.0.1:8814, GET only.
 "use strict";
@@ -136,7 +136,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const words = await p.evaluate(() => ({ head: document.getElementById("blankHead").textContent, line: document.getElementById("blankLine").textContent, look: document.getElementById("blankLook").textContent, go: document.getElementById("blankGo").textContent, est: document.getElementById("blankEstimate").textContent }));
     check("G1a the blank-box page (names-blank) lists exactly the blank boxes of the AI units, by booklet/unit; its words as the interface gives them",
       blankShown && JSON.stringify(bx) === JSON.stringify(["991/Q1", "992/Q2"]) && words.head === "2 answer boxes look blank" && words.look === "Look them over" && words.go === "Go ahead without looking"
-      && words.line === "GradeLoop skips these: they are not checked for names and never sent to an AI service. When in doubt, it counts a box as written.", JSON.stringify({ bx, words }));
+      && words.line === "GradeLoop skips these: they are not checked for names and never sent to an AI provider. When in doubt, it counts a box as written.", JSON.stringify({ bx, words }));
     check("G2a the estimate before starting, from the real count: answers to check (exams, answers each), the blank boxes skipped",
       /^Answers to check: 10 \(4 exams, 3 answers each\), 2 blank boxes skipped; about .+ on this computer$/.test(words.est), words.est);
     await p.click("#blankLook");

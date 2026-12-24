@@ -29,7 +29,7 @@ import os
 import re
 import sys
 
-CANONICAL = ("Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, "
+CANONICAL = ("Names and IDs stay on your computer. The AI provider gets only cut-out answers, one at a time, "
              "with no name, ID or booklet number, screened first on your computer for names written inside. "
              "Assistant graders see answers by booklet number only.")
 

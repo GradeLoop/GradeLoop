@@ -10,7 +10,7 @@
 //   node tests/check_who_grades.js         (Playwright, one worker; under a minute)
 //
 // The fixtures, in the browser's private storage, are invented exam folders signed by "A. Tester99", booklets 991 and 992; the
-// assistant grader is "Sam". No AI service and no local model is called. Serves this folder on http://127.0.0.1:8819, GET only.
+// assistant grader is "Sam". No AI provider and no local model is called. Serves this folder on http://127.0.0.1:8819, GET only.
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), http = require("http");

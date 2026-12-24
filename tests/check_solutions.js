@@ -187,7 +187,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     check("S6 put off and the exam scanned in: the solutions and rubrics are drawn at Grade, and are not where you are: Check for names comes next",
       s3.it && s3.it.optional && /needed before the AI's suggested scores and grading/.test(s3.it.detail) && s3.next.id !== "solutions" && !/GradeLoop_grade\.html/.test(s3.next.href), JSON.stringify(s3));
     const WHY = await p.evaluate(() => GLS.INVENTORY.find(r => r.id === "goSuggest").whys.solutionsOk);
-    // stand-ins for the two services: the local model (every answer clean) and the online AI service (a reading). No real call is made.
+    // stand-ins for the two services: the local model (every answer clean) and the AI provider (a reading). No real call is made.
     let ollama = 0, online = 0;
     await p.route("http://127.0.0.1:11434/**", r => { if (r.request().url().endsWith("/api/tags")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ models: [{ name: "qwen2.5vl:7b", digest: "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc" }] }) });
       ollama++; return r.fulfill({ contentType: "application/json", body: JSON.stringify({ message: { content: JSON.stringify({ handwriting: "", names: [], numbers: [], emails: [] }) } }) }); });

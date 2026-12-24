@@ -91,10 +91,10 @@
     A("names", "Check every answer", "stepNext", "Continue: <next step>", ["namesDone"], "First check every answer, or switch the check off.", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 4 AI assistance
-    F("reader", "The online AI service", "prov", "Service", false, from("grading.ai.service")),
-    F("reader", "The online AI service", "region", "AWS region", false, from("grading.ai.region")),
-    F("reader", "The online AI service", "model", "Model ID", true, from("grading.ai.model")),
-    F("reader", "The online AI service", "key", "API key", true, asked("the key is asked every session and never saved, by design")),
+    F("reader", "The AI provider", "prov", "AI provider", false, from("grading.ai.service")),
+    F("reader", "The AI provider", "region", "AWS region", false, from("grading.ai.region")),
+    F("reader", "The AI provider", "model", "Model ID", true, from("grading.ai.model")),
+    F("reader", "The AI provider", "key", "API key", true, asked("the key is asked every session and never saved, by design")),
     A("reader", "The questions", "qTick", "The question's tick", [], "", "ticked", { row: true, ...asked("you choose the questions here") }),
     A("reader", "The questions", "goRead", "Read the handwriting (OCR) of the ticked questions", ["keyIn", "ticked"], "First paste your API key above, and tick the questions.", "readDone", asked("you choose the questions here")),
     A("reader", "The questions", "goSuggest", "Suggest rubric items (AI assistance) for the ticked questions", ["solutionsOk", "keyIn", "ticked"], "First paste your API key above, and tick the questions.", "suggestDone", { whys: { solutionsOk: SOLUTIONS_WHY }, ...from("services.ai_grading") }),

@@ -19,7 +19,7 @@ AI agents assist each role. The person in the role decides and is responsible, a
 An invariant is a rule no release may break. A change to any of the nine invariants below needs a written ruling by the lead maintainer, published in the CHANGELOG.
 
 1. Names and student IDs never leave the instructor's computer.
-2. The online AI service receives one cut-out answer per request, with no name, ID, booklet number or file name, and no image metadata.
+2. The AI provider receives one cut-out answer per request, with no name, ID, booklet number or file name, and no image metadata.
 3. While the check for names is on, AI assistance sends no answer that has not been checked on the computer or cleared by a person.
 4. The check for names is on by default; switching the check off is recorded, with the time, in the exam folder.
 5. Each GradeLoop page connects only to the computer itself; the AI assistance page also to the AI providers listed in the page's policy, and no others.

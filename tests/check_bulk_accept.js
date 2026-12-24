@@ -7,7 +7,7 @@
 // Fixtures, in the browser's private storage, removed at the end, pass or fail: an exam folder made before the check-in,
 // its grading folder with three unused printed booklets of the demo as answer pages (001 to 003, no student work), the
 // demo's approved rubric for Q1 (items i1 and i2, 10 points each, adding), and invented AI suggestions for Q1: 001 i1 and
-// i2, 002 i1, 003 i2, all sure. No AI service is called.
+// i2, 002 i1, 003 i2, all sure. No AI provider is called.
 // Driven with the mouse: Show AI suggestions; 001 graded by hand with i1 only (10, not the AI's 20); bulk accept.
 //   W1a the button, after the hand grade, says "the 2 answers you have not graded" (before it: "all 3 answers")
 //   W1b after bulk accept, the last row for 001 in results\q00.csv is the hand grade (i1, 10 points); 002 and 003 have the
