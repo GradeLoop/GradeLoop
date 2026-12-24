@@ -15,7 +15,7 @@ GradeLoop lays out your exam, prints the booklets, reads in the scanned pages af
 
 - **GradeLoop works from text, not from a PDF.** A PDF or Word file shows a page; GradeLoop needs to know where each question and part begins, how many points it carries, and where each figure goes, so it can give every answer its own box, and later match every answer to its question for grading.
 - **Grading needs the solutions and rubric first.** Grading in GradeLoop, and its AI suggestions above all, cannot start until you have approved a solution and rubric for every part. Making them before the exam is given is the norm; you may put it off, but grading waits for it.
-- **Every grader then applies the same rubric.** Whether you grade alone or with TAs and readers, the rubric you approve is the one everyone uses.
+- **Every grader then applies the same rubric.** Whether you grade alone or with assistant graders, the rubric you approve is the one everyone uses.
 - **It checks your exam before students see it.** In trials on real exams, this step found points that did not add up, questions that could be read two ways, and, in one exam, a handwritten solution that did not match how its question was worded. Each was found before the exam was printed.
 
 ## How

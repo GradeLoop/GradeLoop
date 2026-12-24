@@ -31,7 +31,7 @@ import sys
 
 CANONICAL = ("Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, "
              "with no name, ID or booklet number, screened first on your computer for names written inside. "
-             "Other graders see answers by booklet number only.")
+             "Assistant graders see answers by booklet number only.")
 
 # The places that must state the promise, and how many exact copies each must hold (lead maintainer, 14 December 2026).
 REQUIRED_PLACES = {

@@ -153,7 +153,7 @@ async function checkFolder() {
     if (nres) item("okmark", "Rubric changes", `${GLW.count(nres, "answer")} graded before their rubric was last changed: scored by the rubric as it is now`);
     try { const busy = []; for await (const [n, h] of (await gdir.getDirectoryHandle("checkout")).entries()) if (/\.json$/.test(n)) {
         try { if (Date.now() - Date.parse(JSON.parse(await (await h.getFile()).text()).beat) < 600000) busy.push(n.split("__")[0]); } catch (e) {} }
-      if (busy.length) item("warnmark", "Still checked out", `${GLW.count([...new Set(busy)].length, "question")} a grader has not handed back yet`); } catch (e) {}
+      if (busy.length) item("warnmark", "Still checked out", `${GLW.count([...new Set(busy)].length, "question")} checked out and not handed back yet`); } catch (e) {}
     toReturn = matches.filter(x => x.outcome === "matched");  // a kept exam is returned only after the instructor sets its row to the student and "matched"
     if (!haveIds) { const n = new Set(Object.keys(grades).map(k => k.split("|")[0])).size; item("okmark", "Grades", `grades found for ${n} exams; which student wrote each is not known yet`); throw "shown"; }
     const missing = ungraded = toReturn.reduce((s, x) => s + exam.boxes.filter((b, i) => !grades[x.ex + "|" + i] || grades[x.ex + "|" + i].score == null).length, 0);
@@ -162,7 +162,7 @@ async function checkFolder() {
     item(missing ? "warnmark" : "okmark", "Grades", `${full} of ${toReturn.length} exams fully graded` + (missing ? `; ${missing} answers not graded yet (shown as "not graded" on the return)` : ""));
   } catch (e) { ready = false; if (e !== "shown") item("badmark", "Grades", "the <code>grading</code> folder is incomplete (no exam\\exam.json or results)"); }
   try { const made = JSON.parse(await readText(await root.getDirectoryHandle("handoff"), "packages.json")), wait = made.filter(m => !m.handed_back && !m.replaced_by);
-    if (wait.length) item("warnmark", "Grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
+    if (wait.length) item("warnmark", "Assistant grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
   try { bodies = await (await root.getDirectoryHandle("output")).getDirectoryHandle("bodies"); } catch (e) { ready = false; item("badmark", "Answer pages", "no output\\bodies: run Sort and match first"); }
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
   // some answers not graded: allowed, with a warning, and Make the returns is not red (addendum 7, E3); every answer graded: red

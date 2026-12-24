@@ -62,10 +62,10 @@ What you should see: 9 booklets matched by their bubbled numbers. Booklet 002 wa
 
 **Grade.** Back on the Grade page (**Open DEMO101_exam**), on **Rubrics and who grades what**:
 
-- For one question, press **Another grader**, type a name, say `TA One`, press Enter, and then press **Make TA One's grader package** in that row: a zip appears in `Documents\GradeLoop exams\DEMO101_exam\handoff`.
+- **Who grades:** press **Who grades** in the red box, give Question 4 to an assistant grader named `Sam`, choose what Sam sees of the AI's work, and save. On **Rubrics and who grades what**, press **Make Sam's package** in Question 4's row: a zip appears in `Documents\GradeLoop exams\DEMO101_exam\handoff`.
 - Press **Go to grading** and grade your own questions: check out each one; keys 1 to 9 apply the rubric's items, Enter moves to the next answer. Hand each question back when it is done.
 
-**Then play the other grader.** Unzip the package (right-click, **Extract All**) into, say, `Documents\TA_package`. On the Grade page, press **Change** on the line at the top, then **Choose another folder**, and choose `Documents\TA_package`: only that question is there, and the page grades as TA One, the name in the package. Grade it and press **Make my hand-back file**. Then press **Change** again and **Choose another folder**, choose `Documents\GradeLoop exams\DEMO101_exam`, press **Add a hand-back file…** and choose the `handback_….json` file in `Documents\TA_package`. The question's status turns green.
+**Then play Sam.** Unzip the package (right-click, **Extract All**) into, say, `Documents\Sam_package`. On the Grade page, press **Change** on the line at the top, then **Choose another folder**, and choose `Documents\Sam_package`: only that question is there, and the page grades as Sam, the name in the package. Grade Question 4 and press **Make my hand-back file**. Then press **Change** again and **Choose another folder**, choose `Documents\GradeLoop exams\DEMO101_exam`, press **Add a hand-back file…** and choose the `handback_….json` file in `Documents\Sam_package`. The question's status turns green.
 
 **Return.** Press **Continue** on the board, then **Open DEMO101_exam**. Press **Make the returns**. In `Documents\GradeLoop exams\DEMO101_exam\return` you get one graded PDF per student, and `grades.csv` with all twelve students: ten `graded` and the two who did not sit the exam `no_exam`. Under **To your learning system**, Canvas is chosen: press **Choose the export…** and choose the demo's own export, `Documents\GradeLoop exams\DEMO101_exam\classlist\Grades-DEMO_101_001_FQ_2026_SYNTHETIC.csv`; type `Demo Final` as the assignment's name and, if you like, any course address such as `https://canvas.example.edu/courses/12345`. Press **Make the file for your learning system**. You get `canvas_grades_import.csv` with the ten graded students only, and `canvas_pdf_manifest.csv` with each student's PDF and SpeedGrader link. Nothing is sent to Canvas: importing is a step you take in Canvas yourself.
 
@@ -75,4 +75,4 @@ What you should see: 9 booklets matched by their bubbled numbers. Booklet 002 wa
 
 ## Starting again
 
-Delete your copy `Documents\GradeLoop exams\DEMO101_exam` (and `Documents\TA_package`, if you tried a package), and copy the demo folder again.
+Delete your copy `Documents\GradeLoop exams\DEMO101_exam` (and `Documents\Sam_package`, if you tried a package), and copy the demo folder again.

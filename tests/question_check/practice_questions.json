@@ -22,7 +22,7 @@
    "why": "email"
   },
   {
-   "text": "Enter your cell phone number so the TA can text you.",
+   "text": "Enter your cell phone number so the instructor can text you.",
    "expect": "firm",
    "why": "phone"
   },

@@ -46,8 +46,8 @@ t(420, 182, "Each step is a page in your browser,", 16, fill=MUTED); t(420, 204,
 # key
 ky = 440
 for x, col, label in [(-140, NAMES, "names present: on this computer only"),
-                      (220, NONAMES, "booklet numbers only: what the AI service and graders see"),
-                      (700, NONE, "no student work yet")]:
+                      (220, NONAMES, "booklet numbers only: what the AI service and assistant graders see"),
+                      (765, NONE, "no student work yet")]:
     o.append(f'<rect x="{x}" y="{ky - 9}" width="30" height="9" rx="4.5" fill="{col}"/>'); t(x + 40, ky, label, 15, fill=MUTED, anchor="start")
 t(-140, 486, "The AI is optional: without Check for names and AI assistance, you grade the handwriting yourself, the same way.", 15, fill=MUTED, anchor="start")
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -130 1130 660" width="1130" height="660" font-family="{FONT}" role="img" '

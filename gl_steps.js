@@ -121,7 +121,7 @@
     A("grade", "The rubric", "rApprove", "Approve the rubric", ["rubricComplete"], "First finish what the line above the button still needs.", "approved", asked("a sign-off: pressed by the person")),
     F("grade", "Grading", "aiOn", "Show AI suggestions", false, from("services.ai_grading")),
     A("grade", "Grading", "handBack", "Done: hand this question back", [], "", "handedBack", asked("pressed by the grader")),
-    A("grade", "Rubrics and who grades what", "stepNext", "Continue: <next step>", ["allGraded"], "First grade every answer, or add every grader's hand-back file.", "left", asked("the next step on the exam's path")),
+    A("grade", "Rubrics and who grades what", "stepNext", "Continue: <next step>", ["allGraded"], "First grade every answer, or add every assistant grader's hand-back file.", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 6 Return
     A("ret", "Return", "make", "Make the returns", ["somethingGraded", "returnsReady"], "First finish what the list above still needs.", "made",
@@ -238,7 +238,7 @@
   // does, by its name only (addendum 2, A11: the same words and order as the loop, the board and Where am I?)
   const AFTER_SCAN = [["names", "Check for names", ": the AI on this computer looks for a name, ID or email a student wrote inside an answer, before anything is sent (required unless you switch it off there)."],
     ["reader", "AI assistance", ": reads the answers, and suggests rubric items for each question whose rubric is approved in Grade."],
-    ["grade", "Grade", ": write and approve each question's rubric, then grade, yourself, or by sending other graders a grader package and adding their hand-back files."],
+    ["grade", "Grade", ": approve each question's rubric, then grade yourself, and add the hand-back files of any assistant graders."],
     ["return", "Return", ", when every question is graded."]];
   const nextSteps = path => AFTER_SCAN.filter(([id]) => !path || path.includes(id)).map(([, n, t]) => [n, t]);
   // The drafting list offers only the assistants the solver did not take (ruling of 16 December, 16:49).

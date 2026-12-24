@@ -24,7 +24,7 @@ An invariant is a rule no release may break. A change to any of the nine invaria
 4. The check for names is on by default; switching the check off is recorded, with the time, in the exam folder.
 5. Each GradeLoop page connects only to the computer itself; the AI assistance page also to the AI providers listed in the page's policy, and no others.
 6. No API key is written to a file or to the browser's storage.
-7. The AI's readings and suggestions never reach a returned exam, the grades file, a learning-system file or a Gradescope file; other graders see the readings and suggestions only as the instructor's setting for the exam allows.
+7. The AI's readings and suggestions never reach a returned exam, the grades file, a learning-system file or a Gradescope file; assistant graders see the readings and suggestions only as the instructor's setting for the exam allows.
 8. A person decides every score.
 9. No student data in the repository.
 
@@ -33,22 +33,22 @@ An invariant is a rule no release may break. A change to any of the nine invaria
 | | Who | What they do | What they need from GradeLoop |
 |---|---|---|---|
 | 1 | **The instructor** | Runs the whole loop for a course: the exam, the scans, the rubrics, the return | Everything, one step at a time, with GradeLoop always saying what comes next |
-| 2 | **The extra grader** (a teaching assistant or reader) | Grades the questions the instructor assigns, by booklet number | Only that: open the package, grade those questions, send the grades back. Nothing else on screen |
+| 2 | **The assistant grader** (a teaching assistant or reader) | Grades the questions the instructor assigns, by booklet number | Only that: open the package, grade those questions, send the grades back. Nothing else on screen |
 | 3 | **Exam-day staff** | Count the booklets back in, scan the booklets, perhaps run Sort and match | Clear steps, counts that add up, and a call only when something is missing |
 | 4 | **The student** | Writes the exam; gets the graded exam back | A fair grade, privacy kept, and a returned exam that explains the score |
 | 5 | **The campus reviewer** (IT, privacy office) | Decides whether GradeLoop may be used | Claims they can check for themselves |
 | 6 | **The contributor** (at any institution) | Adds a learning-system transformer, or fixes something | Clear rules, and a gate their change must pass |
 
-**Development focuses on the instructor and the extra grader.** The other users are served by documents and by the release gate rather than by new screens: exam-day staff by [SCANNING.md](SCANNING.md), the campus reviewer by [VERIFYING.md](VERIFYING.md), the contributor by [CONTRIBUTING.md](CONTRIBUTING.md).
+**Development focuses on the instructor and the assistant grader.** The other users are served by documents and by the release gate rather than by new screens: exam-day staff by [SCANNING.md](SCANNING.md), the campus reviewer by [VERIFYING.md](VERIFYING.md), the contributor by [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Requests
 
 GradeLoop is provided as is, without support or warranty (see the [README](README.md)). Requests are welcome and are considered as time allows.
 
-- **Ideas, problems and questions:** open an issue on GitHub. Say whom the request is for (instructor, extra grader, exam-day staff, student, reviewer, contributor) and what happens now.
+- **Ideas, problems and questions:** open an issue on GitHub. Say whom the request is for (instructor, assistant grader, exam-day staff, student, reviewer, contributor) and what happens now.
 - **Anything about security or student data:** never in a public issue. Report the problem privately, as [SECURITY.md](SECURITY.md) describes.
 - **Before each release,** every open issue is sorted by two questions:
-  1. Whom does the issue serve? The instructor and the extra grader come first.
+  1. Whom does the issue serve? The instructor and the assistant grader come first.
   2. Does the issue make the first hour harder, or touch an invariant? Then the issue is declined, or waits for a ruling.
 - Each issue then gets one answer: in the next release, in a later release, welcome as someone else's contribution ([CONTRIBUTING.md](CONTRIBUTING.md)), or not for GradeLoop, with the reason.
 

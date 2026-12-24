@@ -56,7 +56,7 @@ IDB_KEYS = {
     "exams-parent": "the folder that holds your exams",
     "exam-folder": "the exam folder chosen last",
     "print-root": "the exam folder chosen last on Typeset",
-    "grade-package": "the grader package chosen last on Grade",
+    "grade-package": "the assistant grader package chosen last on Grade",
 }
 TAB_KEYS = {"exam-folder", "print-root", "grade-package"}   # each also kept per tab, as <key>@<tab id> (addendum 6, D3)
 

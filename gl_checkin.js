@@ -84,7 +84,7 @@
     return out;
   }
   // Reading a format 1 file (design v2, "Reading a format 1 file"): the fields format 2 removed are dropped, not kept as
-  // unknown fields; the grader list becomes a count. In format 1 the list held the other graders, one row each, and the
+  // unknown fields; the grader list becomes a count. In format 1 the list held the assistant graders, one row each, and the
   // instructor graded too (format 1 had no way to say otherwise); rows with no name were saved by mistake (finding 18).
   // So: count = the named rows + 1, You grade too on. Format 2 is written on the next save.
   function upgrade(o) {

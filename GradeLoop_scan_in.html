@@ -939,7 +939,7 @@ async function write() {
       ${kept ? `<div class="row"><a href="GradeLoop_match.html"><button class="quiet">Name the exam${kept === 1 ? "" : "s"} whose student is not known (Match page)</button></a></div>` : ""}</div>` : "") +
     `<div class="card" style="margin-top:16px" id="routeBox"><b>Next: where will this exam be graded?</b> Choose one; only that step is shown.
       <div class="row"><button id="routeGL">In GradeLoop</button><button id="routeGS">In Gradescope</button></div></div>` +
-    `<div class="card hide" style="margin-top:16px" id="nextBox"><b>Graded in GradeLoop: make the grading folder.</b> GradeLoop makes it inside this exam folder, as <code>grading</code>: the answer pages by exam number, with no names. Other graders never get the exam folder: they get a grader package made from <code>grading</code> on the Grade page.
+    `<div class="card hide" style="margin-top:16px" id="nextBox"><b>Graded in GradeLoop: make the grading folder.</b> GradeLoop makes it inside this exam folder, as <code>grading</code>: the answer pages by exam number, with no names. Assistant graders never get the exam folder: they get a package made from <code>grading</code> on the Grade page.
       <div class="row"><button id="mkGrading">Make the grading folder</button>` +
     (kept ? `<a href="GradeLoop_match.html"><button class="quiet">Name the kept exam${kept === 1 ? "" : "s"}</button></a>` : "") +
     `</div><p id="gradingMsg"></p></div>` +

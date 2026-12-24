@@ -9,10 +9,10 @@
 //   <exam folder>\identity, output      Sort and match: who wrote which booklet (names: stays with the instructor)
 //   <exam folder>\grading               Sort and match: answers by booklet number only; rubric, AI readings, results
 //   <exam folder>\gradescope            Sort and match: one PDF per student for Gradescope (names)
-//   <exam folder>\handoff               Grade: packages for other graders, and their hand-back files
+//   <exam folder>\handoff               Grade: packages for assistant graders, and their hand-back files
 //   <exam folder>\return                Return: graded PDFs and the gradebook file
 //
-// A grader who is not the instructor gets a grader package (a zip, no names) and opens the folder it unzips to.
+// A grader who is not the instructor gets an assistant grader package (a zip, no names) and opens the folder it unzips to.
 // The browser keeps only the folder's handle (in IndexedDB), never its files, and asks for permission again in each session.
 //
 // Opening a PDF: every page opens a PDF through openPdf (GLW.openPdf), never through pdf.js's getDocument itself.
@@ -61,7 +61,7 @@
     { id: "scan", name: "Sort and match", page: "GradeLoop_scan_in.html", needs: "The scans and the class list in their folders. You confirm any booklet GradeLoop cannot match to a student." },
     { id: "names", name: "Check for names", page: "GradeLoop_names.html", needs: "Ollama and its model, installed on this computer. You clear any answer it holds back." },
     { id: "reader", name: "AI assistance", page: "GradeLoop_reader.html", needs: "Your AI service's key, typed when asked and never saved. You see the request in full before anything is sent." },
-    { id: "grade", name: "Grade", page: "GradeLoop_grade.html", needs: "An approved rubric for each question. You decide every score; other graders get a package of their own." },
+    { id: "grade", name: "Grade", page: "GradeLoop_grade.html", needs: "An approved rubric for each question. You decide every score; assistant graders get a package of their own." },
     { id: "return", name: "Return", page: "GradeLoop_return.html", needs: "The grades file to import into your learning system, and each student's graded PDF to hand back. Then tick Done." },
   ];
   const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
@@ -139,7 +139,7 @@
     scan: "Every scanned page back in its booklet, each booklet matched to its student. Names are kept apart from here on. Or make the files for Gradescope.",
     names: "A small AI model on this computer holds back any answer that shows a name, ID or email, before anything is sent.",
     reader: "An online AI model, with your own key, types out every answer and suggests rubric items. You see the prompt in full and confirm first.",
-    grade: "You approve the rubric, then grade, or send other graders a package of cut-out answers to their questions only.",
+    grade: "You approve the rubric, then grade, or send assistant graders a package of cut-out answers to their questions only.",
     return: "Names join the grades again: one graded PDF per student, and the grades file for your learning system." };
   function loopSVG(o = {}) {
     const mode = o.mode || "door", S = o.S || null, path = S && S.path ? S.path : null;
@@ -178,7 +178,7 @@
   <text class="mark" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
   ${mode === "step" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
-</svg>` + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI service and graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
+</svg>` + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI service and assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
   }
   // The exam's name in the loop's middle is never clipped (addendum 17, L3): it wraps at a word or after an underscore
   // (never inside a word, A4); a name still wider than the box is drawn smaller until it fits.
@@ -246,7 +246,7 @@
   }
 
   // The browser's handle store (IndexedDB "gradeloop", store "handles"): folder handles only, never files.
-  // Each tab carries its own exam (addendum 6, D3): the exam folder, Print's folder and Grade's grader package are kept
+  // Each tab carries its own exam (addendum 6, D3): the exam folder, Print's folder and Grade's assistant grader package are kept
   // per tab (key@tab, the tab's id in its session storage), and also as the browser's remembered folder (key), which a tab
   // reads only when it is opened fresh with nothing of its own. A tab that opens an exam tells the other tabs; a tab on
   // another exam stays on it and says so in one line.
@@ -304,7 +304,7 @@
   async function names(dir) { const n = []; try { for await (const [k, h] of dir.entries()) if (!k.startsWith(".")) n.push([k, h.kind]); } catch (e) {} return n; }
   const has = (n, name, kind) => n.some(([k, t]) => k.toLowerCase() === name && (!kind || t === kind));
 
-  // what a chosen folder is: "exam" (an exam folder), "package" (a grader package), "grading" (a grading folder on its own),
+  // what a chosen folder is: "exam" (an exam folder), "package" (an assistant grader package), "grading" (a grading folder on its own),
   // "empty", or "other"; and, for the folders GradeLoop knows, inside which folder the user probably meant to be
   async function kind(dir) {
     const n = await names(dir);
@@ -322,8 +322,8 @@
   function wrongFolder(k, dir, want) {
     const nm = esc(dir.name);
     if (k.inside) return `You chose <code>${nm}</code>, a folder <i>inside</i> an exam folder. Choose the exam folder itself, one level up (the one that holds <code>exam</code>, <code>classlist</code> and <code>scans</code>).`;
-    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes a new exam only in Typeset. Here, choose the exam folder Print made." : "Choose the exam folder, or the folder a grader package was unzipped to."}`;
-    if (k.kind === "package") return `<code>${nm}</code> is a grader package. Open it on the Grade page; here, choose the exam folder.`;
+    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes a new exam only in Typeset. Here, choose the exam folder Print made." : "Choose the exam folder, or the folder an assistant grader package was unzipped to."}`;
+    if (k.kind === "package") return `<code>${nm}</code> is an assistant grader package. Open it on the Grade page; here, choose the exam folder.`;
     if (k.kind === "grading") return `<code>${nm}</code> is a grading folder made by an earlier version of GradeLoop, outside the exam folder. Choose the exam folder.`;
     return `<code>${nm}</code> is not an exam folder: it holds none of <code>exam</code>, <code>classlist</code>, <code>scans</code>, <code>print</code>. Choose the folder Print made for this exam.`;
   }
@@ -352,7 +352,7 @@
       const k = await kind(h);
       if (!accept.includes(k.kind)) return render(opts.refuse ? opts.refuse(k, h) : wrongFolder(k, h, accept[0]), "glws-err");
       // One exam folder for every page: choosing an exam folder anywhere makes it the one every page opens, the Grade page
-      // included. Only the Grade page remembers a folder of its own, and only a grader package (or an older grading folder),
+      // included. Only the Grade page remembers a folder of its own, and only an assistant grader package (or an older grading folder),
       // which is forgotten as soon as an exam folder is chosen anywhere.
       remembered = h;
       if (k.kind === "exam" || key === "exam-folder") { await DB.set("exam-folder", h); await DB.set("grade-package", null); }
@@ -543,9 +543,9 @@
   // E2, E3, E10). One stage for the whole exam, right after Print file and before Exam day: its questions are exam\exam.json
   // (Print file freezes them), its files grading\rubric\qNN.json (Sort and match keeps them), approved once for the whole
   // exam. An instructor may put it off (solutions_deferred.json in the exam folder: who and when), up to the AI's suggested
-  // scores: those, grading and grader packages wait until the solutions and rubrics are approved (S6).
+  // scores: those, grading and assistant grader packages wait until the solutions and rubrics are approved (S6).
   // solutionsState is the one reading of it, and solutionsGate the one check that the AI's suggested scores (the AI
-  // reader's Suggest), grading and grader packages make (S4, narrowed by S6: reading the handwriting and Check for names
+  // reader's Suggest), grading and assistant grader packages make (S4, narrowed by S6: reading the handwriting and Check for names
   // evaluate nothing, so they never wait for it).
   async function solutionsState(ex) {
     const exam = await jsonOf(ex, "exam", "exam.json"), boxes = exam && Array.isArray(exam.boxes) ? exam.boxes : [];
@@ -558,7 +558,7 @@
   // graded in GradeLoop, by the check-in: the only exams the stage and its gate are for (others work as before)
   const gradedHere = ck => !!(ck && ck.services && ck.services.grade && ((ck.grading && ck.grading.grade_in) || "gradeloop") === "gradeloop");
   const GLSx = () => (typeof window !== "undefined" && window.GLS) || require("./gl_steps.js");   // the task names (gl_steps.js, O1)
-  // the gate: { ok, line }. ex: the exam folder; a page opened on a grading folder alone (a grader package) has no gate here:
+  // the gate: { ok, line }. ex: the exam folder; a page opened on a grading folder alone (an assistant grader package) has no gate here:
   // a package is made only once the stage is approved.
   // An exam made before the check-in (1.1), or one whose check-in grades outside GradeLoop, works as before: no gate.
   async function solutionsGate(ex) {
@@ -629,7 +629,7 @@
   // { applies: graded in GradeLoop; ai: the AI assists, so what assistant graders see is asked; questions; graders; view (null: not
   //   chosen); chosen_by, chosen_at; saved: a plan is on record for every question; saved_by, saved_at, history; carried: the view
   //   comes from 1.4 }. A 1.4 folder is read, never rewritten: who grades from grading\assign.json (no file: the instructor grades
-  // every question), the view from grader_view.json, else from a signed check-in that had other graders and so showed the question.
+  // every question), the view from grader_view.json, else from a signed check-in that had assistant graders and so showed the question.
   async function whoGrades(ex) {
     const ck = await jsonOf(ex, "checkin.json"), g = asObj(ck && ck.grading), s = asObj(ck && ck.services);
     const out = { applies: !ck || (!s.format_only && !!s.grade && g.grade_in === "gradeloop"), ai: !ck || (!!s.ai_grading && asObj(g.ai).service !== "none"),
@@ -797,7 +797,7 @@
     const graders = [...new Set(Qs.filter(x => x.who).map(x => x.who))];
     const out = graders.map(w => { const m = made.filter(m => m.grader === w && !m.replaced_by).pop(); return !m ? `${esc(w)}'s package to make` : !m.handed_back ? `${esc(w)}'s hand-back to add` : ""; }).filter(Boolean);
     add({ id: "grade", step: "5b", title: "Grading", href: PAGES.grade, done: total > 0 && graded === total,
-      detail: !total ? "you, or other graders by grader package" : `${graded} of ${total} answers graded${out.length ? "; " + out.join("; ") : ""}`,
+      detail: !total ? "you, or assistant graders by package" : `${graded} of ${total} answers graded${out.length ? "; " + out.join("; ") : ""}`,
       sub: Qs.map(x => ({ name: x.name, done: x.nGraded === N,
         detail: `${x.nGraded}/${N} graded` + (x.who ? `, by ${esc(x.who)}${!x.pk ? " (package not made)" : x.pk.handed_back ? "" : " (package out, not back)"}` : ", by you") + (!x.ok ? "; rubric first" : "") })) });
     // 6 Return
@@ -927,7 +927,7 @@
   }
   // ---- the project name: the instructor's own name for this exam, on every page and in the files GradeLoop writes.
   // Kept in the exam folder (project.json), so it travels with the folder; until it is set, a name is suggested from the
-  // exam (course, title, term). A grader package carries it in package.json. It must never hold student information.
+  // exam (course, title, term). An assistant grader package carries it in package.json. It must never hold student information.
   let projH = null, projKind = null, projEditing = false;
   const projBase = BROWSER ? document.title : "";
   async function project(h) {

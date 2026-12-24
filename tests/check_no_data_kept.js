@@ -179,7 +179,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   if (appr.length !== 5 || !appr.every(Boolean) || (await p.getAttribute("#toGrade", "aria-disabled")) === "true") throw new Error("Grade did not open the demo with all five rubrics approved: " + JSON.stringify(appr));
   // who grades, on Bring in your exam (E106): Q3 and Q4 to an assistant grader, who sees both; then Grade again
   await p.click("#whoLink"); await p.waitForSelector("#sWho:not(.hide)"); await p.waitForTimeout(500);
-  for (const q of ["q03", "q04"]) { await p.click(`[data-other="${q}"]`); await p.fill(`[data-as="${q}"]`, "TA One"); }
+  for (const q of ["q03", "q04"]) { await p.click(`[data-other="${q}"]`); await p.fill(`[data-as="${q}"]`, "Sam"); }
   await p.click('[data-gl-view="both"]'); await p.click("#whoSave"); await p.waitForFunction(() => /^Saved by /.test(document.getElementById("whoSaid").textContent), null, { timeout: 20000 });
   await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(600);
   await p.fill("#grader", "Demo Instructor"); await p.click("[data-open]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(1200);
@@ -188,7 +188,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
     const n = await p.$$eval(".card", c => c.length); for (let k = 0; k < n; k++) { await p.keyboard.press("1"); if (k % 2) await p.keyboard.press("2"); await p.keyboard.press("Enter"); }
     await p.waitForTimeout(300); await p.click("#handBack"); await p.waitForSelector("#v2:not(.hide)"); };
   for (const q of [0, 1, 2]) { await p.click(`[data-take="${q}"]`); await p.waitForSelector("#v3:not(.hide)", { timeout: 30000 }); await gradeAll(); }
-  await p.click("#toPlan"); await p.waitForSelector("#v6:not(.hide)"); await p.click('[data-mk="TA One"]');
+  await p.click("#toPlan"); await p.waitForSelector("#v6:not(.hide)"); await p.click('[data-mk="Sam"]');
   await p.waitForFunction(() => /Made|not made/.test(document.getElementById("pkMsg").textContent), null, { timeout: 180000 }); await p.waitForTimeout(500);
 
   step("The other grader: the package, unzipped, graded, handed back");
@@ -198,14 +198,14 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   // E112: the assistant graders' guide is in the package, byte for byte, without its logo line and the empty line under it
   { const g = fs.readFileSync(path.join(ROOT, "ASSISTANT_GRADERS.md")), cut = g.subarray(g.indexOf(10, g.indexOf(10) + 1) + 1);
     if (!pkg["START_HERE.txt"] || Buffer.compare(Buffer.from(pkg["START_HERE.txt"]), cut)) throw new Error("START_HERE.txt in the package is not ASSISTANT_GRADERS.md without its first two lines"); }
-  setupDir("TA_package", pkgFiles, f => pkg[f]); await copyIn("TA_package", pkgFiles);
+  setupDir("Sam_package", pkgFiles, f => pkg[f]); await copyIn("Sam_package", pkgFiles);
   await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(500);
-  await p.fill("#grader", "TA One"); await pick("TA_package"); await p.click("[data-choose]"); await p.waitForSelector("#v2:not(.hide)"); await p.waitForTimeout(800);
+  await p.fill("#grader", "Sam"); await pick("Sam_package"); await p.click("[data-choose]"); await p.waitForSelector("#v2:not(.hide)"); await p.waitForTimeout(800);
   for (const q of await p.$$eval("[data-take]", x => x.map(e => +e.dataset.take))) { await p.click(`[data-take="${q}"]`); await p.waitForSelector("#v3:not(.hide)", { timeout: 30000 }); await gradeAll(); }
   await p.click("#hbMake"); await p.waitForTimeout(1000);
   await p.click("#openChange"); await p.waitForSelector("#v1:not(.hide)");
   await p.fill("#grader", "Demo Instructor"); await pick("DEMO101_exam"); await p.click("[data-choose]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(800);
-  await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), pk = await r.getDirectoryHandle("TA_package"); let h = null;
+  await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), pk = await r.getDirectoryHandle("Sam_package"); let h = null;
     for await (const [nm, x] of pk.entries()) if (nm.startsWith("handback_")) h = x; window.showOpenFilePicker = async () => [h]; });
   await p.click("#hbAdd"); await p.waitForTimeout(1500);
 

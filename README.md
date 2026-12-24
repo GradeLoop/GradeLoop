@@ -2,7 +2,7 @@
 
 # GradeLoop
 
-**Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Other graders see answers by booklet number only.
+**Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only.
 
 GradeLoop is free software from the University of California, developed at UC Davis, for instructors who examine on paper. It is a local app: it runs on your own computer and uses your browser as its screen. There is no website, no online server and no account, and no student file leaves your computer unless you send it.
 
@@ -67,7 +67,7 @@ Answer 001 is right: 2.5 of 2.5. Answer 002 takes the phase as α − kd cos φ,
 
 **A person decides every score.** AI assistance only suggests rubric items; the grader accepts or changes each suggestion, and grades from the handwriting.
 
-**Several graders.** The instructor makes a grader package for each: a zip with the answers to that grader's questions, by booklet number, the rubric and, as the instructor chooses for the exam, the AI's readings, its suggestions, both or neither; no names. The grader unzips it, grades on the same page, and sends back one small file of grades, which the instructor adds. Nothing needs to be shared or synced.
+**Assistant graders.** The instructor makes a package for each assistant grader: a zip with the answers to that assistant grader's questions, by booklet number, the approved rubrics and, as the instructor chose under Who grades, the typed reading, the suggested rubric items, both or neither; no names. The instructor puts the package in a folder in the institution's secure storage shared with that assistant grader only, never by email. The assistant grader grades in GradeLoop and puts back one small file of grades, which the instructor adds.
 
 **One folder for each exam.** Everything for an exam, from the exam file to the graded returns, lives in one folder that the instructor chooses once; GradeLoop makes and finds every folder inside it, and every step opens it by itself ([Help: one folder for each exam](HELP.md#one-folder-for-each-exam)). GradeLoop's first screen, the door, asks once for the folder that holds your exams; **Your exams** then lists them, and each exam's board shows where it stands, step by step, with one Continue to the next step; on every step's page, the **Where am I?** button shows the same list ([Help: Where am I?](HELP.md#navigation)). The step bar also names the exam you are working on: a project name GradeLoop suggests and you can change, kept in the exam folder.
 
@@ -107,11 +107,11 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 
 **Why it matters.** Frontier AI models, such as Gemini, ChatGPT and Claude, can now read handwriting, mathematics included, and can help prepare and grade exams. But graded exams are student records, protected in the United States by FERPA: a student's name, ID and graded work may go only where the institution allows. Sending scanned exams to an AI service sends student records outside the university.
 
-**How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Other graders see answers by booklet number only. In more detail:
+**How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The online AI service gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only. In more detail:
 
 - **Frontier models see the exam, not the students.** The chat assistant that prepares the exam is given the questions only, never student work.
 - **No online server holds student data.** Scans, class lists and grades stay in folders on the instructor's computer. No file leaves it unless a person sends it.
-- **Names are separated from the answers at the first step.** Sort and match reads the front page on the instructor's computer; from then on, answers travel by booklet number only. Graders never see names: another grader gets a grader package, a zip of the answers to their questions by booklet number, and sends back one small file of grades. Names rejoin the grades only at Return.
+- **Names are separated from the answers at the first step.** Sort and match reads the front page on the instructor's computer; from then on, answers travel by booklet number only. Assistant graders never see names: each gets a package, a zip of the answers to that assistant grader's questions by booklet number, and sends back one small file of grades. Names rejoin the grades only at Return.
 - **The student ID is read from bubbles, not handwriting, with no AI involved.** Anything uncertain is shown to a person, never guessed.
 - **When an AI model reads answers** (AI assistance), it sees one cut-out answer at a time and the question it answers, with no name and no booklet number, through an online AI service the instructor chooses, which should be one the institution approves for this kind of student work. The instructor sees the prompt and what will be sent, and confirms, before any call.
 
