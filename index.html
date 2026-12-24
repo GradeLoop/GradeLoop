@@ -53,20 +53,20 @@
 const $ = id => document.getElementById(id);
 GLW.drawLoop($("doorLoop"), { mode: "door" });
 let stored = null;
-async function door(make) {
+async function door(make, other) {   // other: another folder than the one remembered (E127)
   $("refuse").textContent = "";
-  const r = await GLW.openExamsFolder({ stored: make ? null : stored,
+  const r = await GLW.openExamsFolder({ stored: make || other ? null : stored,
     pick: async () => { try { return await window.showDirectoryPicker({ mode: "readwrite", startIn: "documents" }); } catch (e) { return null; } },
     permit: h => GLW.permit(h, "readwrite") });
   if (!r.h) return;
   if (r.msg) { $("refuse").textContent = r.msg; return; }
-  await GLW.DB.set("exams-parent", r.h);
+  await GLW.setExamsFolder(r.h);
   location.href = "GradeLoop_checkin.html#" + (make ? "new" : "exams");
 }
 $("bYes").onclick = () => door(false);
 $("bNo").onclick = () => door(true);
-// a folder the browser still holds from an earlier visit: the button names it, and asks only for Allow
-GLW.DB.get("exams-parent").then(h => { if (h && h.name) { stored = h; $("bYes").textContent = `Yes: open ${h.name}`; } });
+// a folder the browser still holds from an earlier visit: the button names it, and asks only for Allow; beside it, another folder
+GLW.DB.get("exams-parent").then(h => { if (h && h.name) { stored = h; GLW.doorRemembers(h, () => door(false, true)); } });
 </script>
 <script src="gl_version.js"></script>
 </body></html>

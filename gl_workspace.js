@@ -244,6 +244,28 @@
     const msg = await examsFolderRefusal(h);
     return msg ? { h, msg } : { h };
   }
+  // The folder that holds the exams, chosen on the door or with Change (E127). A different folder than before: an exam
+  // remembered from the old one (the browser's and this tab's, here and on Typeset) is forgotten, unless it lies inside the
+  // new one. Another tab's own exam is never touched. The same folder again, or a first folder, forgets nothing. Returns
+  // true when the folder is a different one. Root cause of F1: nothing but the remembered folder was ever offered.
+  async function insideFolder(parent, h) { try { return (await parent.resolve(h)) !== null; } catch (e) { return false; } }
+  async function setExamsFolder(h) {
+    const was = await raw.get("exams-parent"); let same = !was;
+    if (was) try { same = await was.isSameEntry(h); } catch (e) { same = false; }
+    await DB.set("exams-parent", h);
+    if (same) return false;
+    for (const k of ["exam-folder", "print-root"]) for (const key of tabId ? [k, own(k)] : [k]) {
+      const x = await raw.get(key); if (x && !(await insideFolder(h, x))) await raw.set(key, null);
+    }
+    return true;
+  }
+  // The door with a folder remembered, on the first screen and in the check-in: Yes names the folder and opens it again; a
+  // third button, before No, opens another one.
+  function doorRemembers(h, other) {
+    const yes = document.getElementById("bYes"); yes.textContent = `Yes: open ${h.name}`;
+    if (document.getElementById("bOther")) return;
+    const b = document.createElement("button"); b.id = "bOther"; b.className = "quiet"; b.textContent = "Yes: open a different folder"; b.onclick = other; yes.after(b);
+  }
 
   // The browser's handle store (IndexedDB "gradeloop", store "handles"): folder handles only, never files.
   // Each tab carries its own exam (addendum 6, D3): the exam folder, Print's folder and Grade's assistant grader package are kept
@@ -1246,7 +1268,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

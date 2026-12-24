@@ -82,7 +82,7 @@
 <!-- 0 Your exams (design 2a, section 2) -->
 <section id="v-which" data-view data-gl-screen="checkin-which">
   <h1 tabindex="-1">Your exams</h1>
-  <p>Your exams are in <b id="parentName"></b> <button class="quiet small" id="bChangeParent">Change</button></p>
+  <p>Your exams are in <b id="parentName"></b> <button class="quiet small" id="bChangeParent">Change</button> <span class="err" id="changeRefuse" role="alert"></span></p>
   <div class="actions"><button class="big" id="bNew">A new exam</button></div>
   <div id="examList" class="exams"></div>
   <details id="beforeBox" class="hide"><summary>Exams made before the check-in</summary><div id="beforeList" class="exams"></div></details>
@@ -613,19 +613,34 @@ $("bCreate").onclick = () => create("e_folder");
 $("bFCreate").onclick = () => create("f_folder");
 // The door's two buttons, here when the check-in is opened with nothing handed over (the same rules as index.html)
 let storedParent = null;
-async function door(make) {
+async function door(make, other) {
   $("refuse").textContent = "";
-  const r = await GLW.openExamsFolder({ stored: make ? null : storedParent,
+  const r = await GLW.openExamsFolder({ stored: make || other ? null : storedParent,
     pick: async () => { try { return await window.showDirectoryPicker({ mode: "readwrite", startIn: "documents" }); } catch (e) { return null; } },
     permit: h => GLW.permit(h, "readwrite") });
   if (!r.h) return;
   if (r.msg) { $("refuse").textContent = r.msg; return; }
-  parent = r.h; await GLW.DB.set("exams-parent", parent); await readTaken();
+  await takeParent(r.h);
   if (make) { await listExams(); startNew(); } else go("which");
 }
 $("bYes").onclick = () => door(false);
 $("bNo").onclick = () => door(true);
-$("bChangeParent").onclick = () => { location.href = "index.html"; };      // Change: back to the door
+// The exams folder chosen here. When it is a different one, an exam open in this page that is not inside it is let go,
+// as the browser forgets it (GLW.setExamsFolder), so Where am I? no longer shows it.
+async function takeParent(h) {
+  const other = await GLW.setExamsFolder(h); parent = h;
+  if (other && dir && !(await GLW.insideFolder(h, dir))) { C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null; fill(); }
+  await readTaken();
+}
+// Change: the browser's folder window at once, never the remembered folder (E127); closed without a choice, nothing changes
+$("bChangeParent").onclick = async () => {
+  $("changeRefuse").textContent = "";
+  const r = await GLW.openExamsFolder({ pick: async () => { try { return await window.showDirectoryPicker({ mode: "readwrite", startIn: "documents" }); } catch (e) { return null; } },
+    permit: h => GLW.permit(h, "readwrite") });
+  if (!r.h) return;
+  if (r.msg) { $("changeRefuse").textContent = r.msg; return; }
+  await takeParent(r.h); go("which");
+};
 $("bUpload").onclick = async () => {
   let h; try { h = await window.showDirectoryPicker({ id: "gradeloop-gradescope-upload" }); } catch (e) { return; }
   C.grading.gradescope.upload_folder = h.name; $("upName").textContent = h.name; refresh();   // the folder's name only, never a path
@@ -814,6 +829,7 @@ for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("cl
   const want = location.hash.slice(1), allowed = async h => { try { return (await h.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { return false; } };
   const held = await GLW.DB.get("exams-parent");
   fill();
+  if (held && held.name) { storedParent = held; GLW.doorRemembers(held, () => door(false, true)); }
   if (held && await allowed(held)) { parent = held; await readTaken(); }
   // #board: this exam's board; #change: its board, then Update the agreement (a step page's link, addendum 2, A7 and
   // A19). An exam made before the check-in opens on its board too (addendum 5, C2).

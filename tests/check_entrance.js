@@ -135,9 +135,9 @@ function examFolder(name, c, { signed = false } = {}) {
   check("D3 the door works the same with the browser's storage empty: the folder window, Allow, and on; a folder still held only saves the window",
     a.h === exams && !a.msg && b.h === exams && picked === pickedBefore && c3.h === exams && (await W.openExamsFolder({ stored: null, pick: async () => null, permit: yes })).h === undefined
     && (await W.openExamsFolder({ stored: null, pick, permit: no })).msg === W.DOOR.denied
-    && /stored: make \? null : stored/.test(doorPage) && /GLW\.DB\.get\("exams-parent"\)\.then\(h => \{ if \(h && h\.name\) \{ stored = h;/.test(doorPage));
+    && /stored: make \|\| other \? null : stored/.test(doorPage) && /GLW\.DB\.get\("exams-parent"\)\.then\(h => \{ if \(h && h\.name\) \{ stored = h;/.test(doorPage));
   check("D4 the door hands the folder to the check-in within the visit: Your exams after Yes, the services for a new exam after No",
-    /await GLW\.DB\.set\("exams-parent", r\.h\);\s*location\.href = "GradeLoop_checkin\.html#" \+ \(make \? "new" : "exams"\);/.test(doorPage)
+    /await GLW\.setExamsFolder\(r\.h\);\s*location\.href = "GradeLoop_checkin\.html#" \+ \(make \? "new" : "exams"\);/.test(doorPage)
     && /if \(want === "new"\) \{ await listExams\(\); startNew\(\); return; \}/.test(checkin) && /startIn: "documents"/.test(doorPage));
   const plain = h => visible(h).replace(/Chrome or Edge/g, "");
   check("D5 no page text names one browser alone: the door and the check-in say Chrome or Edge", !/\b(Chrome|Edge)\b/.test(plain(doorPage)) && !/\b(Chrome|Edge)\b/.test(plain(checkin)));
@@ -156,10 +156,10 @@ function examFolder(name, c, { signed = false } = {}) {
     JSON.stringify(Y.before.map(x => x.name)) === '["DEMO101_Quiz_FQ2026"]');
   const allDone = { items: [{ id: "checkin", done: true }, { id: "author", done: true }, { id: "print", done: true }] };
   check("Y3 an exam whose every step on its path is done reads \"done\"", C.board(filled(c => c.services.format_only = true), allDone).here === "done");
-  check("Y4 the page: A new exam (large, navy) first, the list with Open, the closed box of older exams opening their board (addendum 5, C2), Only format an exam (outlined), Change back to the door",
+  check("Y4 the page: A new exam (large, navy) first, the list with Open, the closed box of older exams opening their board (addendum 5, C2), Only format an exam (outlined), Change opening the folder window (E127)",
     /<h1 tabindex="-1">Your exams<\/h1>/.test(checkin) && /<button class="big" id="bNew">A new exam<\/button>/.test(checkin) && /button\.big \{ font-size:18px;/.test(checkin)
     && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /return openLegacy\(before\[\+b\]\);/.test(checkin) && /data-made="before-checkin"/.test(checkin) && !/about\.html/.test(checkin)
-    && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = \(\) => \{ location\.href = "index\.html"; \};/.test(checkin)
+    && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = async \(\) => \{\n  \$\("changeRefuse"\)\.textContent = "";\n  const r = await GLW\.openExamsFolder\(\{ pick:/.test(checkin)
     && /data-exam="\$\{i\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
   check("Y5 no Project bar on the door or any check-in page", JSON.stringify(W.NO_PROJECT) === '["index.html","GradeLoop_checkin.html"]'
     && /if \(NO_PROJECT\.includes\(location\.pathname\.split\("\/"\)\.pop\(\) \|\| "index\.html"\)\) return null;/.test(read("gl_workspace.js")));

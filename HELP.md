@@ -64,7 +64,7 @@ GradeLoop is many steps over several weeks. Three things on every page tell you 
 
 ### Your exams and the board
 
-**The folder for your exams.** GradeLoop's first screen asks for one folder that will hold all your exams, for example `Documents\GradeLoop exams`. Press **Yes: open it** to choose an existing folder, or **No: help me make one** to make a new one. The browser then asks to let GradeLoop see the folder: press **Allow**. To use another folder later, press **Change** on Your exams.
+**The folder for your exams.** GradeLoop's first screen asks for one folder that will hold all your exams, for example `Documents\GradeLoop exams`. Press **Yes: open it** to choose an existing folder, or **No: help me make one** to make a new one. The browser then asks to let GradeLoop see the folder: press **Allow**. To use another folder later, press **Change** on Your exams, or **Yes: open a different folder** on GradeLoop's first screen.
 
 **Your exams** lists every exam in that folder, with the step each exam is at, and an **Open** button for each. **A new exam** starts the check-in.
 
