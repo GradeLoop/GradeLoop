@@ -4,6 +4,10 @@
 
 **What changed in each release.**
 
+## 1.4.2, Thursday 24 December 2026
+
+- **Another exams folder can be opened.** **Change** on Your exams now opens the folder window, and GradeLoop's first screen offers **Yes: open a different folder** beside the folder it remembers. Before, GradeLoop always reopened the folder it remembered (F1). Safe to take mid-term: yes.
+
 ## 1.4.1, Thursday 24 December 2026
 
 **Three protections in the steps that use AI, and corrections from André Knoesen's walk of 1.4.**

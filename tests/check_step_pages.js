@@ -222,8 +222,8 @@ const LATER = new Set();
   check("W6 no page says GradeLoop ensures two chat assistants; Grade says \"You choose two different chat assistants, and you confirm that each reply came from the one named.\" (16:53)",
     !claims.length && (g.match(/You choose two different chat assistants, and you confirm that each reply came from the one named\./g) || []).length >= 2);
   // changed on purpose (B7, coordinator 22:30): the release is 1.3; 1.2's heading stays, below it
-  check("W7 GradeLoop 1.4.1: gl_version.js, and a CHANGELOG heading 1.4.1 above 1.4's, 1.4 above 1.3's, and 1.3 above 1.2's, which gathers the check-in release",
-    require(path.join(ROOT, "gl_version.js")).version === "1.4.1" && /^## 1\.4\.1, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.4.1, ") < read("CHANGELOG.md").indexOf("## 1.4, ") && read("CHANGELOG.md").indexOf("## 1.4, ") < read("CHANGELOG.md").indexOf("## 1.3, ") && read("CHANGELOG.md").indexOf("## 1.3, ") < read("CHANGELOG.md").indexOf("## 1.2, ")
+  check("W7 GradeLoop 1.4.2: gl_version.js, and a CHANGELOG heading 1.4.2 above 1.4.1's, 1.4.1 above 1.4's, 1.4 above 1.3's, and 1.3 above 1.2's, which gathers the check-in release",
+    require(path.join(ROOT, "gl_version.js")).version === "1.4.2" && /^## 1\.4\.2, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.4.2, ") < read("CHANGELOG.md").indexOf("## 1.4.1, ") && read("CHANGELOG.md").indexOf("## 1.4.1, ") < read("CHANGELOG.md").indexOf("## 1.4, ") && read("CHANGELOG.md").indexOf("## 1.4, ") < read("CHANGELOG.md").indexOf("## 1.3, ") && read("CHANGELOG.md").indexOf("## 1.3, ") < read("CHANGELOG.md").indexOf("## 1.2, ")
     && read("CHANGELOG.md").indexOf("## 1.2, ") < read("CHANGELOG.md").indexOf("## 1.1, "));
   const SECTIONS = { print: ["v1", "vA", "v2", "v3", "vQ", "v4", "v5"], scan: ["v1", "v2", "v3", "v4"], names: ["v2"], reader: ["v2", "v3", "v4"], grade: ["v6", "v2", "v3", "v5"] };
   const noLead = [];
