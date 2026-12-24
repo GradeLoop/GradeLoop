@@ -1,0 +1,80 @@
+// Check that Grade and the assistant grader package show every piece of an assignment's answer under one score (B3;
+// docs/ASSIGNMENT_ROUTE_INTERFACE.md, section 2).
+//   PC1 to PC4  Grade on the exam folder: a typed answer with two images, one empty; one score; an exam's box as before
+//   PC5 to PC7  the package: every piece, nothing of another question; the assistant grader's page shows them
+//
+//   cd <the GradeLoop folder>
+//   node tests/check_pieces.js         (Playwright, one worker; under a minute)
+//
+// The fixture, in the browser's private storage, is an invented homework of two questions with two booklets, 991 and 992; every
+// page of its answer PDFs is one plain color, so each piece can be told from its picture. The assistant grader is "Sam". No AI
+// provider and no local model is called. Serves this folder on http://127.0.0.1:8823, GET only.
+"use strict";
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path"), http = require("http");
+const ROOT = path.resolve(__dirname, ".."), PORT = 8823, B = `http://127.0.0.1:${PORT}/`, results = [], J = JSON.stringify;
+const check = (name, ok, detail) => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail ? "  (" + detail + ")" : ""}`); };
+const GLPB = require("../gl_publish.js");
+(async () => {
+  const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".md": "text/markdown", ".png": "image/png" };
+  const srv = http.createServer((req, res) => { let u = decodeURIComponent(req.url.split("?")[0]); if (u.endsWith("/")) u += "index.html"; const f = path.join(ROOT, path.normalize(u));
+    if (req.method !== "GET" || !f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); res.end(fs.readFileSync(f)); });
+  await new Promise(r => srv.listen(PORT, "127.0.0.1", r));
+  const b = await chromium.launch();
+  try {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); await ctx.route(u => !u.href.startsWith(B) && !/^(blob|data):/.test(u.href), r => r.abort());
+    // the layout, as Publish makes it: 1 typed and up to 2 images (pages 1 to 3), 2 typed (page 4)
+    const unit = (n, name, arrives, max_images) => ({ n, name, label_generic: name, points: 10, arrives, max_images, max_characters: 4000, form: "written", ai: true, choices: [] });
+    const exam = GLPB.examJson({ rec: { version: 1, kind: "homework", units: [unit(0, "1", "typed_and_image", 2), unit(1, "2", "typed", null)] }, meta: { course: "ZZ 999", title: "Homework 1", term: "Winter 2027" }, fingerprint: "a".repeat(64) }); exam.layout = "00000000";
+    // each booklet: a cover, then a page for each piece, one plain color a page; 992 gave one image only: its second is white
+    const COLORS = { 991: ["#d00000", "#00a000", "#0000d0", "#d0d000"], 992: ["#d000d0", "#00d0d0", "#ffffff", "#808080"] }, pdf = {}, mk = await ctx.newPage();
+    for (const [bk, cs] of Object.entries(COLORS)) { await mk.setContent(`<style>@page{size:215.9mm 330.2mm;margin:0}body{margin:0}div{height:330mm;position:relative;page-break-after:always;-webkit-print-color-adjust:exact}div:last-child{page-break-after:auto}i{position:absolute;left:30mm;top:40mm;width:120mm;height:60mm}</style><div>Exam number ${bk}</div>` + cs.map(c => `<div><i style="background:${c}"></i></div>`).join("")); pdf[bk] = (await mk.pdf({ preferCSSPageSize: true, printBackground: true })).toString("base64"); }
+    await mk.close();
+    const p = await ctx.newPage(), errs = []; p.setDefaultTimeout(15000); p.on("pageerror", e => errs.push(e.message)); p.on("dialog", d => d.accept().catch(() => {}));
+    const until = (fn, arg) => p.waitForFunction(fn, arg, { timeout: 20000 }), home = async () => { await p.goto("about:blank"); await p.goto(B + "GradeLoop_grade.html?noauto=1&settle=1"); await p.waitForTimeout(500); };
+    await home(); await p.addScriptTag({ url: B + "gl_checkin.js" }).catch(() => {});
+    await p.evaluate(async ([exam, pdf]) => {
+      const top = await navigator.storage.getDirectory(), n = "pc99_hw", d = await top.getDirectoryHandle(n, { create: true }), sub = async (x, ...ms) => { for (const m of ms) x = await x.getDirectoryHandle(m, { create: true }); return x; };
+      const put = async (dir, m, data) => { const w = await (await dir.getFileHandle(m, { create: true })).createWritable(); await w.write(typeof data === "string" || data instanceof Uint8Array ? data : JSON.stringify(data)); await w.close(); };
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; Object.assign(c.exam, { source: "prepared_folder", kind: "homework", course: "ZZ 999", title: "Homework 1", term: "Winter 2027", folder_name: n }); c.services.ai_grading = false; GLC.settle(c); await put(d, "checkin.json", c);
+      await put(await sub(d, "exam"), "exam.json", exam); const g = await sub(d, "grading"); await put(await sub(g, "exam"), "exam.json", exam);
+      for (const [bk, s] of Object.entries(pdf)) await put(await sub(g, "bodies"), bk + ".pdf", Uint8Array.from(atob(s), x => x.charCodeAt(0)));
+      const at = "2026-12-21T09:00:00-08:00"; for (const [i, q] of ["1", "2"].entries()) await put(await sub(g, "rubric"), `q0${i}.json`, { question: q, points: 10, mode: "add", answer: "42", status: "approved", approved_by: "A. Tester99", approved_at: at, items: [{ id: "i1", text: "invented item", pts: 10 }, { id: "none", text: "Nothing worth credit", pts: 0 }] });
+      await put(await sub(d, "record"), "who_grades.json", { gradeloop_who_grades: 1, graders: { q00: "", q01: "" }, assistant_graders_see: null, saved_by: "A. Tester99", saved_at: at, history: [] });
+    }, [exam, pdf]);
+    const open = async (n, kind) => { await home(); await p.evaluate(async ([n, k]) => { document.getElementById("grader").value = "A. Tester99"; await openFolder(await (await navigator.storage.getDirectory()).getDirectoryHandle(n), k); }, [n, kind]); await p.waitForTimeout(700); };
+    const back = async () => { if (await p.evaluate(() => held !== null)) { await p.evaluate(() => document.getElementById("handBack").click()); await p.waitForFunction(async () => { let n = 0; for await (const k of (await root.getDirectoryHandle("checkout")).keys()) n++; return held === null && !n; }); await p.waitForTimeout(300); } };
+    const question = async i => { await back(); await p.evaluate(i => openQ(i), i); await until(() => document.querySelectorAll("#grid .card").length === 2 && document.getElementById("loading").classList.contains("hide")); await p.waitForTimeout(300); };
+    // what each card shows: for each picture, its main color; for each piece, its line
+    const cards = () => p.evaluate(async () => { const out = []; for (const c of document.querySelectorAll("#grid .card")) { const pics = [];
+      for (const im of c.querySelectorAll("img")) { await im.decode().catch(() => {}); const cv = document.createElement("canvas"); cv.width = im.naturalWidth || 1; cv.height = im.naturalHeight || 1; const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0); const mm = cv.width / 189.9, d = x.getImageData(Math.round(60 * mm), Math.round(50 * mm), 1, 1).data; pics.push("#" + [...d].slice(0, 3).map(v => (Math.round(v / 16) * 16 > 255 ? 255 : Math.round(v / 16) * 16).toString(16).padStart(2, "0")).join("")); }
+      out.push({ pics, pieces: c.querySelectorAll("[data-piece]").length, bare: [...c.querySelectorAll("[data-piece]")].filter(e => +e.dataset.piece > 1 && !e.querySelector("img")).length, scores: c.querySelectorAll('b[id^="sc"]').length, comments: c.querySelectorAll("[data-cm]").length }); } return out; });
+    const near = (a, w) => a.length === w.length && a.every((c, i) => [1, 3, 5].every(k => Math.abs(parseInt(c.slice(k, k + 2), 16) - parseInt(w[i].slice(k, k + 2), 16)) <= 24));
+    const right = s => near(s[0].pics, COLORS[991].slice(0, 3)) && near(s[1].pics, COLORS[992].slice(0, 2)) && s.every(c => c.pieces === 3 && c.scores === 1 && c.comments === 1) && s[0].bare === 0 && s[1].bare === 1;
+    await open("pc99_hw", "exam"); await question(0); const s1 = await cards();
+    check("PC1 a typed answer with two images: the typed text, then image 1 and image 2, each from its own page, in one card with one score and one comment; an image not given has its line and no picture", right(s1), J(s1));
+    await p.evaluate(() => document.querySelectorAll('#grid .card [data-more]')[1].dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))); await p.waitForTimeout(200);
+    check("PC2 a double-click on an image shows that image, whole", await p.evaluate(() => { const z = document.getElementById("zimg"), want = more["991"][1].full; return want.length > 100 && z.src === want; })); await p.keyboard.press("Escape");
+    await p.evaluate(() => toggle(0, "i1")); await p.waitForTimeout(500);
+    const csv = await p.evaluate(async () => (await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("pc99_hw")).getDirectoryHandle("grading")).getDirectoryHandle("results")).getFileHandle("q00.csv")).getFile()).text());
+    check("PC3 one grade is saved for the whole answer", csv.trim().split("\n").length === 2 && /^991,[^,]*,10,10,/.test(csv.trim().split("\n")[1]), csv);
+    await question(1); const s2 = await cards();
+    check("PC4 an answer of one piece is shown as an exam's is: one picture, no piece lines", s2.every(c => c.pieces === 0 && c.pics.length === 1) && near([s2[0].pics[0], s2[1].pics[0]], [COLORS[991][3], COLORS[992][3]]), J(s2));
+
+    // the package
+    await back();
+    await p.evaluate(async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("pc99_hw")).getDirectoryHandle("record"), w = await (await d.getFileHandle("who_grades.json", { create: true })).createWritable(); await w.write(JSON.stringify({ gradeloop_who_grades: 1, graders: { q00: "Sam", q01: "" }, assistant_graders_see: null, saved_by: "A. Tester99", saved_at: "2026-12-21T10:00:00-08:00", history: [] })); await w.close(); });
+    await open("pc99_hw", "exam"); await until(() => document.querySelector("[data-mk]")); await p.click("[data-mk]"); await until(() => /Made|not made/.test(document.getElementById("pkMsg").textContent));
+    const names = await p.evaluate(async () => { const top = await navigator.storage.getDirectory(), hd = await (await top.getDirectoryHandle("pc99_hw")).getDirectoryHandle("handoff"); let f = null; for await (const [n, h] of hd.entries()) if (n.endsWith(".zip")) f = await h.getFile();
+      const s = document.createElement("script"); s.src = "gl_intake.js"; await new Promise(r => { s.onload = r; document.head.append(s); }); const z = await GLI.readZip(new Uint8Array(await f.arrayBuffer()));
+      for (const [n, x] of Object.entries(z)) { const ps = n.split("/"); let d = await top.getDirectoryHandle("pc99_pkg", { create: true }); for (const y of ps.slice(0, -1)) d = await d.getDirectoryHandle(y, { create: true }); const w = await (await d.getFileHandle(ps.at(-1), { create: true })).createWritable(); await w.write(x); await w.close(); } return Object.keys(z).filter(n => n.startsWith("crops/")).sort(); });
+    check("PC5 the package carries every piece of its question, and nothing of the other question", J(names) === J(["991", "992"].flatMap(k => ["q00.png", "q00_2.png", "q00_3.png"].map(q => `crops/${k}/${q}`)).sort()), J(names));
+    await open("pc99_pkg", "package"); await question(0); const s3 = await cards();
+    check("PC6 the assistant grader's page shows the same pieces under one score", right(s3), J(s3));
+    check("PC7 no page errors", !errs.length, errs.join(" | "));
+    await p.evaluate(async () => { const o = await navigator.storage.getDirectory(); for await (const n of o.keys()) if (n.startsWith("pc99_")) await o.removeEntry(n, { recursive: true }); });
+  } catch (e) { check("the run", false, e && e.stack); }
+  finally { await b.close(); srv.close(); }
+  const bad = results.filter(x => !x).length; console.log(bad ? `FAIL: ${bad} of ${results.length}` : `PASS: ${results.length} checks`); process.exit(bad ? 1 : 0);
+})();

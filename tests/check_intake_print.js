@@ -349,7 +349,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await until(() => !document.querySelector("#givenBox.hide"), null, 30000);
     const restoredOk = await until(() => !!(GLI.last && GLI.last.certification && GLI.last.certification.ok), null, 30000);
     const rp2 = await printIt(EX3, "IP99FN");
-    const ex3 = await p.evaluate(async E => JSON.parse(await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), EX3);
+    const ex3 = rp2 !== "printed" ? {} : await p.evaluate(async E => JSON.parse(await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), EX3);
     const orig = JSON.parse(exBefore), diff = [...new Set([...Object.keys(orig), ...Object.keys(ex3)])].filter(k => JSON.stringify(orig[k]) !== JSON.stringify(ex3[k]));
     check("R2 replay (section 5.6): the demo's zip, taken up in a new exam folder and checked again there, printed again with the same answers gives the same print record, field for field, the layout code included (1.4, P10: it hashes what decides the layout, not the print file)",
       restoredOk && rp2 === "printed" && JSON.stringify(diff) === "[]" && /^[0-9a-f]{64}$/.test(ex3.layout) && ex3.layout_inputs && ex3.layout_inputs.version_fingerprint, JSON.stringify({ restoredOk, rp2, diff }));

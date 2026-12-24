@@ -926,7 +926,8 @@ async function makePackage(who, qs, btn) {
     if (exam.crops) {
       const cd = await root.getDirectoryHandle(exam.crops);
       for (const ex of exams) for (const i of qi) { if (isDoubt.has(qid(i) + "|" + ex)) continue;
-        try { const h = await (await cd.getDirectoryHandle(ex)).getFileHandle(region(i) + ".png"); entries.push({ name: `crops/${ex}/${region(i)}.png`, data: async () => new Uint8Array(await (await h.getFile()).arrayBuffer()) }); } catch (e) {} }
+        try { const h = await (await cd.getDirectoryHandle(ex)).getFileHandle(region(i) + ".png"); entries.push({ name: `crops/${ex}/${region(i)}.png`, data: async () => new Uint8Array(await (await h.getFile()).arrayBuffer()) }); } catch (e) {}
+        for (const x of morePieces(Q[i])) { const n = `${region(i)}_${x.at}.png`, h = await (await cd.getDirectoryHandle(ex)).getFileHandle(n); entries.push({ name: `crops/${ex}/${n}`, data: async () => new Uint8Array(await (await h.getFile()).arrayBuffer()) }); } }
     } else {   // whole answer pages: cut each answer out here, as the grading page does, one booklet at a time
       for (const [j, ex] of exams.entries()) {
         const want = qi.filter(i => !isDoubt.has(qid(i) + "|" + ex)); if (!want.length) continue;
@@ -946,6 +947,7 @@ async function makePackage(who, qs, btn) {
             cx.drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
             const png = new Uint8Array(await (await new Promise(res => cc.toBlob(res, "image/png"))).arrayBuffer());
             entries.push({ name: `crops/${ex}/${region(i)}.png`, data: png });
+            for (const x of morePieces(b)) { const cv = await cutPiece(doc, x); if (cv) entries.push({ name: `crops/${ex}/${region(i)}_${x.at}.png`, data: new Uint8Array(await (await new Promise(res => cv.toBlob(res, "image/png"))).arrayBuffer()) }); }
           }
         } finally { await GLW.closePdf(doc); }
       }
@@ -1192,7 +1194,7 @@ async function openQ(i) {
   beatTimer = setInterval(() => writeClaim(i, since).catch(e => log("could not renew the checkout: " + e.message)), BEAT);
   $("holdText").innerHTML = `You have <b>${esc(Q[i].name)}</b>. No one else can open it until you hand it back. Every grade is saved as you go.` + keptNote(i);
   // cut out this question's answers only
-  const b = Q[i]; crops = {};
+  const b = Q[i]; crops = {}; more = {};
   const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule; null for a box on a page with a name, ID or signature
   $("loading").classList.remove("hide"); $("grid").innerHTML = "";
   const prog = (j, ex) => { $("fill").style.width = (100 * (j + 1) / exams.length) + "%"; $("pct").textContent = Math.floor(100 * (j + 1) / exams.length) + "%";
@@ -1202,6 +1204,9 @@ async function openQ(i) {
       try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle(b.region_id.toLowerCase() + ".png")).getFile(); if (gone()) return; crops[ex] = cropsFull[ex] = URL.createObjectURL(f);
         const bm = await createImageBitmap(f); if (gone()) return; const cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; cv.getContext("2d").drawImage(bm, 0, 0); crops[ex] = trimBlank(cv, ex); }
       catch (e) { if (gone()) return; crops[ex] = ""; log(`${ex}: no crop for ${b.name}`); }
+      for (const x of morePieces(b)) { let cv = null;
+        try { const bm = await createImageBitmap(await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle(`${b.region_id.toLowerCase()}_${x.at}.png`)).getFile()); cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; cv.getContext("2d").drawImage(bm, 0, 0); } catch (e) { log(`${ex}: no crop for ${b.name}, piece ${x.at}`); }
+        if (gone()) return; keepPiece(ex, b, x, cv); }
       if (j % 10 === 9 || j === exams.length - 1) prog(j, ex);
     }
   } else if (!pageNo) log(`${b.name} is on a page with a name, ID or signature: its answers are not cut`);
@@ -1216,6 +1221,7 @@ async function openQ(i) {
     const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
     cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
     cropsFull[ex] = cc.toDataURL("image/jpeg", 0.92); crops[ex] = trimBlank(cc, ex);
+    for (const x of morePieces(b)) { const cv = await cutPiece(doc, x); if (gone()) { await GLW.closePdf(doc); return; } keepPiece(ex, b, x, cv); }
     await GLW.closePdf(doc); if (gone()) return; prog(j, ex);
   }
   let img = "";  // the question as printed, cut from the blank booklet: exam\questions\<region>.png
@@ -1307,15 +1313,17 @@ function showQ() {
     const hn = GLW.heldNote(ai[ex]);   // W30: beside the answer itself
     return head + `<div class="card ${c ? "cat-" + c : ""}" id="c${j}" data-j="${j}">
       ${hn ? `<p class="heldnote warn" data-held-note="${esc(ex)}" style="margin:0 0 6px"><b>${esc(hn)}</b></p>` : ""}
+      ${(b.pieces || []).length > 1 ? `<div class="muted" style="font-size:12px" data-piece="1">${pieceName(b, b.pieces[0])}</div>` : ""}
       ${readFirst() ? readBlock(ex) + `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}" style="margin-top:8px">` : `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}">` + readBlock(ex)}
       ${trimmed[ex] ? `<div class="muted" style="font-size:12px">${trimmed[ex] === "blank" ? "Nothing written in the box, as far as GradeLoop can see." : "Blank space below the writing is not shown."} Double-click the answer to see the whole box.</div>` : ""}
+      ${moreBlock(ex)}
       <div class="row"><span class="who">${ex}${c ? `<span class="chip cat-${c}">AI: ${CATS[c]}</span>` : ""}</span><b id="sc${j}">–</b>&nbsp;/ ${b.points}${aiShown() && sugg(ai[ex]) ? `<span class="v" title="the AI's suggestion: the outlined checkpoints">&nbsp;· AI ${aiScore(ex)}</span>` : ""}</div>
       <div class="row">${rub.items.map((it, k) => `<button class="small quiet" data-it="${it.id}" title="key ${k + 1}">${k < 9 ? k + 1 + ". " : ""}${md(it.text)} (${fmtPts(+it.pts)})</button>`).join("")}</div>
       ${aiBlock(ex, j)}
       <div class="row"><input type="text" style="flex:1" placeholder="comment for the student (optional)" data-cm="${j}" value="${esc(g.comment || "")}"></div></div>`;
   }).join("");
   document.querySelectorAll(".card").forEach(c => c.onclick = () => select(+c.dataset.j));
-  document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { $("zimg").src = cropsFull[im.dataset.ex] || im.src; $("zcap").textContent = im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name; $("zoom").classList.remove("hide"); });
+  document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { const [mx, mk] = (im.dataset.more || "").split("|"); $("zimg").src = (im.dataset.more ? more[mx][+mk].full : cropsFull[im.dataset.ex]) || im.src; $("zcap").textContent = im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name; $("zoom").classList.remove("hide"); });
   document.querySelectorAll("[data-it]").forEach(btn => btn.onclick = () => toggle(+btn.closest(".card").dataset.j, btn.dataset.it));
   document.querySelectorAll("[data-cm]").forEach(inp => inp.onchange = () => set(+inp.dataset.cm, undefined, inp.value));
   if (window.renderMathInElement) renderMathInElement($("qText"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
@@ -1345,6 +1353,22 @@ const unsure = a => !!a && (a.needs_review || (a.verdicts || []).some(v => v.sta
 // The answer box is often mostly empty. Below the last line of writing the box is cut off on the grading page (8 mm of margin kept);
 // the whole box is one double-click away. Ink: a row with a few dark pixels, away from the box's own printed border.
 const trimmed = {}, cropsFull = {};
+// The pieces of an assignment's answer beyond the one its box names (typed text and its images, or several images): shown below
+// it, under the one score (docs/ASSIGNMENT_ROUTE_INTERFACE.md, section 2). An exam's box has none. In an assistant grader
+// package they are crops\\<exam>\\<region>_2.png, _3.png and so on, by their place among the unit's pieces.
+let more = {};
+const morePieces = b => (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).slice(1);
+const pieceName = (b, x) => { const pics = b.pieces.filter(y => y.kind === "image").length; return x.kind === "image" ? `⟨WORDS 18b⟩ image ${x.k} of ${pics}` : "⟨WORDS 18a⟩ typed answer"; };
+async function cutPiece(doc, x) {
+  const pageNo = GLP.bodyPage(x, exam); if (!pageNo) return null;      // never a page with a name, ID or signature
+  const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 }), c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+  const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  const [x0, y0, x1, y1] = x.rect_mm, pad = 2, cc = document.createElement("canvas"); cc.width = Math.round((x1 - x0 + 2 * pad) * PX); cc.height = Math.round((y1 - y0 + 2 * pad) * PX);
+  const cx = cc.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cc.width, cc.height); cx.drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
+  return cc;
+}
+function keepPiece(ex, b, x, cv) { const t = cv && GLW.trimBlank(cv, PX); (more[ex] = more[ex] || []).push({ name: pieceName(b, x), full: cv ? cv.toDataURL("image/jpeg", 0.92) : "", src: t && t.cut !== "blank" ? t.canvas.toDataURL("image/jpeg", 0.92) : "", missing: !cv }); }
+const moreBlock = ex => (more[ex] || []).map((m, k) => `<div data-piece="${k + 2}" style="margin-top:8px"><span class="muted" style="font-size:12px">${m.name}${m.missing ? ": ⟨WORDS 18d⟩" : m.src ? "" : ": ⟨WORDS 18c⟩"}</span>${m.src ? `<img src="${m.src}" alt="Answer of ${ex}, ${m.name}" data-more="${ex}|${k}">` : ""}</div>`).join("");
 function trimBlank(cv, ex) {   // the one rule, GLW.trimBlank in gl_workspace.js, shared with AI assistance
   const r = GLW.trimBlank(cv, PX); trimmed[ex] = r.cut; return r.canvas.toDataURL("image/jpeg", 0.92);
 }
