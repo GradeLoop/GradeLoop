@@ -69,7 +69,7 @@
   const WORK_STEP = { checkin: { needs: "Answer the questions this assignment needs, then review and sign its agreement." },
     author: { needs: "GradeLoop checks your prepared assignment and its answer units; you approve them and publish the student file." }, examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
   // the intake of an assignment has a page and a sentence of its own, too
-  const stepOf = (S, id) => !(S && S.work && WORK_STEP[id]) ? STEP[id] : { ...STEP[id], ...WORK_STEP[id], ...(id === "scan" ? { page: PAGES.subs, needs: "\u27E8WORDS 20\u27E9" } : {}) };
+  const stepOf = (S, id) => !(S && S.work && WORK_STEP[id]) ? STEP[id] : { ...STEP[id], ...WORK_STEP[id], ...(id === "scan" ? { page: PAGES.subs, needs: SUBS_LINE } : {}) };
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
   // homework or a lab from a prepared folder: published for the Student Submission app, never printed or scanned (E133). One
   // made with Author stays on paper, as in 1.4.2. Before the check-in asks how it comes in, it counts as published.
@@ -494,7 +494,8 @@
   // One list for the instructor, on every page: what is done (green), the one thing to do next (red), what comes later (grey).
   // Everything is worked out from the files in the exam folder; nothing is stored for it. Graders working from a package never see it.
   const PAGES = { intake: "GradeLoop_intake.html", print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", subs: "GradeLoop_submissions.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
-  const SUBS_NAME = "\u27E8WORDS 19\u27E9";   // the assignment intake's name: the coordinator's words are to come (E107)
+  const SUBS_NAME = "Take in student files";   // the assignment intake's name and sentence: the coordinator's words 19 (E107)
+  const SUBS_LINE = "Bring in the files students handed in through Canvas. GradeLoop checks each file, keeps names apart, and lays out the answers for grading.";
   const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Typeset", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.subs]: SUBS_NAME, [PAGES.names]: "Check for names", [PAGES.reader]: "AI assistance", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
   // The step each page belongs to (Name kept exams is part of Sort and match)
   const PAGE_STEP = { [PAGES.intake]: "author", [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.subs]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
@@ -502,7 +503,7 @@
   const DATA = { [PAGES.intake]: ["none", "No student work on this page", "the exam only"], [PAGES.print]: ["none", "No student work on this page", "the exam only"],
     [PAGES.scan]: ["names", "This page holds names", "student records: the scans with their front pages, and the class list"],
     [PAGES.match]: ["names", "This page holds names", "student records: front pages and the class list"],
-    [PAGES.subs]: ["names", "This page holds names", "\u27E8WORDS 19\u27E9 student records"],
+    [PAGES.subs]: ["names", "This page holds names", "student records"],
     [PAGES.names]: ["names", "This page may hold names", "answers by booklet number, not yet checked for a name, ID or email a student wrote inside one: student records until checked"],
     [PAGES.reader]: ["nonames", "No names on this page", "answers by booklet number only"], [PAGES.grade]: ["nonames", "No names on this page", "answers by booklet number only"],
     [PAGES.ret]: ["names", "This page holds names", "student records: this step joins names to grades again"] };
@@ -762,7 +763,7 @@
     const cl = await dirOf(ex, "classlist"), sc = await dirOf(ex, "scans");
     const clNames = cl ? (await names(cl)).map(([n]) => n) : [], hasList = clNames.some(n => n.toLowerCase() === "classlist.csv"), hasExport = !hasList && clNames.some(n => /\.csv$/i.test(n));
     const nCsv = hasList ? 1 : 0, nPdf = sc ? (await names(sc)).filter(([n]) => /\.pdf$/i.test(n)).length : 0;
-    if (S.work) add({ id: "inputs", step: "", you: true, href: PAGES.subs, done: nCsv > 0, title: "You: the class list", detail: "\u27E8WORDS 20\u27E9" });
+    if (S.work) add({ id: "inputs", step: "", you: true, href: PAGES.subs, done: nCsv > 0, title: "You: the class list", detail: "put the class list, or your learning system's gradebook export, in <code>classlist</code>" });
     else add({ id: "inputs", step: "", you: true, href: PAGES.scan, done: nCsv > 0 && nPdf > 0,
       title: nCsv && !nPdf ? "You: scan the booklets" : !nCsv && nPdf ? "You: the class list" : "You: print, give the exam, scan the booklets",
       detail: nCsv && nPdf ? `class list and ${nPdf} scan file${nPdf === 1 ? "" : "s"} in the exam folder`
@@ -780,8 +781,8 @@
     const gl = hasDir("grading") && !!(await fileOf(ex, "grading", "exam", "exam.json")), gs = hasDir("gradescope");
     if (S.work) {   // the assignment intake's own record, in identity: how many are in, and how many wait for a decision
       const sb = await jsonOf(ex, "identity", "submissions.json"), fs = sb && Array.isArray(sb.files) ? sb.files : [], n = fs.filter(f => f.outcome === "taken_in" || f.outcome === "let_in").length, held = fs.filter(f => f.outcome === "held").length;
-      add({ id: "scan", step: "2", title: SUBS_NAME, href: PAGES.subs, done: gl && n > 0, detail: n ? `\u27E8WORDS 25\u27E9 ${n}` : "\u27E8WORDS 19\u27E9" });
-      if (held) add({ id: "held", step: "2b", task: true, title: "\u27E8WORDS 26\u27E9", href: PAGES.subs, done: false, detail: `\u27E8WORDS 26\u27E9 ${held}` });
+      add({ id: "scan", step: "2", title: SUBS_NAME, href: PAGES.subs, done: gl && n > 0, detail: n || held ? `${n} taken in, ${held} held` : SUBS_LINE });
+      if (held) add({ id: "held", step: "2b", task: true, title: SUBS_NAME, href: PAGES.subs, done: false, detail: `${held} held for you` });
     } else add({ id: "scan", step: "2", title: "Sort and match", href: PAGES.scan, done: !!rec && (gl || gs),
       detail: !rec ? "every page back in its booklet, each booklet matched to its student" : !(gl || gs) ? "at the end of Sort and match, choose: in GradeLoop, or the files for Gradescope" : `${nMatched + nReview} exams; grading ${gl ? "in GradeLoop" : "in Gradescope"}` });
     if (nReview || (rec && rec.decisions && Object.values(rec.decisions).includes("keep")))
