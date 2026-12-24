@@ -440,6 +440,7 @@ async function openFolderNow(h, kind) {
   await root.getDirectoryHandle("checkout", { create: true }); if (!PRE) await root.getDirectoryHandle("results", { create: true });
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions; you are ${me}` + (pkg ? `; assistant grader package for ${GLW.count(pkg.questions.length, "question")}` : ""));
   $("toPlan").classList.toggle("hide", mode !== "instructor");
+  document.querySelector("header.top .links a").href = "help.html#" + (mode === "package" ? "for-assistant-graders" : "grade");     // Help opens at the reader's own part (RN4, E103)
   GLW.where({ off: mode === "package" });     // graders working from a package do not get the instructor's punch list
   const fixedExam = mode !== "package" && !!examRoot && !!(await GLW.checkin(examRoot));     // an exam with a check-in: no Change (addendum 7, E4)
   $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Assistant grader package for <b>${esc(me)}</b>` : `Exam folder: <b>${esc((examRoot || root).name)}</b>, grading as <b>${esc(me)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
