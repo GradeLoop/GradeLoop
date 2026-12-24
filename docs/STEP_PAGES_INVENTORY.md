@@ -38,6 +38,8 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Checking questions for personal information | `qProof`: Continue | action | yes (item 3); grey until qGateOk: "First sign off the questions above." | asked here, because moves on, to Proof, once the questions are signed off (E11) |
 | Proof | `f_by`: Print file approved by (your name) | field | yes (item 3) | `persona.name` (item 4) |
 | Proof | `approve`: Approve and make the print file | action | yes (item 3); grey until fBy: "First type your name above." | asked here, because a sign-off: pressed by the person |
+| Publish | `p_by`: Published by (your name) | field | yes (item 3) | `persona.name` (item 4) |
+| Publish | `publish`: Publish | action | yes (item 3); grey until pBy: "First type your name above." | asked here, because a sign-off: pressed by the person |
 | Print file | `stepNext`: Continue: Exam day | action | yes (item 3) | asked here, because the next step on the exam's path |
 
 ## Sort and match (`GradeLoop_scan_in.html`)

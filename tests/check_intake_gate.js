@@ -91,11 +91,11 @@ run("F2 draw on the figure that follows: proposed as draw on the figure", f => {
     u.map(x => `${x.name}:${x.space_cm}:${x.space_defaulted}:${x.arrives}:${x.arrives_set_by}:${x.form}:${x.ai}`).join(" ") === "1(a):10:true:handwritten:default:written:true 1(b):10:true:handwritten:default:written:true 2:15:true:handwritten:default:written:true");
   check("U2 no AI in the check-in: no unit ticked (scope none)", GLI.unitsFrom(clean, { services: { ai_grading: false }, grading: {} }).every(x => !x.ai) && GLI.aiUse({ services: { ai_grading: false } }).scope === "none");
   const d = { labels: "generic", units: u, changes: [] };
-  const s1 = GLI.applyChange(d, "units[1].arrives", "image", "A. Tester99", "2026-12-20T18:00:00Z");
-  const s2 = GLI.applyChange(d, "units[1].arrives", "handwritten", "A. Tester99", "2026-12-20T18:01:00Z");
-  check("U3 an image answer loses its tick with its line; changing it back does not tick it again; each change recorded with who and when (S5, section 6.2)",
-    s1 === "An image answer starts as people only." && !d.units[1].ai && d.units[1].arrives === "handwritten" && d.units[1].arrives_set_by === "instructor"
-    && d.changes.map(c => `${c.field}:${c.from}>${c.to}`).join(" ") === "units[1].arrives:handwritten>image units[1].ai:true>false units[1].arrives:image>handwritten" && d.changes.every(c => c.by === "A. Tester99" && c.at));
+  const s1 = ["image", "typed", "typed_and_image"].map(v => GLI.applyChange(d, "units[1].arrives", v, "A. Tester99", "2026-12-20T18:00:00Z")).join("");
+  check("U3 an exam's answer is handwritten: a typed or image answer is not taken, and nothing changes (E135)", s1 === "" && d.changes.length === 0 && d.units[1].ai && d.units[1].arrives === "handwritten" && d.units[1].arrives_set_by === "default");
+  // a version made before 1.5 can hold an image answer: people only stays, and putting it right does not tick it again
+  const old = { labels: "generic", units: [{ ...d.units[1], n: 0, arrives: "image", arrives_set_by: "instructor", ai: false }], changes: [] }; GLI.applyChange(old, "units[0].arrives", "handwritten", "A. Tester99", "2026-12-20T18:01:00Z");
+  check("U3b an exam unit from before 1.5 that says image can be put back to handwritten; its AI tick stays off; the change recorded with who and when", old.units[0].arrives === "handwritten" && !old.units[0].ai && old.changes.length === 1 && old.changes[0].from === "image" && old.changes[0].by === "A. Tester99" && !!old.changes[0].at);
   GLI.applyChange(d, "units[0].space_cm", "6", "A. Tester99", "2026-12-20T18:02:00Z"); GLI.applyChange(d, "labels", "as written", "A. Tester99", "2026-12-20T18:03:00Z");
   const bad = GLI.applyChange(d, "units[0].points", "-2", "A. Tester99", "2026-12-20T18:04:00Z");
   check("U4 an answer space changed is no longer GradeLoop's value; the labels choice renames every unit; a points value below zero is refused with a sentence",

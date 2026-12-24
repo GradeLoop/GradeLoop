@@ -15,6 +15,7 @@
  "gl_checkin.js",
  "gl_intake.js",
  "gl_prices.js",
+ "gl_publish.js",
  "gl_question_check.js",
  "gl_record_of_use.js",
  "gl_steps.js",

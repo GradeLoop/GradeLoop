@@ -145,7 +145,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     // B3: the answer-unit screen
     const rows = () => p.evaluate(() => [...document.querySelectorAll("#unitsBody tr")].map(t => ({ n: t.dataset.unit, name: t.dataset.name, q: t.dataset.question, part: t.dataset.part, sub: t.dataset.sub,
       gen: t.dataset.labelGeneric, own: t.dataset.labelAsWritten, points: t.querySelector('[data-f="points"]').value, space: t.querySelector('[data-f="space_cm"]').value,
-      defaulted: t.querySelector('[data-f="space_cm"]').hasAttribute("data-defaulted"), arrives: t.querySelector('[data-f="arrives"]').value, form: t.querySelector('[data-f="form"]').value,
+      defaulted: t.querySelector('[data-f="space_cm"]').hasAttribute("data-defaulted"), arrives: t.querySelector("[data-arrives]").dataset.arrives, form: t.querySelector('[data-f="form"]').value,
       ai: t.querySelector('[data-f="ai"]').checked, line: t.querySelector("[data-line]").textContent })));
     let R = await rows();
     check("U1 the answer units: one row each, with its place (data-question, data-part, data-sub), both labels, points; 10 cm a part and 15 cm a question without parts, marked data-defaulted; handwritten; written; AI ticked (N8, E26, S5)",
@@ -153,13 +153,13 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       === "1(a)/1/a//1(a)/1(a)/4/10/true/handwritten/written/true 1(b)/1/b//1(b)/1(b)/6/10/true/handwritten/written/true 2/2///2/2/20/15/true/handwritten/written/true" && await marks()
       && (await p.textContent("[data-gl-screen=intake-units] [data-gl-primary]")).trim() === "These are right: continue", JSON.stringify(R));
     await p.fill('tr[data-unit="0"] [data-f="space_cm"]', "7"); await p.press('tr[data-unit="0"] [data-f="space_cm"]', "Tab"); await p.waitForTimeout(400);
-    await p.selectOption('tr[data-unit="2"] [data-f="arrives"]', "image"); await p.waitForTimeout(400);
+    await p.uncheck('tr[data-unit="2"] [data-f="ai"]'); await p.waitForTimeout(400);
     R = await rows(); let D = await readJSON("record/units_draft.json");
     check("U2 a change is saved at once: 1(a) at 7 cm, no longer marked as GradeLoop's value; recorded with the check-in's name and the time",
       R[0].space === "7" && !R[0].defaulted && D.units[0].space_cm === 7 && D.units[0].space_defaulted === false
       && D.changes[0].field === "units[0].space_cm" && D.changes[0].from === 10 && D.changes[0].to === 7 && D.changes[0].by === "A. Tester99" && !isNaN(Date.parse(D.changes[0].at)), JSON.stringify(D && D.changes));
-    check("U3 an answer that arrives as an image starts as people only: its AI tick taken off, with the line beside it, both recorded (S5, section 6.2)",
-      R[2].arrives === "image" && !R[2].ai && R[2].line === "An image answer starts as people only." && D.units[2].arrives_set_by === "instructor"
+    check("U3 an exam's answers are handwritten, with no other way offered (E135); a tick taken off is recorded",
+      await p.evaluate(() => !document.querySelector('#unitsBody [data-f="arrives"]') && [...document.querySelectorAll("#unitsBody [data-arrives]")].every(c => c.textContent === "Handwritten")) && !R[2].ai
       && D.changes.some(c => c.field === "units[2].ai" && c.from === true && c.to === false), JSON.stringify(R[2]));
     await p.check('tr[data-unit="2"] [data-f="ai"]'); await p.waitForTimeout(400);
     await p.selectOption("#labelsChoice", "as written"); await p.waitForTimeout(400);
@@ -171,8 +171,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     check("N14a the answer-unit screen keeps the UI rules: one main button (These are right: continue), the one-line why, the details folded (N14)", await marks() && await primaryIs("unitsContinue"));
     R = await rows();
-    check("U5 the changes survive a reload: 7 cm, an image ticked for AI again, labels as written (B3)",
-      R[0].space === "7" && R[2].arrives === "image" && R[2].ai && (await p.inputValue("#labelsChoice")) === "as written", JSON.stringify(R));
+    check("U5 the changes survive a reload: 7 cm, the unit ticked for AI again, labels as written (B3)",
+      R[0].space === "7" && R[2].arrives === "handwritten" && R[2].ai && (await p.inputValue("#labelsChoice")) === "as written", JSON.stringify(R));
 
     // B4: the approval, once
     await p.click("#unitsContinue");
@@ -183,8 +183,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove"); await until(() => /Approved by A\. Tester99/.test(document.getElementById("approveMsg").textContent));
     const V = await readJSON("record/v1/exam_record.json"), steps2 = (await readJSON("record/steps.json")).steps;
     let contentOk = !!V; for (const [rel, sha] of Object.entries((V && V.content) || {})) { const b = await readFile(EXAM, rel); if (!b || require("crypto").createHash("sha256").update(Buffer.from(b)).digest("hex") !== sha) contentOk = false; }
-    check("A2 version 1 of the exam record: who approved and when, the units as confirmed (7 cm, an image ticked again, labels as written), the screen's changes, made_by (sections 3.3, 4.1)",
-      V && V.version === 1 && V.based_on === null && V.approval.by === "A. Tester99" && Date.parse(V.approval.at) >= t0a - 5000 && V.labels === "as written" && V.units[0].space_cm === 7 && V.units[2].arrives === "image" && V.units[2].ai === true
+    check("A2 version 1 of the exam record: who approved and when, the units as confirmed (7 cm, the unit ticked again, labels as written), the screen's changes, made_by (sections 3.3, 4.1)",
+      V && V.version === 1 && V.based_on === null && V.approval.by === "A. Tester99" && Date.parse(V.approval.at) >= t0a - 5000 && V.labels === "as written" && V.units[0].space_cm === 7 && V.units[2].arrives === "handwritten" && V.units[2].ai === true
       && V.changes.length >= 4 && V.made_by && /^[0-9a-f]{64}$/.test(V.made_by.fingerprint) && V.exam_id && V.pre_prepared && Object.keys(V.pre_prepared.files).length === 5, JSON.stringify(V && { ...V, units: undefined, content: undefined }).slice(0, 600));
     check("A3 its content names every shop file, each matching byte for byte: the author input, the figure, every rubric file and solutions_approval.json (revision 8)",
       contentOk && ["author/author_input.md", "author/figures/Q2_1.png", "grading/rubric/q00.json", "grading/rubric/q01.json", "grading/rubric/q02.json", "solutions_approval.json"].every(k => k in V.content), JSON.stringify(V && V.content));
@@ -232,10 +232,10 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("V1 a change after the approval: version 2, based_on 1, the same exam_id, changes naming units[2].space_cm from 15 to 12 with who and when; version 1 unchanged; version 2 checked at once and passing (section 4.1)",
       V2 && V2.based_on === 1 && V2.exam_id === V1b.exam_id && V2.changes.length === 1 && V2.changes[0].field === "units[2].space_cm" && V2.changes[0].from === 15 && V2.changes[0].to === 12 && V2.changes[0].by === "A. Tester99"
       && V1b.units[2].space_cm === 15 && runs.at(-1).version === 2 && runs.at(-1).ok && JSON.stringify((await readJSON("grading/rubric/q00.json")).exam_record) === '{"version":2}', JSON.stringify(V2 && V2.changes) + JSON.stringify(runs.at(-1)));
-    await p.selectOption('tr[data-unit="0"] [data-f="arrives"]', "typed");
+    await p.fill('tr[data-unit="0"] [data-f="space_cm"]', "9"); await p.press('tr[data-unit="0"] [data-f="space_cm"]', "Tab");
     await until(() => !!(GLI.last && GLI.last.version && GLI.last.version.version === 3 && GLI.last.certification && GLI.last.certification.version === 3), null, 20000);
     const V3r = await readJSON("record/v3/exam_record.json");
-    check("R3 how an answer arrives changed after the approval: version 3, typed, arrives_set_by instructor (A5)", V3r && V3r.based_on === 2 && V3r.units[0].arrives === "typed" && V3r.units[0].arrives_set_by === "instructor");
+    check("R3 a second answer space changed after the approval: version 3, 9 cm (A5)", V3r && V3r.based_on === 2 && V3r.units[0].space_cm === 9);
     // V4: a rubric edited and approved again in Grade (as Grade's editor writes it): the intake makes the next version on opening
     await p.evaluate(async E => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("grading")).getDirectoryHandle("rubric");
       const f = await d.getFileHandle("q01.json"), r = JSON.parse(await (await f.getFile()).text());

@@ -69,7 +69,7 @@
   <p id="unitsTotal" class="muted"></p>
   <details data-gl-why><summary>What happens and why</summary>
     <p>An answer unit is one place where a student answers: a question without parts, a part, or a sub-part. Each gets its own points and its own answer box. GradeLoop gives each part 10 cm and each question without parts 15 cm; a value GradeLoop chose is marked until you change it.</p>
-    <p>How the answer arrives: handwritten on the printed exam (the usual case), typed, or as an image (a photo or screenshot). An image answer starts as people only. How the student answers: in a written box, by marking one of the lettered choices, or by drawing on the figure printed in the box.</p>
+    <p>⟨WORDS 18⟩ How the answer arrives: handwritten on the printed exam. How the student answers: in a written box, by marking one of the lettered choices, or by drawing on the figure printed in the box.</p>
     <p>Every change you make is recorded with your name and the time.</p>
   </details>
 </section>
@@ -186,9 +186,9 @@ document.addEventListener("click", e => {
 function show(which) {
   for (const [k, id] of Object.entries(SCREENS)) $(id).classList.toggle("hide", k !== which);
   // the task now and the strip, from gl_steps.js (E5): this route's tasks, the Author route's left out (interface section 1)
-  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : []), ...(WHO && !WHO.applies ? ["who"] : [])];
+  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : []), ...(WHO && !WHO.applies ? ["who"] : []), ...(isWork() ? ["proof", "printfile", "examday"] : [])];
   // graded elsewhere (Gradescope): no Who grades, so the zip stays with the task before it
-  GLS.tasks("intake", which === "zip" && WHO && !WHO.applies ? "intake-approve" : $(SCREENS[which]).dataset.glScreen, { skip });
+  GLS.tasks("intake", which === "zip" && WHO && !WHO.applies ? "intake-approve" : $(SCREENS[which]).dataset.glScreen, { skip, work: isWork() });
   // one main button per screen (U-1): on the gate screen, Continue when nothing stops, otherwise Check the folder again
 }
 const busy = (sec, on) => { if (on) $(sec).setAttribute("data-gl-busy", ""); else $(sec).removeAttribute("data-gl-busy"); };
@@ -357,11 +357,11 @@ const showAi = () => GLI.aiUse(ci).scope !== "none";
 // the check-in's kind of work: an exam is printed; homework and a lab go to the students' app (spec 0.7)
 const workKind = () => (ci && ci.exam && ci.exam.kind) || "exam", isWork = () => workKind() !== "exam";
 // After the print file the exam is frozen (revision 11, section 4.5; E10): the steps record has a print_file with no
-// back_to_proof after it. Frozen, the answer units and the labels choice are read-only and make no version.
+// back_to_proof after it (for homework and a lab, a published). Frozen, the answer units and the labels choice are read-only and make no version.
 let frozen = false;
 async function refreshFrozen() {
   const st = ((await jsonOf(root, "record", "steps.json")) || {}).steps || [];
-  const lastPrint = st.map(x => x.step).lastIndexOf("print_file"), lastBack = st.map(x => x.step).lastIndexOf("back_to_proof");
+  const lastPrint = Math.max(...["print_file", "published"].map(s => st.map(x => x.step).lastIndexOf(s))), lastBack = st.map(x => x.step).lastIndexOf("back_to_proof");
   frozen = lastPrint >= 0 && lastBack < lastPrint; setLast({ frozen }); return frozen;
 }
 function drawUnits() {
@@ -380,7 +380,7 @@ function drawUnits() {
     <td><b>${M(u.label_generic)}</b></td><td>${M(u.label_as_written)}</td>
     <td><input type="number" min="0" step="any" data-f="points" value="${u.points ?? ""}" aria-label="Points for ${esc(u.name)}"></td>
     ${isWork() ? workCells(u) : `<td><input type="number" min="0" step="any" data-f="space_cm" value="${u.space_cm}"${u.space_defaulted ? " data-defaulted" : ""} aria-label="Answer space for ${esc(u.name)}">${u.space_defaulted ? ' <span class="muted">GradeLoop\'s value</span>' : ""}</td>
-    <td>${sel("arrives", u.arrives, [["handwritten", "Handwritten"], ["typed", "Typed"], ["image", "An image"]])}</td>
+    <td data-arrives="${u.arrives}">${u.arrives === "handwritten" ? "Handwritten" : sel("arrives", u.arrives, [["handwritten", "Handwritten"], [u.arrives, u.arrives === "image" ? "An image" : "Typed"]])}</td>
     <td>${sel("form", u.form, [["written", "A written box"], ["mc", "Marks one choice" + (u.choices && u.choices.length ? " (" + u.choices.join(" ") + ")" : "")], ["draw_on_figure", "Draws on the figure" + (u.figure ? " " + u.figure : "")]])}</td>
     <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`}`).join("");
   const sum = draft.units.reduce((a, u) => a + (Number(u.points) || 0), 0);
@@ -394,7 +394,7 @@ function drawUnits() {
     if (say && !/people only/.test(say)) document.querySelector(`tr[data-unit="${n}"] [data-line]`).textContent = say;
   });
   GLW.need($("unitsContinue"), "need");
-  $("sUnits").toggleAttribute("data-gl-frozen", frozen); $("frozenSay").classList.toggle("hide", !frozen);
+  $("sUnits").toggleAttribute("data-gl-frozen", frozen); $("frozenSay").classList.toggle("hide", !frozen); if (isWork()) $("frozenSay").querySelector("b").textContent = "⟨WORDS 14⟩";
   $("labelsChoice").disabled = frozen; $("unitsBody").querySelectorAll("[data-f]").forEach(el => { el.disabled = frozen; });
 }
 $("labelsChoice").onchange = async () => { const had = draft.changes.length; GLI.applyChange(draft, "labels", $("labelsChoice").value, byName(), new Date().toISOString()); await afterChange(draft.changes.slice(had)); drawUnits(); };
@@ -597,7 +597,7 @@ async function drawNext() {
   try { n = await GLW.continueBar(el, root); } catch (e) { n = null; }
   el.classList.toggle("hide", !n || n.href === "GradeLoop_intake.html");
 }
-const openZip = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); };
+const openZip = () => { if (isWork()) $("toPrint").textContent = "⟨WORDS 10c⟩ Go on to Publish"; $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); };
 $("toZip").onclick = openZip;
 $("toWho").onclick = () => inTurn(async () => { WHO = await GLW.whoGrades(root); return WHO.applies ? openWho() : openZip(); });
 

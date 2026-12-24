@@ -631,7 +631,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     "Solutions and rubrics", "Exam day", "Sort and match", "Check for names", "AI assistance", "Grading", "Return"];
   // the intake's four tasks first (E5: one place for task names; docs/INTAKE_INTERFACE.md section 1; coordinator, 20 December 2026, 18:08)
   const INTAKE = ["Bringing in your exam", "Checking the answer units", "Approving the solutions and rubrics", "Who grades"], ORDER = [...INTAKE, ...ORDER_12];
-  check("O1a gl_steps.js holds the tasks once, in the ruled order: the intake's four (Who grades, E106; interface section 1), then 1.2's (E4 as amended by E10)", JSON.stringify(GLS.TASKS.map(t => t.name)) === JSON.stringify(ORDER), GLS.TASKS.map(t => t.name).join(", "));
+  check("O1a gl_steps.js holds the tasks once, in the ruled order: the intake's four (Who grades, E106; interface section 1), then 1.2's (E4 as amended by E10); and Publish, after Print file, for homework and labs only (E133)", JSON.stringify(GLS.TASKS.filter(t => !t.work).map(t => t.name)) === JSON.stringify(ORDER) && GLS.TASKS.filter(t => t.work).map(t => t.name).join() === "Publish" && GLS.TASKS[GLS.TASKS.findIndex(t => t.work) - 1].name === "Print file", GLS.TASKS.map(t => t.name).join(", "));
   const strip0 = h => h.replace(/<[^>]+>/g, "");
   check("O1a2 an exam from Author shows exactly 1.2's 13 tasks, in 1.2's order (a check-in from before this release reads as Author, E15); a prepared-folder exam, the intake's four, then the personal-information check, Proof and Print file, with no Solutions and rubrics (approved in the intake) and none of Author's",
     JSON.stringify(GLS.routeTasks(GLS.routeOf(null)).map(t => t.name)) === JSON.stringify(ORDER_12) && JSON.stringify(GLS.routeTasks(GLS.routeOf({ exam: { source: "author" } })).map(t => t.name)) === JSON.stringify(ORDER_12)
@@ -670,7 +670,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const NOW = new RegExp(`^Now: (${NAMES})(, with [A-Z][^,:]*)?(: [a-z0-9][^:]*)?$`), NEXT = new RegExp(`^Next: (${NAMES})$`);
   const OPTS = [{}, { chat: "Claude" }, { correction: 1 }, { chat: "Gemini", correction: 2 }, { skip: ["format", "figures", "content"] }, { open: ["solutions"] }];
   const bad = [];
-  for (const pg of Object.keys(GLS.PAGES)) for (const sc of [...GLS.TASKS.filter(t => t.page === pg).flatMap(t => t.screens), ...(GLS.NO_TASK[pg] || [])])
+  for (const pg of Object.keys(GLS.PAGES)) for (const sc of [...GLS.TASKS.filter(t => t.page === pg && !t.work).flatMap(t => t.screens), ...(GLS.NO_TASK[pg] || [])])
     for (const o of OPTS) { const v = GLS.taskView(pg, sc, o), l = strip(v.line); if (!(v.task ? NOW : NEXT).test(l)) bad.push(`${pg}/${sc} ${JSON.stringify(o)}: "${l}"`); }
   check("F3 every screen's task line has the one form (\"Now: <task>[, with <chat assistant>][: <this round>]\", or \"Next: <task>\" before any task)", !bad.length, bad.slice(0, 4).join("; "));
   // F2 (18 December): no "(s)" in what GradeLoop shows or writes: a count says "1 thing" or "3 things" (GLW.count)

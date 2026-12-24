@@ -208,7 +208,7 @@
     const id = continueStep(at);
     if (id === "author" && S && S.route === "prepared_folder") {
       const it = ((S && S.items) || []).find(x => x.id === "intake");
-      return it && it.done ? { page: "GradeLoop_print.html", name: "Proof", screen: "proof" } : { page: "GradeLoop_intake.html", name: "Bring in your exam", screen: "intake-folder" };
+      return it && it.done ? { page: "GradeLoop_print.html", name: S.work ? "Publish" : "Proof", screen: S.work ? "publish" : "proof" } : { page: "GradeLoop_intake.html", name: "Bring in your exam", screen: "intake-folder" };
     }
     return { page: STEP[id].page, name: STEP[id].name, screen: CONTINUE_SCREEN[id] || id };
   }
@@ -712,7 +712,9 @@
     // the print file on disk is the old one and Proof is next: every Continue names Proof. Root cause of F2: the print
     // line counted a print file on disk as done and never read the steps record, so Continue went on to Sort and match.
     const stepsRec = ((await jsonOf(ex, "record", "steps.json")) || {}).steps || [], stepIds = Array.isArray(stepsRec) ? stepsRec.map(x => x && x.step) : [];
-    S.backToProof = stepIds.lastIndexOf("back_to_proof") > stepIds.lastIndexOf("print_file");
+    S.work = !!(ck && ck.exam && ck.exam.kind && ck.exam.kind !== "exam" && S.route === "prepared_folder");   // homework or a lab: published, not printed (E133)
+    S.backToProof = stepIds.lastIndexOf("back_to_proof") > stepIds.lastIndexOf(S.work ? "published" : "print_file");
+    if (S.work) { const pb = await jsonOf(ex, "exam", "publish.json"); printFile = Array.isArray(pb) && pb.length ? pb.at(-1).file : null; }
     if (S.backToProof) printFile = null;
     if (S.route === "prepared_folder") {
       let k = 0; while (await fileOf(ex, "record", "v" + (k + 1), "exam_record.json")) k++;
@@ -721,7 +723,8 @@
       add({ id: "intake", step: "1a", title: "Exam brought in and approved", href: PAGES.intake, done: (cert && (who.saved || !who.applies)) || !!printFile,
         detail: cert ? `version ${k} approved and checked` : k ? `version ${k}: GradeLoop's check of its own files has not passed` : "Bring in your exam: the folder, the answer units, one approval" });
     } else add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
-    add({ id: "print", step: "1b", title: "Print file made", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Print: one booklet per student" });
+    if (S.work) add({ id: "print", step: "1b", title: "⟨WORDS 16a⟩ Published", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "⟨WORDS 16b⟩" });
+    else add({ id: "print", step: "1b", title: "Print file made", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Print: one booklet per student" });
     // the solutions stage, before Exam day (E10); put off, it is not where you are until Sort and match is done (E3)
     const SL = await solutionsState(ex), scanned = !!(await jsonOf(ex, "output", "record.json"));
     if ((SL.printed || printFile) && gradedHere(ck)) {   // an exam graded in GradeLoop, made through the check-in

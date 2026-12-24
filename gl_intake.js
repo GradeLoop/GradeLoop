@@ -30,7 +30,7 @@
   // How an answer arrives (spec 0.7, section 3): the tag in square brackets after a unit's points. Capitals and spaces do
   // not matter; anything else is not a tag GradeLoop knows. arrives: handwritten, typed, image, typed_and_image.
   const TAG = /\[(?!\s*(?:SOLUTION\s+FIGURE|FIGURE|REFERENCE)\b)([^\]\n]*)\]/i;
-  const MAX = { words: 800, images: 5, characters: 4000 };   // E140 (one page a typed answer), and the coordinator's 0650
+  const MAX = { words: 800, images: 5, all_images: 8, characters: 4000 };   // E140 (one page a typed answer), the coordinator's 0650, and E143 (8 images an assignment)
   function readTag(raw) {
     const t = raw.toLowerCase().replace(/\s+/g, " ").replace(/ ?, ?/g, ", ").trim(); let m;
     if (t === "handwritten") return { arrives: "handwritten" };
@@ -73,7 +73,7 @@
     };
     // where each points phrase was read (line and phrase), so the zip's Markdown can carry a changed value (revision 10)
     let li = -1;
-    const setPts = (n, t) => { const m = t.match(PTS); if (m) { n.points = milli(m[1]); n.ptsAt = { line: li, phrase: m[0] }; }
+    const setPts = (n, t) => { n.title = t.replace(PTS, " ").replace(new RegExp(TAG.source + "\\s*$", "i"), " ").replace(/\s+/g, " ").trim(); const m = t.match(PTS); if (m) { n.points = milli(m[1]); n.ptsAt = { line: li, phrase: m[0] }; }
       const g = (m ? t.slice(m.index + m[0].length) : t).match(new RegExp(TAG.source + "\\s*$", "i")); if (g) { n.tag = g[1].trim(); n.tagAt = { line: li, phrase: g[0].trim() }; } return m; };
     for (const ln of L) {
       li++;
@@ -330,15 +330,16 @@
     // how each answer arrives (spec 0.7, sections 3 and 7)
     const work = opts.kind || "exam", exam = work === "exam", tags = new Map(E.all.filter(n => n.tag !== null).map(n => [n.key, { label: n.label_as_written, raw: n.tag, ...readTag(n.tag) }]));
     result.work = work;
-    { const leaf = new Set(units.map(u => u.key)), on = [...tags].filter(([k]) => leaf.has(k)).map(([, t]) => t), say = a => list(a.map(t => `${t.label} [${t.raw}]`)), stopOn = (code, n, a) => { if (a.length) stop(code, [ex], a.map(t => t.label), WAIT(n, say(a))); };
+    { const leaf = new Set(units.map(u => u.key)), on = [...tags].filter(([k]) => leaf.has(k)).map(([, t]) => t), say = a => list(a.map(t => `${t.label} [${t.raw}]`)), stopOn = (code, n, a) => { if (a.length) stop(code, [ex], a.map(t => t.label), typeof n === "function" ? n(say(a)) : WAIT(n, say(a))); };
       stopOn("tag-on-parts", "1b", [...tags].filter(([k]) => !leaf.has(k)).map(([, t]) => t));
-      stopOn("tag-unknown", 1, on.filter(t => t.unknown && !t.not_taken));
+      stopOn("tag-unknown", s => `${WAIT(1, s)} Square brackets at the end of a heading are read as an answer tag. Use round brackets, or move the brackets elsewhere in the heading.`, on.filter(t => t.unknown && !t.not_taken));
       stopOn("tag-not-taken", 2, on.filter(t => t.not_taken));
       if (exam) stopOn("exam-not-handwritten", 3, on.filter(t => t.arrives && t.arrives !== "handwritten"));
       else {
         stopOn("assignment-handwritten", 4, on.filter(t => t.arrives === "handwritten"));
         stopOn("words-too-many", 5, on.filter(t => t.min_words > MAX.words));
         stopOn("images-too-many", "5b", on.filter(t => t.max_images > MAX.images));
+        const pics = on.filter(t => takesImage(t.arrives)); if (pics.every(t => !(t.max_images > MAX.images)) && allImages(pics) > MAX.all_images) stopOn("images-too-many-in-all", "5e", pics);
       } }
     if (noPts.length) stop("no-points", [ex], noPts, `No points are given for ${list(noPts)}. Write the points in brackets in the heading or right after the label, such as (5 points).`);
     for (const qn of E.all.filter(n => n.part === null)) {
@@ -443,7 +444,7 @@
     // read as mathematics, and a table is shown as typed
     if (!exam) {
       const near = re => units.filter(u => [u, ...E.all.filter(x => x.q === u.q && x !== u && !units.includes(x))].some(x => x.body.some(l => re.test(l)))).map(u => u.label_as_written);
-      const money = near(/(?<!\\)\$\d[^$\n]*\s\$\d/), table = near(/^\s*\|?\s*:?-{3,}:?\s*\|/);
+      const money = near(/(?<!\$)\$\d[^$\n]*\s\\?\$\d/), table = near(/^\s*\|?\s*:?-{3,}:?\s*\|/);
       if (money.length) report("dollar-amounts", [ex], money, WAIT("5c", list(money)));
       if (table.length) report("table", [ex], table, WAIT("5d", list(table)));
     }
@@ -457,7 +458,7 @@
     result.units = units.map((u, n) => {
       const t = tags.get(u.key) || {}, f0 = formOf(u), so = S.get(u.key), r = R.get(u.key);
       const f = !exam && f0.form === "draw_on_figure" ? { form: "written", choices: [], figure: null } : f0;   // no figure is drawn on in the app
-      const how = exam ? {} : { arrives: t.arrives || "typed", arrives_set_by: t.arrives ? "gate" : "default", min_words: t.min_words ?? null, max_images: t.max_images ?? null };
+      const how = exam ? {} : { arrives: t.arrives || "typed", arrives_set_by: t.arrives ? "gate" : "default", min_words: t.min_words ?? null, max_images: t.max_images ?? null, title: u.part === null ? "" : u.title || "", question_heading: (E.all.find(x => x.q === u.q && x.part === null) || {}).title || "" };
       const stemQ = E.all.find(x => x.q === u.q && x.part === null), stemP = u.sub ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === null) : null;
       const stemS = u.l4 ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === u.sub && x.l4 === null) : null;
       return { n, name: u.name, label_generic: u.name, label_as_written: u.label_as_written, question: place.get(u.q), part: u.part, sub: u.sub, level4: u.l4,
@@ -507,12 +508,15 @@
   }
   // an assignment's unit, by its own fields: an exam's has no max_images
   const isElectronic = u => "max_images" in u;
+  const allImages = us => us.reduce((a, u) => a + (takesImage(u.arrives) ? u.max_images || 1 : 0), 0);
   // One change to an assignment's unit. A type brings its own counts (one image; no word count); the tick is the typed
   // piece's: an image is graded by people only in this release and that is not lifted (E139).
-  function changeElectronic(u, k, field, value, rec) {
+  function changeElectronic(u, k, field, value, rec, all) {
+    const over = (arrives, max_images) => allImages(all.map(x => x === u ? { arrives, max_images } : x)) > MAX.all_images;   // E143
     const set = (kk, v) => { if (u[kk] !== v) { rec(`units[${u.n}].${kk}`, u[kk], v); u[kk] = v; } };
     if (k === "arrives") {
       if (!["typed", "image", "typed_and_image"].includes(value) || value === u.arrives) return "";
+      if (takesImage(value) && over(value, u.max_images || 1)) return WAIT("5e", `at most ${MAX.all_images} in all`);
       const lost = u.ai && !takesText(value);
       set("arrives", value); u.arrives_set_by = "instructor";
       set("min_words", takesText(value) ? u.min_words : null); set("max_images", takesImage(value) ? u.max_images || 1 : null); u.max_characters = takesText(value) ? MAX.characters : null;
@@ -524,6 +528,7 @@
       const blank = value === "" || value === null, v = Number(value), top = k === "min_words" ? MAX.words : MAX.images;
       if (k === "min_words" && blank) { set(k, null); return ""; }
       if (blank || !Number.isInteger(v) || v < 1 || v > top) return WAIT(k === "min_words" ? 5 : "5b", `1 to ${top}`);
+      if (k === "max_images" && over(u.arrives, v)) return WAIT("5e", `at most ${MAX.all_images} in all`);
       set(k, v); return "";
     }
     if (k === "points") { const v = Number(value); if (!isFinite(v) || v <= 0) return "Points must be a number above zero."; set(k, v); return ""; }
@@ -532,9 +537,8 @@
     return "";
   }
   // One change on the answer-unit screen, applied to a draft { labels, units, changes }: returns what the screen says, if
-  // anything. Every change is recorded with who and when (the version's changes, section 3.3). An answer that arrives as an
-  // image starts as people only (S5): changing a unit to image takes its tick off; ticking it again is the person's own
-  // step, recorded like any other; changing it back from image does not tick it again (revision 8, section 6.2).
+  // anything. Every change is recorded with who and when (the version's changes, section 3.3). An assignment's image answer
+  // is people only (S5, E139): changing a unit to image takes its tick off; changing it back does not tick it again.
   function applyChange(draft, field, value, by, at) {
     const rec = (f, from, to) => draft.changes.push({ field: f, from, to, by, at });
     if (field === "labels") {
@@ -546,19 +550,16 @@
     const m = field.match(/^units\[(\d+)\]\.(points|space_cm|arrives|form|ai|min_words|max_images)$/); if (!m) return "";
     const u = draft.units[+m[1]], k = m[2]; if (!u) return "";
     let v = value;
-    if (isElectronic(u)) return changeElectronic(u, k, field, value, rec);
+    if (isElectronic(u)) return changeElectronic(u, k, field, value, rec, draft.units);
     if (k === "min_words" || k === "max_images") return "";
     if (k === "points" || k === "space_cm") { v = Number(value); if (!isFinite(v) || v <= 0) return k === "points" ? "Points must be a number above zero." : "The answer space must be a number of centimetres above zero."; }
-    if (k === "arrives" && !["handwritten", "typed", "image"].includes(v)) return "";
+    if (k === "arrives" && v !== "handwritten") return "";   // an exam is answered by hand (E135); a version from before 1.5 may still hold another, and can be put right
     if (k === "form" && !["written", "mc", "draw_on_figure"].includes(v)) return "";
     if (k === "ai") v = !!value;
     if (u[k] === v) return "";
     rec(field, u[k], v); u[k] = v;
     if (k === "space_cm") u.space_defaulted = false;
-    if (k === "arrives") {
-      u.arrives_set_by = "instructor";
-      if (v === "image" && u.ai) { rec(`units[${u.n}].ai`, true, false); u.ai = false; return "An image answer starts as people only."; }
-    }
+    if (k === "arrives") u.arrives_set_by = "instructor";
     return "";
   }
 

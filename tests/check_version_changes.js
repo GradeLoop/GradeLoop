@@ -82,7 +82,7 @@ const B64 = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Buffer.
     const part = async fn => { try { await fn(); } catch (e) { check("this part ran to its end", false, (e.message || String(e)).split("\n")[0]); } };
     // --- F14: each field, changed on a certified version 1, Continue at once
     await part(async () => {
-    for (const [f, v, want, nm] of [["ai", false, false, "the AI tick, on to off"], ["points", "5", 5, "the points, 4 to 5"], ["arrives", "typed", "typed", "how the answer arrives, handwritten to typed"], ["space_cm", "7", 7, "the answer space, 10 to 7 cm"]]) {
+    for (const [f, v, want, nm] of [["ai", false, false, "the AI tick, on to off"], ["points", "5", 5, "the points, 4 to 5"], ["space_cm", "7", 7, "the answer space, 10 to 7 cm"]]) {
       const ex = "vc99_" + f; await certified(ex); await press([[0, f, v]], "#unitsContinue"); await screen("approve"); await still(ex);
       const vs = await versions(ex), run = await lastRun(ex);
       check(`F14 ${nm}, then Continue with no wait: version 2 holds the new value, its changes agree, it passes its check, and no other version is made`,
@@ -94,10 +94,10 @@ const B64 = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Buffer.
 
     // --- two and more changes in the same instant
     await part(async () => {
-    const E2 = "vc99_two"; await certified(E2); await press([[0, "ai", false], [1, "space_cm", "8"], [2, "arrives", "image"]], "#unitsContinue"); await screen("approve"); await still(E2);
+    const E2 = "vc99_two"; await certified(E2); await press([[0, "ai", false], [1, "space_cm", "8"], [2, "points", "21"]], "#unitsContinue"); await screen("approve"); await still(E2);
     vs = await versions(E2); run = await lastRun(E2);
-    check("F14 three changes in the same instant, then Continue: a version for each, each holding only its own change and the ones before it; the last holds all, an image unit's AI tick off with it",
-      vs.length === 4 && agrees(vs) && !vs[3].units[0].ai && vs[3].units[1].space_cm === 8 && vs[3].units[2].arrives === "image" && !vs[3].units[2].ai && vs[1].units[1].space_cm === 10 && run.version === 4 && run.ok, brief(vs, run));
+    check("F14 three changes in the same instant, then Continue: a version for each, each holding only its own change and the ones before it; the last holds all",
+      vs.length === 4 && agrees(vs) && !vs[3].units[0].ai && vs[3].units[1].space_cm === 8 && vs[3].units[2].points === 21 && vs[3].units[2].ai && vs[1].units[1].space_cm === 10 && run.version === 4 && run.ok, brief(vs, run));
     });
 
     // --- the page's own Continue, to the next step

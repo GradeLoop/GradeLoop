@@ -32,6 +32,7 @@ for (const [t, code] of [["[essay]", "tag-unknown"], ["[typed, at least 0 words]
   const r = hw(tagged(t)), f = r.findings.find(x => x.kind === "stop");
   check(`A5 in an assignment, ${t} stops with ${code} alone, naming the unit and the tag`, stops(r) === code && f.units.join() === "Problem 1(a)" && f.text.includes(t.replace(/\s+/g, " ")) || (t === "[]" && stops(r) === code), J([r.stops, f]));
 }
+check("A6b at most 8 images in an assignment (E143): the example's 3 and 5 more pass; with 6 more, the images' limits are refused in all", hw(tagged("[image, up to 5]")).ok && (() => { const q = tagged("[image, up to 5]"); q[2] = [q[2][0].replace("up to 2", "up to 3"), q[2][1]]; const r = hw(q); return !r.ok && stops(r) === "images-too-many-in-all"; })());
 check("A6 at the limits: 800 words and 5 images are taken", hw(tagged("[typed, at least 800 words]")).ok && hw(tagged("[image, up to 5]")).ok);
 { const f = folder(); f["hw_questions.md"] = f["hw_questions.md"].replace("## Problem 1: Common-emitter stage", "## Problem 1: Common-emitter stage (30 points) [typed]"); const r = GLI.gate(f, { kind: "homework" });
   check("A7 a tag on a question that has parts stops: tag-on-parts", stops(r) === "tag-on-parts" && r.findings[0].units.join() === "Problem 1", J(r.stops)); }
@@ -60,7 +61,8 @@ const start = () => ({ labels: "generic", units: GLI.unitsFrom(hw(PARTS), CI), c
   ch(d, "units[0].arrives", "typed_and_image"); ch(d, "units[0].max_images", "3"); ch(d, "units[1].arrives", "image");
   check("U2 a changed type brings its own counts, and an image alone loses the tick; every change is recorded", J([d.units[0].max_images, d.units[1].min_words, d.units[1].max_images, d.units[1].max_characters, d.units[1].ai]) === J([3, null, 1, null, false])
     && J(d.changes.map(c => c.field)) === J(["units[0].arrives", "units[0].max_images", "units[0].max_images", "units[1].arrives", "units[1].min_words", "units[1].max_images", "units[1].ai"]) && d.units[1].arrives_set_by === "instructor", J([d.units.slice(0, 2), d.changes.map(c => c.field)]));
-  const before = J(d.units);
+  ch(d, "units[3].max_images", "2"); const before = J(d.units), n8 = d.changes.length;   // 3 + 1 + 2 + 2: eight
+  check("U2b eight images in all (E143): one more, by a count, is refused with a line, and nothing changes", ch(d, "units[2].max_images", "3").length > 3 && ch(d, "units[1].max_images", "2").length > 3 && d.changes.length === n8 && J(d.units) === before);
   check("U3 an image's tick cannot be put on (E139); 6 images, 801 words, a part of a word and handwritten are refused; nothing changes", [ch(d, "units[3].ai", true), ch(d, "units[3].max_images", "6"), ch(d, "units[2].min_words", "801"), ch(d, "units[2].min_words", "1.5")].every(s => s.length > 3) && ch(d, "units[2].arrives", "handwritten") === "" && J(d.units) === before);
   ch(d, "units[2].min_words", "100"); ch(d, "units[2].min_words", "");
   check("U4 a word count can be set and taken away", d.units[2].min_words === null && d.changes.at(-2).to === 100); }

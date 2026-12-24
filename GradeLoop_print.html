@@ -131,6 +131,18 @@
   <p id="buildText"></p>
 </section>
 
+<!-- An assignment (homework, a lab) ends here in place of the proof and the print file: the student package (E133) -->
+<section id="vP" data-gl-screen="publish" class="hide">
+  <h2>⟨WORDS 10a⟩ Publish</h2>
+  <p class="lead">⟨WORDS 10b⟩</p>
+  <p id="pubBefore" class="hide" role="status"></p>
+  <div class="pages" id="pubPages"></div>
+  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>⟨WORDS 11a⟩ (your name):</b></label><input id="p_by" autocomplete="name"></div></div>
+  <button id="publish">⟨WORDS 11b⟩ Publish</button> <button id="pubBack" class="quiet">Back to the questions</button>
+  <p class="err hide" id="pubStop" role="alert"></p>
+  <div id="pubDone" class="hide" role="status"><p id="pubSaid"></p><p id="pubNext"></p></div>
+</section>
+
 <details><summary>Details</summary><pre id="log"></pre></details>
 
 <script id="gl">// GradeLoop print: check an instructor's exam PDF against the intake contract, and build numbered booklets.
@@ -484,6 +496,7 @@ if (false && typeof module !== "undefined") module.exports = GL;
 <script src="lib/katex/katex.min.js"></script>
 <script src="gl_typeset.js"></script>
 <script src="gl_intake.js"></script>
+<script src="gl_publish.js"></script>
 <script>
 // ================================================================ GradeLoop Author (step 0 of Print)
 // The instructor's own chat assistant turns the exam into one Markdown file, the author input (see examples\PROMPT_author_input.md).
@@ -803,12 +816,12 @@ LOADED.then(() => log("all files loaded; this page no longer needs GradeLoop's w
   log(m); document.querySelectorAll("button").forEach(b => { b.disabled = true; });
   document.body.insertAdjacentHTML("afterbegin", '<p style="margin:0;padding:12px 16px;background:#fde8e8;color:#79242F;font-weight:600">' + m + '</p>');
 });
-const VIEWS = [1, 2, "Q", 3, 4, 5];   // in the order the instructor meets them; "Q" is the question check, before Proof (E11)
+const VIEWS = [1, 2, "Q", 3, 4, 5, "P"];   // in the order the instructor meets them; "Q" is the question check, before Proof (E11)
 // The task now, its line and the strip (addendum 17, O1): the names come from gl_steps.js (GLS.tasks); this page passes its screen.
 // An exam from the instructor's own pages (no author folder) has no Author tasks; the question check may be off at the check-in.
 // An Author screen is an Author exam's by itself: its tasks are never left out there, even while the author folder is
 // still being read (T3: the strip left Formatting out while AU was not yet set).
-const taskOpts = (id, o = {}) => ({ skip: [...(INTAKE || GLS.routeOf(CK) === "prepared_folder" ? GLS.ROUTE_SKIP.prepared_folder : !root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"])], ...o });
+const taskOpts = (id, o = {}) => ({ skip: [...(INTAKE || GLS.routeOf(CK) === "prepared_folder" ? GLS.ROUTE_SKIP.prepared_folder : !root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"]), ...(isWork() ? ["proof", "printfile", "examday"] : [])], work: isWork(), ...o });
 // A task is ticked only when its own record says it is done, never by its place before the task now (T2): the author
 // input present, figures_checked.json, the content approved, the question check signed off in exam\question_check.json,
 // the proof made, the print file. The strip is drawn once these are read, so no strip from a half-known state appears.
@@ -831,6 +844,8 @@ function show(n) { window.scrollTo(0, 0); $("vA").classList.add("hide"); $("toAu
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "print").
 // PF: what is done and what is possible now, set where it happens; the fields' own state is read when painting.
 const PF = { checkOn: true };
+// homework or a lab: Typeset ends with Publish (E133), so the page check, Confirm, the proof and the print file are not on its way
+const isWork = () => !!(INTAKE && INTAKE.rec.kind && INTAKE.rec.kind !== "exam");
 // The check-in's answers for this exam (GLW.checkin, the one reader; null for an exam made with 1.1, which works as in 1.1)
 // and the fields they fill (GLS.prefill, page "print"): filled, marked "From your check-in.", never pressed for the person.
 let CK = null, CKV = {};
@@ -840,7 +855,7 @@ function paintReq(more = {}) {
   Object.assign(PF, more); const v = id => $(id).value.trim(), by = id => v(id).length > 1;
   GLS.paint("print", { ...PF, pasted: !!v("aPasteText"), f_aPasteText: !!v("aPasteText"), contentBy: by("a_by"), f_a_by: by("a_by"),
     fieldsReady: !!(window.fieldsReady && window.fieldsReady()), qPasted: !!v("qReply"), f_qReply: !!v("qReply"), qBy: by("q_by"), f_q_by: by("q_by"),
-    fBy: !!v("f_by"), f_f_by: !!v("f_by") });
+    fBy: !!v("f_by"), f_f_by: !!v("f_by"), pBy: by("p_by"), f_p_by: by("p_by") });
 }
 GLS.watch("print", () => paintReq());   // every field in gl_steps.js repaints as it changes (addendum 13, L1: the reply box had no listener)
 const sha = async b => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -925,7 +940,7 @@ async function check() {
   // it is fixed (the one dependency, reported to André Knoesen)
   if (!A.ok) return show(2);
   await prepare();
-  if (PF.checkOn) { show("Q"); await questionCheck(); } else show(2);
+  if (PF.checkOn) { show("Q"); await questionCheck(); } else if (isWork()) await openPublish(); else show(2);
 }
 
 async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFilter = null) {
@@ -1292,9 +1307,70 @@ async function questionCheck() {
   if (!$("qReply").value.trim()) { const kept = await GLW.pastedOf(root, "question_check_reply"); if (kept) $("qReply").value = kept; }
   if ($("qReply").value.trim()) $("qRead").onclick();
 }
-$("qProof").onclick = () => { PF.qContinued = true; show(2); paintReq(); };   // on to Proof: the page check, Confirm, the proof (E11)
+$("qProof").onclick = () => { PF.qContinued = true; if (isWork()) openPublish(); else show(2); paintReq(); };   // on to Proof: the page check, Confirm, the proof (E11)
 $("qAgain").onclick = () => questionCheck();
 $("qBack").onclick = () => (AU && AU.adir) ? $("toAuthor").onclick() : show(1);   // the screen before it: Author's content check, or choosing the folder
+// ---------------------------------------------------------------- Publish: an assignment's last screen of Typeset
+// What it makes is gl_publish.js's (GLPB); this is the screen and the files (docs/ASSIGNMENT_ROUTE_INTERFACE.md, section 2).
+const jsonAt = async path => { try { return JSON.parse(new TextDecoder().decode(await bytesAt(root, path))); } catch (e) { return null; } };
+const metaOf = () => { const e = (CK && CK.exam) || {}; return { course: e.course || "", title: e.title || "", term: e.term || "" }; };
+// each question as the exam pages show it, cut above its answer box, in the units' order: what Grade and AI assistance show
+// beside the answer. On the exam route Sort and match cuts them from the print file; an assignment has none.
+async function questionImages(scale = 150 / 25.4) {
+  const doc = await GLW.openPdf({ data: AU.built.bytes.slice() }), out = [], pages = {}, bx = AU.built.boxes;
+  try { for (const b of bx) {
+    if (!pages[b.page]) { const pg = await doc.getPage(b.page), vp = pg.getViewport({ scale: scale * 25.4 / 72 }), c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: g, viewport: vp }).promise; pages[b.page] = c; }
+    const y0 = bx.filter(o => o.page === b.page && o.y1 <= b.y0 + 0.5).reduce((m, o) => Math.max(m, o.y1), GLA.PAGE.top - 3) + 1, h = Math.max(b.y0 - 0.6 - y0, 4), w = GLA.PAGE.w - 16, cc = document.createElement("canvas");
+    cc.width = Math.round(w * scale); cc.height = Math.round(h * scale); const g = cc.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cc.width, cc.height); g.drawImage(pages[b.page], 8 * scale, y0 * scale, cc.width, cc.height, 0, 0, cc.width, cc.height); out.push(cc);
+  } } finally { await GLW.closePdf(doc); }
+  return out;
+}
+const pubStop = (text, code) => { const el = $("pubStop"); el.textContent = text || ""; el.classList.toggle("hide", !text); if (code) el.dataset.code = code; else delete el.dataset.code; };
+let PUBIMG = [];
+async function openPublish() {
+  pubStop(""); $("pubDone").classList.add("hide"); show("P"); GLW.nameFromCheckin($("p_by"), CKV && CKV.f_by); PF.published = false; paintReq();
+  PUBIMG = await questionImages(); $("pubPages").innerHTML = "";
+  PUBIMG.forEach((c, i) => { const f = document.createElement("figure"), cap = document.createElement("figcaption"); c.style.maxWidth = "100%"; cap.textContent = INTAKE.rec.units[i] ? INTAKE.rec.units[i].name : ""; f.append(c, cap); $("pubPages").append(f); });
+  const before = await jsonAt("exam/publish.json"), last = Array.isArray(before) ? before.at(-1) : null;
+  $("pubBefore").classList.toggle("hide", !last); $("pubBefore").textContent = last ? `⟨WORDS 15⟩ ${last.file}, ${GLR.humanDate(last.published_at)}, version ${last.version}` : "";
+}
+async function publish() {
+  pubStop(""); if (!$("p_by").value.trim()) return;
+  const q = await questionGate(); if (!q.ok) return pubStop("⟨WORDS 13c⟩ " + q.problems.join(" "), "questions");
+  const at = INTAKE.fp; if (!(await intakeCheck())) return;     // it stops on Confirm with its reason: a changed file, or a check that did not pass
+  if (INTAKE.fp !== at) return pubStop("⟨WORDS 13a⟩", "version-changed");
+  const release = await GLW.lockExam(root); if (!release) return;
+  GLW.busy(true); $("vP").setAttribute("data-gl-busy", ""); $("pubSaid").textContent = "⟨WORDS 12a⟩"; $("pubDone").classList.remove("hide"); $("pubNext").innerHTML = "";
+  const stop = (t, code) => { $("pubDone").classList.add("hide"); pubStop(t, code); };
+  try {
+    // the approved version's own folder, read again as the gate read it: the words come from there, the types from the record
+    const files = {}, walk = async (d, pre) => { for await (const [n, h] of d.entries()) { if (h.kind === "directory") await walk(h, pre + n + "/"); else { const b = await fileBytes(h); files[pre + n] = /\.md$/i.test(n) ? new TextDecoder().decode(b) : b; } } };
+    await walk(await (await root.getDirectoryHandle("record")).getDirectoryHandle("pre_prepared"), "");
+    for (const [p, h] of Object.entries(INTAKE.rec.pre_prepared.files)) { const b = files[p]; if (b === undefined || await GLI.sha256Hex(b) !== h) return stop("⟨WORDS 13a⟩ " + p, "content-changed"); }
+    const g = GLI.gate(files, { roles: ((await jsonAt("record/gate.json")) || {}).choices || {}, kind: INTAKE.rec.kind });
+    if (!g.ok) return stop("⟨WORDS 13a⟩ " + g.findings.filter(f => f.kind === "stop").map(f => f.text).join(" "), "gate");
+    const figures = Object.fromEntries(g.figures.map(f => [f.name, AU.figs[f.file.split("/").pop()]])), meta = metaOf(), rec = INTAKE.rec, fingerprint = INTAKE.fp;
+    const pkg = GLPB.studentPackage({ rec, gate: g, meta, fingerprint, figures }), stray = GLPB.strayKeys(pkg), text = GLPB.packageText(pkg), bytes = new TextEncoder().encode(text);
+    if (stray.length) return stop("⟨WORDS 13d⟩ " + stray.join(", "), "stray-keys");
+    if (bytes.length > GLPB.MAX_BYTES) return stop(`⟨WORDS 13b⟩ ${(bytes.length / 1048576).toFixed(1)} MB`, "too-large");
+    const qc = await readCheck(), never = qc && Array.isArray(qc.questions) ? qc.questions.filter(x => x.decision === "never send").flatMap(x => x.never_send_boxes || []) : [];
+    const layout = await GLPB.layoutOf(GLPB.examJson({ rec, meta, fingerprint, never })), was = await jsonAt("exam/exam.json");
+    // answers already taken in sit in the old layout: a new one would cut them in the wrong places
+    if (was && was.layout !== layout.layout && await bytesAt(root, "identity/submissions.json")) return stop("⟨WORDS 13e⟩", "layout-in-use");
+    const name = GLPB.packageName(meta), pub = await root.getDirectoryHandle("publish", { create: true }), ex = await root.getDirectoryHandle("exam", { create: true }), qd = await ex.getDirectoryHandle("questions", { create: true });
+    for (const [i, c] of PUBIMG.entries()) await putFile(qd, GLI.qid(i) + ".png", await new Promise(r => c.toBlob(r, "image/png")));
+    await putFile(ex, "exam.json", JSON.stringify(layout, null, 2) + "\n"); await putFile(pub, name, bytes);
+    if (g.sheet) await putFile(pub, g.sheet.split("/").pop(), files[g.sheet]);
+    const old = await jsonAt("exam/publish.json"), by = $("p_by").value.trim(), made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+    await putFile(ex, "publish.json", JSON.stringify([...(Array.isArray(old) ? old : []), { published_by: by, published_at: new Date().toISOString(), version: rec.version, fingerprint, file: name, sha256: await GLI.sha256Hex(bytes), ...(g.sheet ? { reference_pdf: g.sheet.split("/").pop() } : {}), layout: layout.layout, made_by }], null, 2) + "\n");
+    await intakeStep("published", by, name);
+    PF.published = true; paintReq(); $("pubSaid").textContent = `⟨WORDS 12b⟩ publish\\${name}${g.sheet ? `, ${g.sheet.split("/").pop()}` : ""}`; await GLW.continueBar($("pubNext"), root); log(`published: ${name}, ${bytes.length} bytes, version ${rec.version}, layout ${layout.layout}`);
+  } catch (e) { stop("⟨WORDS 13d⟩ " + (e.message || e), "failed"); }
+  finally { $("vP").removeAttribute("data-gl-busy"); GLW.busy(false); release(); }
+}
+$("publish").onclick = publish; $("p_by").oninput = () => paintReq();
+$("pubBack").onclick = async () => { if (PF.checkOn) { show("Q"); await questionCheck(); } else show(1); };
 // ---------------------------------------------------------------- Author: the screen (step 0 of Print)
 // Used when the exam folder holds an author folder with author_input.md (the chat assistant's file), the exam file it was made from,
 // and, optionally, figures\ with the figures as pictures. Without an author folder, Print works as before from source\.

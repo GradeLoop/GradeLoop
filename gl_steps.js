@@ -66,6 +66,8 @@
     A("print", "Checking questions for personal information", "qProof", "Continue", ["qGateOk"], "First sign off the questions above.", "qContinued", asked("moves on, to Proof, once the questions are signed off (E11)")),
     F("print", "Proof", "f_by", "Print file approved by (your name)", true, from("persona.name")),
     A("print", "Proof", "approve", "Approve and make the print file", ["fBy"], "First type your name above.", "printMade", asked("a sign-off: pressed by the person")),
+    F("print", "Publish", "p_by", "Published by (your name)", true, from("persona.name")),
+    A("print", "Publish", "publish", "Publish", ["pBy"], "First type your name above.", "published", asked("a sign-off: pressed by the person")),
     A("print", "Print file", "stepNext", "Continue: Exam day", [], "", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 2 Sort and match
@@ -211,7 +213,7 @@
     if (page === "print") return {
       s0Add: e.file ? String(e.file).split(/[\\/]/).pop() : undefined,
       exam_figures: typeof e.figures === "boolean" ? e.figures : undefined,
-      a_by: name, q_by: name, f_by: name,
+      a_by: name, q_by: name, f_by: name, p_by: name,
       f_title: String(e.title || "").trim() || undefined, f_course: String(e.course || "").trim() || undefined,
       f_term: termField(e.term) || undefined, f_code: examCode(e.course, e.title) || undefined,
       f_n: Number.isInteger(pr.booklets) && pr.booklets > 0 ? pr.booklets : undefined,
@@ -267,6 +269,7 @@
     { id: "personal", name: "Checking questions for personal information", page: "print", screens: ["vQ"] },
     { id: "proof", name: "Proof", page: "print", screens: ["v2", "v3", "v4"] },
     { id: "printfile", name: "Print file", page: "print", screens: ["v5"] },
+    { id: "publish", name: "Publish", page: "print", screens: ["vP"], work: true },   // homework or a lab only (o.work), in place of the two before it (E133)
     { id: "solutions", name: "Solutions and rubrics", page: "grade", screens: ["solutions"] },
     { id: "examday", name: "Exam day", page: null, screens: [] },
     { id: "scan", name: "Sort and match", page: "scan", screens: [] },
@@ -279,7 +282,7 @@
   // this release is read as, E15)
   const ROUTE_SKIP = { author: ["bring", "units", "approve", "who"], prepared_folder: ["format", "figures", "content", "solutions"] };   // solutions: approved in the intake (interface section 1 item 4)
   const routeOf = c => c && c.exam && c.exam.source === "prepared_folder" ? "prepared_folder" : "author";
-  const routeTasks = route => TASKS.filter(t => !(ROUTE_SKIP[route] || []).includes(t.id));
+  const routeTasks = route => TASKS.filter(t => !t.work && !(ROUTE_SKIP[route] || []).includes(t.id));
   // Screens that open a page and belong to no task (E11: choosing the folder)
   const NO_TASK = { print: ["v1"], grade: ["v1"] };
   const TASK = Object.fromEntries(TASKS.map(t => [t.id, t]));
@@ -290,7 +293,7 @@
   // o.open: tasks before the one now that are not done. o.done: the tasks done by their own records (a page that passes it ticks nothing else). o.correction: a correction round, "Now: Formatting your exam, with Claude: one correction to send back". Returns { strip, line } (HTML).
   function taskView(page, screen, o = {}) {
     const esc = x => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    const skip = new Set(o.skip || []), mine = TASKS.filter(t => t.page === page && !skip.has(t.id)), now = taskOf(page, screen);
+    const skip = new Set([...(o.skip || []), ...(o.work ? [] : TASKS.filter(t => t.work).map(t => t.id))]), mine = TASKS.filter(t => t.page === page && !skip.has(t.id)), now = taskOf(page, screen);
     const at = now ? mine.indexOf(now) : -1, after = TASKS.slice(TASKS.indexOf(mine[mine.length - 1]) + 1).find(t => !skip.has(t.id));
     const open = new Set(o.open || []);   // tasks before this one that are not done yet (the solutions, deferred: E3)
     // o.done: the tasks whose own record says done (T2); given, a task before this one is ticked only if it is in it
