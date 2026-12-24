@@ -65,7 +65,7 @@
   <p class="muted" data-gl-oneline>What you set here is what the print shop lays out and what the graders grade; any one unit can be changed.</p>
   <p id="unitsDeep" class="hide" data-code="labels-deep"></p>
   <p><label>Labels printed on the exam: <select id="labelsChoice" data-f="labels"><option value="generic">GradeLoop's own (1, 1(a), 1(a)(i))</option><option value="as written">Your own, exactly as written</option></select></label></p>
-  <table class="units"><thead><tr><th>GradeLoop's label</th><th>Your label</th><th>Points</th><th>Answer space (cm)</th><th>How the answer arrives</th><th>How the student answers</th><th class="aiCol">AI may read it</th></tr></thead><tbody id="unitsBody"></tbody></table>
+  <table class="units"><thead><tr><th>GradeLoop's label</th><th>Your label</th><th>Points</th><th data-show-exam>Answer space (cm)</th><th>How the answer arrives</th><th data-show-exam>How the student answers</th><th data-show-work class="hide">⟨WORDS 6a⟩</th><th data-show-work class="hide">⟨WORDS 6b⟩</th><th class="aiCol">AI may read it</th></tr></thead><tbody id="unitsBody"></tbody></table>
   <p id="unitsTotal" class="muted"></p>
   <details data-gl-why><summary>What happens and why</summary>
     <p>An answer unit is one place where a student answers: a question without parts, a part, or a sub-part. Each gets its own points and its own answer box. GradeLoop gives each part 10 cm and each question without parts 15 cm; a value GradeLoop chose is marked until you change it.</p>
@@ -285,7 +285,7 @@ async function check(fresh) {
   busy("sGate", true); show("gate"); $("gateList").removeAttribute("data-gl-done"); $("gateError").classList.add("hide");
   $("gateLead").textContent = "Checking your folder: GradeLoop copies it, then reads every file.";   // U-9: running is visibly running
   let files, r;
-  try { files = await copyFiles(); r = GLI.gate(files, { roles }); }
+  try { files = await copyFiles(); r = GLI.gate(files, { roles, kind: workKind() }); }
   catch (e) { busy("sGate", false); return gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not check your folder: ${e.message || e}.`); }
   const sha = {}; for (const [p, b] of Object.entries(files)) sha[p] = await GLI.sha256Hex(typeof b === "string" ? new TextEncoder().encode(b) : b);
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
@@ -341,7 +341,7 @@ function flagUnits(d = draft) {
 }
 const byName = () => (ci && ci.persona && ci.persona.name) || "";
 async function openUnits() {
-  const r = GLI.gate(await copyFiles(), { roles }), key = await GLI.sha256Hex(GLI.canonical(last.gate.files) + GLI.canonical(last.gate.choices || {}));
+  const r = GLI.gate(await copyFiles(), { roles, kind: workKind() }), key = await GLI.sha256Hex(GLI.canonical(last.gate.files) + GLI.canonical(last.gate.choices || {}));
   const kept = await jsonOf(root, "record", "units_draft.json");
   draft = kept && kept.gate_key === key ? kept : { gradeloop_units_draft: 1, gate_key: key, labels: "generic", units: GLI.unitsFrom(r, ci), changes: [] };
   draft.deep = r.findings.find(f => f.code === "labels-deep") || null;
@@ -354,6 +354,8 @@ const copyOf = o => JSON.parse(JSON.stringify(o));
 async function saveDraft(d = copyOf(draft)) { const rec = await root.getDirectoryHandle("record", { create: true }); const { deep, ...keep } = d;
   await GLW.writeFile(rec, "units_draft.json", JSON.stringify(keep, null, 2) + "\n"); setLast({ units: keep }); }
 const showAi = () => GLI.aiUse(ci).scope !== "none";
+// the check-in's kind of work: an exam is printed; homework and a lab go to the students' app (spec 0.7)
+const workKind = () => (ci && ci.exam && ci.exam.kind) || "exam", isWork = () => workKind() !== "exam";
 // After the print file the exam is frozen (revision 11, section 4.5; E10): the steps record has a print_file with no
 // back_to_proof after it. Frozen, the answer units and the labels choice are read-only and make no version.
 let frozen = false;
@@ -368,13 +370,19 @@ function drawUnits() {
   $("labelsChoice").value = draft.labels;
   $("unitsDeep").classList.toggle("hide", !draft.deep); $("unitsDeep").textContent = draft.deep ? draft.deep.text : "";
   document.querySelectorAll(".aiCol").forEach(e => e.classList.toggle("hide", !showAi()));
+  document.querySelectorAll("#sUnits [data-show-exam]").forEach(e => e.classList.toggle("hide", isWork())); document.querySelectorAll("#sUnits [data-show-work]").forEach(e => e.classList.toggle("hide", !isWork()));
+  // an assignment's unit: its type, the words asked for and the images taken, in place of an answer space and a form
+  const count = (u, f, on, top, name) => `<td>${on ? `<input type="number" min="1" max="${top}" step="1" data-f="${f}" value="${u[f] ?? ""}" aria-label="${name} for ${esc(u.name)}">` : ""}</td>`;
+  const workCells = u => `<td>${sel("arrives", u.arrives, [["typed", "Typed"], ["image", "An image"], ["typed_and_image", "⟨WORDS 6⟩ typed and image"]])}${u.arrives_set_by === "default" ? ' <span class="muted" data-defaulted-type>GradeLoop\'s value</span>' : ""}</td>
+    ${count(u, "min_words", GLI.takesText(u.arrives), GLI.MAX.words, "Words")}${count(u, "max_images", GLI.takesImage(u.arrives), GLI.MAX.images, "Images")}
+    <td class="aiCol${showAi() ? "" : " hide"}">${GLI.takesText(u.arrives) ? `<label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> ` : ""}<span class="muted" data-line>${GLI.takesImage(u.arrives) ? "⟨WORDS 8⟩ image: people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`;
   $("unitsBody").innerHTML = draft.units.map(u => `<tr data-unit="${u.n}" data-name="${esc(u.name)}" data-question="${esc(u.question)}" data-part="${esc(u.part || "")}" data-sub="${esc(u.sub || "")}"${u.level4 ? ` data-level4="${esc(u.level4)}"` : ""} data-label-generic="${esc(u.label_generic)}" data-label-as-written="${esc(u.label_as_written)}">
     <td><b>${M(u.label_generic)}</b></td><td>${M(u.label_as_written)}</td>
     <td><input type="number" min="0" step="any" data-f="points" value="${u.points ?? ""}" aria-label="Points for ${esc(u.name)}"></td>
-    <td><input type="number" min="0" step="any" data-f="space_cm" value="${u.space_cm}"${u.space_defaulted ? " data-defaulted" : ""} aria-label="Answer space for ${esc(u.name)}">${u.space_defaulted ? ' <span class="muted">GradeLoop\'s value</span>' : ""}</td>
+    ${isWork() ? workCells(u) : `<td><input type="number" min="0" step="any" data-f="space_cm" value="${u.space_cm}"${u.space_defaulted ? " data-defaulted" : ""} aria-label="Answer space for ${esc(u.name)}">${u.space_defaulted ? ' <span class="muted">GradeLoop\'s value</span>' : ""}</td>
     <td>${sel("arrives", u.arrives, [["handwritten", "Handwritten"], ["typed", "Typed"], ["image", "An image"]])}</td>
     <td>${sel("form", u.form, [["written", "A written box"], ["mc", "Marks one choice" + (u.choices && u.choices.length ? " (" + u.choices.join(" ") + ")" : "")], ["draw_on_figure", "Draws on the figure" + (u.figure ? " " + u.figure : "")]])}</td>
-    <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`).join("");
+    <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`}`).join("");
   const sum = draft.units.reduce((a, u) => a + (Number(u.points) || 0), 0);
   $("unitsTotal").textContent = `${GLW.count(draft.units.length, "answer unit")}, ${Math.round(sum * 1000) / 1000} points in all.`;
   $("unitsBody").querySelectorAll("input[type=number]").forEach(el => { el.oninput = () => el.setAttribute("data-typed", ""); el.onblur = () => el.removeAttribute("data-typed"); });
@@ -430,7 +438,7 @@ function afterChange(fresh) {
 async function makeNext(from, fresh, opts = {}) {
   const k = await lastVersion(), prev = await jsonOf(root, "record", "v" + k, "exam_record.json");
   $("unitsSaid").textContent = `Making version ${k + 1} and checking it.`;
-  const files = await copyFiles(), g = GLI.gate(files, { roles }), bin = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, typeof b === "string" ? new TextEncoder().encode(b) : b]));
+  const files = await copyFiles(), g = GLI.gate(files, { roles, kind: workKind() }), bin = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, typeof b === "string" ? new TextEncoder().encode(b) : b]));
   const rubrics = {}; for (const u of from.units) rubrics[GLI.qid(u.n)] = await jsonOf(root, "grading", "rubric", GLI.qid(u.n) + ".json");
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const approval = opts.approval || prev.approval;
@@ -472,7 +480,7 @@ let gateNow = null;
 const M = t => GLI.mathHTML(t);   // P3: formulas typeset wherever exam text is shown here (display only)
 const sentenceList = it => it.map(i => `${i.pts > 0 ? "+" : ""}${i.pts}: ${M(i.text)}`).join("<br>");
 async function openApprove() {
-  gateNow = GLI.gate(await copyFiles(), { roles });
+  gateNow = GLI.gate(await copyFiles(), { roles, kind: workKind() });
   const gu = new Map(gateNow.units.map(u => [u.n, u])), v1 = await jsonOf(root, "record", "v1", "exam_record.json");
   $("approveBody").innerHTML = draft.units.map(u => { const r = gu.get(u.n), fa = r.final_rubric || r.final_solutions || "";
     const other = r.final_solutions && r.final_rubric && r.final_solutions !== r.final_rubric ? `<br><span class="muted">The solutions word it: ${M(r.final_solutions)}</span>` : "";
@@ -669,11 +677,11 @@ async function zipEntries(rec) {
   const title = `${(ci && ci.exam && ci.exam.course) || ""} ${(ci && ci.exam && ci.exam.title) || ""}`.trim() || stem;
   const files = {};
   // the exam and the solutions as the version now stands: only their points phrases rewritten (revision 10, section 5.2)
-  const asNow = b => b ? enc(GLI.rewritePoints(new TextDecoder().decode(b), rec).text) : b;
+  const asNow = (b, types) => b ? enc(GLI.rewritePoints(new TextDecoder().decode(b), rec, types).text) : b;   // types: the questions file, whose tags say how an assignment's answers arrive
   // under the names the gate took them by, never names made from the exam folder's: the gate reads a name too (an "as
   // written" copy is set aside, input spec 0.6 section 1), so a made-up name could hide the exam from the zip's own gate
   const own = p => p.split("/").pop();
-  files[own(chosen.exam)] = asNow(pre[chosen.exam]); files[own(chosen.solutions)] = asNow(pre[chosen.solutions]);
+  files[own(chosen.exam)] = asNow(pre[chosen.exam], true); files[own(chosen.solutions)] = asNow(pre[chosen.solutions]);
   files[chosen.rubric ? own(chosen.rubric) : `${stem}_rubric.md`] = enc(GLI.rubricMd(rec, rub, kind, title));
   for (const [p, b] of Object.entries(pre)) if (/\.(png|jpe?g)$/i.test(p)) files["figures/" + p.split("/").pop()] = b;
   // the reference-sheet PDF the version prints, at the zip's top level (revision 10, the Certifier's reading 11)
@@ -692,10 +700,12 @@ async function zipEntries(rec) {
 // the zip passes GradeLoop's own gate, with the version's units, points, rubric items and final answers (section 5.5)
 function zipGate(files, rec) {
   const top = {}; for (const [p, b] of Object.entries(files)) if (!p.startsWith("gradeloop/")) top[p] = /\.md$/i.test(p) ? new TextDecoder().decode(b) : b;
-  const r = GLI.gate(top), diff = [];
+  const r = GLI.gate(top, { kind: rec.kind }), diff = [];
   if (!r.ok) diff.push(...r.findings.filter(f => f.kind === "stop").map(f => f.text));
   else {
     if (r.units.map(u => u.label_generic + ":" + u.points).join(" ") !== rec.units.map(u => u.label_generic + ":" + u.points).join(" ")) diff.push("Its answer units or points differ from the version's.");
+    // an assignment: how each answer arrives, too
+    const how = u => [u.arrives, u.min_words, u.max_images].join(); if (GLI.isElectronic(rec.units[0] || {}) && r.units.map(how).join(" ") !== rec.units.map(how).join(" ")) diff.push("⟨WORDS 6c⟩ types differ from the version's.");
   }
   return { diff, r };
 }
@@ -775,7 +785,7 @@ async function resumeFromZip(files, m, same) {
     await put(rec, "given_back.json", enc(JSON.stringify({ gradeloop_given_back: 1, zips: [{ name: "(picked up)", version: m.version, version_fingerprint: m.fingerprint, fingerprint: null, at: new Date().toISOString() }] }, null, 2) + "\n"));
     // the shop files, made again from the folder and the version; then the version is checked again on this computer
     const v = JSON.parse(dec(files["gradeloop/exam_record.json"])), pre = await copyFiles(), saved = await jsonOf(root, "record", "gate.json"); roles = (saved && saved.choices) || {};
-    const g = GLI.gate(pre, { roles }), bin = Object.fromEntries(Object.entries(pre).map(([p, b]) => [p, enc(b)]));
+    const g = GLI.gate(pre, { roles, kind: workKind() }), bin = Object.fromEntries(Object.entries(pre).map(([p, b]) => [p, enc(b)]));
     const again = await GLI.makeVersion({ draft: { labels: v.labels, units: v.units, changes: [] }, gate: g, ci, files: bin, approval: v.approval, version: v.version, based_on: v.based_on, exam_id: v.exam_id, made_by: v.made_by, changes: v.changes, sheetPages: await sheetPagesOf(g, bin) });
     for (const [p, b] of Object.entries(again.shop)) await put(root, p, b);
     // Z1 (revision 10): the rubric files and the approval file are restored as the zip carries them, byte for byte, with
@@ -817,7 +827,7 @@ async function goBack(from) {
   else $("givenNext").innerHTML = `Recorded. The answer units can be changed again; open <a href="GradeLoop_print.html">Print</a> to make the proof again from this version.`;
 }
 $("backToProof").onclick = () => askBack("zip");
-$("toUnits").onclick = () => inTurn(async () => { await refreshFrozen(); $("unitsSaid").textContent = ""; const r = GLI.gate(await copyFiles(), { roles }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); });
+$("toUnits").onclick = () => inTurn(async () => { await refreshFrozen(); $("unitsSaid").textContent = ""; const r = GLI.gate(await copyFiles(), { roles, kind: workKind() }); unitText = new Map(r.units.map(u => [u.n, u.text])); draft.deep = r.findings.find(f => f.code === "labels-deep") || null; drawUnits(); show("units"); });
 $("certAgain").onclick = () => inTurn(async () => { const k = await lastVersion(); if (k) await certifyNow(k); });
 // the shop files and the version's record, written as the version says (sections 2 and 3)
 async function writeVersion(v) {

@@ -20,13 +20,29 @@
 
   // --- small helpers -------------------------------------------------------------------------------------------
   const CITE = /\[cite(?:_start|_end)?(?::[^\]]*)?\]/g;
-  const SKIP = /^(notes for the instructor|changes made|exam details|instructions|reference material|grading rubric|honor code)\b/i;
+  const SKIP = /^(notes for the instructor|changes made|exam details|assignment details|instructions|reference material|grading rubric|honor code)\b/i;
   const PTS = /\((\d+(?:\.\d+)?)\s*(?:points?|pts?\.?)\)/i;
   const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
   const FIG = /\[(SOLUTION FIGURE|FIGURE)\s+(Q\d+_\d+(?:_solution(?:_[a-h])?)?)\s*:/gi;
   const IMGLINK = /!\[[^\]]*\]\(([^)]+)\)/g;
   const IMAGE = /\.(png|jpe?g)$/i;
   const SOLNAME = /_solution(_[a-h])?$/;
+  // How an answer arrives (spec 0.7, section 3): the tag in square brackets after a unit's points. Capitals and spaces do
+  // not matter; anything else is not a tag GradeLoop knows. arrives: handwritten, typed, image, typed_and_image.
+  const TAG = /\[(?!\s*(?:SOLUTION\s+FIGURE|FIGURE|REFERENCE)\b)([^\]\n]*)\]/i;
+  const MAX = { words: 800, images: 5, characters: 4000 };   // E140 (one page a typed answer), and the coordinator's 0650
+  function readTag(raw) {
+    const t = raw.toLowerCase().replace(/\s+/g, " ").replace(/ ?, ?/g, ", ").trim(); let m;
+    if (t === "handwritten") return { arrives: "handwritten" };
+    if ((m = t.match(/^typed(?:, at least ([1-9]\d*) words)?$/))) return { arrives: "typed", min_words: m[1] ? +m[1] : null };
+    if ((m = t.match(/^(typed and )?image(?:, up to ([1-9]\d*))?$/))) return { arrives: m[1] ? "typed_and_image" : "image", max_images: m[2] ? +m[2] : 1 };
+    return { unknown: true, not_taken: /^(code|file|file upload|upload|matlab|matlab ?grader)\b/.test(t) };
+  }
+  const tagOf = u => u.arrives === "typed" ? `[typed${u.min_words ? `, at least ${u.min_words} words` : ""}]` : `[${u.arrives === "image" ? "image" : "typed and image"}${u.max_images > 1 ? `, up to ${u.max_images}` : ""}]`;
+  const takesText = a => a === "typed" || a === "typed_and_image", takesImage = a => a === "image" || a === "typed_and_image";
+  // the coordinator writes every word on a screen (E107): these lines wait for them, by their number in
+  // docs/ASSIGNMENT_ROUTE_INTERFACE.md, section 4. No release goes out while a line here still holds a placeholder.
+  const WAIT = (n, what) => `\u27E8WORDS ${n}\u27E9 ${what}.`;
   const EOF_LINE = /^\s*END OF FILE\s*$/;
   // points are compared exactly: decimals are held as thousandths
   const milli = v => Math.round(parseFloat(v) * 1000);
@@ -52,12 +68,13 @@
     let q = null, p = null, s = null, cur = null, qLevel = 0, pLevel = 0, sLevel = 0, skipping = false, section = null, preamble = [];
     const node = (qq, pp, ss, ll, extra) => {
       const key = [qq, pp || "", ss || "", ll || ""].join("|");
-      if (!nodes.has(key)) { nodes.set(key, Object.assign({ key, q: qq, part: pp || null, sub: ss || null, l4: ll || null, points: null, body: [] }, extra || {})); order.push(key); }
+      if (!nodes.has(key)) { nodes.set(key, Object.assign({ key, q: qq, part: pp || null, sub: ss || null, l4: ll || null, points: null, tag: null, line: li, body: [] }, extra || {})); order.push(key); }
       return nodes.get(key);
     };
     // where each points phrase was read (line and phrase), so the zip's Markdown can carry a changed value (revision 10)
     let li = -1;
-    const setPts = (n, t) => { const m = t.match(PTS); if (m) { n.points = milli(m[1]); n.ptsAt = { line: li, phrase: m[0] }; } return m; };
+    const setPts = (n, t) => { const m = t.match(PTS); if (m) { n.points = milli(m[1]); n.ptsAt = { line: li, phrase: m[0] }; }
+      const g = (m ? t.slice(m.index + m[0].length) : t).match(new RegExp(TAG.source + "\\s*$", "i")); if (g) { n.tag = g[1].trim(); n.tagAt = { line: li, phrase: g[0].trim() }; } return m; };
     for (const ln of L) {
       li++;
       if (EOF_LINE.test(ln)) continue;
@@ -99,7 +116,10 @@
         p = b[1]; cur = node(q, p, null, null);
         const r = b[2].trim(), m = r.match(new RegExp("^" + PTS.source, "i")) || r.slice(0, 40).match(PTS);
         if (m) { cur.points = milli(m[1]); cur.ptsAt = { line: li, phrase: m[0] }; }
-        cur.body.push(ln); continue;
+        // a tag right after the points of a part written as a paragraph; it is not one of the part's words
+        const g = m && r.slice(m.index + m[0].length).match(new RegExp("^\\s*" + TAG.source, "i"));
+        if (g) { cur.tag = g[1].trim(); cur.tagAt = { line: li, phrase: g[0].trim() }; }
+        cur.body.push(g ? ln.replace(g[0].trim(), "").replace(/[ \t]{2,}/g, " ") : ln); continue;
       }
       if (cur) cur.body.push(ln);
     }
@@ -118,7 +138,7 @@
   // phrases change, in the instructor's own style ("(5 pts.)" stays "pts.", "(1 point)" singular); a question's or a
   // part's own stated points become its units' sum, and a stated total the version's total. Every other byte is as
   // brought. Returns { text, changed: [label...] }; a file whose units do not line up with the version is left as it is.
-  function rewritePoints(text, rec) {
+  function rewritePoints(text, rec, types = false) {
     const P = parse(text), lv = P.leaves, out = { text, changed: [] };
     if (lv.length !== rec.units.length) return out;
     const L = text.split("\n"), want = new Map();
@@ -133,6 +153,12 @@
       const ln = L[n.ptsAt.line], at = ln.indexOf(n.ptsAt.phrase); if (at < 0) continue;
       L[n.ptsAt.line] = ln.slice(0, at) + phrase(n.ptsAt.phrase, m) + ln.slice(at + n.ptsAt.phrase.length); out.changed.push(n.label_as_written);
     }
+    // an assignment's questions file (types): a unit whose type or counts were changed gets the tag that says so
+    if (types && rec.units.every(isElectronic)) lv.forEach((n, i) => {
+      const now = tagOf(rec.units[i]), was = n.tag === null ? "[typed]" : tagOf({ min_words: null, max_images: null, ...readTag(n.tag) }); if (now === was) return;
+      const j = (n.tagAt || n.ptsAt || n).line; if (n.tagAt) L[j] = L[j].replace(n.tagAt.phrase, () => now);
+      else { const m = L[j].match(PTS); L[j] = m ? L[j].slice(0, m.index + m[0].length) + " " + now + L[j].slice(m.index + m[0].length) : L[j].replace(/\s*$/, "") + " " + now; }
+      out.changed.push(n.label_as_written); });
     let t = L.join("\n");
     const st = t.match(/total (?:number of )?points (?:is|:)\s*(\d+(?:\.\d+)?)/i), tot = milli(rec.total);
     if (st && milli(st[1]) !== tot) { const i = st.index + st[0].lastIndexOf(st[1]); t = t.slice(0, i) + fmtNum(tot) + t.slice(i + st[1].length); out.changed.push("total"); }
@@ -144,7 +170,7 @@
     const low = text.toLowerCase(), n = name.toLowerCase();
     const rub = /rubric kind|grading rubric|kind:\s*[ab]\b|deductions:/.test(low) || (/deductions:|kind:\s*[ab]\b|rubric kind|kind [ab]\b|subtract|start at \*\*/.test(low) && n.includes("rubric"));
     const sol = /worked solution|^\s*\**solution:?\**/m.test(low);
-    const exam = /^#+\s*exam details/m.test(low);
+    const exam = /^#+\s*(?:exam|assignment) details/m.test(low);
     if (rub && n.includes("rubric")) return "rubric";
     if (rub && !sol) return "rubric";
     if (sol) return "solutions";
@@ -236,6 +262,7 @@
 
   // --- the gate (spec section 7; interface section 8) -----------------------------------------------------------
   // files: { name: text or bytes }, the folder's files by their path inside it ("figures/Q1_1.png").
+  // opts.kind: the check-in's kind of work, "exam" (when absent), "homework" or "lab" (spec 0.7).
   // opts.roles: { name: "exam" | "solutions" | "rubric" | "unused" }, the instructor's choices on the roles table.
   // A gate that could not check everything never passes a folder: with no typesetter it refuses, by name, and the
   // page shows the sentence (coordinator, 17:40: no silent skips). opts.typesetter replaces KaTeX, for the tests.
@@ -300,6 +327,19 @@
       if (u.points === null) { const r = R.get(u.key), s = S.get(u.key); u.points = r && r.points !== null ? r.points : s && s.points !== null ? s.points : null; }
       if (u.points === null) noPts.push(u.label_as_written);
     }
+    // how each answer arrives (spec 0.7, sections 3 and 7)
+    const work = opts.kind || "exam", exam = work === "exam", tags = new Map(E.all.filter(n => n.tag !== null).map(n => [n.key, { label: n.label_as_written, raw: n.tag, ...readTag(n.tag) }]));
+    result.work = work;
+    { const leaf = new Set(units.map(u => u.key)), on = [...tags].filter(([k]) => leaf.has(k)).map(([, t]) => t), say = a => list(a.map(t => `${t.label} [${t.raw}]`)), stopOn = (code, n, a) => { if (a.length) stop(code, [ex], a.map(t => t.label), WAIT(n, say(a))); };
+      stopOn("tag-on-parts", "1b", [...tags].filter(([k]) => !leaf.has(k)).map(([, t]) => t));
+      stopOn("tag-unknown", 1, on.filter(t => t.unknown && !t.not_taken));
+      stopOn("tag-not-taken", 2, on.filter(t => t.not_taken));
+      if (exam) stopOn("exam-not-handwritten", 3, on.filter(t => t.arrives && t.arrives !== "handwritten"));
+      else {
+        stopOn("assignment-handwritten", 4, on.filter(t => t.arrives === "handwritten"));
+        stopOn("words-too-many", 5, on.filter(t => t.min_words > MAX.words));
+        stopOn("images-too-many", "5b", on.filter(t => t.max_images > MAX.images));
+      } }
     if (noPts.length) stop("no-points", [ex], noPts, `No points are given for ${list(noPts)}. Write the points in brackets in the heading or right after the label, such as (5 points).`);
     for (const qn of E.all.filter(n => n.part === null)) {
       const under = units.filter(u => u.q === qn.q && u.part !== null);
@@ -399,6 +439,14 @@
     if (/\bon page \d+|\bsee page \d+|\bpage \d+ of\b/i.test(exC)) report("page-reference", [ex], [], `The exam refers to a page of the original paper (such as "see page 9"). The printed pages will differ; consider naming the question or figure instead.`);
     for (const f of [ex, sol, rub]) if (f && !/END OF FILE\s*$/.test(texts[f])) report("no-end-of-file", [f], [], `${f} does not end with the line END OF FILE, so it may have been cut off. Check its end against your original.`);
     for (const n of md) if (roles[n] === "unused") report("file-unused", [n], [], `${n} is not used as the exam, the solutions or the rubric. It is left in the folder and never printed.`);
+    // what the students' app would show otherwise than on paper (the coordinator's 0620): two dollar amounts on one line are
+    // read as mathematics, and a table is shown as typed
+    if (!exam) {
+      const near = re => units.filter(u => [u, ...E.all.filter(x => x.q === u.q && x !== u && !units.includes(x))].some(x => x.body.some(l => re.test(l)))).map(u => u.label_as_written);
+      const money = near(/(?<!\\)\$\d[^$\n]*\s\$\d/), table = near(/^\s*\|?\s*:?-{3,}:?\s*\|/);
+      if (money.length) report("dollar-amounts", [ex], money, WAIT("5c", list(money)));
+      if (table.length) report("table", [ex], table, WAIT("5d", list(table)));
+    }
     const deep = [...new Set(units.filter(u => u.l4).map(u => u.q))];
     for (const qn of deep) report("labels-deep", [ex], units.filter(u => u.q === qn && u.l4).map(u => u.label_as_written), `Question ${qn} goes four levels deep. GradeLoop's own labels go to three. Use your own labels as written, or change the question in your files.`);
 
@@ -407,11 +455,13 @@
     const place = new Map(); for (const u of units) if (!place.has(u.q)) place.set(u.q, String(place.size + 1));
     for (const u of units) u.name = place.get(u.q) + u.name.slice(u.q.length);
     result.units = units.map((u, n) => {
-      const f = formOf(u), so = S.get(u.key), r = R.get(u.key);
+      const t = tags.get(u.key) || {}, f0 = formOf(u), so = S.get(u.key), r = R.get(u.key);
+      const f = !exam && f0.form === "draw_on_figure" ? { form: "written", choices: [], figure: null } : f0;   // no figure is drawn on in the app
+      const how = exam ? {} : { arrives: t.arrives || "typed", arrives_set_by: t.arrives ? "gate" : "default", min_words: t.min_words ?? null, max_images: t.max_images ?? null };
       const stemQ = E.all.find(x => x.q === u.q && x.part === null), stemP = u.sub ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === null) : null;
       const stemS = u.l4 ? E.all.find(x => x.q === u.q && x.part === u.part && x.sub === u.sub && x.l4 === null) : null;
       return { n, name: u.name, label_generic: u.name, label_as_written: u.label_as_written, question: place.get(u.q), part: u.part, sub: u.sub, level4: u.l4,
-        points: u.points === null ? null : u.points / 1000, form: f.form, choices: f.choices, figure: f.figure,
+        points: u.points === null ? null : u.points / 1000, form: f.form, choices: f.choices, figure: f.figure, ...how,
         text: [stemQ && stemQ !== u ? stemQ.body.join("\n") : "", stemP ? stemP.body.join("\n") : "", u.body.join("\n")].filter(x => x.trim()).join("\n").trim(),
         stem: stemQ && stemQ !== u ? stemQ.body.join("\n").trim() : "", stem_part: stemP ? stemP.body.join("\n").trim() : "", stem_sub: stemS ? stemS.body.join("\n").trim() : "", body: u.body.join("\n"),
         solution: so ? workedOf(so) : "", final_solutions: so ? finalOf(so) : null, final_rubric: r ? finalOf(r) : null,
@@ -440,12 +490,46 @@
   // the units from the gate's reading, every value at its default and marked so; kind: the check-in's kind of work
   function unitsFrom(gateResult, ci) {
     const scope = aiUse(ci).scope, arrives = "handwritten";   // an exam's answers are handwritten (A5; the only kind printed in this release)
+    // an assignment's units (spec 0.7): typed when the folder has no tag; an image starts as people only (S5). No answer
+    // space is printed. min_words, max_images and max_characters are null where the type does not use them.
+    if (gateResult.work && gateResult.work !== "exam") return gateResult.units.map(u => ({
+      n: u.n, name: u.label_generic, label_generic: u.label_generic, label_as_written: u.label_as_written,
+      question: u.question, part: u.part, sub: u.sub, level4: u.level4,
+      points: u.points, space_cm: null, space_defaulted: false,
+      arrives: u.arrives, arrives_set_by: u.arrives_set_by, min_words: u.min_words, max_images: u.max_images, max_characters: takesText(u.arrives) ? MAX.characters : null,
+      form: u.form, choices: u.choices || [], figure: null, ai: scope !== "none" && takesText(u.arrives), flags: [] }));
     return gateResult.units.map(u => ({
       n: u.n, name: u.label_generic, label_generic: u.label_generic, label_as_written: u.label_as_written,
       question: u.question, part: u.part, sub: u.sub, level4: u.level4,
       points: u.points, space_cm: u.part !== null ? SPACE.part : SPACE.whole, space_defaulted: true,
       arrives, arrives_set_by: "default", form: u.form, choices: u.choices || [], figure: u.figure || null,
       ai: scope !== "none", flags: [] }));
+  }
+  // an assignment's unit, by its own fields: an exam's has no max_images
+  const isElectronic = u => "max_images" in u;
+  // One change to an assignment's unit. A type brings its own counts (one image; no word count); the tick is the typed
+  // piece's: an image is graded by people only in this release and that is not lifted (E139).
+  function changeElectronic(u, k, field, value, rec) {
+    const set = (kk, v) => { if (u[kk] !== v) { rec(`units[${u.n}].${kk}`, u[kk], v); u[kk] = v; } };
+    if (k === "arrives") {
+      if (!["typed", "image", "typed_and_image"].includes(value) || value === u.arrives) return "";
+      const lost = u.ai && !takesText(value);
+      set("arrives", value); u.arrives_set_by = "instructor";
+      set("min_words", takesText(value) ? u.min_words : null); set("max_images", takesImage(value) ? u.max_images || 1 : null); u.max_characters = takesText(value) ? MAX.characters : null;
+      if (lost) set("ai", false);
+      return lost ? "An image answer starts as people only." : "";
+    }
+    if (k === "min_words" || k === "max_images") {
+      if (!(k === "min_words" ? takesText : takesImage)(u.arrives)) return "";
+      const blank = value === "" || value === null, v = Number(value), top = k === "min_words" ? MAX.words : MAX.images;
+      if (k === "min_words" && blank) { set(k, null); return ""; }
+      if (blank || !Number.isInteger(v) || v < 1 || v > top) return WAIT(k === "min_words" ? 5 : "5b", `1 to ${top}`);
+      set(k, v); return "";
+    }
+    if (k === "points") { const v = Number(value); if (!isFinite(v) || v <= 0) return "Points must be a number above zero."; set(k, v); return ""; }
+    if (k === "ai") { if (value && !takesText(u.arrives)) return WAIT(8, u.name); set(k, !!value); return ""; }
+    if (k === "form" && ["written", "mc"].includes(value)) set(k, value);
+    return "";
   }
   // One change on the answer-unit screen, applied to a draft { labels, units, changes }: returns what the screen says, if
   // anything. Every change is recorded with who and when (the version's changes, section 3.3). An answer that arrives as an
@@ -459,9 +543,11 @@
       for (const u of draft.units) u.name = value === "generic" ? u.label_generic : u.label_as_written;
       return "";
     }
-    const m = field.match(/^units\[(\d+)\]\.(points|space_cm|arrives|form|ai)$/); if (!m) return "";
+    const m = field.match(/^units\[(\d+)\]\.(points|space_cm|arrives|form|ai|min_words|max_images)$/); if (!m) return "";
     const u = draft.units[+m[1]], k = m[2]; if (!u) return "";
     let v = value;
+    if (isElectronic(u)) return changeElectronic(u, k, field, value, rec);
+    if (k === "min_words" || k === "max_images") return "";
     if (k === "points" || k === "space_cm") { v = Number(value); if (!isFinite(v) || v <= 0) return k === "points" ? "Points must be a number above zero." : "The answer space must be a number of centimetres above zero."; }
     if (k === "arrives" && !["handwritten", "typed", "image"].includes(v)) return "";
     if (k === "form" && !["written", "mc", "draw_on_figure"].includes(v)) return "";
@@ -493,7 +579,7 @@
       "## Instructions for students (optional)", "", instr, "", "---", "", "## Questions (required)", ""];
     const gu = new Map(g.units.map(u => [u.n, u]));
     const lines = (u, w) => { const o = [`label: ${u.name}`, `points: ${u.points}`];
-      o.push(u.form === "mc" && u.choices.length ? `answer: mark one of ${u.choices.join(" ")}` : u.form === "draw_on_figure" && u.figure ? `answer: draw on figure ${u.figure}` : `answer space: ${u.space_cm} cm`);
+      o.push(u.form === "mc" && u.choices.length ? `answer: mark one of ${u.choices.join(" ")}` : u.form === "draw_on_figure" && u.figure ? `answer: draw on figure ${u.figure}` : `answer space: ${isElectronic(u) ? 2 : u.space_cm} cm`);   // an assignment prints no box: a small one, for the layout's sake
       return o.concat(["", w, ""]); };
     let lastQ = null, lastP = null, lastS = null;
     for (const u of rec.units) {
@@ -540,7 +626,7 @@
   async function makeVersion({ draft, gate: g, ci, files, approval, version = 1, based_on = null, exam_id, made_by, changes, rubrics, prevApproval, sheetPages }) {
     const ai = aiUse(ci), units = draft.units.map(u => ({ n: u.n, name: u.name, label_generic: u.label_generic, label_as_written: u.label_as_written,
       question: u.question, part: u.part, sub: u.sub, level4: u.level4, points: u.points, space_cm: u.space_cm, space_defaulted: u.space_defaulted,
-      arrives: u.arrives, arrives_set_by: u.arrives_set_by, form: u.form, choices: u.choices || [], figure: u.figure || null, ai: ai.scope === "none" ? false : !!u.ai, flags: u.flags || [] }));
+      arrives: u.arrives, arrives_set_by: u.arrives_set_by, form: u.form, choices: u.choices || [], figure: u.figure || null, ...(isElectronic(u) ? { min_words: u.min_words, max_images: u.max_images, max_characters: u.max_characters } : {}), ai: ai.scope === "none" ? false : !!u.ai, flags: u.flags || [] }));
     const rec = { gradeloop_exam_record: "1.0", exam_id, version, based_on, kind: (ci && ci.exam && ci.exam.kind) || "exam" };
     const pf = {}; for (const p of Object.keys(files).sort(byName)) pf[p] = await sha256Hex(files[p]);
     rec.pre_prepared = { fingerprint: await fingerprint(Object.fromEntries(Object.keys(files).sort(byName).map(p => [p, files[p]]))), files: pf };
@@ -659,7 +745,7 @@
   // F14: a version's changes and its contents must say the same thing. rec: the version; prev: the one before it (null for
   // version 1, or when it is not at hand: then only what is recorded is compared). rubricAt(p): a rubric file's object when
   // the file is still the one this version wrote, else null. Returns what disagrees, in plain words.
-  const FIELD_WORDS = { points: "the points", space_cm: "the answer space", arrives: "how the answer arrives", form: "how the student answers", ai: "whether the AI may read it" };
+  const FIELD_WORDS = { points: "the points", space_cm: "the answer space", arrives: "how the answer arrives", form: "how the student answers", ai: "whether the AI may read it", min_words: "the number of words asked for", max_images: "the number of images" };
   const valueWords = (k, v) => k === "ai" ? (v ? "yes" : "no") : k === "space_cm" ? `${v} cm` : String(v);
   async function changesOff(rec, prev, rubricAt) {
     const out = [], chg = Array.isArray(rec.changes) ? rec.changes : [], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -698,8 +784,12 @@
     const tot = units.reduce((a, u) => a + mm(u.points), 0);
     const sumBad = offPts.length || tot !== mm(rec.total) || (rec.stated_total != null && mm(rec.stated_total) !== tot) || au.reduce((a, u) => a + mm(u.points || 0), 0) !== tot;
     add("points-sum", !sumBad, offPts.length ? `The points in the author input differ from the exam record for ${list(offPts)}.` : `The points do not add up to the exam's total (${rec.total}${rec.stated_total != null ? `, stated ${rec.stated_total}` : ""}).`);
-    const inc = units.filter(u => !(u.points > 0) || !u.name || !["handwritten", "typed", "image"].includes(u.arrives) || typeof u.ai !== "boolean"
-      || !(u.form === "written" ? u.space_cm > 0 : u.form === "mc" ? (u.choices || []).length > 1 : u.form === "draw_on_figure" ? !!u.figure : false)).map(u => u.name || `unit ${u.n}`);
+    const work = rec.kind && rec.kind !== "exam";
+    const whole = u => isElectronic(u) && ["typed", "image", "typed_and_image"].includes(u.arrives) && ["written", "mc"].includes(u.form)
+      && (u.min_words === null || (takesText(u.arrives) && u.min_words >= 1 && u.min_words <= MAX.words)) && (takesImage(u.arrives) ? u.max_images >= 1 && u.max_images <= MAX.images : u.max_images === null)
+      && u.max_characters === (takesText(u.arrives) ? MAX.characters : null) && !(u.ai && !takesText(u.arrives));
+    const inc = units.filter(u => !(u.points > 0) || !u.name || typeof u.ai !== "boolean" || (work ? !whole(u) : isElectronic(u) || !["handwritten", "typed", "image"].includes(u.arrives)
+      || !(u.form === "written" ? u.space_cm > 0 : u.form === "mc" ? (u.choices || []).length > 1 : u.form === "draw_on_figure" ? !!u.figure : false))).map(u => u.name || `unit ${u.n}`);
     add("unit-incomplete", !inc.length, `${list(inc)} ${inc.length === 1 ? "is" : "are"} missing points, an answer space or answer form, how the answer arrives, a label or the AI tick.`);
     const unm = units.filter(u => typeof u.space_defaulted !== "boolean").map(u => u.name);
     add("default-unmarked", !unm.length, `The exam record does not say whether the answer space of ${list(unm)} is GradeLoop's value.`);
@@ -759,6 +849,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { rewritePoints, mathHTML, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { readTag, takesText, takesImage, isElectronic, MAX, rewritePoints, mathHTML, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);
