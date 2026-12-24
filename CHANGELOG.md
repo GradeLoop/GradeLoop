@@ -23,6 +23,7 @@
 - **Assistant graders get a guide of their own, `ASSISTANT_GRADERS.md`,** which replaces `GRADING_FOR_OTHERS.md` and comes inside every package as `START_HERE.txt`.
 - **Requests addressed to another name are refused.** GradeLoop's local server answers only requests addressed to `127.0.0.1:8765` or `localhost:8765`, and refuses any other. A website open in the same browser can no longer reach the local server under a name of its own (DNS rebinding).
 - **The outside libraries, listed in a standard format.** `sbom.cdx.json` (CycloneDX) lists every library GradeLoop's pages run on, with its version, licence, download address and the SHA-256 of each file: the same list `get_libraries.py --check` checks. `python get_libraries.py --sbom` makes it again.
+- **The class list's course is matched without regard to capital letters:** Sort and match refused a class list whose Section named the course in other capital letters ("Demo 101" for "DEMO 101"), and showed no reason. The course and term are now compared without regard to capital letters or extra spaces, and a refusal always says what the class list names and what the exam is. Found in a full run of a handwritten demo exam, 23 December 2026. Every refusal of the class list now shows its reason.
 
 ## 1.4, Monday 21 December 2026
 
