@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GradeLoop ⟨WORDS 19⟩</title>
+<title>GradeLoop Take in student files</title>
 <link rel="stylesheet" href="gl_style.css">
 <style>
   .check { list-style:none; padding:0; margin:12px 0 18px; }
@@ -20,7 +20,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop ⟨WORDS 19⟩</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Take in student files</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <p class="lead" data-w="19 sentence"></p>
 <div id="wsBar"></div>
@@ -75,10 +75,70 @@ window.addEventListener("error", e => log("PAGE ERROR: " + e.message));
 window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reason && e.reason.message ? e.reason.message : e.reason)));
 
 // ---------------------------------------------------------------- the words
-// Every sentence of this page is the coordinator's (E107). Until they come, each place shows its number in the list of
-// the interface's section 4, with the values it will carry. WORDS holds them: { "19 name": "...", "26 files": "..." }.
-const WORDS = {};
-const W = (key, vals = {}) => WORDS[key] ? WORDS[key].replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "") : `\u27E8WORDS ${key}\u27E9${Object.keys(vals).length ? " " + Object.values(vals).join(", ") : ""}`;
+// Every sentence of this page is the coordinator's (E107), by its key in GRADELOOP_WORDS_ASSIGNMENT_ROUTE_1.0.md, section 2,
+// exactly as written there. {name} is a fact the page fills in. tests/check_submissions.js checks that every key used is here.
+const WORDS = {
+  "19 name": "Take in student files",
+  "19 sentence": "Bring in the files students handed in through Canvas. GradeLoop checks each file, keeps names apart, and lays out the answers for grading.",
+  "20 choose": "Choose Canvas's download of the submissions",
+  "20 zip": "The zip file",
+  "20 folder": "The folder the zip file was unpacked into",
+  "21 export": "Canvas's gradebook export (CSV)",
+  "21 choose": "Choose the gradebook export",
+  "21 first": "Choose the gradebook export first. GradeLoop uses it only to match each file to a student.",
+  "22": "These files carry no student numbers, because anonymous grading was on for this assignment in Canvas. Turn anonymous grading off, download again, and choose the new download.",
+  "23 not published": "Nothing has been published for this assignment yet, so GradeLoop cannot tell which files belong to the assignment.",
+  "24 checking": "Checking the files...",
+  "24 writing": "Laying out the answers...",
+  "24 stopped": "Stopped: {why}. Nothing was lost; choose the download again to retry.",
+  "25 summary": "What was taken in",
+  "25 in": " taken in",
+  "25 late": " late",
+  "25 held": " held for you",
+  "25 kept out": " kept out",
+  "25 not used": " not used",
+  "25 no file": " students with no file",
+  "25 late list": "Handed in late",
+  "25 let in list": "Let in by you",
+  "25 earlier version": "Made from an earlier version of the assignment",
+  "25 dropped": "Parts GradeLoop could not place",
+  "25 no file list": "Students with no file",
+  "26 student": "No student on the class list matches this file.",
+  "26 ending": "This is not a student file from the Student Submission app: the name does not end in .bsz.",
+  "26 payload": "This file cannot be opened.",
+  "26 format": "This file was made by an older or different app.",
+  "26 assignment": "This file is for a different assignment.",
+  "26 files": "Part of this file changed after the app made the file:",
+  "26 unit": "This file has an answer for a question this assignment does not have:",
+  "26 piece": "More images than allowed, or an image that cannot be read:",
+  "26 length": "An answer does not fit on one page:",
+  "27 your name": "Your name, as the record of who decided:",
+  "27 student": "Choose the student",
+  "27 reason": "Why? (kept in the record)",
+  "27 let in": "Let in",
+  "27 keep out": "Keep out",
+  "27 name first": "Enter your name first.",
+  "27 reason first": "Give a reason first.",
+  "27 student first": "Choose the student first.",
+  "27 cannot let in": "Nothing in this file can be read, so the file can only be kept out.",
+  "27 means student": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
+  "27 means ending": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
+  "27 means format": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
+  "27 means assignment": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
+  "27 means files": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
+  "27 means unit": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
+  "27 means piece": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
+  "27 means length": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
+  "28 being graded": "Newer files handed in after grading began. The file being graded stays; look at these yourself",
+  "29 short": "Fewer words than asked for",
+  "30 mark": "[as typed: could not be typeset]",
+  "31 continues": "[The answer continues; the full text is kept by the instructor.]",
+  "32 done": "Done. Next: Check for names. The folder submissions keeps the students' files as downloaded; the answers for grading are in grading, by number, with no names.",
+  "33 assignment": "The published assignment",
+  "29 short row": "{number}, {unit}: {w} of {N} words"
+};
+const W = (key, vals = {}) => (WORDS[key] || "").replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "");
+const reason = e => String(e && e.message ? e.message : e).trim().replace(/\.$/, "");       // 24 stopped brings its own full stop
 document.querySelectorAll("[data-w]").forEach(e => { e.textContent = W(e.dataset.w); });
 
 
@@ -160,7 +220,7 @@ async function start(open) {
   $("err").textContent = "";
   return GLW.whileBusy(async () => { try {
     const r = await GLW.whileWriting(async () => { show("work"); progress(0, W("24 checking")); await LOADED; await take(await open()); }, root); if (r !== GLW.REFUSED) draw(); return r;
-  } catch (e) { show(REC && REC.files.length ? "result" : "choose"); $("err").textContent = e.words || W("24 stopped", { why: e && e.message ? e.message : e }); log("STOP: " + (e && e.stack ? e.stack.replace(/https?:\S+/g, "") : e)); } });
+  } catch (e) { show(REC && REC.files.length ? "result" : "choose"); $("err").textContent = e.words || W("24 stopped", { why: reason(e) }); log("STOP: " + (e && e.stack ? e.stack.replace(/https?:\S+/g, "") : e)); } });
 }
 const stop = (key, vals) => Object.assign(new Error(key), { words: W(key, vals) });
 
@@ -177,18 +237,18 @@ async function gradingBegun() {
 async function whoHandedIn(names) {
   const want = GLS.prefill("scan", CK).transformer, L = await GLT.list(), py = await python(); let t = null;
   for (const x of [...L.filter(x => x.file === want), ...L.filter(x => x.file !== want)]) { const text = await (await fetch("transformers/" + x.file, { cache: "no-store" })).text(); if ((await GLT.meta(py, x.file, text)).submissions) { t = { file: x.file, text }; break; } }
-  if (!t) throw stop("21 no transformer");
+  if (!t) throw stop("24 stopped", { why: "transformers/" + want });
   const q = s => '"' + s.replace(/"/g, '""') + '"', r = await GLT.run(py, t.file, t.text, ["submissions", "files.csv", "lms_export.csv", "-o", "submissions.csv"], { "files.csv": "file\n" + names.map(n => q(n) + "\n").join(""), "lms_export.csv": await (await exportFile.getFile()).text() });
-  if (r.code !== 0 || !r.outputs["submissions.csv"]) throw stop("21 export not read", { why: r.out.trim().split("\n").pop() });
+  if (r.code !== 0 || !r.outputs["submissions.csv"]) throw stop("24 stopped", { why: reason(r.out.trim().split("\n").pop()) });
   const rows = GLW.csvRows(new TextDecoder().decode(r.outputs["submissions.csv"])).slice(1);
-  if (rows.length !== names.length || rows.some((x, i) => x[0] !== names[i])) throw stop("21 export not read", { why: "submissions.csv" });
+  if (rows.length !== names.length || rows.some((x, i) => x[0] !== names[i])) throw stop("24 stopped", { why: "submissions.csv" });
   return rows.map(([file, student_id, late, upload, why]) => ({ file, student_id, late: late === "late", upload, why }));
 }
 
 async function take(source) {
-  if (!source.items.length) throw stop("20 nothing in it");
+  if (!source.items.length) throw stop("24 stopped", { why: `${source.name}: ${GLW.count(0, "file")}` });
   const rows = await whoHandedIn(source.items.map(x => x.name));
-  if (rows.some(r => r.why === "anonymous")) throw stop("22 anonymous");                                       // before anything is written
+  if (rows.some(r => r.why === "anonymous")) throw stop("22");                                       // before anything is written
   rows.forEach((r, i) => { r.item = source.items[i]; r.bytes = source.items[i].size; if (r.student_id && !roster.has(r.student_id)) { r.student_id = ""; r.why = "student"; } });
   const begun = await gradingBegun(), n = REC.takes.length + 1, at = new Date().toISOString(), by = $("by").value.trim();
   const plan = GLU.shuffle(GLU.sortOut(rows, REC.files, begun)), keep = await sub(root, "submissions", "take_" + n), used = new Set(), added = [];
@@ -275,7 +335,7 @@ async function decide(f, what, by, reason, sid) {
 async function start2(fn) {
   $("err").textContent = "";
   return GLW.whileBusy(async () => { try { const r = await GLW.whileWriting(async () => { show("work"); progress(0, W("24 writing")); await LOADED; await fn(); }, root); show("result"); if (r !== GLW.REFUSED) draw(); return r; }
-    catch (e) { show("result"); $("err").textContent = W("24 stopped", { why: e && e.message ? e.message : e }); log("STOP: " + (e && e.message ? e.message : e)); } });
+    catch (e) { show("result"); $("err").textContent = W("24 stopped", { why: reason(e) }); log("STOP: " + (e && e.message ? e.message : e)); } });
 }
 
 function draw() {
@@ -283,9 +343,10 @@ function draw() {
   const gone = [...roster].filter(([s]) => !REC.files.some(f => f.student_id === s));
   $("nums").innerHTML = [["25 in", inn.length], ["25 late", inn.filter(f => f.late).length], ["25 held", of("held").length], ["25 kept out", of("kept_out").length], ["25 not used", of("not_used").length], ["25 no file", gone.length]]
     .map(([k, n]) => `<div data-n="${k.slice(3)}"><b>${n}</b>${esc(W(k))}</div>`).join("");
-  const spot = x => [x.unit ? unit(x.unit) : "", x.entry || "", x.what || "", x.carries || "", x.characters ? `${x.characters}/${x.most}` : "", x.images ? `${x.images}/${x.takes}` : ""].filter(Boolean).join(" ");
+  // where, and the numbers; what was found (x.what) is a code, kept in the record
+  const spot = x => [x.unit ? unit(x.unit) : "", x.entry || "", x.carries || "", x.characters ? `${x.characters}/${x.most}` : "", x.images ? `${x.images}/${x.takes}` : ""].filter(Boolean).join(" ");
   $("heldBox").innerHTML = of("held").map(f => { const i = REC.files.indexOf(f), at = f.faults.at(-1).code;
-    return `<div class="card" data-held="${i}" data-code="${at}"><b class="file">${esc(who(f) || f.file)}</b>${f.late ? " " + esc(W("25 late")) : ""}
+    return `<div class="card" data-held="${i}" data-code="${at}"><b class="file">${esc(who(f) || f.file)}</b>${f.late ? esc(W("25 late")) : ""}
       <p>${esc(W("26 " + at))}</p><ul>${f.faults.filter(x => x.code === at && spot(x)).map(x => `<li class="file">${esc(spot(x))}</li>`).join("")}</ul>
       ${at === "student" ? `<div class="row"><select data-sid aria-label="${esc(W("27 student"))}"><option value="">${esc(W("27 student"))}</option>${[...roster].map(([s, n]) => `<option value="${esc(s)}">${esc(n)} (${esc(s)})</option>`).join("")}</select></div>` : ""}
       <p class="muted">${esc(W(GLU.CANNOT_LET_IN.has(at) ? "27 cannot let in" : "27 means " + at))}</p>
@@ -298,7 +359,7 @@ function draw() {
     card.querySelectorAll("[data-do]").forEach(b => b.onclick = () => { if (b.getAttribute("aria-disabled") !== "true") return decide(f, b.dataset.do, $("by").value, reason.value, sid ? sid.value : f.student_id); });
   });
   const list = (key, rows) => rows.length ? `<details class="card" data-list="${key.slice(3)}"><summary>${esc(W(key))} (${rows.length})</summary><ul>${rows.map(r => `<li class="file">${esc(r)}</li>`).join("")}</ul></details>` : "";
-  $("notes").innerHTML = list("28 being graded", of("not_used").filter(f => f.why === "being_graded").map(who)) + list("25 late list", inn.filter(f => f.late).map(who)) + list("29 short", inn.flatMap(f => f.short.map(s => `${f.number}, ${unit(s.unit)}: ${s.words}/${s.asked}`)))
+  $("notes").innerHTML = list("28 being graded", of("not_used").filter(f => f.why === "being_graded").map(who)) + list("25 late list", inn.filter(f => f.late).map(who)) + list("29 short", inn.flatMap(f => f.short.map(s => W("29 short row", { number: f.number, unit: unit(s.unit), w: s.words, N: s.asked }))))
     + list("25 earlier version", inn.filter(f => f.earlier).map(f => `${who(f)}: ${f.version}`)) + list("25 let in list", of("let_in").map(who)) + list("25 dropped", inn.flatMap(f => f.dropped.map(d => `${f.number}: ${d.key || d.entry}`))) + list("25 no file list", gone.map(x => x[1]));
   $("nextBox").classList.toggle("hide", !inn.length); if (inn.length) GLW.continueBar($("subNext"), root); paint();
 }

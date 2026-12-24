@@ -97,7 +97,7 @@ function pdfInside(b) {
 
     await openPage();
     await takeZip("anon.zip"); const t0 = await tree();
-    check("P1 anonymous grading: it stops before anything is written, and says so", /WORDS 22/.test(await p.textContent("#err")) && !Object.keys(t0).some(n => /^(identity|submissions|output)\//.test(n)), await p.textContent("#err"));
+    check("P1 anonymous grading: it stops before anything is written, and says so", /^These files carry no student numbers, because anonymous grading was on/.test(await p.textContent("#err")) && !Object.keys(t0).some(n => /^(identity|submissions|output)\//.test(n)), await p.textContent("#err"));
     const T0 = Date.now(); await takeZip("submissions.zip"); const secs = (Date.now() - T0) / 1000;
     const t1 = await tree(), R1 = JSON.parse((t1["identity/submissions.json"] || "null").toString()) || { files: [] }, code = f => f && f.outcome === "held" ? f.faults.at(-1).code : f && f.outcome;
     const got = [one(R1, 1), one(R1, 2), one(R1, 3), one(R1, 4), one(R1, 5), one(R1, 6), one(R1, 7, "5007"), one(R1, 7, "5017"), one(R1, 8), ...R1.files.filter(f => /^(stranger|ENG99)/.test(f.file)).sort((a, b) => a.file < b.file ? 1 : -1)].map(code);
@@ -132,7 +132,7 @@ function pdfInside(b) {
     if (SHOW) { fs.mkdirSync(SHOW, { recursive: true }); fs.writeFileSync(path.join(SHOW, "typed.png"), Buffer.from(looks.picture.split(",")[1], "base64")); fs.writeFileSync(path.join(SHOW, "image.png"), Buffer.from(looks.picture2.split(",")[1], "base64")); }
     const M = await p.evaluate(() => { const k = t => DRAW.piecesOf(t).map(x => x.ch !== undefined ? "." : x.typeset ? "M" : "A").join(""); return { ok: k("$\\frac12$$$x^2$$"), bad: ["$\\frac{1}{$", "$\\phantom{a}$", "$\\color{white}x$", "$50% of x$", "$\\def\\a{b}$", "$\\nosuch$", "$\\href{http://x}{y}$", "$ $"].map(k).join(""), kept: DRAW.piecesOf("a $\\phantom{abc}$")[2].html, escaped: k("$50\\%$"),
       chars: ["\u03A9", "\u2220", "\u2225", "\u4F60", "\u{1F600}", "\uE123", "\u0007", "\u202E"].map(DRAW.canDraw).join() }; });
-    check("A4 mathematics is typeset; a broken piece, or one that hides something, is shown as typed with its mark", M.ok === "MM" && M.bad === "AAAAAAAA" && M.escaped === "M" && M.kept.includes("$\\phantom{abc}$") && /WORDS 30/.test(M.kept), M);
+    check("A4 mathematics is typeset; a broken piece, or one that hides something, is shown as typed with its mark", M.ok === "MM" && M.bad === "AAAAAAAA" && M.escaped === "M" && M.kept.includes("$\\phantom{abc}$") && M.kept.includes("[as typed: could not be typeset]"), M);
     check("A5 angle, parallel, Chinese and emoji come from the computer's own fonts; what no font has, and what turns text around, becomes its code", M.chars === "true,true,true,true,true,false,false,false", M.chars);
     const fits = await p.evaluate(async () => { const R = [15, 20, 200.9, 312], T = { prose: "The output voltage follows the input. ".repeat(110).slice(0, 4000), wide: "W".repeat(4000), lines81: "a\n".repeat(80) + "a", lines90: "a\n".repeat(89) + "a", tall: "$$\\frac{\\frac{a}{b}}{\\frac{c}{d}}$$\n".repeat(40), broad: "$" + "x+".repeat(300) + "x$", oneWide: "$\\text{" + "x".repeat(400) + "}$" }, o = {};
       for (const [k, t] of Object.entries(T)) { const r = await DRAW.setText(t, R); o[k] = r && r.pt; } return o; });
@@ -204,7 +204,11 @@ function pdfInside(b) {
       const c = GLC.blank(); c.exam.kind = "homework"; c.exam.source = "prepared_folder"; const w = await (await d.getFileHandle("checkin.json", { create: true })).createWritable(); await w.write(JSON.stringify(c)); await w.close();
       const asg = await seen(d); const e = await o.getDirectoryHandle("ex99", { create: true }); const exam = await seen(e); await o.removeEntry("ex99", { recursive: true }); return { asg, exam }; });
     const S = "GradeLoop_submissions.html", SC = "GradeLoop_scan_in.html", a9 = W1.asg, e9 = W1.exam;
-    check("W1 Where am I?, the loop and Continue bring an assignment to this page, done once answers are in", a9.assignment && a9.scan.href === S && a9.scan.done && a9.inputs.href === S && a9.inputs.done && a9.print && a9.target.page === S && a9.loop === S && /WORDS 19/.test(a9.loopName), a9);
+    check("W1 Where am I?, the loop and Continue bring an assignment to this page, done once answers are in", a9.assignment && a9.scan.href === S && a9.scan.done && a9.inputs.href === S && a9.inputs.done && a9.print && a9.target.page === S && a9.loop === S && a9.loopName === "Take in student files" && /^\d+ taken in, \d+ held$/.test(a9.scan.detail), a9);
+    const over = await p.evaluate(() => ["board", "step"].flatMap(mode => { const d = document.createElement("div"); d.style.width = "1000px"; d.innerHTML = GLW.loopSVG({ mode, page: "scan", S: { work: true, name: "x", items: [] } }); document.body.append(d);
+      const svg = d.querySelector("svg").getBoundingClientRect(), t = [...d.querySelectorAll("text")].map(e => [e.textContent, e.getBoundingClientRect()]), bad = [];
+      t.forEach(([a, r], i) => { if (r.left < svg.left - 1 || r.right > svg.right + 1) bad.push(a + " outside"); t.slice(i + 1).forEach(([b, q]) => { if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 2) bad.push(mode + ": " + a + " / " + b); }); }); d.remove(); return bad; }));
+    check("W3 in the loop, this step's longer name meets no other words and stays inside", !over.length, over);
     check("W2 an exam keeps Sort and match, its name, its page and its lines", !e9.assignment && e9.scan.href === SC && e9.scan.title === "Sort and match" && e9.inputs.href === SC && !e9.print && e9.target.page === SC && e9.loop === SC && e9.loopName === "Sort and match" && !e9.held, e9);
     check("N3 after every one of these steps, still nothing in grading or output says who", !leaks(g5).length, leaks(g5));
     check("no page errors, and no request outside this computer", !errs.length && !outside.length, [errs, outside]);

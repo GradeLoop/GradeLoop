@@ -143,7 +143,15 @@ function numbersAndMap() {
   check("M1 mathematics is split as the app splits it, and nothing is lost", J(T.map(kinds)) === J(["titd", "it", "t", "t", "dt", "ti", ""]) && T.every(t => U.splitMath(t).map(s => s.source).join("") === t), T.map(kinds));
 }
 
+function pageWords() {
+  const h = fs.readFileSync(path.join(__dirname, "..", "GradeLoop_submissions.html"), "utf8"), words = JSON.parse(h.match(/const WORDS = (\{[\s\S]*?\n\});/)[1]), codes = U.STEPS.map(x => x[1] || x);
+  const used = new Set([...h.matchAll(/data-w="([^"]*)"|\["(25 [a-z ]+)", |(?:W|stop|list)\("([^"]*)"/g)].map(m => m[1] || m[2] || m[3]).filter(k => !/ $/.test(k)));
+  for (const c of codes) used.add("26 " + c).add(U.CANNOT_LET_IN.has(c) ? "27 cannot let in" : "27 means " + c);
+  const none = [...used].filter(k => !words[k]), sign = Object.entries(words).filter(([, t]) => /[^\x20-\x7e]/.test(t)).map(x => x[0]);
+  check("T1 every sentence the page can show is in its table of the coordinator's words, in plain characters (E107)", used.size > 45 && !none.length && !sign.length, [used.size, none, sign]);
+}
+
 (async () => {
-  await validFiles(); await plantedFaults(); await dropped(); canvasNames(); whichFile(); numbersAndMap();
+  await validFiles(); await plantedFaults(); await dropped(); canvasNames(); whichFile(); numbersAndMap(); pageWords();
   const bad = results.filter(x => !x).length; console.log(bad ? `FAIL: ${bad} of ${results.length}` : `PASS: ${results.length} checks`); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log("FAIL  " + (e.stack || e)); process.exit(1); });
