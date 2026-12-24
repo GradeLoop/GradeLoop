@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeLoop [words 19 name]</title>
+<link rel="stylesheet" href="gl_style.css">
+<style>
+  .check { list-style:none; padding:0; margin:12px 0 18px; }
+  .check li { padding:8px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; }
+  .check li b { min-width:120px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:12px 0; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px; }
+  .row input, .row select { font:inherit; padding:6px 8px; }
+  .nums { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin:14px 0; }
+  .nums div { background:var(--card); border-radius:10px; padding:12px; }
+  .nums b { display:block; font-size:24px; }
+  .file { overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<header class="top"><h1 class="word">GradeLoop <span data-w="19 name"></span></h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
+<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
+<p class="lead" data-w="19 sentence"></p>
+<div id="wsBar"></div>
+<p class="muted hide" id="routeLine"></p>
+<ul class="check hide" id="checklist"></ul>
+<div id="lmsIn" class="hide"><div id="lmsInBox"></div></div>
+<p id="err" class="err" role="alert"></p>
+
+<section id="choose" class="hide" data-gl-screen="submissions">
+  <p class="row"><label><span data-w="27 your name"></span> <input id="by" type="text" autocomplete="off"></label></p>
+  <p data-w="20 choose"></p>
+  <p class="row"><button id="pickZip" data-w="20 zip"></button> <button id="pickFolder" data-w="20 folder"></button></p>
+</section>
+
+<section id="work" class="hide" data-gl-screen="submissions-run">
+  <h2 id="phase"></h2>
+  <div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct">0%</div></div>
+  <div class="muted" id="detail"></div>
+</section>
+
+<section id="result" class="hide" data-gl-screen="submissions-done">
+  <h2 data-w="25 summary"></h2>
+  <div class="nums" id="nums"></div>
+  <div id="heldBox"></div>
+  <div id="notes"></div>
+  <div class="card" id="nextBox"><p data-w="32 done"></p><div class="row" id="subNext"></div></div>
+</section>
+<details><summary>Details</summary><pre id="log"></pre></details>
+
+<script src="gl_workspace.js"></script>
+<script src="gl_record_of_use.js"></script>
+<script src="gl_checkin.js"></script>
+<script src="gl_steps.js"></script>
+<script src="gl_answer_pages.js"></script>
+<script src="lib/katex/katex.min.js"></script>
+<script src="gl_typeset.js"></script>
+<script src="gl_transform.js"></script>
+<script src="gl_intake.js"></script>
+<script src="gl_version.js"></script>
+<script src="gl_submissions.js"></script>
+<script src="gl_submission_pages.js"></script>
+<script src="lib/pdf-lib/pdf-lib.min.js"></script>
+<script src="lib/fontkit/fontkit.umd.min.js"></script>
+<script src="lib/pyodide/pyodide.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const log = s => { $("log").textContent += new Date().toLocaleTimeString() + "  " + s + "\n"; };      // counts and booklet numbers only
+window.addEventListener("error", e => log("PAGE ERROR: " + e.message));
+window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reason && e.reason.message ? e.reason.message : e.reason)));
+
+// ---------------------------------------------------------------- the words
+// Every sentence of this page is the coordinator's (E107). Until they come, each place shows its number in the list of
+// the interface's section 4, with the values it will carry. WORDS holds them: { "19 name": "...", "26 files": "..." }.
+const WORDS = {};
+const W = (key, vals = {}) => WORDS[key] ? WORDS[key].replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "") : `[words ${key}${Object.keys(vals).length ? ": " + Object.values(vals).join(", ") : ""}]`;
+document.querySelectorAll("[data-w]").forEach(e => { e.textContent = W(e.dataset.w); });
+document.title = "GradeLoop " + W("19 name");
+
+// ---------------------------------------------------------------- what the page draws with, loaded now
+let DRAW = null;
+const LOADED = (async () => {
+  const r = await fetch("lib/fonts/LiberationSans-Regular.ttf"); if (!r.ok) throw new Error("lib/fonts/LiberationSans-Regular.ttf: " + r.status);
+  DRAW = await GLB.make({ type: GLTY, fontBytes: new Uint8Array(await r.arrayBuffer()), words: { bad: W("30 mark"), more: W("31 continues") } });
+})();
+LOADED.catch(e => { $("err").textContent = "GradeLoop could not load its files (" + (e && e.message ? e.message : e) + "). Start GradeLoop again, then reload this page."; });
+const python = () => GLT.python(async () => loadPyodide({ indexURL: new URL("lib/pyodide/", location.href).href }));
+
+// ---------------------------------------------------------------- 1 the folder
+let root, exam, examText, ASG, REC, roster = new Map(), exportFile = null, CK = null;
+const readText = async (dir, ...path) => { for (const p of path.slice(0, -1)) dir = await dir.getDirectoryHandle(p); return (await (await dir.getFileHandle(path.at(-1))).getFile()).text(); };
+const readJSON = async (dir, ...path) => { try { return JSON.parse(await readText(dir, ...path)); } catch (e) { return null; } };
+const sub = async (dir, ...path) => { for (const p of path) dir = await dir.getDirectoryHandle(p, { create: true }); return dir; };
+const listOf = async dir => { const out = []; if (dir) for await (const [n, h] of dir.entries()) if (h.kind === "file") out.push([n, h]); return out; };
+const dirOr = async (dir, ...path) => { try { for (const p of path) dir = await dir.getDirectoryHandle(p); return dir; } catch (e) { return null; } };
+GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("work").classList.contains("hide"), onOpen: openAssignment });
+
+async function openAssignment(h) {
+  root = h; exam = ASG = REC = exportFile = null; roster = new Map(); $("err").textContent = ""; $("choose").classList.add("hide"); $("result").classList.add("hide");
+  CK = await GLW.checkin(h); if (CK && CK.persona && CK.persona.name) GLW.nameFromCheckin($("by"), CK.persona.name);
+  const items = [], item = (ok, label, text) => items.push(`<li><span class="${ok ? "okmark" : "badmark"}">${ok ? "✓" : "✗"}</span><b>${label}</b><span>${text}</span></li>`);
+  let ready = true;
+  // the assignment, as Publish left it: its layout and the versions given to students
+  const pub = await readJSON(root, "exam", "publish.json");
+  try { examText = await readText(root, "exam", "exam.json"); exam = JSON.parse(examText); } catch (e) { exam = null; }
+  const v = exam && exam.exam_record && exam.exam_record.version, record = v ? await readJSON(root, "record", "v" + v, "exam_record.json") : null;
+  const agree = exam && record && Array.isArray(record.units) && Array.isArray(exam.boxes) && record.units.length === exam.boxes.length && record.units.every((u, i) => u.name === exam.boxes[i].name && +u.points === +exam.boxes[i].points);
+  if (exam && Array.isArray(pub) && pub.length && GLB.layoutOk(exam) && agree) { ASG = GLU.assignmentOf(exam, record, pub); item(true, W("33 assignment"), esc(`${exam.course} ${exam.title}`)); }
+  else { ready = false; item(false, W("33 assignment"), W("23 not published")); }
+  // the class list, and the learning system's export that joins its numbers to the students
+  const cdir = await dirOr(root, "classlist"), csvs = (await listOf(cdir)).filter(([n]) => /\.csv$/i.test(n)), mine = csvs.find(([n]) => n.toLowerCase() === "classlist.csv"), others = csvs.filter(x => x !== mine).map(x => x[1]);
+  $("lmsIn").classList.toggle("hide", !!mine || !others.length);
+  if (!mine && others.length) GLT.panel($("lmsInBox"), { kind: "classlist", key: exam ? exam.code : "", prefer: GLS.prefill("scan", CK).transformer, getPy: python,
+    exports: async () => Promise.all(others.map(async x => ({ name: x.name, text: await (await x.getFile()).text() }))),
+    write: async (name, bytes) => GLW.writeFile(cdir, name, bytes), done: () => { log("classlist.csv made by a transformer"); setTimeout(() => openAssignment(root), 400); } });
+  if (mine) {
+    const rows = GLW.csvRows(await (await mine[1].getFile()).text()), head = (rows[0] || []).map(x => x.trim().toLowerCase()), iS = head.indexOf("student_id"), iN = head.indexOf("name");
+    if (iS >= 0 && iN >= 0) for (const r of rows.slice(1)) if ((r[iS] || "").trim() && (r[iN] || "").trim()) roster.set(r[iS].trim(), r[iN].trim());
+  }
+  if (roster.size) item(true, "Class list", GLW.count(roster.size, "student")); else { ready = false; item(false, "Class list", "<code>classlist\\classlist.csv</code>"); }
+  if (others.length === 1) exportFile = others[0];
+  item(!!exportFile, W("21 export"), exportFile ? `<code>${esc(exportFile.name)}</code>` : `<button type="button" class="quiet small" id="pickExport">${esc(W("21 choose"))}</button>`);
+  $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
+  if ($("pickExport")) $("pickExport").onclick = async () => { let f; try { [f] = await window.showOpenFilePicker({ id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }); } catch (e) { return; }
+    exportFile = f; $("pickExport").closest("li").innerHTML = `<span class="okmark">✓</span><b>${esc(W("21 export"))}</b><span><code>${esc(f.name)}</code></span>`; paint(); };
+  if (!ready) return;
+  REC = (await readJSON(root, "identity", "submissions.json")) || { gradeloop_submissions: 1, takes: [], files: [] };
+  $("choose").classList.remove("hide"); paint(); if (REC.files.length) draw();
+}
+// red until done; grey says what comes first
+function paint() {
+  const why = !exportFile ? W("21 first") : !$("by").value.trim() ? W("27 name first") : "";
+  for (const id of ["pickZip", "pickFolder"]) GLW.need($(id), why ? "grey" : REC && REC.takes.length ? "" : "need", why);
+}
+$("by").addEventListener("input", paint);
+
+// ---------------------------------------------------------------- 2 the download: a zip or a folder, read one file at a time
+const SYSTEM = /(^|\/)(__MACOSX\/|\.|Thumbs\.db$|desktop\.ini$)/i;        // files a computer adds by itself, not a student's
+const base = n => n.split("/").pop();
+async function fromZip(file) {
+  const z = await GLU.openZip(file);
+  return { name: file.name, items: z.entries.filter(e => !e.dir && !SYSTEM.test(e.name)).map(e => ({ name: base(e.name), size: e.size, blob: async () => new Blob([await z.read(e)]) })) };
+}
+async function fromFolder(dir) {
+  const items = [], walk = async d => { for await (const [n, h] of d.entries()) { if (SYSTEM.test(n)) continue; if (h.kind === "directory") await walk(h); else { const f = await h.getFile(); items.push({ name: n, size: f.size, blob: async () => f }); } } };
+  await walk(dir); return { name: dir.name, items };
+}
+$("pickZip").onclick = async () => { let h; try { [h] = await window.showOpenFilePicker({ id: "gradeloop-submissions", types: [{ description: "zip", accept: { "application/zip": [".zip"] } }] }); } catch (e) { return; } await start(async () => fromZip(await h.getFile())); };
+$("pickFolder").onclick = async () => { let h; try { h = await window.showDirectoryPicker({ id: "gradeloop-submissions", mode: "read" }); } catch (e) { return; } await start(() => fromFolder(h)); };
+
+function show(id) { for (const s of ["choose", "work", "result"]) $(s).classList.toggle("hide", s !== id && !(id === "result" && s === "choose")); }
+function progress(f, phase, detail = "") { $("fill").style.width = (100 * f).toFixed(1) + "%"; $("pct").textContent = Math.floor(100 * f) + "%"; $("phase").textContent = phase; $("detail").textContent = detail; }
+// one run that writes: the page asks before leaving, and one tab at a time writes an assignment
+async function start(open) {
+  $("err").textContent = "";
+  return GLW.whileBusy(async () => { try {
+    const r = await GLW.whileWriting(async () => { show("work"); progress(0, W("24 checking")); await LOADED; await take(await open()); }, root); if (r !== GLW.REFUSED) draw(); return r;
+  } catch (e) { show(REC && REC.files.length ? "result" : "choose"); $("err").textContent = e.words || W("24 stopped", { why: e && e.message ? e.message : e }); log("STOP: " + (e && e.stack ? e.stack.replace(/https?:\S+/g, "") : e)); } });
+}
+const stop = (key, vals) => Object.assign(new Error(key), { words: W(key, vals) });
+
+// Has anyone begun to read or grade these pages? An AI reading or a check for names, a grade, a question checked out, or a
+// package given to an assistant grader. From then on an answer page is never replaced (Q2).
+async function gradingBegun() {
+  const g = await dirOr(root, "grading"); if (!g) return false;
+  if ((await listOf(await dirOr(g, "ai"))).length || (await listOf(await dirOr(g, "checkout"))).length) return true;
+  for (const [, h] of await listOf(await dirOr(g, "results"))) if ((await h.getFile()).size > 70) return true;       // more than its heading line
+  const made = await readJSON(root, "handoff", "packages.json"); return Array.isArray(made) && made.length > 0;
+}
+
+// who handed in each file: the learning system's transformer reads the names and the export, never a file
+async function whoHandedIn(names) {
+  const want = GLS.prefill("scan", CK).transformer, L = await GLT.list(), py = await python(); let t = null;
+  for (const x of [...L.filter(x => x.file === want), ...L.filter(x => x.file !== want)]) { const text = await (await fetch("transformers/" + x.file, { cache: "no-store" })).text(); if ((await GLT.meta(py, x.file, text)).submissions) { t = { file: x.file, text }; break; } }
+  if (!t) throw stop("21 no transformer");
+  const q = s => '"' + s.replace(/"/g, '""') + '"', r = await GLT.run(py, t.file, t.text, ["submissions", "files.csv", "lms_export.csv", "-o", "submissions.csv"], { "files.csv": "file\n" + names.map(n => q(n) + "\n").join(""), "lms_export.csv": await (await exportFile.getFile()).text() });
+  if (r.code !== 0 || !r.outputs["submissions.csv"]) throw stop("21 export not read", { why: r.out.trim().split("\n").pop() });
+  const rows = GLW.csvRows(new TextDecoder().decode(r.outputs["submissions.csv"])).slice(1);
+  if (rows.length !== names.length || rows.some((x, i) => x[0] !== names[i])) throw stop("21 export not read", { why: "submissions.csv" });
+  return rows.map(([file, student_id, late, upload, why]) => ({ file, student_id, late: late === "late", upload, why }));
+}
+
+async function take(source) {
+  if (!source.items.length) throw stop("20 nothing in it");
+  const rows = await whoHandedIn(source.items.map(x => x.name));
+  if (rows.some(r => r.why === "anonymous")) throw stop("22 anonymous");                                       // before anything is written
+  rows.forEach((r, i) => { r.item = source.items[i]; r.bytes = source.items[i].size; if (r.student_id && !roster.has(r.student_id)) { r.student_id = ""; r.why = "student"; } });
+  const begun = await gradingBegun(), n = REC.takes.length + 1, at = new Date().toISOString(), by = $("by").value.trim();
+  const plan = GLU.shuffle(GLU.sortOut(rows, REC.files, begun)), keep = await sub(root, "submissions", "take_" + n), used = new Set(), added = [];
+  let k = 0, again = 0;
+  for (const x of plan) {
+    progress(k++ / plan.length, W("24 checking"), `${k} / ${plan.length}`);
+    if (x.fate === "same") { again++; continue; }
+    const f = { take: n, file: x.row.file, saved: null, bytes: x.row.bytes, sha256: null, student_id: x.row.student_id, late: x.row.late, upload: x.row.upload, outcome: "held", number: null, version: null, earlier: false, faults: [], decisions: [], dropped: [], unanswered: [], short: [], stated: {} };
+    // the file as it came, kept with the record; one too large to be a submission is held without its copy
+    let blob = null; try { blob = x.row.item.size > GLU.LIMIT.bytes ? null : await x.row.item.blob(); } catch (e) { /* held at the payload */ }
+    if (blob) { f.saved = await save(keep, x.row.file, blob, used, k); f.sha256 = await GLU.sha256Hex(await blob.arrayBuffer()); }
+    if (x.fate === "held") f.faults.push({ step: "0", code: "student", what: x.row.why });
+    else if (x.fate === "not_used") { f.outcome = "not_used"; f.why = x.why; }
+    else await checkAndPlace(f, async () => blob || Promise.reject(new Error("zip")), added);
+    REC.files.push(f);
+  }
+  REC.takes.push({ take: n, at, by, source: source.name, files: source.items.length, already_in: again, made_by: await madeBy() });
+  await writeAll(added, by);
+}
+const madeBy = () => GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
+async function save(dir, name, blob, used, k) {
+  if (used.has(name.toLowerCase())) name = k + "_" + name; used.add(name.toLowerCase());
+  try { await GLW.writeFile(dir, name, blob); return `${dir.name}/${name}`; }
+  catch (e) { const other = `file_${k}.held`; await GLW.writeFile(dir, other, blob); return `${dir.name}/${other}`; }      // a name the browser will not write
+}
+
+// the checks, then the student's answer pages. Codes the instructor let in are passed over
+async function checkAndPlace(f, blob, added) {
+  const r = await GLU.checkFile({ name: f.file, size: f.bytes, blob }, ASG, { letIn: f.decisions.filter(d => d.what === "let_in").map(d => d.code), image: DRAW.readable, fits: DRAW.fits(exam) });
+  f.faults = [...f.faults.filter(x => x.code === "student"), ...r.faults]; f.dropped = r.dropped; f.version = r.version; f.earlier = r.earlier; f.unanswered = r.unanswered; f.short = r.short; f.stated = r.stated;
+  if (r.held) { f.outcome = "held"; return; }
+  const before = REC.files.find(x => x !== f && GLU.isIn(x) && x.student_id === f.student_id), had = before || REC.files.find(x => x !== f && x.number && x.student_id === f.student_id);
+  f.number = had ? had.number : GLU.drawNumber(new Set(REC.files.map(x => x.number).filter(Boolean)), roster.size);
+  const b = await DRAW.body(exam, f.number, r.answers); if (b.cut.length) f.cut = b.cut;
+  await GLW.writeFile(await sub(root, "output", "bodies"), f.number + ".pdf", b.bytes);
+  if (before) { before.outcome = "not_used"; before.why = "replaced"; }
+  f.outcome = f.decisions.some(d => d.what === "let_in") ? "let_in" : "taken_in"; added.push(f.number);
+}
+
+// ---------------------------------------------------------------- 3 what is written
+// The record and the name map first: no answer page is in grading before the page that says whose it is.
+async function writeAll(added, by) {
+  progress(1, W("24 writing"));
+  const id = await sub(root, "identity"), out = await sub(root, "output"), g = await sub(root, "grading"), inn = REC.files.filter(GLU.isIn).sort((a, b) => a.number < b.number ? -1 : 1);
+  await GLW.writeFile(id, "submissions.json", JSON.stringify(REC, null, 1) + "\n");
+  await GLW.writeFile(id, "matches.csv", GLU.matchesCsv(REC.files, s => roster.get(s) || ""));
+  const pages = GLP.answerPages(exam).join(" ");
+  await GLW.writeFile(out, "manifest.csv", ["exam_number,pages_present,pages_missing,layout", ...inn.map(f => [f.number, pages, "", exam.layout].join(","))].join("\n") + "\n");
+  const of = o => REC.files.filter(f => f.outcome === o).length;                                                // counts and booklet numbers only
+  await GLW.writeFile(out, "record.json", JSON.stringify({ kind: "submissions", exam: exam.code, layout: exam.layout, takes: REC.takes.length, files: REC.files.length, taken_in: of("taken_in"), let_in: of("let_in"), held: of("held"), kept_out: of("kept_out"), not_used: of("not_used"),
+    late: inn.filter(f => f.late).length, booklets: inn.map(f => f.number) }, null, 2) + "\n");
+  // the grading folder: the layout and the questions once, then the answer pages in number order
+  if (!(await readJSON(g, "exam", "exam.json")) || !(await gradingBegun())) {
+    const ge = await sub(g, "exam"); await GLW.writeFile(ge, "exam.json", examText);
+    const q = await listOf(await dirOr(root, "exam", "questions")), gq = await sub(ge, "questions"); for (const [n, h] of q) if (/\.png$/i.test(n)) await GLW.writeFile(gq, n, await (await h.getFile()).arrayBuffer());
+  }
+  const from = await sub(out, "bodies"), to = await sub(g, "bodies"), there = new Set((await listOf(to)).map(x => x[0]));
+  for (const f of inn) if (added.includes(f.number) || !there.has(f.number + ".pdf")) await GLW.writeFile(to, f.number + ".pdf", await (await (await from.getFileHandle(f.number + ".pdf")).getFile()).arrayBuffer());
+  await sub(g, "checkout"); await sub(g, "results");
+  const rec = await sub(root, "record"), old = await readJSON(rec, "steps.json"), steps = old && Array.isArray(old.steps) ? old.steps : [];
+  steps.push({ step: "submissions_taken_in", at: new Date().toISOString(), by, version: exam.exam_record.version, made_by: await madeBy(), result: `${added.length} answer-page files written; ${inn.length} in, ${of("held")} held` });
+  await GLW.writeFile(rec, "steps.json", JSON.stringify({ gradeloop_steps: 1, steps }, null, 2) + "\n");
+  log(`${added.length} answer-page files written; ${inn.length} in, ${of("held")} held, ${of("kept_out")} kept out, ${of("not_used")} not used`);
+}
+
+// ---------------------------------------------------------------- 4 a held file: let in, or kept out (E83)
+// what: "let_in" or "kept_out"; sid: the student the instructor picked, when that is what held it
+async function decide(f, what, by, reason, sid) {
+  if (f.outcome !== "held" || !by.trim() || !reason.trim()) return;
+  const held = f.faults.at(-1).code; if (what === "let_in" && (GLU.CANNOT_LET_IN.has(held) || (held === "student" && !roster.has(sid)))) return;
+  return start2(async () => {
+    const added = [];
+    f.decisions.push({ what, code: held, by: by.trim(), at: new Date().toISOString(), reason: reason.trim() });
+    if (what === "kept_out") f.outcome = "kept_out";
+    else {
+      if (held === "student") f.student_id = sid;
+      const x = GLU.sortOut([{ file: "", student_id: f.student_id, upload: f.upload, why: "" }], REC.files.filter(y => y !== f), await gradingBegun())[0];
+      if (x.fate !== "check") { f.outcome = "not_used"; f.why = x.why || "earlier"; }
+      else await checkAndPlace(f, async () => { if (!f.saved) throw new Error("zip"); let d = await sub(root, "submissions"); const p = f.saved.split("/"); d = await d.getDirectoryHandle(p[0]); return (await d.getFileHandle(p.slice(1).join("/"))).getFile(); }, added);
+    }
+    await writeAll(added, by.trim());
+  });
+}
+async function start2(fn) {
+  $("err").textContent = "";
+  return GLW.whileBusy(async () => { try { const r = await GLW.whileWriting(async () => { show("work"); progress(0, W("24 writing")); await LOADED; await fn(); }, root); show("result"); if (r !== GLW.REFUSED) draw(); return r; }
+    catch (e) { show("result"); $("err").textContent = W("24 stopped", { why: e && e.message ? e.message : e }); log("STOP: " + (e && e.message ? e.message : e)); } });
+}
+
+function draw() {
+  show("result"); const of = o => REC.files.filter(f => f.outcome === o), inn = REC.files.filter(GLU.isIn), who = f => f.student_id ? roster.get(f.student_id) || f.student_id : "", unit = id => { const b = exam.boxes.find(x => x.unit_id === id); return b ? b.name : id; };
+  const gone = [...roster].filter(([s]) => !REC.files.some(f => f.student_id === s));
+  $("nums").innerHTML = [["25 in", inn.length], ["25 late", inn.filter(f => f.late).length], ["25 held", of("held").length], ["25 kept out", of("kept_out").length], ["25 not used", of("not_used").length], ["25 no file", gone.length]]
+    .map(([k, n]) => `<div data-n="${k.slice(3)}"><b>${n}</b>${esc(W(k))}</div>`).join("");
+  const spot = x => [x.unit ? unit(x.unit) : "", x.entry || "", x.what || "", x.carries || "", x.characters ? `${x.characters}/${x.most}` : "", x.images ? `${x.images}/${x.takes}` : ""].filter(Boolean).join(" ");
+  $("heldBox").innerHTML = of("held").map(f => { const i = REC.files.indexOf(f), at = f.faults.at(-1).code;
+    return `<div class="card" data-held="${i}" data-code="${at}"><b class="file">${esc(who(f) || f.file)}</b>${f.late ? " " + esc(W("25 late")) : ""}
+      <p>${esc(W("26 " + at))}</p><ul>${f.faults.filter(x => x.code === at && spot(x)).map(x => `<li class="file">${esc(spot(x))}</li>`).join("")}</ul>
+      ${at === "student" ? `<div class="row"><select data-sid aria-label="${esc(W("27 student"))}"><option value="">${esc(W("27 student"))}</option>${[...roster].map(([s, n]) => `<option value="${esc(s)}">${esc(n)} (${esc(s)})</option>`).join("")}</select></div>` : ""}
+      <p class="muted">${esc(W(GLU.CANNOT_LET_IN.has(at) ? "27 cannot let in" : "27 means " + at))}</p>
+      <div class="row"><input data-reason type="text" autocomplete="off" aria-label="${esc(W("27 reason"))}" placeholder="${esc(W("27 reason"))}">
+        ${GLU.CANNOT_LET_IN.has(at) ? "" : `<button data-do="let_in">${esc(W("27 let in"))}</button>`}<button class="quiet" data-do="kept_out">${esc(W("27 keep out"))}</button></div></div>`; }).join("");
+  $("heldBox").querySelectorAll("[data-held]").forEach(card => {
+    const f = REC.files[+card.dataset.held], reason = card.querySelector("[data-reason]"), sid = card.querySelector("[data-sid]");
+    const ready = () => card.querySelectorAll("[data-do]").forEach(b => { const why = !$("by").value.trim() ? W("27 name first") : !reason.value.trim() ? W("27 reason first") : b.dataset.do === "let_in" && sid && !sid.value ? W("27 student first") : ""; GLW.need(b, why ? "grey" : b.dataset.do === "let_in" ? "need" : "", why); });
+    reason.oninput = ready; if (sid) sid.onchange = ready; $("by").addEventListener("input", ready); ready();
+    card.querySelectorAll("[data-do]").forEach(b => b.onclick = () => { if (b.getAttribute("aria-disabled") !== "true") return decide(f, b.dataset.do, $("by").value, reason.value, sid ? sid.value : f.student_id); });
+  });
+  const list = (key, rows) => rows.length ? `<details class="card" data-list="${key.slice(3)}"><summary>${esc(W(key))} (${rows.length})</summary><ul>${rows.map(r => `<li class="file">${esc(r)}</li>`).join("")}</ul></details>` : "";
+  $("notes").innerHTML = list("28 being graded", of("not_used").filter(f => f.why === "being_graded").map(who)) + list("25 late list", inn.filter(f => f.late).map(who)) + list("29 short", inn.flatMap(f => f.short.map(s => `${f.number}, ${unit(s.unit)}: ${s.words}/${s.asked}`)))
+    + list("25 earlier version", inn.filter(f => f.earlier).map(f => `${who(f)}: ${f.version}`)) + list("25 let in list", of("let_in").map(who)) + list("25 dropped", inn.flatMap(f => f.dropped.map(d => `${f.number}: ${d.key || d.entry}`))) + list("25 no file list", gone.map(x => x[1]));
+  $("nextBox").classList.toggle("hide", !inn.length); if (inn.length) GLW.continueBar($("subNext"), root); paint();
+}
+</script>
+</body>
+</html>

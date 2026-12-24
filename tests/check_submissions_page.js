@@ -1,0 +1,167 @@
+// Check the page that takes in an assignment's submissions, and that the steps after it run on what it writes
+// (order 0600 of 24 December 2026, D1 to D4; E137, E140, E142).
+//
+//   cd <the GradeLoop folder>
+//   node tests/check_submissions_page.js [folder]     (Node 22 or later, Playwright, one worker; about two minutes)
+//
+// An invented class of nine (numbers start with 99) and a download named as Canvas names one, made here and put in the
+// browser's private storage. Each later step is the shipped page, not changed for this. The model on this computer is a
+// stand-in; no AI provider is called. With a folder named, two answer pages are saved there as pictures, to look at.
+// Serves this folder on http://127.0.0.1:8823, GET only.
+"use strict";
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path"), http = require("http"), zlib = require("zlib");
+const F = require("./submissions_fixture.js");
+const ROOT = path.resolve(__dirname, ".."), PORT = 8823, B = `http://127.0.0.1:${PORT}/`, V = () => "?noauto=1&v=" + Date.now(), J = JSON.stringify, SHOW = process.argv[2], results = [];
+const check = (name, ok, detail) => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail !== undefined ? "  (" + (typeof detail === "string" ? detail : J(detail)).slice(0, 1500) + ")" : ""}`); };
+
+// ---- the class
+const SID = i => "99000000" + i, CID = i => String(120100 + i), NAME = i => `Testfam${i}, Testgiv${i}`, CN = i => `testfam${i}testgiv${i}`;
+const classlist = "student_id,name,section\n" + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `${SID(i)},"${NAME(i)}",ENG 99 001 WQ 2027\n`).join("");
+const gradebook = "Student,ID,SIS User ID,SIS Login ID,Section,Homework 1 (987)\n    Points Possible,,,,,30\n" + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `"${NAME(i)}",${CID(i)},${SID(i)},login99${i},ENG 99 001 WQ 2027,\n`).join("");
+// a photo's hidden data: turned a quarter, an author and a place; the picture itself is not touched
+function withHidden(jpg) {
+  const author = Buffer.from("Testfam1 Author\0"), t = Buffer.alloc(38); t.write("II*\0", 0, "latin1"); t.writeUInt32LE(8, 4); t.writeUInt16LE(2, 8);
+  t.writeUInt16LE(0x112, 10); t.writeUInt16LE(3, 12); t.writeUInt32LE(1, 14); t.writeUInt16LE(6, 18); t.writeUInt16LE(0x13B, 22); t.writeUInt16LE(2, 24); t.writeUInt32LE(author.length, 26); t.writeUInt32LE(38, 30);
+  const seg = (m, b) => { const h = Buffer.from([0xff, m, 0, 0]); h.writeUInt16BE(b.length + 2, 2); return Buffer.concat([h, b]); };
+  return Buffer.concat([jpg.subarray(0, 2), seg(0xE1, Buffer.concat([Buffer.from("Exif\0\0"), t, author])), seg(0xFE, Buffer.from("GPS 38.5382N Testplace99")), jpg.subarray(2)]);
+}
+// everything in a PDF that can be read: its bytes, and every packed stream unpacked
+function pdfInside(b) {
+  const parts = [b.toString("latin1")]; let at = 0, s;
+  while ((s = b.indexOf("stream", at)) >= 0) { at = s + 6; if (b.subarray(s - 3, s).toString() === "end") continue; const from = b[at] === 13 ? at + 2 : at + 1, e = b.indexOf("endstream", from); if (e < 0) break;
+    try { const u = zlib.inflateSync(b.subarray(from, e), { finishFlush: zlib.constants.Z_SYNC_FLUSH }); if (u.length < 1e6) parts.push(u.toString("latin1")); } catch (x) {} at = e; }
+  return parts.join("\n").replace(/<([0-9A-Fa-f]{4,})>/g, (_, h) => "<" + Buffer.from(h, "hex").toString("latin1") + ">" + _);
+}
+
+(async () => {
+  const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2" };
+  const srv = http.createServer((req, res) => { const f = path.join(ROOT, path.normalize(decodeURIComponent(req.url.split("?")[0])));
+    if (req.method !== "GET" || !f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); res.end(fs.readFileSync(f)); });
+  await new Promise(r => srv.listen(PORT, "127.0.0.1", r));
+  const b = await chromium.launch();
+  try {
+    const p = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage(), errs = [], outside = [], asked = []; p.setDefaultTimeout(120000); p.on("pageerror", e => errs.push(e.message));
+    let named = null;                                            // the booklet whose typed answer holds a name
+    await p.route(u => !u.href.startsWith(B) && !/^(blob|data):/.test(u.href), async r => { const u = r.request().url(), json = o => r.fulfill({ contentType: "application/json", body: J(o) });
+      if (u === "http://127.0.0.1:11434/api/tags") return json({ models: [{ name: "qwen2.5vl:7b", digest: "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc" }] });
+      if (u === "http://127.0.0.1:11434/api/chat") { const box = await p.evaluate(() => document.getElementById("namesProgress").getAttribute("data-gl-checking")); asked.push(box);
+        return json({ done_reason: "stop", message: { content: J({ handwriting: "working", names: box === `${named}/1(b)` ? ["Testfam2"] : [], numbers: [], emails: [] }) } }); }
+      outside.push(u); return r.abort(); });
+
+    // ---- the assignment folder, as Publish leaves it, and the class list
+    await p.goto(B + "GradeLoop_submissions.html" + V());
+    const [jpg, png] = await p.evaluate(async () => { const c = document.createElement("canvas"); c.width = 1200; c.height = 800; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 1200, 800); x.fillStyle = "#111"; x.fillRect(100, 60, 1000, 30); x.font = "80px sans-serif"; x.fillText("TOP of a drawing", 200, 300);
+      const url = t => c.toDataURL(t, 0.9).split(",")[1]; return [url("image/jpeg"), url("image/png")]; }).then(a => a.map(x => Buffer.from(x, "base64")));
+    const units = F.EXAM.boxes.map((x, n) => ({ n, name: x.name, points: x.points, ...F.RECORD.units[n] }));
+    const rubric = i => ({ question: F.EXAM.boxes[i].name, points: F.EXAM.boxes[i].points, mode: "add", answer: "invented", items: [{ id: "a", pts: F.EXAM.boxes[i].points, text: "right" }, { id: "none", pts: 0, text: "none" }], status: "approved", approved_by: "A. Tester99", approved_at: "2027-01-04T00:00:00Z" });
+    const folder = { "exam/exam.json": J(F.EXAM), "exam/publish.json": J(F.PUBLISHED), "record/v2/exam_record.json": J({ units }), "classlist/classlist.csv": classlist, "classlist/gradebook_99.csv": gradebook };
+    for (const i of [0, 1, 2, 3]) { folder[`exam/questions/q0${i}.png`] = png; folder[`grading/rubric/q0${i}.json`] = J(rubric(i)); }
+    const put = (dir, files) => p.evaluate(async ([dir, files]) => { const top = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir, { create: true });
+      for (const [f, b64] of files) { const parts = f.split("/"); let d = top; for (const q of parts.slice(0, -1)) d = await d.getDirectoryHandle(q, { create: true });
+        const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); await w.close(); } }, [dir, Object.entries(files).map(([f, x]) => [f, Buffer.from(x).toString("base64")])]);
+    const tree = async (dir = "hw99") => Object.fromEntries((await p.evaluate(async dir => { const out = [], walk = async (d, pre) => { for await (const [n, h] of d.entries()) { if (h.kind === "directory") { await walk(h, pre + n + "/"); continue; }
+      const u = new Uint8Array(await (await h.getFile()).arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); out.push([pre + n, btoa(s)]); } };
+      await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle(dir), ""); return out; }, dir)).map(([n, x]) => [n, Buffer.from(x, "base64")]));
+    await put("hw99", folder);
+
+    // ---- the download: eleven files
+    const HID = withHidden(jpg), photo = { jpg: () => HID }, long = "An answer in many short lines.\n".repeat(90);
+    const files = [
+      [`${CN(1)}_${CID(1)}_5001_ENG99_HW1.bsz`, F.bsz({ ...photo, images: { q02: 2 }, answers: { q00: "The gain is $A_v = -g_m R_C$, or 50% less at 5\u2220 30\u00B0.\n\n$$\\int_0^T v^2\\,dt = \\frac{1}{2}$$\nBroken: $\\frac{1}{$ and hidden: $\\phantom{abc}$. \u4F60\u597D \u{1F600} \uE123\u0007" } })],
+      [`${CN(2)}_LATE_${CID(2)}_5002_x.bsz`, F.bsz({ ...photo, answers: { q01: "My name is Testfam2 and I say one two three" } })],
+      [`${CN(3)}_${CID(3)}_5003_x.bsz`, F.bsz({ ...photo, change: x => { x.assignment_fingerprint = F.OTHER; } })],
+      [`${CN(4)}_${CID(4)}_5004_x.zip`, F.bsz(photo)],
+      [`${CN(5)}_${CID(5)}_5005_x.bsz`, F.bsz({ answers: { q00: null, q01: null, q02: null, q03: null }, images: { q02: 0, q03: 0 } })],
+      [`${CN(6)}_${CID(6)}_5006_x.bsz`, F.bsz({ ...photo, answers: { q00: long } })],
+      [`${CN(7)}_${CID(7)}_5007_x.bsz`, F.bsz({ ...photo, answers: { q00: "the earlier file" } })],
+      [`${CN(7)}_${CID(7)}_5017_x-1.bsz`, F.bsz({ ...photo, change: x => { x.student_name = NAME(7); x.assignment_fingerprint = F.OLD; } })],
+      [`${CN(8)}_${CID(8)}_5008_x.bsz`, Buffer.from("this is not a zip file, whatever its name says")],
+      ["strangertest_777_5010_x.bsz", F.bsz(photo)], ["ENG99_no_canvas_name.bsz", F.bsz(photo)],
+    ];
+    const anon = F.zip([["anon_Ab3dE_5001_x.bsz", F.bsz(photo)]]);
+    await put("dl99", { "submissions.zip": F.zip(files.map(([n, x]) => [n, x, { store: true }])), "anon.zip": anon, "newer.zip": F.zip([[`${CN(1)}_${CID(1)}_5101_x.bsz`, F.bsz({ ...photo, answers: { q00: "a newer answer" } })], [`${CN(9)}_${CID(9)}_5109_x.bsz`, F.bsz(photo)]]) });
+
+    const until = (fn, arg, ms = 180000) => p.waitForFunction(fn, arg, { timeout: ms }), idle = async () => { await p.waitForTimeout(100); await until(() => !document.body.hasAttribute("data-gl-busy")); };
+    const openPage = async () => { await p.goto(B + "GradeLoop_submissions.html" + V()); await p.evaluate(async () => { await openAssignment(await (await navigator.storage.getDirectory()).getDirectoryHandle("hw99")); }); await p.fill("#by", "A. Tester99"); };
+    const takeZip = async name => { await p.evaluate(name => { window.showOpenFilePicker = async () => [await (await (await navigator.storage.getDirectory()).getDirectoryHandle("dl99")).getFileHandle(name)]; }, name); await p.click("#pickZip"); await idle(); };
+    const rec = async () => JSON.parse((await tree())["identity/submissions.json"].toString()), one = (R, i, up) => R.files.find(f => f.file.startsWith(`${CN(i)}_`) && (!up || f.upload === up));
+
+    await openPage();
+    await takeZip("anon.zip"); const t0 = await tree();
+    check("P1 anonymous grading: it stops before anything is written, and says so", /words 22/.test(await p.textContent("#err")) && !Object.keys(t0).some(n => /^(identity|submissions|output)\//.test(n)), await p.textContent("#err"));
+    const T0 = Date.now(); await takeZip("submissions.zip"); const secs = (Date.now() - T0) / 1000;
+    const t1 = await tree(), R1 = JSON.parse((t1["identity/submissions.json"] || "null").toString()) || { files: [] }, code = f => f && f.outcome === "held" ? f.faults.at(-1).code : f && f.outcome;
+    const got = [one(R1, 1), one(R1, 2), one(R1, 3), one(R1, 4), one(R1, 5), one(R1, 6), one(R1, 7, "5007"), one(R1, 7, "5017"), one(R1, 8), ...R1.files.filter(f => /^(stranger|ENG99)/.test(f.file)).sort((a, b) => a.file < b.file ? 1 : -1)].map(code);
+    check("P2 each of the eleven files has the outcome its fault calls for", J(got) === J(["taken_in", "taken_in", "assignment", "ending", "taken_in", "length", "not_used", "taken_in", "payload", "student", "student"]), [got, await p.textContent("#err")]);
+    const r2 = one(R1, 2), r7 = one(R1, 7, "5017"), r5 = one(R1, 5); if (r2) named = r2.number;
+    check("P3 late is marked and not held; an earlier version is marked; a dropped name is recorded by place; empty units are recorded", r2.late && !one(R1, 1).late && r7.earlier && r7.version === 1 && J(r7.dropped) === '[{"key":"student_name"}]' && r5.unanswered.length === 4, [r2, r7, r5]);
+    check("P4 every file is kept as it came, with its fingerprint", files.every(([n, x]) => { const f = R1.files.find(y => y.file === n); return f && f.sha256 === F.sha(x) && F.sha(t1["submissions/" + f.saved]) === f.sha256; }));
+    const nums = R1.files.filter(f => f.number).map(f => f.number).sort(), bodies = pre => Object.keys(t1).filter(n => n.startsWith(pre)).map(n => n.slice(pre.length, -4)).sort();
+    check("P5 one PDF by booklet number for each file taken in, in output and in grading, and the name map joins them", nums.length === 4 && new Set(nums).size === 4 && J(bodies("grading/bodies/")) === J(nums) && J(bodies("output/bodies/")) === J(nums) && t1["identity/matches.csv"].toString().includes(`${r2.number},${SID(2)},"${NAME(2)}",matched`));
+    check("P6 the grading folder: the layout and the questions as Publish made them, the rubrics kept", t1["grading/exam/exam.json"].equals(t1["exam/exam.json"]) && [0, 1, 2, 3].every(i => t1[`grading/exam/questions/q0${i}.png`].equals(png) && t1[`grading/rubric/q0${i}.json`]));
+    console.log(`      eleven files taken in ${secs.toFixed(1)} s, Python's start included`);
+
+    // ---- D2: nothing in grading or output says who
+    const WHO = [...Array(9)].flatMap((_, i) => [`Testfam${i + 1}`, `Testgiv${i + 1}`, CN(i + 1), SID(i + 1), CID(i + 1), `login99${i + 1}`]).concat(files.map(f => f[0]), ["_5001_", "_5017_", "Testplace99", "GPS ", "Exif", "Author", "A. Tester99"]);
+    const leaks = t => Object.keys(t).filter(n => /^(grading|output)\//.test(n) && !/^grading\/(rubric|ai|results|checkout)\//.test(n)).flatMap(n => { const s = n + "\n" + (/\.pdf$/.test(n) ? pdfInside(t[n]) : t[n].toString("latin1")); return WHO.filter(w => s.toLowerCase().includes(w.toLowerCase())).map(w => [n, w]); });
+    check("N1 no name, ID, Canvas number, Canvas file name, photo author or place anywhere in grading or output, PDFs unpacked", !leaks(t1).length, leaks(t1));
+    check("N2 the same search finds them where they belong: the name map, the record and the original photo", ["Testfam2", SID(2)].every(w => t1["identity/matches.csv"].toString().includes(w)) && HID.includes("Testplace99") && /Testfam1/.test(HID.toString("latin1")));
+
+    // ---- D3: each answer is in its box, cut as the later steps cut it
+    const looks = await p.evaluate(async nums => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("hw99"), out = {}, PX = 7.87;
+      for (const n of nums) { const doc = await GLW.openPdf({ data: new Uint8Array(await (await (await (await (await d.getDirectoryHandle("grading")).getDirectoryHandle("bodies")).getFileHandle(n + ".pdf")).getFile()).arrayBuffer()) }), o = { pages: doc.numPages, sizes: new Set(), cut: {} };
+        for (let k = 1; k <= doc.numPages; k++) { const pg = await doc.getPage(k), v1 = pg.getViewport({ scale: 1 }); o.sizes.add(v1.width.toFixed(1) + "x" + v1.height.toFixed(1)); if (k === 1) { o.cover = (await pg.getTextContent()).items.map(x => x.str).join("|"); continue; }
+          const vp = pg.getViewport({ scale: PX * 25.4 / 72 }), c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); await pg.render({ canvasContext: x, viewport: vp }).promise;
+          const [x0, y0, x1, y1] = [15, 20, 200.9, 312], cc = document.createElement("canvas"); cc.width = (x1 - x0 + 4) * PX; cc.height = (y1 - y0 + 4) * PX; const y = cc.getContext("2d"); y.drawImage(c, (x0 - 2) * PX, (y0 - 2) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
+          const D = y.getImageData(0, 0, cc.width, cc.height), ink = (ax, ay, bx, by) => { let s = 0; for (let j = Math.floor(ay * PX); j < by * PX; j++) for (let i = Math.floor(ax * PX); i < bx * PX; i++) if (D.data[(j * cc.width + i) * 4] < 170) s++; return s; };
+          o.cut[k - 1] = { blank: GLW.trimBlank(cc, PX).cut === "blank", margins: ink(2, 2, 187, 9.5) + ink(2, 288, 187, 293), wide: ink(20, 12, 187, 30), low: ink(20, 100, 187, 200) }; if (n === nums[0] && k === 2) out.picture = c.toDataURL("image/png"); if (n === nums[0] && k === 5) out.picture2 = c.toDataURL("image/png"); }
+        o.sizes = [...o.sizes]; await GLW.closePdf(doc); out[n] = o; } return out; }, [one(R1, 1).number, r5.number]);
+    const L1 = looks[one(R1, 1).number], L5 = looks[r5.number], blanks = L => Object.values(L.cut).map(x => +x.blank).join("");
+    check("A1 a cover and the layout's six pages, all of one size, the cover with the booklet number", L1.pages === 7 && J(L1.sizes) === '["612.0x936.0"]' && L1.cover.includes(one(R1, 1).number), [L1.pages, L1.sizes, L1.cover]);
+    check("A2 every answer given is in its box; every one not given is a white box, blank by the exam route's own rule", blanks(L1) === "000000" && blanks(L5) === "111111", [blanks(L1), blanks(L5)]);
+    check("A3 nothing is drawn where Return prints the score and the comment", Object.values(L1.cut).every(x => x.margins === 0), L1.cut);
+    if (SHOW) { fs.mkdirSync(SHOW, { recursive: true }); fs.writeFileSync(path.join(SHOW, "typed.png"), Buffer.from(looks.picture.split(",")[1], "base64")); fs.writeFileSync(path.join(SHOW, "image.png"), Buffer.from(looks.picture2.split(",")[1], "base64")); }
+    const M = await p.evaluate(() => { const k = t => DRAW.piecesOf(t).map(x => x.ch !== undefined ? "." : x.typeset ? "M" : "A").join(""); return { ok: k("$\\frac12$$$x^2$$"), bad: ["$\\frac{1}{$", "$\\phantom{a}$", "$\\color{white}x$", "$50% of x$", "$\\def\\a{b}$", "$\\nosuch$", "$\\href{http://x}{y}$", "$ $"].map(k).join(""), kept: DRAW.piecesOf("a $\\phantom{abc}$")[2].html, escaped: k("$50\\%$"),
+      chars: ["\u03A9", "\u2220", "\u2225", "\u4F60", "\u{1F600}", "\uE123", "\u0007", "\u202E"].map(DRAW.canDraw).join() }; });
+    check("A4 mathematics is typeset; a broken piece, or one that hides something, is shown as typed with its mark", M.ok === "MM" && M.bad === "AAAAAAAA" && M.escaped === "M" && M.kept.includes("$\\phantom{abc}$") && /words 30/.test(M.kept), M);
+    check("A5 angle, parallel, Chinese and emoji come from the computer's own fonts; what no font has, and what turns text around, becomes its code", M.chars === "true,true,true,true,true,false,false,false", M.chars);
+    const fits = await p.evaluate(async () => { const R = [15, 20, 200.9, 312], T = { prose: "The output voltage follows the input. ".repeat(110).slice(0, 4000), wide: "W".repeat(4000), lines81: "a\n".repeat(80) + "a", lines90: "a\n".repeat(89) + "a", tall: "$$\\frac{\\frac{a}{b}}{\\frac{c}{d}}$$\n".repeat(40), broad: "$" + "x+".repeat(300) + "x$", oneWide: "$\\text{" + "x".repeat(400) + "}$" }, o = {};
+      for (const [k, t] of Object.entries(T)) { const r = await DRAW.setText(t, R); o[k] = r && r.pt; } return o; });
+    check("A6 the fit, on the drawn page: 4,000 characters of prose at 10.5 pt; 4,000 wide letters smaller; 90 short lines, tall and unbreakable mathematics do not fit", fits.prose === 10.5 && fits.wide && fits.wide < 10.5 && fits.lines81 === 8 && fits.lines90 === null && fits.tall === null && fits.oneWide === null, fits);
+
+    // ---- let in and keep out
+    const act = async (i, what, sid) => { const at = R => R.files.indexOf(i(R)), k = at(await rec()), c = `[data-held="${k}"]`; if (sid) await p.selectOption(c + " [data-sid]", sid); await p.fill(c + " [data-reason]", "invented reason"); await p.click(`${c} [data-do="${what}"]`); await idle(); return (await rec()).files[k]; };
+    const before = await p.evaluate(() => document.querySelector('[data-code="payload"] [data-do="let_in"]') === null && document.querySelector('[data-code="ending"] [data-do="let_in"]').getAttribute("aria-disabled"));
+    check("L1 a file that cannot be opened has no Let in; the others wait for a reason", before === "true", String(before));
+    const l4 = await act(R => one(R, 4), "let_in"), l8 = await act(R => one(R, 8), "kept_out"), d4 = l4.decisions[0];
+    check("L2 let in and kept out, each with the name, the time and the reason", l4.outcome === "let_in" && /^\d{3}$/.test(l4.number) && d4.code === "ending" && d4.by === "A. Tester99" && d4.reason === "invented reason" && !isNaN(Date.parse(d4.at)) && l8.outcome === "kept_out" && l8.decisions[0].what === "kept_out" && !l8.number, [l4, l8]);
+    const l6 = await act(R => one(R, 6), "let_in"); check("L3 a long answer let in fills its page, and the record says it was cut", l6.outcome === "let_in" && J(l6.cut) === '["q00"]', l6);
+    const ls = await act(R => R.files.find(f => /^stranger/.test(f.file)), "let_in", SID(3)); check("L4 a file from no known student goes to the student the instructor picks", ls.outcome === "let_in" && ls.student_id === SID(3), ls);
+    const late3 = await act(R => one(R, 3), "let_in"); check("L5 an older file from a student already in does not replace the later one", late3.outcome === "not_used" && late3.why === "earlier", late3);
+
+    // ---- the same download again, then a newer one, before and after grading begins
+    const s1 = await tree(), b1 = n => F.sha(s1[`grading/bodies/${n}.pdf`]);
+    await takeZip("submissions.zip"); const s2 = await tree(), R2 = JSON.parse(s2["identity/submissions.json"].toString());
+    check("S1 the same download again changes no answer page and adds no file to the record", R2.files.length === 11 && R2.takes.at(-1).already_in === 11 && Object.keys(s1).filter(n => /bodies/.test(n)).every(n => s1[n].equals(s2[n])), [R2.files.length, R2.takes.at(-1)]);
+
+    // ---- the later steps, as they are: Check for names
+    const inFolder = (page, call) => p.goto(B + page + V()).then(() => p.waitForTimeout(500)).then(() => p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("hw99"); window.showDirectoryPicker = async () => d; if (typeof openFolder === "function") await openFolder(d, "exam"); }));
+    await inFolder("GradeLoop_names.html"); await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent));
+    const blank = await p.$$eval("[data-gl-box]", x => x.map(e => e.dataset.glBox).sort()); await p.click("#blankGo"); await until(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent));
+    check("G1 Check for names runs: the empty units are found blank, and only typed answers are looked at", J(blank) === J(["1(a)", "1(b)", "1(c)"].map(q => `${r5.number}/${q}`)) && asked.length === 6 * 3 && !asked.some(x => /1\(d\)/.test(x)), [blank, asked]);
+    const held = await p.$$eval("[data-clear]", x => x.map(e => e.dataset.clear)); check("G2 the typed answer with a planted name is held, and no other", J(held) === J([`1|${named}`]), held);
+
+    // ---- once that has begun: a newer file from a student who is in is recorded and not used; a new student is added and is still to check
+    await openPage(); await takeZip("newer.zip"); const s3 = await tree(), R3 = JSON.parse(s3["identity/submissions.json"].toString()), n1 = one(R3, 1, "5101"), n9 = one(R3, 9);
+    check("S2 after that, a newer file is recorded and the first one stays; the page shows it", n1.outcome === "not_used" && n1.why === "being_graded" && F.sha(s3[`grading/bodies/${one(R3, 1, "5001").number}.pdf`]) === b1(one(R3, 1, "5001").number) && (await p.$$eval('[data-list="being graded"] li', x => x.length)) === 1, n1);
+    asked.length = 0; await inFolder("GradeLoop_names.html"); await idle(); const line = await p.textContent("#sumLine");
+    check("S3 a student added after the blank boxes were confirmed is still to be checked for names", n9.outcome === "taken_in" && /18 of 21 answers checked/.test(line), [n9.outcome, line]);
+    check("N3 after every one of these steps, still nothing in grading or output says who", !leaks(s3).length, leaks(s3));
+    check("no page errors, and no request outside this computer", !errs.length && !outside.length, [errs, outside]);
+    await p.evaluate(async () => { const t = await navigator.storage.getDirectory(); for (const d of ["hw99", "dl99"]) await t.removeEntry(d, { recursive: true }); });
+  } catch (e) { check("the run", false, e && e.stack); }
+  finally { await b.close(); srv.close(); }
+  const bad = results.filter(x => !x).length; console.log(bad ? `FAIL: ${bad} of ${results.length}` : `PASS: ${results.length} checks`); process.exit(bad ? 1 : 0);
+})();
