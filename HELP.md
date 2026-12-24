@@ -1,314 +1,420 @@
-# Help
+<p><img src="docs/logo.svg" alt="GradeLoop" width="64"></p>
 
-**Using GradeLoop, step by step.**
+# GradeLoop Help
 
-GradeLoop takes a paper exam from the exam you write to the graded exams your students get back, in six steps. Everything runs in Google Chrome or Microsoft Edge on your own computer; the files stay on that computer, except the cut-out answers you yourself send, after confirming, to an AI service in the AI reader. Each GradeLoop page has a **Help** link that opens this page at its own step.
+**[Help for instructors](#what-gradeloop-is)** · **[Help for assistant graders](#for-assistant-graders)**
 
-## The first time
+## What GradeLoop is
 
-**Installing GradeLoop** (getting it from GitHub, installing Python if needed, the first start) is set out click by click in `INSTALL.md`, in the GradeLoop folder and on GitHub. In short: double-click the starter for your system (`start_GradeLoop.cmd` on Windows, `start_GradeLoop.command` on macOS, `start_GradeLoop.sh` on Linux) and leave its window open; the first start downloads the libraries GradeLoop's pages run on (about 40 MB), and after that GradeLoop needs no network, except for the AI reader's calls. Closing the starter's window stops GradeLoop.
+GradeLoop takes work your students write on paper, an exam, homework or a lab assignment, from the questions you wrote to the graded work your students get back. (This Help says "exam" for all three.)
 
-## Starting: the door and Your exams
+GradeLoop has no server or cloud storage of GradeLoop's own: your students' scans, answers and grades are files in the exam folder on the instructor's computer, and GradeLoop puts no copy anywhere else. If you choose to grade in Gradescope, you upload the exams, with names, to Gradescope yourself; GradeLoop only makes the files.
 
-**The door** is GradeLoop's first screen. It asks one thing: the folder that holds your exams. **Yes: open it** opens that folder; **No: help me make one** opens a window at Documents, where you press **New folder**, name it (for example `GradeLoop exams`) and press **Select Folder**. Your browser (Chrome or Edge) then asks to let GradeLoop see the folder: press **Allow**. GradeLoop refuses one exam's folder, the GradeLoop program folder and system folders here, each with a line saying why.
+Nothing of GradeLoop is on the web: no website, no online server, no account. GradeLoop is a local app that runs on your own computer. GradeLoop's pages appear in your web browser, but using the browser does not mean using the internet: the pages come from a small local server on your own computer (`127.0.0.1`, reachable from nothing else), not from the web.
 
-**Your exams** lists every exam in that folder by title and term, newest first, with the step each is at; **Open** shows its board. **A new exam** starts the check-in: how GradeLoop can help with your exam, a few questions, then **Register the exam**, which makes the exam's own folder, and the agreement to sign. **Only format an exam** is one page. Exams made before the check-in are listed by folder name under **Exams made before the check-in**, and open on **About**, as before.
+GradeLoop **never** sends a student's name, ID, booklet number, whole page or grade anywhere. Students' names, IDs and work stay on the instructor's computer, with one exception, AI assistance, below. Assistant graders see answers by booklet number only.
 
-**The board** shows the exam's steps, what is done and **You are here**, and one button, **Continue**, which opens the next step's page on this exam: nothing to choose.
+Before you use any grading service, ask three questions: where are your students' scans stored, which AI companies see their work, and does a name a student writes inside an answer reach those companies? When you grade in GradeLoop, the answers are: the scans stay on your computer; only the one AI provider you choose sees cut-out answers; and no, with Check for names on, every answer is screened for names first.
 
-## One folder for each exam
+GradeLoop reaches the internet only twice:
 
-**The one rule: each exam has one folder, the exam folder, and it is the only folder you ever choose.** You make it, empty, in Author and Print, or the check-in makes it; GradeLoop makes every folder inside it, and every later step opens it by itself (the button names it, for example **Open DEMO101_exam**). You never choose a folder inside it.
+1. **In AI assistance, the one exception for student work.** AI assistance sends cut-out answers to the AI provider, one at a time, with no name, ID or booklet number. With Check for names on, every answer is first screened on the instructor's computer for names written inside.
+2. **Only when you install or update GradeLoop,** at the first start, to download the libraries GradeLoop's pages run on (about 40 MB). Every later start downloads nothing.
 
-**Make one new, empty folder for each exam,** in an ordinary folder such as Documents, for example `Documents\GradeLoop exams\EEC130B_Final_2026`. Keep exam folders outside the GradeLoop folder, so that a newer GradeLoop never touches them. Chrome and Edge refuse system folders (anything under AppData).
+**Who this Help is for.** This Help is written for **the instructor**: the person who runs the exam in GradeLoop, holds the exam folder, signs the check-in and decides every score. In this Help, "you" means the instructor. The instructor may share the grading with **assistant graders**, such as teaching assistants or readers. An assistant grader needs only one section: **For assistant graders**, near the end.
 
-**Choosing a folder.** When a page asks for the exam folder, a window opens: go into the exam folder (or make it there with **New folder**), then press **Select Folder**. The first time for each folder, the browser asks two questions: whether the page may **view** the files (press **View files**), and then whether it may **save changes** (press **Save changes**, or **Allow**). GradeLoop reads and writes only inside the folder you chose.
+| | The instructor | An assistant grader |
+|---|---|---|
+| **Has** | The exam folder, with every student record: scans, class list, names, grades | Only a package: the answers to the questions assigned, by booklet number, with no names |
+| **Does** | Every step in GradeLoop, and decides every score | Grades the questions assigned, and sends back the hand-back file |
+| **Is responsible for** | Keeping the exam folder only where the institution allows student records; one copy of the class list; sending each assistant grader only their package; deleting the full scans and, in time, the exam folder | Keeping the package to themselves, and deleting the package once the hand-back file is sent |
 
-**Documents in OneDrive or iCloud.** On many computers the Documents folder is copied to the cloud (on Windows, a cloud icon next to it in File Explorer means OneDrive). GradeLoop works there, but every file, student records included, is then copied to that cloud. Whether that is allowed for student records depends on your campus; if unsure, make the exam folders in a folder that is not synced, or ask your IT support. You make this one folder; GradeLoop makes the folders inside it, and everything for the exam stays there, from your exam file to the graded returns.
+## How GradeLoop works
 
-| Folder | Who puts it there | What it holds | Student names? |
-|---|---|---|---|
-| `author` | You (with **Add your exam files**) and Author | Your exam files, your LLM chat assistant's file `author_input.md`, the figures cut from your exam | No |
-| `source` | Author, or you without Author | The exam pages as laid out (`exam_pages.pdf`), reference sheets in `source\formula` | No |
-| `print` | Print | The print file `print_<code>_LEGAL.pdf`, and the box map `boxmap_<code>_NOT_FOR_STUDENTS.pdf`: every answer box labelled, for you and the graders (never print it for students; the solutions come later, at Grade) | No |
-| `exam` | Print | The exam record Sort and match reads: which page is which, where each answer box is | No |
-| `classlist` | You, after the exam | GradeLoop's class list, `classlist.csv` (`student_id`, `name`), or the gradebook export from your learning system, from which Sort and match makes `classlist.csv` with a transformer | **Yes** |
-| `scans` | You, after the exam | The scanner's PDFs | **Yes** (front pages) |
-| `identity`, `kept` | Sort and match | Who wrote which exam, front pages, exams not yet named | **Yes** |
-| `output` | Sort and match | The answer pages without names (`output\bodies`), and the reports | No |
-| `grading` | Sort and match (**In GradeLoop**); then the grading page and the AI reader | The answer pages by booklet number; the rubrics (`grading\rubric`), the AI readings (`grading\ai`), the grades (`grading\results`) | No |
-| `gradescope` | Sort and match (**In Gradescope**) | One PDF per student, with a cover page, to upload to Gradescope; delete it once the upload is checked | **Yes** |
-| `handoff` | The grading page | Grader packages (zips) for other graders, and the hand-back files they sent | No |
-| `return` | Return | One graded PDF per student, `grades.csv`, and the file your learning system imports (for Canvas, `canvas_grades_import.csv`) | **Yes** |
+You prepare your exam folder before GradeLoop. In GradeLoop there are eight basic steps, which may look like a lot. You will not get lost in them. From the check-in to Return, GradeLoop takes you through every step in turn, one page per step, and at each asks you only for what that step needs, including what you do yourself on exam day. The loop at the top of every page and **Where am I?** always show what is done and what comes next (see Navigation).
 
-**Other graders never get the exam folder.** On the grading page, the instructor makes a **grader package** for them: a zip, in `handoff`, with the answers to the questions they will grade, by booklet number, the approved rubrics and the AI readings; no names. The grader unzips it anywhere on their own computer (right-click, **Extract All**), opens GradeLoop's grading page, chooses the unzipped folder, grades, and presses **Make my hand-back file**: one small file, which they send back. The instructor adds it on the grading page (**Add a hand-back file**). Nothing has to be shared or synced.
+The steps in GradeLoop, in order:
 
-**The exam folder holds student records** from the moment the class list and the scans go in. Keep it where your campus allows student records, and not in a folder synced to the cloud unless your campus allows student records there.
+1. Check-in
+2. Typeset: bring in your exam, approve the solutions and rubrics, choose who grades, make the print file
+3. Exam day and scanning
+4. Sort and match
+5. Check for names
+6. AI assistance
+7. Grade
+8. Return
+
+## Starting GradeLoop
+
+Double-click the starter in the GradeLoop folder: `start_GradeLoop.cmd` on Windows, `start_GradeLoop.command` on macOS (on Linux, `sh start_GradeLoop.sh` in a terminal). A window opens, and your browser opens GradeLoop's first screen. Leave that window open: closing the window stops GradeLoop.
+
+- **Use Google Chrome or Microsoft Edge.** Only those two can read and write your exam folders. If GradeLoop opened in another browser, paste `http://127.0.0.1:8765/` into Chrome or Edge.
+- **Keep your exam folders outside the GradeLoop folder,** for example in `Documents\GradeLoop exams`, so that a newer GradeLoop never touches them.
+- **For Check for names: install Ollama and the model,** once: Ollama from `https://ollama.com/download`, then `ollama pull qwen2.5vl:7b` (about 6 GB). You need Ollama and the model before any answer goes to AI assistance, not to print an exam. `INSTALL.md`, part 4, sets out every click.
+
+## Navigation
+
+GradeLoop is many steps over several weeks. Three things on every page tell you where you are, so you never need to remember.
+
+**The loop.** At the top of every step's page, the loop shows all the steps as one circuit: done steps ticked, **You are here** under the current step, and the color of the line between steps telling you what the data holds there (purple: names present, on this computer only; light blue: booklet numbers only, what the AI provider and assistant graders see; gray: no student work yet).
+
+**Where am I?** The yellow button at the top right of every page opens a list beside the page: every step for this exam, what is done, the one thing to do next in red, and what comes later. The step you are on shows that step's progress, one line per question (on Check for names, for example, "10 of 49 answers checked"). Every line links to the page where that thing is done. A red dot on the button means something is waiting for you. The list is worked out from the files in the exam folder each time the list opens, so the list is always as current as the folder.
+
+**Help.** The **Help** link beside Where am I? opens this page at the step you are on.
+
+### Your exams and the board
+
+**The folder for your exams.** GradeLoop's first screen asks for one folder that will hold all your exams, for example `Documents\GradeLoop exams`. Press **Yes: open it** to choose an existing folder, or **No: help me make one** to make a new one. The browser then asks to let GradeLoop see the folder: press **Allow**. To use another folder later, press **Change** on Your exams.
+
+**Your exams** lists every exam in that folder, with the step each exam is at, and an **Open** button for each. **A new exam** starts the check-in.
+
+**The board** shows one exam's loop, what is done and **You are here**. **Continue** opens the next step's page on that exam. **Your exams**, at the bottom of the board, goes back to the list.
+
+### Coming back to an exam
+
+Start GradeLoop the same way, open **Your exams** and press **Open** on the exam. Each step reads what is already in the exam folder: nothing done is lost, and nothing is asked twice. Chrome may ask once more for permission to see the folder: press **Allow**.
+
+### What each page holds
+
+Under the loop, every page says in plain words what the page holds: **This page holds names** (Sort and match, Name kept exams, Return), **This page may hold names** (Check for names: the answers are by booklet number, but a student may have written a name inside one), **No names on this page** (AI assistance and Grade, unless an answer held for a possible name is shown: then **This page may hold names**), or **No student work** (the check-in, Typeset). **Where am I?** tags each step the same way.
+
+## Prepare your exam folder
+
+**What GradeLoop needs.** One folder holding your exam file, a figure image for each figure, the solutions file and the rubric file, all written to GradeLoop's specification, `GRADELOOP_INPUT_SPEC_v0.6.md` (in `prompts\stage1`, with GradeLoop). When you bring the folder in, GradeLoop checks every file against GradeLoop's specification and lists anything that does not meet the specification.
+
+**What GradeLoop does not do.** GradeLoop does not write your questions, your solutions or your rubrics. GradeLoop lays out, prints, scans in and grades the exam you wrote.
+
+**You stay in charge.** A chat assistant only prepares the files. You read every question, solution and rubric, change anything you wish, and nothing is used until you approve the final version in GradeLoop. The full route, with what to attach to each chat, is in **Preparing an exam for GradeLoop** (`prompts\stage1`).
+
+### The exam file
+
+1. **Write your questions first, yourself,** in whatever way you already do: by hand, in Word, in LaTeX, as a PDF. The questions are yours; a chat assistant never writes them.
+2. **Then put your exam in GradeLoop's form.** Give **the exam prompt** (`GRADELOOP_PROMPT_A_EXAM`) and your exam as a PDF to a chat assistant, which copies your questions word for word into the exam file, to GradeLoop's specification. A figure that is handwritten, faint or marked up can be redrawn with **the figure prompt** (`GRADELOOP_PROMPT_B_FIGURE`).
+
+### The solutions file and the rubric file
+
+Start from what you have:
+
+1. **Solutions already in your exam PDF.** **The solutions-from-PDF prompt** (`GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF`) copies the solutions into the solutions file.
+2. **Writing solutions and rubrics from scratch, with a chat assistant.** In two steps, in this order: first the solutions, then the rubrics, since each rubric is drafted from the checked solutions.
+   1. **First, the solutions file.** Give **the solve prompt** (`GRADELOOP_PROMPT_D_SOLUTIONS`) and your exam file to one chat assistant, which solves every question. Then give **the check prompt** (`GRADELOOP_PROMPT_F_CHECK`) and those solutions to a different chat assistant, which checks every solution. You settle any disagreement.
+   2. **Then, the rubric file.** Once every solution is settled, give **the rubric prompt** (`GRADELOOP_PROMPT_E_RUBRIC`) and the checked solutions to a chat assistant, which drafts a rubric for each question. You read every rubric.
+
+Writing the solutions and rubrics before the exam is given finds a wrong or unclear question while the question can still be fixed, and sets each rubric before any student answer is seen.
+
+### Reference material
+
+A table or a formula sheet goes under "Reference material" at the end of the exam file and prints after the questions. A formula sheet you already have as a PDF is named there as `[REFERENCE SHEET: <file>.pdf]` and prints page for page after the exam pages; one such PDF per exam.
+
+### A last check of the folder
+
+Give **the tidy prompt** (`GRADELOOP_PROMPT_G_TIDY`) and the finished folder's files to the second chat assistant, which removes leftovers from the chats and checks that the exam file, the figures, the solutions file and the rubric file agree: the same labels, points that add up, every figure present, the same final answers. Anything the tidy prompt questions is listed for you to decide.
+
+## Check-in
+
+Once you have chosen the folder for your exams on GradeLoop's first screen, you will see **Your exams**: a list of all your exams, with a button **A new exam** at the top (see Navigation).
+
+Press **A new exam** to start the check-in: a few short pages about the exam, ending with an agreement you sign.
+
+Each page shows in red what is still missing. Four points the pages do not make obvious:
+
+- **Chat assistants:** AI help with solutions and rubrics needs **two different** ones, one to solve and one to check.
+- **Exam folder:** give the exam folder a short name, for example `DEMO101_final`. You choose your prepared folder later, at **Bring in your exam**.
+- **AI provider:** under the AI provider you choose, the check-in says in one line what that AI provider keeps (see **Choosing an AI provider**).
+
+**The agreement:** read every line before signing.
+
+## GradeLoop's four student privacy protections
+
+Four protections keep students' names and work safe. All are on by default; you set them on the check-in's **Student privacy** page. GradeLoop carries out the first two. The other two are your commitments, which GradeLoop reminds you of.
+
+| Protection | Who | What happens |
+|---|---|---|
+| Check the questions | GradeLoop | Before printing, every question is checked for wording that asks for personal information |
+| Look for names in answers | GradeLoop | Before anything goes to an AI provider, every answer is checked on your computer for a name, ID or email |
+| One copy of the class list | You | The class list lives in the exam folder only; you delete every other copy |
+| Keep full scans safe for grade challenges | You | The full scans stay in the exam folder; at Return, GradeLoop reminds you to delete them |
+
+**Level** reads **Maximum** with all four on. You may switch one off: Level then reads **Custom**, and the change is recorded.
 
 ## Security reports and institutional approval
 
-GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in [VERIFYING.md](VERIFYING.md), which anyone, including your campus security office, can check. **Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.** It is good to check whether your institution has a policy on which AI services may receive student work. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date. The check-in shows this, under **Before you sign.**, above the signature.
+GradeLoop is software, provided at no cost, that runs on your computer. GradeLoop is not a company or an online service: no company receives, stores or can see your students' work, so GradeLoop has no vendor security report of GradeLoop's own (such as SOC 2). An institution reviewing GradeLoop can answer the institution's own questionnaires, such as the HECVAT, from the public code and [VERIFYING.md](VERIFYING.md).
 
-## Where am I?
+**Whether your institution has reviewed GradeLoop, and whether the AI provider you use may receive student work, is your institution's decision, not GradeLoop's.** It is good to check whether your institution has a policy on which AI providers may receive student work.
 
-Each exam's board shows where it stands (for an exam made before the check-in, About does), and Where am I? lists every step for this exam, grouped under the step names: done in green, the one thing to do next in red, what comes later in grey, with a button that goes straight to the next thing. On every step's page, the **Where am I?** button (top right, at the end of the step bar, which stays in view as you scroll) opens the same list beside the page; a red dot on the button means something is waiting. The step you are on opens up to one line per question. Every line links to the page where that thing is done.
+Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.
 
-**What kind of data each page holds.** Under the step bar, every page says in plain words what it holds: **This page holds names** (Sort and match, Name kept exams, Return), **This page may hold names** (Check for names: the answers are by booklet number, but until they are checked one may show a name a student wrote, so they are still student records), **No names on this page** (AI reader, Grade), or **No student work** (Author and Print). **Where am I?** tags each step the same way. Names leave the answers at the end of Sort and match, and come back to them in Return.
+The check-in shows these points above the signature, under **Before you sign**.
 
-The list is worked out from the files in the exam folder each time it is shown; nothing is stored for it, so it is always as current as the folder. Graders working from a grader package do not see it.
+## Typeset
 
-## The project name
+Typeset turns your prepared folder into the booklets students write in: one booklet per student, each page with a QR code, and an answer box for every answer. You wrote the exam; this step lays the exam out and prints the booklets. Two pages: **Bring in your exam**, then **Print**.
 
-Every page shows which exam you are working on, in the step bar at the top: **Project:** and its name. Until you set one, GradeLoop suggests a name from the exam's course, title and term, marked *suggested*: press **Keep** to use it, or **Change** to type your own, for example "EEC 170 Midterm 2, Fall 2026". The name is kept in the exam folder, in `project.json`, so it is the same on every computer and for every grader. It also goes into the browser tab's title and into the files GradeLoop writes: the Sort and match step's record, grader packages and hand-back files, and the returned PDFs' properties. A grader working from a package sees the name but cannot change it. Never put student information in it.
+### Bring in your exam
 
-## Finishing an exam
+Press **Choose your prepared folder** and pick the folder, not a file in the folder. GradeLoop copies the folder into the exam folder, never changes your own folder, and checks the copy. If anything stops the exam, each problem is a sentence you can paste to the chat assistant that made the files.
 
-The last line of **Where am I?** is yours: **You: grades and graded exams to your students**. When you have imported the grades into your learning system and given each student their graded PDF, tick **Done** at the bottom of the Return page. GradeLoop writes `return\sent_to_lms.json` in the exam folder, and the board and **Where am I?** then say the exam is finished. If you make the returns again later (a grade changed), the line turns red again until you send the new grades and tick again. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it. Below the tick, **Make the record of use** writes your record of what GradeLoop sent and every sign-off (see **Your record of use**).
+**The answer units:** one row per answer box. To keep a box away from AI assistance, untick the **AI** box in that row. That box is then graded by people only. A box whose answer is an image starts unticked. Press **These are right: continue**.
 
-## Your record of use
+**Approve the solutions and rubrics** once, for the whole exam. GradeLoop records your name and the time.
 
-**What it is.** One page, `record_of_use.html` in the exam folder, that says what GradeLoop sent to an online AI service, when, and to which service, and every sign-off: Author's content approval, the question check, and the print file's approval. For each run of the AI reader: the date and time, the step (Read or Suggest), the service and model, how many answers were sent, listed by question and booklet number, how many the check for names held back, and any calls that failed.
+**Who grades.** Right after the approval, choose who grades each question: **Me**, or **Assistant grader** and a name. When anyone else grades, also choose what assistant graders see of the AI's work: the typed reading and the suggested rubric items, the typed reading only, the suggested rubric items only, or neither. Nothing is chosen for you. Press **Save who grades**; GradeLoop records your choice with your name and the time.
 
-**Where.** Press **Make the record of use**, in the box on the AI reader page or at the bottom of the Return page, under **Finishing an exam**. GradeLoop builds the page from what it already keeps in the exam folder (the AI reader's call log in `grading\ai\log`, and the approvals) and opens it. Make it again at any time: it is rebuilt from the files each time.
+You can come back to **Who grades** and change your answers at any time, also after the print file is made: **Change who grades**, on Grade, brings you here.
 
-**It stays with you.** GradeLoop reports to you, and to no one else: the record stays on this computer, in the exam folder, and GradeLoop sends it nowhere. It lists booklet numbers, so keep it with the exam folder, under the same rules.
+**Save your exam's zip** is optional: the zip holds your exam and GradeLoop's records about the exam, and nothing about any student.
 
-**For a bug report.** **Copy for a bug report** copies a short summary made from the record: GradeLoop's version, the browser, and for each run the step, the settings, the counts, the timings and any error messages (with numbers and email addresses masked). It holds no answers, no AI replies, no names and no booklet numbers. Paste it into a bug report if you wish; the same summary is at the end of the record. Runs made by GradeLoop 1.0.0 show their held-back count as "not recorded": 1.0.0 did not log it.
+### Print
 
-## Coming back to an exam
+**Check the questions** (when that protection is on): GradeLoop's rules flag any question that asks for personal information. Press **Copy the prompt**, give the prompt to a chat assistant, paste the chat assistant's whole reply back, then decide each flagged question and press **Sign off and save**.
 
-- **Start GradeLoop the same way.** Each step reads what is already in the exam folder: nothing done is lost, and nothing is asked twice.
-- **Every step offers to continue** with the exam folder you had open last (the button names it); Chrome asks once for permission again. For another exam, press **Choose another folder** and choose its exam folder.
-- **A new exam is a new folder.** To build on an earlier exam, copy its `author` folder into the new exam's folder: Author reads it, and you change what differs (through your chat assistant, in the same way) and approve again.
-- **Nothing is written until you approve.** Closing a tab before **Use these figures**, **Approve the content and continue**, **Sign off and save**, **Approve and make the print file** or **Confirm these calls and write** loses nothing.
+**The proof** shows booklet 1 as booklet 1 will print. Read every page, then press **Approve and make the print file**.
 
-## Author and Print
+**Send** `print\print_<code>_LEGAL.pdf` to print, **double-sided, flipped on the long edge, on Legal paper**. **Never send** `boxmap_<code>_NOT_FOR_STUDENTS.pdf`: the box map is for you and your assistant graders.
 
-**When:** before the exam. **Bring:** your exam as a PDF (and the Word file, if you wrote it in Word; a separate file of figures is fine), and your LLM chat assistant (ChatGPT, Gemini, Copilot, Claude or another; it sees the exam only, never student data). **You get:** in `print`, the print file to send to print, and the box map.
+Once the print file is made, the exam is frozen. Only a question's rubric can still change, in Grade.
 
-**Preparing the exam's files first, with chat assistants:** one suggested route, with its prompts, is in [Preparing an exam for GradeLoop](prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md). The guide and its prompts are in the GradeLoop folder, under `prompts\stage1`.
+## Exam day and scanning
 
-**With a prepared folder (Bring in your exam):** if your exam, solutions and rubric are already Markdown files in the form of the input specification (`prompts\stage1\GRADELOOP_INPUT_SPEC_v0.6.md`), with any figures as images, answer "How does your exam come in?" at the check-in with the prepared folder. Your board then opens **Bring in your exam**:
+Exam day is yours: print the booklets, give the exam, scan the booklets.
 
-1. **Choose your prepared folder.** GradeLoop copies its Markdown files, images and any reference-sheet PDF, byte for byte, into the exam folder (`record\pre_prepared`) and never changes your folder. It checks the copy against the specification, exactly and the same way every time, and lists what stops it, each in a sentence you can paste to the chat assistant that made the files. Fix the folder and check it again.
-2. **The answer units.** Every place a student answers, with its points and its answer space (10 cm a part and 15 cm a question without parts, until you change it), how the answer arrives (handwritten, typed, or an image) and whether the AI reader may read it. An answer that arrives as an image starts as people only. A part whose words ask for a name or student ID carries the advice "Consider making this part non-AI (people only)."; you decide. Every change is recorded with your name and the time.
-3. **The solutions and rubrics.** Read each unit's final answer and grading items, then approve them all at once, with your name. GradeLoop writes version 1 of the exam's record and checks its own files against it. Print then lays out that version, with no Author screens; it stops, and says why, if the files changed since the check, if the check did not pass, or if an answer space cannot fit a page.
-4. **Your exam's zip.** Save it and keep it in place of your prepared folder: it holds your exam as it now stands, GradeLoop's records about the exam and, once printed, the booklet codes, and nothing about any student. Choose it again on the first screen to pick the exam up, on this computer or another; GradeLoop checks every file in it first.
+Scan every booklet at 300 dpi grayscale (`SCANNING.md` says how, and how long to allow). Put the scanner's PDFs in the exam folder's `scans` folder.
 
-**After the approval,** any change on the answer units makes a new version, checked again at once; nothing is edited in place. A rubric changed and approved again in Grade becomes a new version the next time you open Bring in your exam; one changed and not approved again stops the zip until it is approved. **Reference material** (a table or a formula sheet) goes under "Reference material" at the end of the exam and prints after the questions; a formula sheet you already have as a PDF is named there as `[REFERENCE SHEET: <file>.pdf]` and prints page for page after the exam pages. One such PDF per exam: combine several into one.
-
-**With Author (a new exam):** choose a new, empty exam folder. Author opens at step 0:
-
-1. **Add your exam files.**
-2. **Box the figures:** drag a rectangle around each figure, type its question (and part), press **Add a figure**. Tick that every figure is boxed and press **Use these figures**, both at the top.
-3. **Copy the prompt** and paste it into a new chat in your chat assistant, with your exam file attached.
-4. **Paste the chat assistant's whole reply** in the box and press **Save**. If Author lists things only your chat assistant can fix, copy the list into the same chat, and paste the corrected reply back: one round each time.
-5. **Read every exam page** against your exam, type your name and **Approve the content and continue**. Print continues with the questions check (for personal information), then the proof (Print's page check, Confirm and booklet 1) and the print file. Each screen names the task you are on, in the line under its title.
-
-**Without Author:** put your own exam pages as one PDF in `source` (8.5 x 13 in pages, the top 50 mm empty, every answer area a drawn rectangle) and any reference sheets in `source\formula`, then choose the exam folder. Templates that follow these rules, for LaTeX and Word, are in the `templates` folder in the GradeLoop folder.
-
-| Screen | Button | What the button does | When |
-|---|---|---|---|
-| Your exam | **Choose the exam folder** | An empty folder, or one with an `author` folder: opens Author. Otherwise reads the PDF in `source` and checks the PDF against the rules (page size, free margins, answer boxes) | Always, first |
-| | Continue with *folder* (outlined) | Opens the exam folder you chose last, after a reload or the next day: Chrome asks once for permission again, and GradeLoop goes on from what is in the folder (the saved author input, the figures, the approvals). Nothing is chosen or pasted again | Coming back to an exam |
-| Author, step 0 | Add your exam files (outlined) | Copies your exam (PDF, and Word if you wrote it in Word), and any file that holds its figures, into the `author` folder; the figures screen shows every PDF there | Before the chat assistant |
-| | Box the figures (outlined) | Shows your exam; for each figure drag a rectangle around it (it stays blue), then type its question (and part) and press **Add a figure** or Enter (it turns green); tick that every figure is boxed and press **Use these figures**, both in the bar at the top. GradeLoop cuts them out as printed | Before the chat assistant, once per exam |
-| | My exam has no figures (outlined) | Says so instead of boxing | An exam without figures |
-| | **Copy the prompt** | Copies the prompt for your chat assistant, with the names of the figures you boxed; paste it into a new chat, with your exam file attached. If the chat assistant still leaves a figure line out, Author writes it in and lists it under Repaired automatically | After boxing the figures |
-| | **Save it in the author folder and read it** | Saves the chat assistant's reply, pasted in the box, as `author\author_input.md` (keeping the earlier file as `author_input_previous.md`) and reads it | After each reply from your chat assistant |
-| Author | **Copy the list** | One round of corrections: copy the list, paste it into the same chat in your chat assistant, copy the chat assistant's whole reply, paste it in the box at the bottom and press **Save**. Author reads it at once: a shorter list and another round, or on to the figures | Author found things only your chat assistant can fix |
-| | Add a figure there (outlined) | For a figure in your exam that the chat assistant missed: pick its question or part, press the button, and drag its rectangle. Author writes the figure line into `author_input.md` itself (keeping the earlier file) and lists it under Repaired automatically | A figure in your exam is not listed |
-| | Undo the last rectangle (outlined) | Takes back the last rectangle drawn, so that figure can be drawn again; Ctrl+Z does the same, and Esc cancels a rectangle while you drag. Clicking a rectangle on the page also picks that figure to draw again | A slip while marking figures |
-| | **Use these figures** | Your exam is shown with each figure's rectangle in green; click a figure's name and drag its rectangle on the page. This button cuts every figure from your exam, as printed, into `author\figures` | The first time, and after **Check or redraw the figures** |
-| | **Approve the content and continue** | Writes the exam pages into `source` and goes on to the check. Needs your name in "Content checked by" | Only after reading every exam page against your exam |
-| | checking prompt (outlined) | Copies a prompt for a second chat assistant, in a separate chat, that compares the file with your exam question by question | Optional, before approving |
-| | Paste a corrected file from your chat assistant (outlined) | Opens the paste box for a corrected reply | After a correction |
-| | Read again (outlined) | Reads `author_input.md` again, for a file you saved yourself | After a correction |
-| Questions | **Copy the prompt** | Copies the question-check prompt, with this exam's questions, for a chat assistant of your choice | Every exam, before the proof |
-| | **Read the reply** | Reads the chat assistant's whole reply, pasted in the box, and shows its flags beside GradeLoop's. Refuses a reply that is blank, not in the format, missing a question, or for another exam, and says which | After pasting the reply |
-| | **Sign off and save** | Writes `exam\question_check.json`: every question's fingerprint, both checks' flags and reasons, your decision on each flagged question, your name and the time, and the reply as pasted. Needs your name in "Questions checked by" and a decision on every flagged question | After deciding every flagged question |
-| | **Continue** | Goes on to Proof: the page check, Confirm (names, points, page 2), then the proof. Shown only when the questions are signed off | Questions signed off |
-| | Read the questions again (outlined) | Reads the questions again, after you changed one in your exam | After changing a question |
-| | Back to Author, or Back to choosing the folder (outlined) | Back to the screen before the questions check: Author's content check for an exam made in Author; otherwise choosing the exam folder | To change the exam first |
-| Proof: the page check | Back to Author (outlined) | Back to Author's content check, to change the exam pages; your name stays filled in | After Author, to change something |
-| | **Continue** | Goes on to the answer boxes. Shown only when the check passes. A page that fails the check is shown here before the questions check, since the questions check names each question's answer boxes from these pages | Check passed |
-| | Check again (outlined) | Reads the PDF again after you fixed the exam in Word or LaTeX | After fixing a problem |
-| Confirm | **Make the proof** | Checks the boxes and page 2, then shows booklet 1 (the questions were checked before the page check) | After checking names, points, "people only", the instructions and statement for page 2, the scratch-page tick, and the exam code (the line under the form shows the booklet numbers, for example EXAMFN001 to EXAMFN200) |
-| Proof | **Approve and make the print file** | First checks `exam\question_check.json`: refused while the questions are not signed off, a flagged question is not confirmed, or a question changed after sign-off. Then builds every booklet, checks every page of every booklet, and writes the print file and the box map. Needs your name in "Approved by" | Only after reading every proof page |
-| | Back to the boxes (outlined) | Returns to Confirm to change names, points or the code | Something on the proof is wrong |
-
-Send `print\print_<code>_LEGAL.pdf` to print, **double-sided** (flip on the long edge), on Legal paper. **Never send** `boxmap_<code>_NOT_FOR_STUDENTS.pdf`: the box map is for you and the graders.
-
-### Checking the questions before printing
-
-A question that asks students for personal information puts that information into their answers, and from there it could reach an AI model. So before the print file is made, GradeLoop checks every question, and you decide.
-
-**What GradeLoop checks.** Every question's text: from your author input when you used Author, otherwise from the PDF's text layer. A page whose PDF has no text layer (a scan, or pages drawn as pictures) cannot be read: GradeLoop says so, and you check that page by sight. Two kinds of flag:
-
-- **Firm:** the question asks for a name (the student's own, or a partner's or group member's), a student ID, an email address, a phone number, an address or a date of birth.
-- **Soft:** the question *may* ask about personal circumstances: health, family, money, where the student lives or grew up, the student's age, or how the student feels. Check-in questions ("How do you feel today?", "What has been hard for you this week?") are flagged too: answers to them can hold health, mood, family or money matters, and should not go to an online AI service.
-
-**What you do, at the Questions step:**
-
-1. Read GradeLoop's flags: these come from fixed rules that look for words.
-2. **Copy the prompt** and paste it into a chat assistant of your choice. Paste its whole reply back and press **Read the reply**. This is required: the rules read words only, and the chat assistant reads each question as a student would.
-3. For every question either check flags, choose one of three: **confirmed** (it asks for no personal information); **changed** (you will change it); or **keep the question, but never send its answers** (the question stays on the exam, and its answer boxes are marked *graded by people only*, as the table shows; the AI reader never sends a people-only box, to read or to suggest, so the question is graded by hand, or not at all). Type your name and press **Sign off and save**.
-4. If you changed a question, change it in your exam, press **Read the questions again**, and check again.
-
-**The gate.** **Approve and make the print file** is refused while the questions are not signed off, a flagged question is neither confirmed nor kept with its answers never sent, a question kept that way has a box no longer graded by people only, or any question has changed since you signed off. Editing a question after sign-off brings the check back.
-
-**What the check cannot do.** The rules miss indirect wording ("tell us a little about yourself"); that is why the chat assistant's reading is required, and why you decide. GradeLoop cannot prove that the reply you paste came from a chat assistant: pasting a real reply is your responsibility, and the record keeps the reply exactly as you pasted it. The check reads questions only: Check for names still checks every answer before anything is sent.
-
-## Solutions and rubrics, before the exam is given
-
-**When:** right after the print file, before the exam is given. That is the norm: solving the exam before it is given finds a wrong or unclear question while it can still be fixed, and the rubric is set before any student answer is seen. **Where:** the grading page (`GradeLoop_grade.html`), on the exam folder; **Continue** after the print file, on the board or in Where am I?, opens it. **Bring:** two different chat assistants (the check-in names them): one solves, the other checks and drafts the items.
-
-For the whole exam at once, in four steps:
-
-1. **A, the final answers:** copy one prompt with every question, paste it into the solving chat assistant, and paste its whole reply back.
-2. **B, the check:** copy the questions and their solutions to the other chat assistant. For each question it answers agree, disagree or unsure. GradeLoop lists only the ones it did not agree with: for each, keep the final answer, correct it, or solve it again.
-3. **C, the rubric items:** one prompt drafts every question's items, in the other chat assistant, from the scoring style and each question's points.
-4. **D, approve once:** read every question's final answer and items, change any in its rubric, and press **Approve the solutions and rubrics of all** the questions. Your name and the time go into each rubric and into the record of use.
-
-They are kept in `grading\rubric`; when the exam is scanned in, Sort and match keeps them.
-
-**Putting it off.** **Make the solutions and rubrics later, after the exam is scanned in** records your choice in the exam folder (`solutions_deferred.json`, with your name and the date), and the board shows it. Make them before any AI assistance: the AI's suggested scores need the approved rubric, so the AI reader's **Suggest**, grading and grader packages wait, each saying why and naming the questions not yet approved. Check for names and the AI reader's **Read** (typing out the handwriting, with no grading) do not wait: they run on a scanned exam whether or not the solutions and rubrics are approved. An exam made before the check-in, or one graded outside GradeLoop, works as before.
+Put the class list in the exam folder's `classlist` folder: the gradebook export from your learning system works unchanged (for Canvas: Grades, Export, Export Entire Gradebook). Then delete every other copy of the class list.
 
 ## Sort and match
 
-**When:** after the exam, once the booklets are scanned ([SCANNING.md](SCANNING.md) says how, and how long to allow). **Bring,** into the same exam folder: the class list, in `classlist`, and the scanner's PDFs (300 dpi greyscale), in `scans`. The `exam` folder is already there from Print. **You get:** every booklet in order and matched to its student, then either the files for Gradescope or the grading folder for your graders. The class list is either GradeLoop's `classlist.csv` (columns `student_id`, `name`, optionally `section`), or the gradebook export from your learning system (for Canvas: Grades, Export, Export Entire Gradebook). With an export, Sort and match shows **Make the class list from your learning system's export**: choose your system and press **Make the class list**. A transformer, a small program in GradeLoop's `transformers` folder, makes `classlist.csv` in the page, and the export stays as it is.
+Sort and match puts every scanned page back in the right booklet and matches each booklet to the right student, by the student ID bubbled on the front page.
 
-| Screen | Button | What the button does | When |
-|---|---|---|---|
-| Start | **Choose the exam folder** | Checks that the three parts are there (three green ticks) | Always, first |
-| | **Start** | Reads every scan, puts the pages in order, and matches booklets to students | Three green ticks |
-| Your calls | Void (blank or spoiled) (outlined) / **Void all ticked** | Marks a booklet that was not used | Only for unused booklets |
-| | **Confirm this student** | Names the student you picked from the front page and the suggestions | A set-aside exam you can name |
-| | Keep: the instructor names the student later (outlined) | Leaves the exam unnamed for now; the exam can be graded but not returned | You cannot tell who wrote the exam |
-| Review | change (outlined) | Puts one booklet back, to decide again | A call was wrong |
-| | **Confirm these calls and write** | Writes everything. Nothing is written before this button | The review list and "Exams to be written" are right |
-| Done | **In GradeLoop** or **In Gradescope** | A choice: shows only the next step for that route. "Change" (outlined) undoes the choice | Press one |
-| | **Make the Gradescope files** | One file per exam, with a printed cover, into the exam folder's `gradescope`; and the template for the Gradescope assignment, `gradescope_template.pdf`, into `output\gradescope_build`. Before and after uploading, follow the checks in [GRADESCOPE.md](GRADESCOPE.md) | Graded in Gradescope |
-| | **Make the grading folder** | The answer pages, without names, into the exam folder's `grading` | Graded in GradeLoop |
-| | Name the kept exams (outlined) | Opens Name kept exams | Only if you kept any exam |
+Press **Make the class list** (Canvas is already chosen), then **Start**. Reading takes a few minutes.
 
-At the end, four tiles show how the run went: **Start to written** (the time from Start to the files written), **Stops** (how many times the run stopped on an error), **Your clicks** and **Your hands-on time** (the time the page waited on you). The same figures are kept in `output\record.json`; [SCANNING.md](SCANNING.md) uses them to say how long to allow.
+A booklet Sort and match cannot match is shown with the booklet's front page and the closest students. For each one, choose **Confirm** (that student), **For the instructor: student not known**, **Void** (blank or spoiled) or **Not on the class list**. Nothing is written until **Confirm these calls and write**.
 
-## Name kept exams
+Then choose where you grade: **In GradeLoop**, then **Make the grading folder**; or **In Gradescope**, which makes one PDF per student for you to upload.
 
-**When:** only if Sort and match kept an exam because it could not tell whose it is. **Bring:** the exam folder. **You get:** the exam named, so it can be returned. Until then it is graded with the others but not returned.
+### Name kept exams
+
+An exam kept for the instructor is graded with the others, but not returned until you name the student here: compare the exam's front page with the closest students, pick one and confirm.
 
 ## Check for names
 
-**When:** after Sort and match, before the AI reader. **Who:** the instructor. **Bring:** the exam folder, and Ollama with its model on this computer (below). **You get:** every answer checked, and any answer that shows a name, a number shaped like a student ID, or an email address held back.
+Check for names looks at every answer, on the instructor's computer, for a name, a student ID or an email address a student wrote, and holds any answer where one is found, so that nothing like that is ever sent to the AI provider. Check for names uses a small AI model on that computer (Ollama); nothing leaves the computer.
 
-GradeLoop uses two AIs, and says which each time: **the AI on this computer**, a small model that only looks for names, and **the online AI service** you name in the AI reader, which reads and suggests. This step uses only the first: nothing leaves your computer, and nothing the model reads is written down, only what kind of thing it saw.
+Check for names opens on the **blank answer boxes** found. Blank boxes are neither checked nor sent. Press **Look them over** or **Go ahead without looking**; either starts the check, and your choice is recorded with your name and the time.
 
-**The switch.** **Check for names before anything is sent** is on unless you turn it off. While it is on, the AI reader sends an answer, to Read or to Suggest, only after it has been checked here. Turn it off only if you decide that answers may go to the online AI service without the check, for example on a computer without Ollama; the choice is written in the exam folder (`grading\ai\name_check.json`, which keeps every change with its time), with each Read and Suggest and in the call log, and **Where am I?** shows it.
+The check runs unattended, with an estimate from the real count: about a second an answer with an NVIDIA graphics card of 16 GB or more, about 40 seconds on a laptop without one. Leave the page open; **Stop after this answer** keeps what is done.
 
-**Check every answer on this computer** checks every answer of every question in one run. A bar shows the progress and the page how long is left; **Stop after this answer** keeps what is done. An answer already checked is checked again only if you tick **check again**; one you have cleared or kept out is not checked again. A held answer is listed under **Answers held back**: check it against the handwriting, then **Clear: a false alarm** or **Keep it out**. Until you decide, nothing about it is sent, to read or to suggest.
+**Answers held back** are listed at the end. Look at each one on Grade, then press **Keep it out** or **Clear: a false alarm**. Until you decide, nothing about that answer is sent.
 
-It needs Ollama (free, from ollama.com) and its model `qwen2.5vl:7b` (about 6 GB, downloaded once with `ollama pull qwen2.5vl:7b`); see `INSTALL.md`, part 4. The page says plainly if Ollama is not running or the model is missing. On a computer with an NVIDIA graphics card of 16 GB or more it takes about a second an answer; on a laptop without one, about 40 seconds an answer, so a whole final can take a day.
+**Check for names rarely finds a name.** The check's value is the record that every answer sent was checked, which you can show your institution. Tested in December 2026 on invented handwritten exams with planted names, IDs and emails, including hard cases, the check held every planted item and flagged none of the traps; no check of handwriting is perfect.
 
-Tested in December 2026 on invented exams, written by hand with planted names, ID numbers and emails, among them hard cases (initials, crossed-out names, IDs split over two lines, written up the margin or upside down) and traps (Maxwell, Faraday, the speed of light written out in full): with this model it caught every planted item and flagged none of the traps. No check of handwriting is perfect; after Read, the AI reader checks every typed reading as well (AI reader).
+**What Check for names needs:** Ollama and the model (see Starting GradeLoop).
 
-## Choosing an AI service
+## Choosing an AI provider
 
-GradeLoop's AI reader works with two online AI services. Whichever you choose, it sends answers with no names: one cut-out answer at a time, with the question it answers, the prompt, and (to suggest rubric items) the typed reading and the rubric. Nothing that names a student is sent, and nothing is sent until you have seen the request in full.
+AI assistance uses Claude, an AI model made by Anthropic. GradeLoop reaches Claude through one of two **AI providers**: Amazon Bedrock or Anthropic's own API. Either way the model is the same Claude, but not the Claude chat app you may know: GradeLoop uses a key, under the AI provider's business terms, and the AI provider decides what is kept.
 
-- **The Anthropic API** is Anthropic's own service for Claude models. You use an API key from your own Anthropic account, and that account pays for each call. Setup: [Anthropic's getting-started page](https://platform.claude.com/docs/en/get-started) (checked 21 December 2026). Pricing: [Anthropic's price page](https://platform.claude.com/docs/en/about-claude/pricing) (checked 21 December 2026).
-- **Amazon Bedrock** runs Claude models inside an AWS account. You use a Bedrock API key from your institution's AWS account, and that account pays for each call. It is the route GradeLoop is built for when the keep-nothing protection is on: see Setting up Amazon Bedrock, under AI reader. Setup: [Amazon Bedrock API keys](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) (checked 21 December 2026). Pricing: [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) (checked 21 December 2026).
+You pick the AI provider in the check-in, under **AI provider**. The main difference between the two is how long the AI provider may keep what is sent: Amazon Bedrock, set up to keep nothing, keeps nothing; the Anthropic API, as GradeLoop calls the API, keeps what is sent for up to 30 days, and longer in some cases.
 
-The AI reader shows the cost of each run in plain terms, at the published price GradeLoop carries with the date it was checked; prices change, so the providers' own pages above are the ones to trust. Which service your institution allows for student work is for your institution to say.
+**Zero retention** means the AI provider holds an answer only while the model works on the request, and once the reply is returned writes nothing of the request or the reply to storage. There is no period after use. Each AI provider names narrow exceptions: Amazon Bedrock, content Amazon's automated systems flag as child sexual abuse material; Anthropic, what is needed to comply with the law or combat misuse. See [Anthropic's API and data retention page](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention) (checked 23 December 2026) and Amazon's page, below.
 
-## AI reader
+Whichever you choose, AI assistance sends answers with no names: one cut-out answer at a time, with the answer's question, the prompt and, to suggest rubric items, the typed reading and the rubric. Nothing is sent until you have seen the request in full.
 
-**When:** after Check for names, before grading; optional. **Who:** the instructor. **Bring:** the exam folder (the page opens its `grading` folder), and an API key for the AI service your institution allows for student work: the Anthropic API, or Amazon Bedrock in your institution's own AWS account (a Bedrock API key, a US region, and a model ID that starts with `us.`). **You get:** in `grading\ai`, a typed reading of every answer and suggested rubric items, which the grading page shows beside the handwriting; and in `grading\ai\log`, one line for every call made: what was sent and what came back.
+- **Amazon Bedrock** is Amazon's service for AI models from many companies, run inside an AWS account; that account pays for each call. GradeLoop uses Bedrock for Anthropic's Claude models. Bedrock has three advantages and one cost:
+  - **Bedrock keeps nothing.** With the account's data retention set to none, AWS writes nothing of the request or the reply to storage, and Anthropic never receives either: see [Amazon Bedrock data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html) (checked 23 December 2026). The work stays in the US Region you choose. On Bedrock, Amazon's setting is what counts: an agreement with Anthropic, such as zero retention, covers only Anthropic's own API, not Claude reached through Bedrock. A few of Anthropic's newest models need retention on; with retention set to none, Bedrock refuses them, so nothing is kept.
+  - **One account can serve a whole department or unit.** The account is set up once, under your institution's agreement with AWS, with one bill. Each instructor gets a key from whoever runs the account, and needs no account of their own.
+  - **Other companies' models are there too.** Which models the account can use, and the account's no-retention setting, are set by whoever runs the account, for every model in the account. GradeLoop calls only Claude models on Bedrock today: GradeLoop's requests are in the form Claude models take, and GradeLoop's prompts were tested only on Claude.
+  - **Bedrock's cost is setup.** Someone with access to the AWS account sets the account up once (see **Setting up Amazon Bedrock**, under Reference). Setup: [Amazon Bedrock API keys](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) (checked 23 December 2026). Pricing: [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) (checked 23 December 2026).
+- **The Anthropic API** is Anthropic's own route to Claude models, and the quicker to start: you need only an API key from your own Anthropic account, and that account pays for each call. Anthropic deletes inputs and outputs within 30 days, and keeps them longer in some cases, such as to enforce Anthropic's usage policy: see [Anthropic's retention page](https://privacy.claude.com/en/articles/7996866) (checked 23 December 2026). Zero retention is not available on an ordinary account: Anthropic grants zero retention only to approved organizations, by agreement with Anthropic's account team. **Zero retention cannot be used with GradeLoop:** GradeLoop calls the Anthropic API from your browser, and Anthropic refuses browser requests from an organization with a zero-retention agreement ([Anthropic's API and data retention page](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention), checked 23 December 2026). So with GradeLoop, the Anthropic API keeps what is sent for up to 30 days, and longer in the cases Anthropic's page names. Setup: [Anthropic's getting-started page](https://platform.claude.com/docs/en/get-started) (checked 23 December 2026). Pricing: [Anthropic's price page](https://platform.claude.com/docs/en/about-claude/pricing) (checked 23 December 2026).
 
-**The online AI service.** Type the model ID and paste your API key. The key stays in the page's memory only: it is never written to a file or to the browser's storage, and closing the page forgets it. **Test the connection** sends one line of text, no student work.
+**The setting is yours to make.** The check-in says, under the AI provider you choose, what that AI provider keeps. Whether that suits your students' work is your decision and your institution's. GradeLoop cannot see an AI provider's settings, and asks nothing about them.
 
-**What the AI service keeps.** GradeLoop keeps nothing online, but the AI service you choose may keep what it receives for a time. Choose a setting that keeps nothing, where the service offers one, and check your institution's agreement. As each service's own documentation describes it (December 2026; check the current pages):
+**What AI assistance costs.** For example, a course with three exams of 10 questions each costs about 1.50 to 2.40 dollars per student for the term, for reading and suggesting together, with Claude Opus 4.8 at December 2026 prices. This is an estimate, to be replaced by a measured figure. A smaller model costs less. After each run, AI assistance shows what the run cost, at the price GradeLoop carries and the date that price was checked. Prices change, so trust the providers' own pages.
 
-- **Amazon Bedrock.** Bedrock has a data retention setting, per AWS Region, for the account or for a project. With the setting **none**, Bedrock writes no inputs or outputs to lasting storage and does not share them with the model's provider (the one exception the AWS terms describe is content that automated systems flag as possible child sexual abuse material). The setting applies only in the Region where it is set. If a model requires retention, Bedrock refuses the request with that setting, and the AI reader shows the error. [Amazon Bedrock: data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html) **GradeLoop's advice, not Amazon's:** Amazon's page does not say how the setting applies when a US inference profile (a model ID starting `us.`, which GradeLoop requires) routes a request to another Region. As a precaution, GradeLoop advises setting **none** in every Region the profile can route to; Bedrock lists them for each profile. Your institution's AWS administrator sets this.
-- **Anthropic API.** Anthropic's commercial data retention policy says that inputs and outputs are deleted automatically within 30 days, and that content its automated safety systems flag as violating its usage policy may be kept for up to two years. Its developer documentation describes the same arrangements in other words, so check both before relying on either. A zero data retention arrangement is made by agreement with Anthropic, not by a setting, and the documentation says an organization with that arrangement cannot call the API directly from a browser, which is how GradeLoop calls it. So with GradeLoop, the Anthropic API runs under the standard terms: kept for up to 30 days. [Anthropic: how long we store your organization's data](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data); [Anthropic: API and data retention](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention)
+**Other AI providers.** GradeLoop connects to these two AI providers because AI assistance was built and tested with them; GradeLoop does not favor either. The AI assistance page's security policy lists only these two, and the browser refuses any other (`VERIFYING.md`, claim 1). More AI providers will be added, each once tested in the same way.
 
-If your institution needs zero retention, Bedrock with the setting **none** is the option GradeLoop supports today.
+## AI assistance
 
-**Setting up Amazon Bedrock.** If you use Bedrock, this is the setup GradeLoop is built for. Your institution's AWS administrator does most of it; check each point with them, and ask your institution's security office whether it requires more.
+This is the step GradeLoop is built around. AI assistance does two things for you: AI assistance **reads** every answer into typed text, and **suggests** which rubric items each answer earns. In Grade you then check and decide, rather than read every page from scratch. You or your assistant graders still decide every score. You can skip the step and grade everything by hand.
 
-1. **Your institution's own AWS account,** under your institution's agreement with AWS, not a personal account.
-2. **Data retention set to none** in the Region the AI reader calls, and in every Region the model's US inference profile can route requests to. Amazon's page says the setting applies only in the Region where it is set, so the Region the AI reader calls needs it like any other. Setting it in every Region the profile routes to is GradeLoop's precaution, because the page does not say how the setting applies across Regions ("What the AI service keeps", above). How to check and set it follows the list.
-3. **Model invocation logging off,** so Bedrock keeps no log of what was sent.
-4. **A US inference profile:** a model ID that starts with `us.`, so processing stays in the United States. The AI reader refuses any other model ID for Bedrock.
-5. **Anything more your security office requires,** for example a service control policy that enforces the retention setting.
+AI assistance sends cut-out answers, with no names, to the AI provider you chose: first to read the handwriting (**Read**), then to suggest rubric items (**Suggest**).
 
-**Checking point 2 (GradeLoop's advice).** Amazon's pages list the destination Regions of only some US inference profiles, so the AWS account itself is the complete source, and no Region list in this help is complete. Your AWS administrator, with the AWS CLI version 2 and credentials for your institution's account, lists the Regions the AI reader can call (us-west-2, us-east-1 and us-east-2) and every destination Region of the active US inference profiles called from them, then reads each Region's setting with `aws bedrock get-account-data-retention --region <Region>`. The full PowerShell command, which does both, is in [VERIFYING.md, What GradeLoop does not control](https://github.com/GradeLoop/GradeLoop/blob/main/VERIFYING.md#what-gradeloop-does-not-control). Every Region must read `none`; a Region that does not is set with `aws bedrock put-account-data-retention --mode none --region <Region>`. These commands read and change settings only; they make no model call. They read the account's setting: where a Bedrock project is used, the project's own setting, if it is not `inherit`, comes first ([Amazon Bedrock: data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)).
+**The key.** Type the model ID and paste your API key. The key stays in the page's memory only, and is forgotten when you close the page. **Test the connection** sends one line of text, no student work.
 
-**A stronger safeguard your AWS administrators may prefer (GradeLoop's advice).** A policy, such as a service control policy, that denies Bedrock model invocation in every Region whose setting is not `none`. Amazon's page on geographic cross-Region inference says that when such a policy blocks a destination Region, cross-Region inference fails when it tries to route there, even though the source Region is allowed. A request then fails rather than reaching a Region left at another setting. [Amazon Bedrock: Geographic cross-Region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html)
+**Read.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page shows the prompt in full (`prompts\read.md`), what each call carries and how many calls are made. Open **Look at the answers before they are sent**, and click any answer you want kept on this computer. Then tick the confirmation and press **Send**.
 
-**Keeping the setting at `none` (GradeLoop's advice).** Your AWS administrators can also stop anyone changing the setting: an IAM policy or service control policy that denies `bedrock:PutAccountDataRetention`, `bedrock:CreateProject` and `bedrock:UpdateProject` when `bedrock:DataRetentionMode` is not `none` (condition `StringNotEquals` "none", with `Null` "false"), and the same three actions under `bedrock-mantle:` with `bedrock-mantle:DataRetentionMode`. Amazon's page says such a policy "prevents anyone in the organization from setting data retention to anything other than `none`", and that the condition keys "control which mode can be set, not where Amazon Bedrock stores retained inputs and outputs". Creating a project always sets a mode (`inherit` if none is given), so set `none` when creating a project, or the policy denies the request. [Amazon Bedrock: data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html)
+**Names in a reading.** The AI model writes [NAME], [ID] or [EMAIL] instead of copying one. GradeLoop then checks every reading on the instructor's computer for those marks, email addresses and ID-shaped numbers, and holds any reading where one is found, as Check for names does.
 
-GradeLoop cannot see these settings from the browser; they are yours, and your institution's, to confirm. This is how GradeLoop is meant to be used with Bedrock, not a statement that any institution has approved it.
+**Suggest.** Tick the questions and press **Suggest rubric items (AI assistance) for the ticked questions** (`prompts\suggest.md`). Each answer is sent twice; where the two replies disagree, the answer is marked **Unsure**, with no suggestion. If you change a rubric later, suggest again.
 
-**Other AI services.** GradeLoop 1.1 connects to two online AI services only: the Anthropic API and Amazon Bedrock. The AI reader's security policy lists only these, the browser refuses any other, and no other page can reach an online service (VERIFYING.md, claim 1). Your institution may have agreements with others, for example Microsoft Azure AI, Google Vertex AI, or a model run on the institution's own computers. GradeLoop does not connect to these today.
-
-GradeLoop is open source under the MIT License, so an institution may adapt it to another service. If you do, the adaptation and its consequences are yours: GradeLoop's checks cover GradeLoop as released, not a changed copy. Whatever service you use, with GradeLoop or anything else, these are the questions to settle first, with your institution's security and privacy offices:
-
-1. **Whose account?** Your institution's own, under its agreement with the provider, not a personal one.
-2. **What does the service keep, and for how long?** Prefer a setting that keeps nothing, and read the provider's own documentation, not a summary.
-3. **Is your data used to train models?** It should not be.
-4. **Where is it processed?** In a region your institution accepts.
-5. **What is logged?** Turn off any logging of what is sent, unless your institution requires it.
-6. **What goes out?** Send the least that does the job: with GradeLoop, one cut-out answer at a time, checked first on your computer for names written inside (Check for names, on by default).
-
-If you adapt GradeLoop, run the checks in VERIFYING.md on your copy, and say in your own documentation what you changed.
-
-**Read first.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page shows the prompt in full (it is the file `prompts\read.md` in the GradeLoop folder), what each call carries (the question as printed and one cut-out answer; no names, no booklet numbers), and how many calls it makes. If you wish, **Look at the answers before they are sent** shows every answer: click any one you want kept, and it stays on your computer. Tick the confirmation and press **Send**. Reading needs no rubric.
-
-**Graded by people only.** A question whose boxes are graded by people only (a box you ticked *people only* in Print, for any reason, or a question you kept with its answers never sent; a box with a drawing inside may go to the AI like any other unless you tick it) is never sent, to read or to suggest: its row says so and cannot be ticked.
-
-**Check for names first.** While the check for names is on, Read sends only answers checked in Check for names; the box at the top of this page says how many are checked and links to it.
-
-**Names written inside answers.** Answers held back in 3 are listed here too. The reader is told to write [NAME], [ID] or [EMAIL] instead of copying one, and to flag it. After reading, the page also checks every reading on your computer for those marks, an email address, and a number shaped like a student ID. A flagged answer is held back: nothing about it is sent, to read or to suggest (even with **read or suggest again** ticked), until you clear it as a false alarm or keep it out.
-
-**Then suggest.** Once a question's rubric is approved with its final answer (Grade, **Write the rubric**), tick it and press **Suggest rubric items (AI assistance) for the ticked questions**. The prompt (`prompts\suggest.md`) is shown in full again; each call adds the typed reading and the rubric. Each answer is sent twice: where the two replies disagree, the answer is marked **Unsure**, with no suggestion, and the grader decides from the handwriting. If you change the rubric later, the page says so; suggest again.
+**People only.** An answer box marked people only is never sent, to read or to suggest.
 
 ## Grade
 
-**When:** after Sort and match (and the AI reader, if you use it), if you grade in GradeLoop rather than in Gradescope. **Who:** the instructor first, for the rubrics; then the graders. **Bring:** the exam folder (instructor); a grader package (other graders). **You get:** a rubric for each question, in `grading\rubric`, and each question graded, in `grading\results`.
+Grade is where every answer gets a score, from the approved rubrics, by the instructor or by assistant graders the instructor names.
 
-**The instructor opens the exam folder and sees _Rubrics and who grades what_ first.** One screen, in this order:
+**Who grades what** was chosen at Typeset, under **Who grades**. On **Rubrics and who grades what**, the table shows each question's grader and status, and the red box says what to do next; the red box turns green when every question is graded. To change who grades, press **Change who grades**.
 
-1. **Write and approve the rubric** of each question (**Write the rubric**). Choose how the score is counted: start from zero and add, or start from full marks and take off. Then type the items a grader looks for, each with its points; in the add way, a minus number takes points off (a missing unit, say). The page checks that the items can reach the question's full points. An item that gives 0 (nothing worth credit, or nothing to take off) is always there, so that every answer can be marked. Under the question, type **the final answer** (required): every grader sees it under the question while grading, and the AI reader is given it with the rubric; a rubric cannot be approved without it. A **worked solution** is optional and is shown to graders under the final answer. Press **Approve the rubric**, or **Save as a draft** to finish later. Adding or changing only the final answer or the worked solution of an approved rubric keeps it approved (the button reads **Save the final answer** or **Save the changes**); changing an item, or how the score is counted, asks for approval again. **Grading starts only once every question has an approved rubric with its final answer:** until then no question can be checked out and no grader package made.
+**Assistant graders** never get the exam folder. For each one, press **Make <name>'s package** in that assistant grader's row: a zip in the `handoff` folder with that assistant grader's answers by booklet number, the approved rubrics and the AI's work the instructor chose; no names. **Where packages go.** A package holds students' answers, so a package does not go by email. In your institution's secure storage (such as Box), keep one folder for the exam, and inside that folder one folder for each assistant grader, shared by name with that assistant grader only. Put each package in that assistant grader's folder; the assistant grader puts the hand-back file back in the same folder. GradeLoop does not check where a package goes.
 
-   **The whole exam at once, with chat assistants (optional).** On _Rubrics and who grades what_, the box **Rubrics for the whole exam, with LLM chat assistants** does every question in four stages; A, B and C are each one copy and one paste. In each, name the chat you will use first: its box stays red, and the prompt cannot be copied nor the reply used, until you do. **Stage A, Every question's final answer:** for the questions with no final answer, press **Copy the solve prompt**, paste it into a new chat (with the image of any question that has a figure: **Copy …'s image**), and paste the whole reply back (**Use these solutions**). Each answer is saved as a draft, marked as solved by that chat. A question the chat could not solve is listed in red and left for you. **Stage B, Every solution checked, by a different chat assistant,** opens once every question has its final answer: press **Copy the check prompt**, paste it into a **different** chat (GradeLoop refuses the chat that solved the questions), and paste the reply back (**Use this check**). A solution that chat agrees with is marked as checked; only the others are listed, under **To settle**, each with its question, worked solution and the chat's reason. Settle each: tick **Keep this final answer: I have checked it, and it is correct**, or press **Wrong? Correct it in its rubric**, or **Clear this answer and solve again**, which sends it back to stage A. **Stage C, Every question's rubric items,** opens once every solution is checked: choose **How the score is counted**, press **Copy the draft prompt**, paste it into a chat that did not solve the questions (the one that checked them will do), and paste the reply back (**Use these drafts**). A question whose final answer the chat does not confirm is listed in red and left as it was. **Stage D, Approve the solutions and rubrics, once:** read each question's final answer, items and points, change any with **Change it in its rubric**, then press **Approve the solutions and rubrics of all … questions**, one approval for the whole exam. A reply that says a question could not be solved (a figure not attached, say) is never taken as a final answer.
+**Each assistant grader** installs GradeLoop, grades from the package and sends back a hand-back file. Each package holds `START_HERE.txt`, the assistant grader's guide to every step, from installing GradeLoop to the hand-back file. Add each hand-back file with **Add a hand-back file**.
 
-   **Drafting the items with a chat assistant (optional).** In the rubric's stage **The items**, under **Or let an LLM chat assistant draft the items for you**, with the final answer already in stage 1, press **Copy the draft prompt** and paste it into the chat you use (ChatGPT, Claude, Gemini, Copilot, a campus one); if the question has a figure, the steps turn red: press **Copy the question image** and paste the picture into the same chat message before sending. The prompt holds the question's text from your exam, its points, your final answer and the way the score is counted; it holds no student work, and GradeLoop calls no service for this step. You can see and change the prompt before copying it (the template is `prompts\rubric_draft.md`). The AI writes an independent solution of its own, then compares its result with your final answer: if the two agree, it writes a worked solution and 2 to 6 items; if they do not, it says where they differ and writes no rubric. Paste the AI's whole reply and press **Use this draft**: the items and the worked solution are filled in, and you keep, change, remove or add items, then approve. If the AI does not reach your answer, nothing is filled in and its working is shown, so you can see which one is wrong. The rubric file records that it was drafted with a chat assistant and who approved it.
+**What assistant graders see of the AI's work** is the instructor's choice, made at Typeset under **Who grades**: the typed reading and the suggested rubric items, the typed reading only, the suggested rubric items only, or neither. The choice is stated in each package and in the record of use. The instructor always sees both.
 
-   **No final answer yet? A chat assistant can solve the question (optional).** The rubric page is laid out in numbered stages: 1 the final answer, 2 the check (only when an AI solved it), then how the score is counted, and the items. It opens at the first stage not done, outlined in gold; a finished stage folds to one line with **Change** to open it again. In the items, type what a grader looks for, one item to a row, and its points; **Or let an LLM chat assistant draft the items for you**, under the table, opens the AI route. The bar at the bottom of the page always shows what is still needed, and holds **Approve the rubric**, **Save as a draft** and **Back to the questions**. On **Who grades what**, the questions still to do are buttons in the red box at the top: press one to open its rubric. In stage 1, under **No final answer yet? Let an LLM chat assistant solve the question**, type which chat you will use (the box stays red, and **Copy the solve prompt** and **Use this solution** stay shut, until you do; type the chat you actually use, since GradeLoop goes by that name to keep the solving and drafting chats apart, and a name typed later corrects the record), press **Copy the solve prompt** (the template is `prompts\solve.md`; it holds the question only), paste it into a chat assistant, type which chat, and paste the whole reply back (**Use this solution**). The final answer and the worked solution are filled in, marked as solved by that chat and not yet checked: a red box asks you to check the solution, and the rubric cannot be approved until you tick **I have checked the worked solution, and the final answer is correct**. Then draft the items **in a different chat assistant**: the draft step works the problem again on its own, so the two chats check each other, and a disagreement is shown in red. GradeLoop asks which chat you will use and refuses the one that solved the question. **One chat assistant solves every question of an exam, and one other chat assistant drafts every question's items:** once a question names them, every other question opens with those two names filled in, and any other chat is refused, both when the prompt is copied and at approval. If an exam already mixes chats from before this rule, **Rubrics and who grades what** says so; a rubric approved then stays approved, and a question you open again is held to the rule. The rule is checked again at approval: when a chat assistant solved the question and a chat assistant drafted its items, both must be named and different, or the rubric is not approved. A rubric approved earlier that breaks the rule is shown as **draft again, in a different chat**, and grading waits for it. If you paste a reply that is not in GradeLoop's form (for example, the question pasted without the prompt), the whole reply becomes the worked solution and you type the final answer yourself.
-2. **Choose who grades each question:** **Me** (you, on this computer), or **Another grader**, then type their name and press Enter. A red **You do this** box at the top lists what is still to do; it turns green when every question is graded. The line above every grading screen names the folder that is open; its **Change** button opens another.
-3. **For each other grader, make their grader package** (the **Make … grader package** button in their question's row, which covers all their questions): a zip in the exam folder's `handoff`, with the answers to their questions by booklet number, the approved rubrics and the AI readings, and no names. Send it to them (Box or email). The grader unzips it (right-click, **Extract All**), opens the grading page, chooses the unzipped folder, and grades; the package carries the grader's name, a package shows only its own questions, and its rubrics cannot be changed. When every answer is graded, a red box asks the grader to press **Make my hand-back file** and send you that one file.
+**The instructor's own questions.** Press **Go to grading**, check out a question, grade every answer and hand the question back. Keys 1 to 9 apply the rubric's items; with suggestions on, **A** accepts the AI's suggestion.
 
-   **What other graders see of the AI's work** is yours to decide, for each exam, in the box below the question table: **the AI's typed reading of each answer** and **the AI's suggested rubric items** (and so its suggested score), each ticked or not; both are ticked until you change them. A grader package carries only what is ticked, and a grader's page shows only that (the grader's own switches for it are off and cannot be turned on). You, the instructor, always see both. The setting is kept in the exam folder (`grading\exam\grader_view.json`), with who changed it and when, every change kept. A package made before a change keeps what it had: the box names it, so you can make it again.
-4. **Grade your own questions:** **Go to grading**, check out a question, grade every answer to it and hand it back. Keys 1 to 9 apply the rubric's items; with the AI reader's suggestions on, **A** accepts them. Graders see booklet numbers only, never names. A question given to another grader cannot be checked out here.
-5. **Add each hand-back file** when it comes (**Add a hand-back file…**): its grades go into `grading\results`; where an answer was also graded here, the more recent grade counts, and the page lists any such answer. The Status column shows, for each question, what is still to do, in red, and what is done, in green. Return warns if a package has not come back.
+**How each score was decided** is recorded: by hand, a suggestion accepted for one answer, or suggestions accepted for all at once, and whether the AI suggested otherwise. The accept-all button says how many answers the button fills, and never touches an answer marked **graded by you**.
 
-**The same exam given before** (another section, another year): **Copy the rubrics from another exam folder…**, below the question table, and choose that exam's folder. Each rubric whose question has the same name and points comes in as a **draft**, with its final answer and items; a question that already has items or grades here is left alone. Check and approve each one yourself: a copy is never approved by the copy. The rubric records where it came from (`copied_from`).
+**Answers held for a possible name** go neither to the AI provider nor to an assistant grader; the instructor grades them.
 
-**Changing a rubric later** is allowed: **Change the rubric** on _Rubrics and who grades what_. The page shows how many graded answers have each item. Every answer already graded is scored again by the rubric as it now is, on the grading page and in Return; nobody grades it again. A package already sent carries the rubric as it was: make it again for that grader if they have not started.
+**Changing a rubric.** The instructor's **Change the rubric** scores every graded answer again by the new rubric; nobody grades again. A package already sent keeps the old rubric: make the package again if the assistant grader has not started.
 
+**Every grade is recorded** in the exam folder, `grading\results`, with who gave the grade, when, and how the grade was decided; a changed grade is added, never overwritten. An assistant grader's grades carry the assistant grader's name, and reach the exam folder only when the instructor adds the hand-back file.
 
-**Answers in doubt stay with you.** An answer held back for a possible name (3, or after reading), or kept out because it shows one, goes neither to the online AI service nor to another grader: a grader package leaves it out, and the page lists, by question and booklet number, the answers you grade yourself. A package carries only the cut-out answers to that grader's questions, never whole booklets: a grader sees no other question's answers. Once you clear an answer as a false alarm, the next package includes it. A grade in a hand-back file for an answer that was not in the package is not used.
+**The same exam given before:** **Copy the rubrics from another exam folder…** brings matching rubrics in as drafts, to check and approve.
+
+## For assistant graders
+
+This section is all you need to know to grade with GradeLoop.
+
+**What you get.** The instructor puts a zip file, the package, in a folder shared with you by name in the institution's secure storage (such as Box). The package holds the answers to the questions you grade, each a cut-out image from a student's exam, by booklet number, with no student names. The package also holds the approved rubric for each question: a list of items, each worth some points, that an answer earns or does not. If the instructor chose, the package also holds the AI's typed reading of each answer and the rubric items the AI suggests. The AI only suggests: you decide every score.
+
+### Grade
+
+1. **Download the package** from the shared folder and **unzip the package** into a new, empty folder.
+2. **Open the grading page:** in Google Chrome or Microsoft Edge, go to `http://127.0.0.1:8765/GradeLoop_grade.html`.
+3. **Choose the unzipped folder** when the page asks for one, and press **Allow** when the browser asks. Your name comes from the package and goes with every grade you give.
+4. **Check out a question.** The page lists your questions; press **Check out** beside one.
+5. **Grade each answer.** Each answer is shown in the student's own handwriting, with the rubric's items as numbered buttons below. Press an item the answer earns; press again to take the item off. The score is worked out from the items. Click an answer twice to see the answer full size.
+   - **If the AI's suggestion is shown,** the items the AI suggests have an outline. Press **A** to accept them, or press items yourself.
+   - **Keyboard, if you prefer:** keys **1** to **9** press items 1 to 9; **Enter** moves to the next answer; **←** and **→** move back and forward.
+   - Every grade is saved as you go.
+6. **Hand the question back:** when every answer has a score, press **Done: hand this question back**. Then check out the next question.
+7. **Make your hand-back file:** when all your questions are done, press **Make my hand-back file**, below the list, and put that file in the shared folder the package came from. The file holds only your grades.
+
+### Afterwards
+
+Keep the package to yourself: never email the package or the hand-back file. Delete the downloaded package and the unzipped folder from your computer once the instructor has your hand-back file. If a rubric changes, the instructor puts a new package in your folder.
+
 ## Return
 
-**When:** after grading. **Bring:** the exam folder (with every grader package handed back). **You get,** in the exam folder's `return`: one graded PDF per student (their own pages, the score and comment on every answer, a cover with the total), and `grades.csv`, every student with a status (`graded`, `partial` or `no_exam`), each question's score and the total. Then, under **To your learning system**, a transformer makes the file your learning system imports. For Canvas: publish the exam's assignment first, export the gradebook again, choose that export, type the assignment's name and press **Make the file for your learning system**; then in Canvas, Grades, Import, choose `canvas_grades_import.csv` and check the preview before saving. Only fully graded students are in that file, because a blank cell in a Canvas import erases the grade already there. The steps, and how to write a transformer for another learning system, are in `transformers\TRANSFORMERS.md`.
+Return prepares two separate submissions to your learning system, both from the exam folder's `return` folder: **the grades**, imported in one step, and **each student's graded exam**, attached to that student's record.
+
+**Answers not yet graded.** If any answer is not graded, Return stops. **Go back and grade** is the usual choice; **Make them anyway** is a deliberate step, recorded with your name and the time.
+
+### Submission 1: the grades
+
+Return writes the grades in GradeLoop's standard form, `return\grades.csv`, for every learning system: one row for every student on the class list.
+
+| Column | What the column holds |
+|---|---|
+| `student_id`, `name` | As on the class list |
+| `status` | `graded` (every question graded), `partial` (some not graded yet) or `no_exam` (no exam matched to this student) |
+| one column per question, named as on the exam (`Q1`, `2(a)`, …) | The score, or empty if not graded |
+| `total` | Filled in only when `status` is `graded` |
+
+For example (invented students):
+
+```
+student_id,name,status,Q1,Q2,Q3,total
+99001,Ada Example,graded,8,6,10,24
+99002,Ben Sample,partial,7,,9,
+99003,Cal Invented,no_exam,,,,
+```
+
+**To Canvas.** GradeLoop comes with a **transformer** for Canvas: the transformer turns `grades.csv` into a file ready to import into Canvas.
+1. Publish the exam's assignment, then export the gradebook again.
+2. Under **To your learning system**, choose that export, type the assignment's name and the course's address, and press **Make the file for your learning system**.
+3. In Canvas, Grades, Import, choose `canvas_grades_import.csv` and check the preview before saving.
+
+`grades.csv` lists every student, with a status. The Canvas file keeps only the students whose status is `graded`, because a blank cell in a Canvas import erases the grade already there.
+
+**Another learning system.** Convert `grades.csv` to that system's import format yourself: a chat assistant can write the conversion from this description and a blank example of your system's import file. Give the chat assistant neither the real `grades.csv` nor the real import file, because both hold students' names, IDs and grades. `transformers\TRANSFORMERS.md` explains how to add a transformer to GradeLoop.
+
+### Submission 2: the graded exams
+
+For each student, one PDF: the student's own pages, the score and comment on every answer, and a cover with the total. They go to the learning system separately from the grades.
+
+**In Canvas,** each graded PDF goes on the student's record, where the student sees the PDF beside the grade: in SpeedGrader, as a file in a comment; or, if your institution allows this and the assignment accepts file uploads, with **Submit for Student** in the Gradebook. With the course's address typed under **To your learning system**, GradeLoop also makes `canvas_pdf_manifest.csv`: for each student, the PDF to attach and the SpeedGrader link that opens that student's record. You attach the PDFs one student at a time.
+
+**In another learning system,** return the PDFs in that system's own way.
+
+**Finishing.** When the grades are imported and each student has the graded PDF, tick **Done** at the bottom of the page. The board and **Where am I?** then show the exam as finished. If you make the returns again later (a grade changed), the line turns red until you send the new grades and tick again.
+
+**Keep the exam folder** where your institution requires, for as long as the institution requires, then delete the folder.
+
+## The record of use
+
+The record of use is the instructor's record of how GradeLoop was used on an exam: what GradeLoop sent to an AI provider, when and to which AI provider, and every sign-off.
+
+**Making the record.** Press **Make the record of use**, on the AI assistance page or at the bottom of Return. GradeLoop builds the record from the exam folder each time, as one page, `record_of_use.html`, in the exam folder.
+
+**What the record shows.** Every sign-off, with name and time, among them the choice of what assistant graders see; and for each run of AI assistance: the date and time, Read or Suggest, the AI provider and model, how many answers were sent (by question and booklet number), how many Check for names held, and any calls that failed.
+
+**The record stays with the instructor.** GradeLoop sends the record nowhere. The record lists booklet numbers, so keep the record with the exam folder, under the same rules.
+
+**For a bug report.** The button **Copy for a bug report** puts a short summary on your clipboard, ready to paste: GradeLoop's version, the browser, and for each run the step, the settings, the counts, the timings and any error messages, with numbers and email addresses masked. The summary holds no answers, no AI replies, no names and no booklet numbers.
+
+## Reference
+
+This last part of the Help covers two topics you will not need every day: what is inside an exam folder, and how an Amazon Bedrock account is set up for AI assistance. They are written here, at the end, so that the sections on the steps stay short.
+
+### One folder for each exam
+
+Only the instructor opens the exam folder: to put in the scans and the class list, to find the files Return makes, and to keep or delete the exam folder at the end. Assistant graders never get the exam folder. This section shows what each folder inside the exam folder holds, and which hold students' names. Keeping the exam folder safe is the instructor's responsibility (see **Who this Help is for**).
+
+
+**Each exam has one folder, the exam folder.** The check-in makes the exam folder; GradeLoop makes every folder inside, and every step opens the exam folder for you. Keep exam folders outside the GradeLoop folder, so that a newer GradeLoop never touches them.
+
+**The exam folder holds student records** from the moment the class list and the scans go in. Keep the exam folder where your institution allows student records. If your Documents folder is copied to the cloud (OneDrive or iCloud), every file is copied there too, student records included: make the exam folders in a folder that is not synced unless your institution allows student records in that cloud.
+
+| Folder | Who puts files there | What the folder holds | Student names? |
+|---|---|---|---|
+| `record` | Bring in your exam | Your prepared folder as brought, and the exam's versions | No |
+| `print` | Print | The print file and the box map | No |
+| `exam` | Print | The exam record Sort and match reads | No |
+| `classlist` | You, after the exam | The class list, or your learning system's export | **Yes** |
+| `scans` | You, after the exam | The scanner's PDFs | **Yes** (front pages) |
+| `identity`, `kept` | Sort and match | Who wrote which booklet; exams not yet named | **Yes** |
+| `output` | Sort and match | The answer pages without names, and the reports | No |
+| `grading` | Sort and match; then Grade and AI assistance | The answer pages by booklet number; the rubrics, the AI readings, the grades | No |
+| `gradescope` | Sort and match, if you grade in Gradescope | One PDF per student, to upload; delete once the upload is checked | **Yes** |
+| `handoff` | Grade | Packages for assistant graders, and their hand-back files | No |
+| `return` | Return | The graded PDFs, `grades.csv`, and the file your learning system imports | **Yes** |
+
+### Setting up Amazon Bedrock
+
+This is for you, or whoever runs your AWS account, when you use Amazon Bedrock and want Bedrock to keep nothing. Whoever runs the AWS account does the setup. These are the five points; the two that make Bedrock keep nothing are 2 and 3:
+
+1. **Your institution's own AWS account,** under your institution's agreement with AWS.
+2. **Data retention set to none** in the Region AI assistance calls, and in every Region the model's US inference profile can route to.
+3. **Model invocation logging off,** so Bedrock keeps no log of what was sent.
+4. **A US inference profile:** a model ID that starts with `us.`.
+5. **Anything more your security office requires.**
+
+The commands to check and set point 2 in every Region, and a policy that stops anyone changing the setting, are in `VERIFYING.md`, under "What GradeLoop does not control".
 
 ## If unsure
 
-Stop and ask before pressing a filled button. Each screen has one main button, filled blue; outlined buttons go back, change something, or serve a special case. When you ask anyone for help (a colleague, IT support or a chat assistant), describe the problem in words, without student names or numbers, and never send a screenshot of a page that shows them.
+Stop and ask before pressing a button you are unsure of. **Where am I?**, at the top right of every page, shows what is done and what comes next. When you ask anyone for help, describe the problem in words, without student names or numbers, and never send a screenshot of a page that shows them.
 
 ## More help
 
-**Reporting a problem with an exam brought in from a prepared folder:** attach the exam's zip (Bring in your exam, Save your exam's zip). It shows exactly what GradeLoop had: your own files and GradeLoop's records about the exam, with booklet codes once printed, and no class list, scans, names or grades.
+**Reporting a problem.** Open an issue on GradeLoop's GitHub page, `https://github.com/GradeLoop/GradeLoop/issues`, and describe the problem in words: what you did, what you expected, and what happened. Name no student, and attach nothing from a real exam: an issue is public.
 
-The GradeLoop repository on GitHub, `https://github.com/GradeLoop/GradeLoop`, has the full description (README), worked examples from real exams (`examples`), and a demo exam with an invented class list and scans, to try every step from Sort and match to returned grades without a real class (`demo`, with step-by-step instructions in its README). GradeLoop is provided as is, without support.
+For example:
+
+> **Sort and match stops partway.** GradeLoop 1.4.1, Windows 11, Chrome. On Sort and match I pressed **Start**. The page stopped at "Reading booklet 12 of 40" and stayed there for ten minutes. I expected all 40 booklets to be read. The same happens on the demo exam DEMO 101, at booklet 3 of 12: recording attached.
+
+**To help solve the problem.** Run the same step on the demo exam **DEMO 101** ("Demo Final (synthetic)"), which comes with GradeLoop in the folder `demo\DEMO101_exam`: twelve invented students, their scanned booklets and their class list. `demo\README.md` gives the steps, from Sort and match to returned grades. Often this alone shows what went wrong. If the problem happens on DEMO 101 too, the problem is in GradeLoop: record the problem on DEMO 101, and attach the recording to the issue.
+
+**Screen recordings are looked at only if they are made on DEMO 101.** Nothing in DEMO 101 is real, so the recording may show any page. Never record your own exam. A problem in a step DEMO 101 does not cover (the check-in or Typeset) is described in words.
+
+**Recording the screen** needs no extra software, and is clearest with your voice saying what you expected:
+
+- **Windows:** press **Win + Alt + R** to start and stop recording the window in front (Xbox Game Bar; **Win + Alt + M** turns the microphone on). The video is saved in `Videos\Captures`.
+- **macOS:** press **Shift + Command + 5** and choose **Record Selected Portion** or **Record Entire Screen**; stop from the menu bar. The video is saved on the Desktop.
+- **Linux:** most desktops have a recorder: on GNOME, press **Print Screen** and choose the video option; on KDE, use Spectacle.
+
+The full description of GradeLoop is in GradeLoop's README, on `https://github.com/GradeLoop/GradeLoop`. GradeLoop is provided as is, without support: reports are welcome and considered as time allows.

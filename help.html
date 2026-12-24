@@ -5,22 +5,40 @@
 <title>GradeLoop help</title>
 <link rel="stylesheet" href="gl_style.css">
 <style>
-nav{background:var(--card);border-radius:8px;padding:10px 14px;margin:0 0 18px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 16px}
-nav a{white-space:nowrap}
-#doc h1{display:none} #doc h2{font-size:20px;margin:30px 0 8px;padding-top:8px;border-top:1px solid var(--line);color:var(--accent);scroll-margin-top:12px}
-#doc h2:target{background:var(--card)}
+/* the contents (HC1, E111): a column on the left that stays in view, below the bar at the top, whose height is --hh (set below) */
+#help{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 28px;align-items:start}
+#contents{position:sticky;top:calc(var(--hh, 80px) + 10px);font-size:14px;z-index:10}
+#contents b{display:block;color:var(--accent);margin:0 0 4px 11px}
+#contents button{display:none}
+#nav{max-height:calc(100vh - var(--hh, 80px) - 50px);overflow-y:auto;position:relative}
+#nav a{display:block;padding:3px 8px;border-left:3px solid var(--line);color:var(--fg);text-decoration:none}
+#nav a.sub{padding-left:24px} #nav a:hover{text-decoration:underline}
+#nav a[aria-current]{border-left-color:var(--gold);background:var(--card);color:var(--accent);font-weight:700}
+@media (max-width:899px){   /* HC2: a narrow window has one button, and the list opens under it */
+  #help{display:block} #contents{background:var(--bg);top:var(--hh, 80px);padding:6px 0} #contents b{display:none} #contents button{display:block}
+  #nav{display:none;margin-top:6px;max-height:calc(100vh - var(--hh, 80px) - 80px);border:1px solid var(--line);border-radius:8px;background:var(--bg)} #contents.open #nav{display:block} }
+@media print{ #contents{display:none} #help{display:block} }
+#doc h1{display:none} #doc h2,#doc h3{color:var(--accent);scroll-margin-top:calc(var(--hh, 80px) + 10px)}
+#doc h2{font-size:20px;margin:30px 0 8px;padding-top:8px;border-top:1px solid var(--line)} #doc h2:first-of-type{margin-top:0}
+#doc h2:target,#doc h3:target{background:var(--card)}
+@media (max-width:899px){ #doc h2,#doc h3{scroll-margin-top:calc(var(--hh, 80px) + 66px)} }
+#doc blockquote{margin:10px 0;padding:2px 14px;border-left:3px solid var(--line)}
+#doc code{overflow-wrap:anywhere}
 li{margin:4px 0}
 #err{color:var(--bad);font-weight:600}
 </style></head><body>
 <header class="top"><h1 class="word">GradeLoop help</h1><span class="links"><span class="muted">Runs on this computer. Only the AI reader sends answers out, with no names.</span></span></header>
 <p class="muted">GradeLoop runs on this computer. Only the AI reader sends anything out: answers with no names, to the AI service you choose.</p>
-<nav id="nav"></nav>
 <p id="err"></p>
+<div id="help">
+<div id="contents"><b>Contents</b><button type="button" id="navBtn" aria-expanded="false" aria-controls="nav">Contents</button><nav id="nav" aria-label="Contents"></nav></div>
 <div id="doc">Loading the help.</div>
+</div>
 <footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 <script>
 // The help is HELP.md, in the GradeLoop folder: one text for this page and for GitHub. A small reader turns its
-// headings, paragraphs, lists, tables, links, bold, italics and code into this page.
+// headings, paragraphs, lists (one inside another), tables, quotes, blocks of code, links, bold, italics and code into this
+// page, and a picture of GradeLoop's own, from docs/, on a line by itself.
 // help.html?doc=GRADESCOPE.md shows another of the documents below instead; only these, read from the GradeLoop folder.
 const DOCS = { "HELP.md": "GradeLoop help", "GRADESCOPE.md": "Grading in Gradescope: good practice", "VERIFYING.md": "Verifying GradeLoop",
   "prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md": "Preparing an exam for GradeLoop" };
@@ -35,26 +53,62 @@ const link = (t, u) => { const [f, h] = u.split("#"), hash = h ? "#" + h.replace
   return t; };
 const inline = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => link(t, u)).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>");
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const ITEM = /^( *)(\d+\.|-) (.*)$/, PICTURE = /^<p><img src="(docs\/[\w.-]+)" alt="([^"<>]*)" width="(\d+)"><\/p>$/;
+// a list, from line i: deeper items are a list inside the item above them; a list keeps the number it starts at
+function list(L, i, deep) {
+  const n = parseInt(L[i].match(ITEM)[2], 10), tag = n >= 0 ? "ol" : "ul"; let h = "", m;
+  while (i < L.length && (m = L[i].match(ITEM)) && m[1].length >= deep) {
+    if (m[1].length > deep) { const [inner, j] = list(L, i, m[1].length); h = h.replace(/<\/li>$/, "") + inner + "</li>"; i = j; continue; }
+    if ((parseInt(m[2], 10) >= 0) !== (tag === "ol")) break;
+    h += `<li>${inline(m[3])}</li>`; i++; }
+  return [`<${tag}${n > 1 ? ` start="${n}"` : ""}>${h}</${tag}>`, i];
+}
 function render(md) {
-  const L = md.replace(/\r\n/g, "\n").split("\n"), out = [], heads = [];
+  const L = md.replace(/\r\n/g, "\n").split("\n"), out = [], heads = [], used = {};
   for (let i = 0; i < L.length;) {
     const l = L[i];
     if (!l.trim()) { i++; continue; }
     let m;
-    if ((m = l.match(/^(#{1,3}) (.*)$/))) { const id = slug(m[2]); if (m[1].length === 2) heads.push([id, m[2]]); out.push(`<h${m[1].length} id="${id}">${inline(m[2])}</h${m[1].length}>`); i++; continue; }
+    if ((m = l.match(/^(#{1,3}) (.*)$/))) { const s = slug(m[2]), id = s in used ? `${s}-${++used[s]}` : (used[s] = 0, s);     // a heading used twice: the second is grade-1, as on GitHub
+      if (m[1].length > 1) heads.push([id, m[2], m[1].length]); out.push(`<h${m[1].length} id="${id}">${inline(m[2])}</h${m[1].length}>`); i++; continue; }
     if (l.startsWith("|")) { const rows = []; while (i < L.length && L[i].startsWith("|")) rows.push(L[i++]);
       const cells = r => r.replace(/^\||\|\s*$/g, "").split("|").map(c => c.trim());
       out.push("<table><tr>" + cells(rows[0]).map(c => `<th>${inline(c)}</th>`).join("") + "</tr>" + rows.slice(2).map(r => "<tr>" + cells(r).map(c => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</table>"); continue; }
-    if (/^(\d+\.|-) /.test(l)) { const ol = /^\d+\./.test(l), items = [];
-      while (i < L.length && /^(\d+\.|-) /.test(L[i])) items.push(L[i++].replace(/^(\d+\.|-) /, ""));
-      out.push(`<${ol ? "ol" : "ul"}>` + items.map(x => `<li>${inline(x)}</li>`).join("") + `</${ol ? "ol" : "ul"}>`); continue; }
-    const para = []; while (i < L.length && L[i].trim() && !/^(#|\||\d+\. |- )/.test(L[i])) para.push(L[i++]);
+    if (/^```/.test(l)) { const code = []; i++; while (i < L.length && !/^```/.test(L[i])) code.push(L[i++]); i++; out.push(`<pre>${esc(code.join("\n"))}</pre>`); continue; }
+    if (l.startsWith("> ")) { const q = []; while (i < L.length && L[i].startsWith(">")) q.push(L[i++].replace(/^> ?/, "")); out.push(`<blockquote><p>${inline(q.join(" "))}</p></blockquote>`); continue; }
+    if ((m = l.match(PICTURE))) { out.push(`<p><img src="${m[1]}" alt="${esc(m[2])}" width="${m[3]}"></p>`); i++; continue; }
+    if ((m = l.match(ITEM))) { const [h, j] = list(L, i, m[1].length); out.push(h); i = j; continue; }
+    const para = []; while (i < L.length && L[i].trim() && (!para.length || !/^(#{1,3} |\||> |```|\d+\. |- )/.test(L[i]))) para.push(L[i++]);
     out.push(`<p>${inline(para.join(" "))}</p>`);
   }
   document.getElementById("doc").innerHTML = out.join("\n");
-  document.getElementById("nav").innerHTML = heads.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join("");
-  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+  nav.innerHTML = heads.map(([id, t, n]) => `<a href="#${id}"${n === 3 ? ' class="sub"' : ""}>${esc(t.replace(/[`*]/g, ""))}</a>`).join("");
+  // the pictures first: a page opened at a step (HC3) must not move once the step is in sight
+  Promise.all([...document.querySelectorAll("#doc img")].map(e => e.decode().catch(() => {}))).then(() => { const el = target(); if (el) el.scrollIntoView(); mark(); });
 }
+// ---- the contents (HC1 to HC3)
+const nav = document.getElementById("nav"), box = document.getElementById("contents"), btn = document.getElementById("navBtn"), head = document.querySelector("header.top");
+const target = () => location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+const open = on => { box.classList.toggle("open", on); btn.setAttribute("aria-expanded", String(on)); };
+btn.onclick = () => { open(!box.classList.contains("open")); mark(); };
+nav.addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return; open(false);
+  if (a.getAttribute("href") === location.hash) { e.preventDefault(); target().scrollIntoView(); } });     // chosen again after scrolling away
+document.addEventListener("keydown", e => { if (e.key === "Escape" && box.classList.contains("open")) { open(false); btn.focus(); } });
+// The section being read: the last heading at or above the top of the text. At the end of the page no later heading can reach the
+// top, so there it is the heading the link chose, while that is in sight, else the last heading in sight.
+function mark() {
+  const hs = [...document.querySelectorAll("#doc h2, #doc h3")]; if (!hs.length) return;
+  const top = h => h.getBoundingClientRect().top, line = parseFloat(getComputedStyle(hs[0]).scrollMarginTop) + 4, high = innerHeight;
+  let now = hs.filter(h => top(h) <= line).pop() || hs[0];
+  if (scrollY > 0 && scrollY + high >= document.documentElement.scrollHeight - 2) { const t = target(), seen = h => top(h) >= line - 8 && top(h) < high - 20; now = t && hs.includes(t) && seen(t) ? t : hs.filter(seen).pop() || now; }
+  for (const a of nav.children) { const on = a.getAttribute("href") === "#" + now.id; if (on === a.hasAttribute("aria-current")) continue;
+    if (!on) { a.removeAttribute("aria-current"); continue; }
+    a.setAttribute("aria-current", "true"); if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight) nav.scrollTop = a.offsetTop - nav.clientHeight / 2; }
+}
+// the bar's height, before the page first goes to a section, and again whenever it changes
+const fit = () => document.documentElement.style.setProperty("--hh", head.offsetHeight + "px"); fit();
+new ResizeObserver(() => { fit(); mark(); }).observe(head);
+addEventListener("scroll", mark, { passive: true }); addEventListener("resize", mark); addEventListener("hashchange", mark);
 document.title = DOCS[DOC]; document.querySelector("header h1").textContent = DOCS[DOC];
 if (DOC !== "HELP.md") document.querySelector("header .links").insertAdjacentHTML("beforeend", '<a href="help.html">GradeLoop help</a>');
 fetch(DOC, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(); return r.text(); }).then(render)

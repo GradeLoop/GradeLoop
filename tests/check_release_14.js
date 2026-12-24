@@ -164,11 +164,11 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
     && rp.includes('"Could not get the service\'s list; showing GradeLoop\'s own list."') && rp.includes('localStorage.setItem("gradeloop.models." + svc.prov'));
   check("P7d the check-in offers the last list fetched in this browser, or GradeLoop's own, beside each typed model box",
     /list="ciModels_\$\{esc\(x\.service\)\}"/.test(read("GradeLoop_checkin.html")) && /localStorage\.getItem\("gradeloop\.models\." \+ v\)/.test(read("GradeLoop_checkin.html")));
-  // ------------------------------------------------------------------ P8: HELP, choosing an AI service; G10's prices
-  const help = read("HELP.md"), sec = help.slice(help.indexOf("## Choosing an AI service"), help.indexOf("## AI reader"));
-  const links = [...sec.matchAll(/\[[^\]]+\]\((https:[^)]+)\)( \(checked \d{1,2} [A-Z][a-z]+ \d{4}\))?/g)];
-  check("P8 HELP has \"Choosing an AI service\" (help.html#choosing-an-ai-service): what each service is, who pays, what is sent with no names; setup and pricing only as links, each dated; no price figure",
-    sec.length > 200 && /Anthropic API/.test(sec) && /Amazon Bedrock/.test(sec) && /pays/.test(sec) && /no names/.test(sec) && links.length >= 4 && links.every(m => m[2]) && !/\$\s?\d/.test(sec), sec.slice(0, 80));
+  // ------------------------------------------------------------------ P8: HELP, choosing an AI provider; G10's prices
+  const help = read("HELP.md"), sec = help.slice(help.indexOf("## Choosing an AI provider"), help.indexOf("## AI assistance"));
+  const dated = new Set(), links = [...sec.matchAll(/\[[^\]]+\]\((https:[^)]+)\)( \(checked \d{1,2} [A-Z][a-z]+ \d{4}\))?/g)];
+  check("P8 HELP has \"Choosing an AI provider\" (help.html#choosing-an-ai-provider): what each provider is, who pays, what is sent with no names; setup and pricing only as links, each address dated; no price in $",
+    sec.length > 200 && /Anthropic API/.test(sec) && /Amazon Bedrock/.test(sec) && /pays/.test(sec) && /no names/.test(sec) && links.length >= 4 && links.forEach(m => m[2] && dated.add(m[1])) === undefined && links.every(m => dated.has(m[1])) && !/\$\s?\d/.test(sec), sec.slice(0, 80));
   const GLP = require(path.join(ROOT, "gl_prices.js"));
   check("G10a gl_prices.js: every price has checked and source; it is one of GradeLoop's own files", Object.values(GLP.PRICES).every(v => Object.values(v).every(e => e.checked && /^https:/.test(e.source)))
     && JSON.parse(read("gl_files.json")).includes("gl_prices.js") && GLP.price("anthropic", "claude-opus-5-5") && !GLP.price("bedrock", "us.example"));

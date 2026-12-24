@@ -520,7 +520,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 
 // addendum 9: "Before you sign" (ruling of André Knoesen, 17 December 2026, 08:06 to 08:09)
 {
-  const ck = read("GradeLoop_checkin.html"), SENT = "Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.";
+  const ck = read("GradeLoop_checkin.html"), SENT = "Whether your institution has reviewed GradeLoop, and whether the online AI service you use may receive student work, is your institution's decision, not GradeLoop's.", HELPS = SENT.replace("the online AI service you use", "the AI provider you use");     // Help has the name of 1.4.1 already
   const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " It is good to check whether your institution has a policy on which AI services may receive student work. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";   // H5 (addendum 11), ruling of André Knoesen, 17 December 2026
   const sec = (ck.match(/<section id="v-agreement"[\s\S]*?<\/section>/) || [""])[0], box = (sec.match(/<div class="box beforesign" id="beforeSign">([\s\S]*?)<\/div>/) || [, ""])[1];
   const text = (box.match(/<p>([\s\S]*?)<\/p>/) || [, ""])[1].replace(/<[^>]+>/g, "");
@@ -532,7 +532,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const help = read("HELP.md");
   check("G2 README (under Student privacy) and HELP.md (its section \"Security reports and institutional approval\") carry the sentence on the institution's decision",
     read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(SENT) && /^## Security reports and institutional approval$/m.test(help)
-    && help.split("## Security reports and institutional approval")[1].split("\n## ")[0].includes(SENT));
+    && help.split("## Security reports and institutional approval")[1].split("\n## ")[0].includes(HELPS));
   // H5 (addendum 11, ruling of André Knoesen, 17 December 2026): patching stays with the computer's owner, in all three places (G1 holds the agreement page)
   const PATCH = "Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";
   check("11-H5 README (under Student privacy) and HELP.md (its section \"Security reports and institutional approval\") carry the patching line",
