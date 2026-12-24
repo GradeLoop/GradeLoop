@@ -10,7 +10,7 @@ GradeLoop is run through three roles, so the work can pass from one person to an
 |---|---|
 | **Lead maintainer** | Decides what goes into each release, rules on the invariants below, and receives private security reports |
 | **Maintainer** | Builds and fixes GradeLoop and sorts requests |
-| **Certifier** | Runs the release checks and never certifies a release they built |
+| **Checker** | Runs the release checks and never checks a release they built |
 
 AI agents assist each role. The person in the role decides and is responsible, as [GradeLoop Principles](PRINCIPLES.md) principle 1 requires.
 
@@ -64,7 +64,7 @@ GradeLoop is provided as is, without support or warranty (see the [README](READM
 
 **Use one version for a whole term.** Schools run on different calendars, so choose the release that comes out before your term starts and keep that release until the term ends, taking fix releases if you wish. Every release stays available on the GitHub Releases page, so you can keep yours while newer ones come out.
 
-Fixes to privacy or security problems are made for the latest release, and for the release before, while that release is still in use in a term.
+Fixes to privacy or security problems are made in a new release, for the latest release only. Older releases keep working but receive no fixes.
 
 Planned:
 
@@ -80,7 +80,7 @@ Planned:
 
 ## Before any release goes out
 
-Each release must pass a set of checks run by the certifier, independently of the people who built the release: the privacy invariants above, the demo exam from start to finish, the check for names test sets, installation from GitHub, and `python tools/check_advisories.py`, which lists every published security advisory for a library GradeLoop pins. The checks, and the record of each release's result, are being set up for 1.1 and will be published alongside the releases. The [CHANGELOG](CHANGELOG.md) says, for every release, whether the release is safe to take mid-term.
+Each release must pass a set of checks run by the checker, separately from the people who built the release: the privacy invariants above, the demo exam from start to finish, the check for names test sets, installation from GitHub, and `python tools/check_advisories.py`, which lists every published security advisory for a library GradeLoop pins. The checks, and the record of each release's result, are being set up for 1.1 and will be published alongside the releases. The [CHANGELOG](CHANGELOG.md) says, for every release, whether the release is safe to take mid-term.
 
 ## Who holds each role now
 
@@ -88,6 +88,6 @@ Each release must pass a set of checks run by the certifier, independently of th
 |---|---|
 | Lead maintainer | André Knoesen, Electrical and Computer Engineering, University of California, Davis |
 | Maintainer | André Knoesen, Basheer Ammar |
-| Certifier | Being set up for release 1.1 |
+| Checker | Being set up for release 1.1 |
 
 When a role changes hands, the table is updated and the change noted in the CHANGELOG.

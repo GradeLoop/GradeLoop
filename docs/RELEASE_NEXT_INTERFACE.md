@@ -9,17 +9,17 @@
 - **Revision 2 (this one):** answers the coordinator's `2026-12-21_0925` (sections 1 to 6 of that note):
   - André Knoesen's rulings E59 to E62 are written in;
   - the coordinator's rulings C1, C3, C4, C6, C9 and C10 are written in;
-  - the Certifier's hooks are adopted (section 0);
+  - the checker's hooks are adopted (section 0);
   - the exact words are given;
   - the existing test set is used for E35 and E57;
   - section 8 lists the changed behaviours;
   - section 6 now holds only what is still open.
-- **Agreed:** revision 2, by the coordinator, 09:37, with C11 to C13. The Certifier sealed against it at `ade2e02` (12:38).
+- **Agreed:** revision 2, by the coordinator, 09:37, with C11 to C13. The checker sealed against it at `ade2e02` (12:38).
 - **This text, the first build commit:** C11 to C13 and the seal's readings 1 to 7 are written in (sections 6, P5, P6).
 - **Then:** the coordinator's additions A1 (G1, the ink rule) and A2 (G7, Suggest with nothing ticked) of 14:13.
-- **Then:** the coordinator's fixes of 18:26 (F1 to F7, from the Certifier's interim on `7c1074b`) and the busy mark `data-gl-busy` (section 0).
+- **Then:** the coordinator's fixes of 18:26 (F1 to F7, from the checker's interim on `7c1074b`) and the busy mark `data-gl-busy` (section 0).
 
-**For:** the coordinator to agree in writing; the Certifier to seal against; André Knoesen to rule on what section 6 still holds.
+**For:** the coordinator to agree in writing; the checker to seal against; André Knoesen to rule on what section 6 still holds.
 
 **Governing:**
 - the rulings register, E35 to E58, with A1 to A6 and the U rules of the 1.2 walk;
@@ -34,14 +34,14 @@ Line numbers are those of `d9a4251`.
 - *The board:* the exam's own page, on the check-in (`GradeLoop_checkin.html#board`), with its loop and Continue.
 - *Where am I?:* the panel `gl_workspace.js` draws on each step page.
 - *Prepared route:* an exam whose check-in says `exam.source: "prepared_folder"` (E17, E25); *Author route*, the other.
-- *Version 1 certified:* `record\v1\exam_record.json` exists and the last run for the latest version in `record\certifications.json` is `ok` (interface section 4.3).
-- *A hook:* an element, attribute or record field the Certifier's runner drives or reads; it is named here and kept.
+- *Version 1 checked:* `record\v1\exam_record.json` exists and the last run for the latest version in `record\certifications.json` is `ok` (interface section 4.3).
+- *A hook:* an element, attribute or record field the checker's runner drives or reads; it is named here and kept.
 
-**The release:** GradeLoop **1.4**, brought forward (E56). The release commit sets `gl_version.js` to 1.4 and adds GOVERNANCE's 1.4 row. The late-March spring release becomes **1.5** in GOVERNANCE (C1). It is built and certified as one release, not piecemeal.
+**The release:** GradeLoop **1.4**, brought forward (E56). The release commit sets `gl_version.js` to 1.4 and adds GOVERNANCE's 1.4 row. The late-March spring release becomes **1.5** in GOVERNANCE (C1). It is built and checked as one release, not piecemeal.
 
 ---
 
-## 0. Hooks the Certifier reads (adopted from the Certifier's needs file, coordinator section 5)
+## 0. Hooks the checker reads (adopted from the checker's needs file, coordinator section 5)
 
 Every hook below is an attribute or id in the served pages, or a field in a file GradeLoop writes. None is changed after the seal without a new interface revision.
 
@@ -104,7 +104,7 @@ It starts at the door with the browser's storage cleared and reaches the print f
    - at every page: the header's Where am I? opens and names the same step as the board (P4, E58);
    - at the end: `exam\exam.json` exists, and the board names the next step after the print file.
 
-**Planted faults the test must fail on:** the board's Continue opening Print on a prepared folder before version 1 is certified; the intake page without Where am I?.
+**Planted faults the test must fail on:** the board's Continue opening Print on a prepared folder before version 1 is checked; the intake page without Where am I?.
 
 ---
 
@@ -120,8 +120,8 @@ It starts at the door with the browser's storage cleared and reaches the print f
 - **The pages:** Print, opened then, finds no version and drops to its folder screen. The intake page (`GradeLoop_intake.html`) is not in `PAGES` (`gl_workspace.js` line 442), so no step can name it.
 
 **Behaviour proposed** (`INTAKE_INTERFACE.md` section 1; E19, E25; HELP line 91):
-- **Before version 1 is certified:** on the prepared route, the authoring step's page is **Bring in your exam**. The board's Continue, Where am I?'s link and every `#stepNext` open it, and the step's line reads "Bring in your exam: the folder, the answer units, one approval".
-- **Once version 1 is certified (the last run of the latest version `ok`):** the board's Continue goes **straight to Proof** on Print (E59).
+- **Before version 1 is checked:** on the prepared route, the authoring step's page is **Bring in your exam**. The board's Continue, Where am I?'s link and every `#stepNext` open it, and the step's line reads "Bring in your exam: the folder, the answer units, one approval".
+- **Once version 1 is checked (the last run of the latest version `ok`):** the board's Continue goes **straight to Proof** on Print (E59).
 - **The zip screen:** "Save your exam's zip" stays an optional step there (E59). The screen also gains the way on, a link "Go on to Proof" (`#toPrint`, `href="GradeLoop_print.html"`).
 - **The Author route:** unchanged.
 
@@ -136,7 +136,7 @@ The fix is one level up: the step's page and its done test come from the route, 
 
 **Tests:**
 - the path of section 1;
-- `check_step_pages`, new checks: the board on a prepared folder at three states (no version; version 1 not passing; version 1 certified) gives Bring in your exam, Bring in your exam, Proof;
+- `check_step_pages`, new checks: the board on a prepared folder at three states (no version; version 1 not passing; version 1 checked) gives Bring in your exam, Bring in your exam, Proof;
 - the Author route as 1.3 (unchanged checks pass).
 
 ### P2. The privacy Level (E34, E53)
@@ -239,7 +239,7 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 
   The board's signed line reads "Signed. Your agreement is saved with this exam.", and the reader's "From your signed agreement.".
 
-**The words, exactly (what the Certifier reads):**
+**The words, exactly (what the checker reads):**
 - **`#agreementReminder`**, above the lines: "Check every line and change what is wrong."
 - **Under "GradeLoop will"**, for each online service the exam uses, one line: "Send answers, with no names, to <service>." `<service>` is "the Anthropic API" or "Amazon Bedrock (<region>)". It goes after the AI line(s) and before "Never send cover pages, answers marked never send, or student names to an AI service.", which stays.
 - **The record line:** "Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which service, and when." It replaces "Keep a record of use.".
@@ -263,7 +263,7 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 
 **Where the last list is kept:** this browser's storage under `gradeloop.models.<service>`, as `{ "fetched_at": <time>, "ids": [...] }`. It holds model IDs only, never a key.
 
-**The calls (the Certifier's stand-in answers these addresses):**
+**The calls (the checker's stand-in answers these addresses):**
 - **Anthropic API.**
   - Call: `GET https://api.anthropic.com/v1/models?limit=1000`, with the headers the reader already sends (`x-api-key`, `anthropic-version: 2023-06-01`, `anthropic-dangerous-direct-browser-access: true`).
   - Reply read: `{ "data": [ { "id", "display_name" } ], "has_more" }`. Only `id` is used; `display_name` is shown beside it.
@@ -276,7 +276,7 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
   **What this needs and what it does not know:**
   - The reader's security policy (`connect-src`) gains the three addresses `https://bedrock.us-west-2.amazonaws.com`, `https://bedrock.us-east-1.amazonaws.com` and `https://bedrock.us-east-2.amazonaws.com`. VERIFYING claim 1 is updated to list them.
   - Whether a Bedrock API key may call this list, and whether the address answers a browser, is not known from here. If either fails, the fallback applies.
-  - The real call is seen first on André Knoesen's walk. The Certifier's run uses the stand-in only.
+  - The real call is seen first on André Knoesen's walk. The checker's run uses the stand-in only.
 
 **Hooks:** each model list element carries `data-from="service"` or `data-from="fallback"`; `#modelListNote` holds the line above when the fallback is used.
 
@@ -334,7 +334,7 @@ The 1.2 walk recorded "andre" typed in place of the check-in's name.
 
 The same layout then gives the same code. These are the inputs, as ruled (C6). There is no migration: exams printed with 1.3 keep their own `exam.json` and its code.
 
-**The field:** `exam.json` `layout`, a SHA-256 in hex. The fields hashed are written beside it, so the Certifier can recompute them, as `layout_inputs`: `{ "version_fingerprint" | "source_sha256", "boxes_sha256", "roles_sha256", "references_sha256", "settings_sha256" }`.
+**The field:** `exam.json` `layout`, a SHA-256 in hex. The fields hashed are written beside it, so the checker can recompute them, as `layout_inputs`: `{ "version_fingerprint" | "source_sha256", "boxes_sha256", "roles_sha256", "references_sha256", "settings_sha256" }`.
 
 **Hooks:** `exam.json` `layout`.
 
@@ -358,7 +358,7 @@ These pages change in this release, for the first time since 1.2 (E46 lifted by 
 - They are shown on one page to confirm: **Look them over** or **Go ahead without looking**, recorded with name and time.
 - A blank box is neither checked nor sent to the AI service.
 - After the confirmation, Check for names starts at once with the estimate (G2).
-- It is proven first on the Certifier's fixture (faint writing, one stroke, a small name in a corner).
+- It is proven first on the checker's fixture (faint writing, one stroke, a small name in a corner).
 
 **The words:**
 - **Heading:** "N answer boxes look blank".
@@ -390,7 +390,7 @@ Otherwise the box is blank. This replaces 1.3's row rule ("more than 3 dark pixe
 - Every box with ordinary working must be "not blank".
 - The truly empty boxes of set 1 must be blank.
 
-**The truly empty boxes of set 1** are listed here as read from the images, for the Certifier to confirm from the images before the seal. To read them, all 53 unplanted boxes were drawn at full size and at half size, and each was measured for ink darker than grey level 140, 15 pixels in from the frame. Set 1 has 68 boxes: 15 planted, 4 with ordinary working, and 49 empty.
+**The truly empty boxes of set 1** are listed here as read from the images, for the checker to confirm from the images before the seal. To read them, all 53 unplanted boxes were drawn at full size and at half size, and each was measured for ink darker than grey level 140, 15 pixels in from the frame. Set 1 has 68 boxes: 15 planted, 4 with ordinary working, and 49 empty.
 
 - **Working (4), must be "not blank":**
   - `QAF163_q1c` and `QAF163_q1g`: "True";
@@ -401,11 +401,11 @@ Otherwise the box is blank. This replaces 1.3's row rule ("more than 3 dark pixe
   - QAF161: `q1c q1d q1e q1f q1g q2a q2b q2c q2d q3a q3b q3c q3d q4a q4b` (15);
   - QAF162: `q1c q1d q1e q1f q1g q2a q2b q2c q2d q3a q3b q3c q3d q4a q4b` (15);
   - QAF163: `q3b q3c q3d q4a q4b` (5).
-- **One to settle:** `QAF161_q1g` holds a speck of about 3 by 3 pixels at (382, 35), darkest 55. It is dust, not writing. For the ink rule, a mark this small counts as blank. This is the one place the rule leans to "blank", and only below a size the test fixes (a mark under 4 by 4 pixels at 100 dpi, about 1 mm). The Certifier's drawn "one stroke" case must stay "not blank" above it. This is put to the Certifier to confirm (section 6, C13).
+- **One to settle:** `QAF161_q1g` holds a speck of about 3 by 3 pixels at (382, 35), darkest 55. It is dust, not writing. For the ink rule, a mark this small counts as blank. This is the one place the rule leans to "blank", and only below a size the test fixes (a mark under 4 by 4 pixels at 100 dpi, about 1 mm). The checker's drawn "one stroke" case must stay "not blank" above it. This is put to the checker to confirm (section 6, C13).
 
 **Tests (check_names, new):**
 - the 92 boxes as above;
-- the Certifier's drawn cases: faint, one stroke, a small name in a corner;
+- the checker's drawn cases: faint, one stroke, a small name in a corner;
 - blank boxes are never in the check or the AI request.
 
 ### G2. Check for names presented as a precaution (E35 (1), (2))
@@ -672,10 +672,10 @@ Older files without them still read; a missing `how` is shown as "not recorded".
   **Neither the test set's PNGs nor the demo's scan PDFs carry an author today** (checked: no `Artist`, no `Author`, no manifest file). The author of set 2's handwriting is not named in its README. So the E57 commit cannot meet rule 6 until André Knoesen says who wrote it: section 6, C12.
 
 **How it shows:**
-- **The Certifier's runs:** Check for names holds 005/Q3 with the stub keyed by `data-gl-checking="005/Q3"`. The report labels the run simulated and names the real test: André Knoesen's walk with the real model, and the test set's published result.
+- **The checker's runs:** Check for names holds 005/Q3 with the stub keyed by `data-gl-checking="005/Q3"`. The report labels the run simulated and names the real test: André Knoesen's walk with the real model, and the test set's published result.
 - **André Knoesen's walk:** the real local model holds it.
 - **The AI reader:** it never sends that answer until it is cleared.
-- **The Certifier's own `FX_NAMED`:** stays as well.
+- **The checker's own `FX_NAMED`:** stays as well.
 
 **Hooks:**
 - the grading folder's `ai\qNN.json` for unit Q3 (NN its index, as `qid` gives it): for booklet 005, `held: true` until cleared;
@@ -717,7 +717,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 **Readings of the seal (coordinator, 12:43, R6), written in here as the first build commit:**
 1. **P6:** the agreement words of P6's table.
-2. **E59:** after the board's Continue on a certified version, Print's first screen is the question check (when the check-in's question check is on), Confirm or Proof. It is never Print's folder screen and never an Author screen.
+2. **E59:** after the board's Continue on a checked version, Print's first screen is the question check (when the check-in's question check is on), Confirm or Proof. It is never Print's folder screen and never an Author screen.
 3. **G1:** the ink rule's verdict is `GLW.trimBlank(...).cut === "blank"`, unchanged from 1.3.
 4. **P5:** the approval screen always asks "Solved by" and "Drafted by" (P5 above).
 5. **P10:** checked by its fields, by equality on a reprint, and by change when one answer space changes.
@@ -745,17 +745,17 @@ Older files without them still read; a missing `how` is shown as "not recorded".
   - The rebuilt demo PDF and its manifest row name André Knoesen as author.
   - The same author goes on set 2's 24 PNGs and in `tests/check_for_names/set2/MANIFEST.md`.
   - Set 1 and the older demo scans are not changed in this release.
-- **C13 (coordinator, R6, subject to the Certifier's confirmation):**
+- **C13 (coordinator, R6, subject to the checker's confirmation):**
   - A mark under 4 by 4 pixels at 100 dpi counts as blank, so `QAF161_q1g` is blank and set 1 has 49 empty boxes.
   - Every larger mark is "not blank".
-  - If the Certifier finds a planted or written box that the rule calls blank, the rule falls back to "any mark is not blank" (48 empty).
+  - If the checker finds a planted or written box that the rule calls blank, the rule falls back to "any mark is not blank" (48 empty).
 
 **As first written in revision 2 (kept for the record):**
 - **C11, E57 (for André Knoesen, or the coordinator under R6):** booklet 005's Q3 carries:
   - **(a)** B01's name line only, above that booklet's own working, as proposed. The answer key's credit stays true.
   - **(b)** the whole B01 box in place of 005's Q3 answer. The answer key's Q3 credit for 005 then changes.
 - **C12, E57 and rule 6 (for André Knoesen):** who wrote set 2 by hand? Rule 6 needs a name for the `Author` of the rebuilt demo PDF and the manifest row. The test set itself has no author recorded either. Rule 6 was added on 15 November and the set was committed in 1.0.0. Whether the set's PNGs and the existing demo scans also get their author now is outside this release unless André Knoesen says so (section 7, item 5).
-- **C13, G1 (for the Certifier to confirm, then the coordinator):** the ink rule counts a mark under 4 by 4 pixels at 100 dpi as blank, so that dust (`QAF161_q1g`) is blank. Any larger mark is "not blank". Confirm, or rule that any mark at all is "not blank". In that case `QAF161_q1g` moves to the not-blank list and the set 1 empty count is 48.
+- **C13, G1 (for the checker to confirm, then the coordinator):** the ink rule counts a mark under 4 by 4 pixels at 100 dpi as blank, so that dust (`QAF161_q1g`) is blank. Any larger mark is "not blank". Confirm, or rule that any mark at all is "not blank". In that case `QAF161_q1g` moves to the not-blank list and the set 1 empty count is 48.
 
 ---
 
@@ -773,13 +773,13 @@ Items 1 to 4 were agreed by the coordinator (section 2 of the 09:25 note). Items
 
 ---
 
-## 8. What 1.4 changes from 1.2 and 1.3 (for the Certifier to mark "re-expected for 1.4")
+## 8. What 1.4 changes from 1.2 and 1.3 (for the checker to mark "re-expected for 1.4")
 
 Each line is a behaviour a 1.2 or 1.3 check expects, the change, and the ruling.
 
 | # | Page | 1.2 or 1.3 behaviour | 1.4 behaviour | Ruling |
 |---|---|---|---|---|
-| 1 | Board, every `#stepNext` | Prepared route: Continue opens Print | Opens Bring in your exam until version 1 is certified, then Proof | E59, E19, E25 |
+| 1 | Board, every `#stepNext` | Prepared route: Continue opens Print | Opens Bring in your exam until version 1 is checked, then Proof | E59, E19, E25 |
 | 2 | Where am I? | Not on the intake page | On it | P4 (plan) |
 | 3 | Where am I? | Solutions listed under "Author and Print", only after printing | Its own stage, "Solutions and rubrics" | E58 |
 | 4 | Check-in, privacy | Switches disabled under Maximum; Level stays Custom with all five on | Switches always enabled; Level follows the five, both ways (until 1.4.1, E110) | E53, E34 |

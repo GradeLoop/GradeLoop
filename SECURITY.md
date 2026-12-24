@@ -47,7 +47,7 @@ GradeLoop is a local app: it runs on the instructor's own computer and uses the 
 
 ## Supported versions
 
-The latest release, and the release before, while that release is still in use in a term (see [GOVERNANCE.md](GOVERNANCE.md)).
+The latest release only. Every fix, security fixes included, ships in a new release. Older releases keep working but receive no fixes; install the latest release to receive them.
 
 ## Example
 
