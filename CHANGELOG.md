@@ -21,6 +21,8 @@
 - **"Institutional approval" in place of "campus approval" (E97),** in Help, the README and the check-in, with advice to run GradeLoop on a secure computer, because the exam folder holds student records. GradeLoop is for any institution. Safe to take mid-term: yes.
 - **The Suggest button says "AI assistance" in place of "AI grading" (E100):** the AI suggests rubric items, and a person grades. Safe to take mid-term: yes.
 - **Assistant graders get a guide of their own, `ASSISTANT_GRADERS.md`,** which replaces `GRADING_FOR_OTHERS.md` and comes inside every package as `START_HERE.txt`.
+- **Requests addressed to another name are refused.** GradeLoop's local server answers only requests addressed to `127.0.0.1:8765` or `localhost:8765`, and refuses any other. A website open in the same browser can no longer reach the local server under a name of its own (DNS rebinding).
+- **The outside libraries, listed in a standard format.** `sbom.cdx.json` (CycloneDX) lists every library GradeLoop's pages run on, with its version, licence, download address and the SHA-256 of each file: the same list `get_libraries.py --check` checks. `python get_libraries.py --sbom` makes it again.
 
 ## 1.4, Monday 21 December 2026
 

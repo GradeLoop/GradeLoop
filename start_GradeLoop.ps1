@@ -135,7 +135,7 @@ $rootFull = [IO.Path]::GetFullPath($Root).TrimEnd($Sep) + $Sep
 
 # Each connection is answered in its own runspace, so that a browser holding a connection open does not hold up the rest.
 $handler = {
-  param($client, $Root, $rootFull, $types, $Sep, $MainPid)
+  param($client, $Root, $rootFull, $types, $Sep, $MainPid, $Port)
   $ascii = [Text.Encoding]::ASCII
   function Head($stream, $status, $type, $length) {
     $h = "HTTP/1.1 " + $status + "`r`nContent-Type: " + $type + "`r`nContent-Length: " + $length +
@@ -149,7 +149,13 @@ $handler = {
     $reader = New-Object IO.StreamReader($stream, $ascii, $false, 8192, $true)
     $line = $reader.ReadLine()
     if ($null -eq $line) { return }
-    while ($true) { $hl = $reader.ReadLine(); if ($null -eq $hl -or $hl -eq "") { break } }   # the request headers are not needed
+    $hosts = @()                                                          # of the request headers only Host is needed
+    while ($true) { $hl = $reader.ReadLine(); if ($null -eq $hl -or $hl -eq "") { break }; if ($hl -match "^Host:") { $hosts += $hl.Substring(5).Trim() } }
+    # A request is answered only when its Host header names this computer, at this port: a website open in the same browser
+    # that points a name of its own at 127.0.0.1 (DNS rebinding) gets 403 and nothing else, whatever it asks for.
+    $hostOk = $false
+    if ($hosts.Count -eq 1) { foreach ($n in "127.0.0.1", "localhost") { if ([string]::Equals($hosts[0], ($n + ":" + $Port), [StringComparison]::OrdinalIgnoreCase)) { $hostOk = $true } } }
+    if (-not $hostOk) { Head $stream "403 Forbidden" "text/plain; charset=utf-8" 0; return }
     $parts = $line.Split(" ")
     $method = $parts[0]; $head = ($method -eq "HEAD")
     if ($parts.Count -lt 2 -or ($method -ne "GET" -and -not $head)) { Plain $stream "405 Method Not Allowed" "Only GET" $false; return }
@@ -174,7 +180,7 @@ if ($env:GRADELOOP_NO_BROWSER -ne "1") { Start-Process ("http://127.0.0.1:" + $P
 while ($true) {
   $client = $listener.AcceptTcpClient()
   $ps = [PowerShell]::Create(); $ps.RunspacePool = $pool
-  [void]$ps.AddScript($handler).AddArgument($client).AddArgument($Root).AddArgument($rootFull).AddArgument($types).AddArgument($Sep).AddArgument($PID)
+  [void]$ps.AddScript($handler).AddArgument($client).AddArgument($Root).AddArgument($rootFull).AddArgument($types).AddArgument($Sep).AddArgument($PID).AddArgument($Port)
   [void]$jobs.Add(@{ ps = $ps; h = $ps.BeginInvoke() })
   for ($i = $jobs.Count - 1; $i -ge 0; $i--) { $j = $jobs[$i]; if ($j.h.IsCompleted) { try { $j.ps.EndInvoke($j.h) } catch { }; $j.ps.Dispose(); $jobs.RemoveAt($i) } }
 }

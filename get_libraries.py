@@ -17,6 +17,9 @@ Run it from the GradeLoop folder:
     python get_libraries.py --from DIR   take files from another lib/ folder
                                          when their SHA-256 matches, download
                                          the rest
+    python get_libraries.py --sbom       write sbom.cdx.json, the same list in
+                                         a standard format (CycloneDX 1.5);
+                                         download nothing, change nothing else
 
 Needs only Python 3.8 or later; nothing else to install. The start scripts run
 it for you the first time.
@@ -26,6 +29,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import ssl
 import sys
@@ -106,11 +110,47 @@ def unlisted():
     return sorted(out)
 
 
+# The software bill of materials (ruling E114): lib_sources.json in a standard format, CycloneDX 1.5, for the tools that
+# institutions read such lists with. A name in lib_sources.json reads "pdf.js 6.5.438 (Apache 2.0)": the name, the version
+# (a licence text has none) and the licence. No time and no random number goes in, and the line ends are always LF, so
+# the same list always gives the same bytes, on every system. tests/check_sbom.py checks it.
+SBOM = "sbom.cdx.json"
+NPM = re.compile(r"^https://registry\.npmjs\.org/((?:@[^/]+/)?[^/]+)/-/[^/]+-(\d[^/]*)\.tgz$")
+
+
+def sbom_bytes():
+    components = []
+    for s in SOURCES:
+        what, licence = re.match(r"^(.*?) \((.*)\)$", s["name"]).groups()
+        named = re.match(r"^(.*?) (\d+(?:\.\d+)+)(?: .*)?$", what)
+        c = {"type": "library", "name": named.group(1) if named else what}
+        if named:
+            c["version"] = named.group(2)
+        c["description"] = s["name"]
+        c["licenses"] = [{"license": {"name": licence}}]
+        npm = NPM.match(s["url"])
+        if npm:
+            c["purl"] = "pkg:npm/%s@%s" % (npm.group(1).replace("@", "%40"), npm.group(2))
+        c["externalReferences"] = [{"type": "distribution", "url": s["url"]}]
+        c["components"] = [{"type": "file", "name": rel, "hashes": [{"alg": "SHA-256", "content": want}]}
+                           for rel, (member, want) in s["files"].items()]
+        components.append(c)
+    bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1, "components": components}
+    return (json.dumps(bom, indent=1, ensure_ascii=True) + "\n").encode("ascii")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Fetch GradeLoop's outside libraries into lib/.")
     ap.add_argument("--check", action="store_true", help="check lib/ only; download nothing")
     ap.add_argument("--from", dest="src", help="another lib/ folder to copy matching files from")
+    ap.add_argument("--sbom", action="store_true", help="write sbom.cdx.json from lib_sources.json; download nothing")
     a = ap.parse_args()
+
+    if a.sbom:
+        with open(os.path.join(HERE, SBOM), "wb") as f:
+            f.write(sbom_bytes())
+        print("written: %s, %d libraries and licence texts, %d files." % (SBOM, len(SOURCES), sum(len(s["files"]) for s in SOURCES)))
+        return 0
 
     # 1 What is already in place and correct
     missing = {}

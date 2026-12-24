@@ -23,6 +23,13 @@ class H(http.server.SimpleHTTPRequestHandler):
     # pdf.js is a JavaScript module (.mjs) with WebAssembly parts (.wasm); a browser refuses a module served as anything
     # but JavaScript, and Python before 3.12 may not know .mjs, so both types are stated here
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript", ".wasm": "application/wasm"}
+    # a request is answered only when its Host header names this computer, at this port: a website open in the same browser
+    # that points a name of its own at 127.0.0.1 (DNS rebinding) gets 403 and nothing else, whatever it asks for
+    def parse_request(self):
+        if not super().parse_request(): return False
+        hosts = self.headers.get_all("Host") or []
+        if len(hosts) == 1 and hosts[0].strip().lower() in ("127.0.0.1:8765", "localhost:8765"): return True
+        self.send_response(403); self.send_header("Content-Length", "0"); self.end_headers(); return False
     def list_directory(self, path):          # never list a folder: only files are served
         self.send_error(404); return None
     def end_headers(self):
