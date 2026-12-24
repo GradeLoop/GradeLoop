@@ -1,0 +1,287 @@
+// GradeLoop: the rules for taking in an assignment's submissions (GradeLoop submission format 1.0, section 3).
+//
+// GradeLoop_submissions.html reads the learning system's download with these rules; the tests run them in Node.
+//   openZip        a zip read one entry at a time from the disk: the download, and each .bsz inside it
+//   checkFile      one student's file, checked in the format's order; the first check that fails holds it
+//   sortOut        which file counts for each student, against what was taken in before
+//   drawNumber     a booklet number at random, so nothing in it says who the student is
+//   splitMath      what is mathematics in a typed answer: the Student Submission app's own rule
+// Every result is a code and a place (an entry, a unit, a key), never a value a student wrote and never a sentence: the
+// page has the words. Runs in a browser (window.GLU) and in Node (module.exports), unchanged.
+"use strict";
+(function (root) {
+  const FORMAT = "gradeloop-submission-1.0";
+  const LIMIT = { bytes: 200 * 1024 * 1024, entries: 200 };        // one submission, unpacked
+  const MAX_CHARACTERS = 4000;                                     // E140, when the exam record does not say
+  // The checks, in order. Step 5 holds nothing: it drops and records.
+  const STEPS = [["0", "student"], ["1a", "ending"], ["1b", "payload"], ["2", "format"], ["3", "assignment"], ["4", "files"], ["6a", "unit"], ["6b", "piece"], ["6c", "length"]];
+  const STEP_OF = Object.fromEntries(STEPS.map(([s, c]) => [c, s]));
+  const CANNOT_LET_IN = new Set(["payload"]);                      // nothing in it can be read
+  // Format 1.0, step 5: a closed list, matched on whole keys, capitals and - _ and spaces ignored
+  const IDENTITY_KEYS = new Set(["name", "studentname", "firstname", "lastname", "fullname", "email", "emailaddress", "sid", "studentid", "studentnumber", "sisid", "sisuserid", "netid", "userid", "loginid", "canvasid"]);
+  const isIdentityKey = k => IDENTITY_KEYS.has(String(k).toLowerCase().replace(/[-_\s]/g, ""));
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+
+  async function sha256Hex(bytes) {
+    const h = await root.crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  // ---------------------------------------------------------------- a zip, one entry at a time
+  // blob: a Blob or File; only its directory is read here. An entry's bytes are read when asked for.
+  const u64 = (dv, at) => { const n = dv.getBigUint64(at, true); if (n > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("zip"); return Number(n); };
+  const view = async (blob, from, to) => new DataView(await blob.slice(from, to).arrayBuffer());
+  async function openZip(blob) {
+    const tailAt = Math.max(0, blob.size - 65557), tail = await view(blob, tailAt, blob.size);
+    let e = tail.byteLength - 22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("zip");
+    let count = tail.getUint16(e + 10, true), size = tail.getUint32(e + 12, true), at = tail.getUint32(e + 16, true);
+    if ((count === 0xFFFF || size === 0xFFFFFFFF || at === 0xFFFFFFFF) && e >= 20 && tail.getUint32(e - 20, true) === 0x07064b50) {   // a zip over 4 GB
+      const z = u64(tail, e - 12), d = await view(blob, z, z + 56);
+      if (d.byteLength < 56 || d.getUint32(0, true) !== 0x06064b50) throw new Error("zip");
+      count = u64(d, 32); size = u64(d, 40); at = u64(d, 48);
+    }
+    if (at + size > blob.size) throw new Error("zip");
+    const dv = await view(blob, at, at + size), entries = []; let c = 0;
+    for (let i = 0; i < count; i++) {
+      if (c + 46 > dv.byteLength || dv.getUint32(c, true) !== 0x02014b50) throw new Error("zip");
+      const nlen = dv.getUint16(c + 28, true), xlen = dv.getUint16(c + 30, true), klen = dv.getUint16(c + 32, true);
+      if (c + 46 + nlen + xlen + klen > dv.byteLength) throw new Error("zip");
+      const rawName = new Uint8Array(dv.buffer, dv.byteOffset + c + 46, nlen);
+      const en = { name: new TextDecoder().decode(rawName), flags: dv.getUint16(c + 8, true), method: dv.getUint16(c + 10, true), crc: dv.getUint32(c + 16, true),
+        packed: dv.getUint32(c + 20, true), size: dv.getUint32(c + 24, true), off: dv.getUint32(c + 42, true) };
+      for (let x = c + 46 + nlen, end = x + xlen; x + 4 <= end;) {       // the long sizes, when the short ones are full
+        const id = dv.getUint16(x, true), len = dv.getUint16(x + 2, true); let p = x + 4; if (p + len > end) break;
+        if (id === 1) for (const k of ["size", "packed", "off"]) if (en[k] === 0xFFFFFFFF && p + 8 <= x + 4 + len) { en[k] = u64(dv, p); p += 8; }
+        x += 4 + len;
+      }
+      en.dir = en.name.endsWith("/"); entries.push(en); c += 46 + nlen + xlen + klen;
+    }
+    return { entries, read: (en, most) => readEntry(blob, en, most), slice: en => entryBlob(blob, en) };
+  }
+  async function entryBlob(blob, en) {                               // the entry's packed bytes, still on the disk
+    if (en.flags & 1) throw new Error("zip");                        // encrypted
+    const h = await view(blob, en.off, en.off + 30);
+    if (h.byteLength < 30 || h.getUint32(0, true) !== 0x04034b50) throw new Error("zip");
+    const nlen = h.getUint16(26, true), start = en.off + 30 + nlen + h.getUint16(28, true);
+    // the name beside the bytes must be the name in the directory: two programs must not see two different files
+    if (new TextDecoder().decode(await blob.slice(en.off + 30, en.off + 30 + nlen).arrayBuffer()) !== en.name) throw new Error("zip");
+    if (start + en.packed > blob.size) throw new Error("zip");
+    return blob.slice(start, start + en.packed);
+  }
+  async function readEntry(blob, en, most = LIMIT.bytes) {
+    if (en.size > most) throw new Error("size");
+    const raw = await entryBlob(blob, en);
+    if (en.method === 0) { if (en.packed !== en.size) throw new Error("zip"); return new Uint8Array(await raw.arrayBuffer()); }
+    if (en.method !== 8) throw new Error("zip");
+    const out = new Uint8Array(en.size), rd = raw.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(); let n = 0;
+    for (;;) {                                                       // never more than the entry says it holds
+      const { done, value } = await rd.read(); if (done) break;
+      if (n + value.length > en.size) { rd.cancel().catch(() => {}); throw new Error("size"); }
+      out.set(value, n); n += value.length;
+    }
+    if (n !== en.size) throw new Error("zip");
+    return out;
+  }
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+
+  // ---------------------------------------------------------------- the assignment, as the checks need it
+  // exam: exam\exam.json; record: the exam record of its version (word counts and character limits), or null;
+  // published: exam\publish.json, the oldest first.
+  function assignmentOf(exam, record, published) {
+    const units = exam.boxes.map((b, n) => {
+      const u = ((record && record.units) || [])[n] || {}, pieces = b.pieces || [];
+      return { n, id: b.unit_id, name: b.name, typed: pieces.some(p => p.kind === "typed"), images: pieces.filter(p => p.kind === "image").length,
+        max_characters: u.max_characters || MAX_CHARACTERS, min_words: u.min_words || 0 };
+    });
+    return { units, versions: (published || []).map(p => ({ version: p.version, fingerprint: p.fingerprint })) };
+  }
+
+  // Identity-shaped keys taken out of the payload, at any depth, each recorded by its place. The names in `files` are entry
+  // names, not keys: step 4 has already matched them.
+  function dropIdentity(payload) {
+    const dropped = [], todo = [[payload, ""]];
+    while (todo.length) {
+      const [o, at] = todo.pop();
+      for (const k of Object.keys(o)) {
+        const place = at ? at + "." + k : k;
+        if (!Array.isArray(o) && isIdentityKey(k)) { dropped.push({ key: place }); delete o[k]; continue; }
+        if (place !== "files" && o[k] && typeof o[k] === "object") todo.push([o[k], place]);
+      }
+    }
+    return dropped.sort((a, b) => a.key < b.key ? -1 : 1);
+  }
+
+  // ---------------------------------------------------------------- one file, in the format's order
+  // file: { name, size, blob: async () => Blob }; asg: assignmentOf(); o.letIn: the codes the instructor let in;
+  // o.image(bytes): resolves when the image can be read; o.fits(text, unit): whether typed text fits its page (E140).
+  // Gives { held: code | null, faults, dropped, answers: { unit id: { text, images } }, unanswered, short, stated, version, earlier }.
+  // answers is there only when nothing holds the file.
+  async function checkFile(file, asg, o = {}) {
+    const letIn = new Set(o.letIn || []), r = { held: null, faults: [], dropped: [], unanswered: [], short: [], stated: {}, version: null, earlier: false };
+    // the faults of one check, recorded together; true: the file stops here
+    const fault = (code, list) => { for (const f of list) r.faults.push({ step: STEP_OF[code], code, ...f }); if (list.length && (CANNOT_LET_IN.has(code) || !letIn.has(code))) r.held = code; return !!r.held; };
+
+    // 1a the ending
+    if (!/\.bsz$/i.test(file.name) && fault("ending", [{}])) return r;
+
+    // 1b one payload, plain JSON
+    let zip, payload, payloadEntry, entries;
+    const cannot = what => { fault("payload", [{ what }]); return r; };
+    if (file.size > LIMIT.bytes) return cannot("size");
+    try { zip = await openZip(await file.blob()); } catch (e) { return cannot("zip"); }
+    if (zip.entries.length > LIMIT.entries || zip.entries.reduce((a, e) => a + e.size, 0) > LIMIT.bytes) return cannot("size");
+    entries = zip.entries.filter(e => !e.dir);
+    if (new Set(entries.map(e => e.name)).size !== entries.length) return cannot("twice");
+    const js = entries.filter(e => /\.json$/i.test(e.name));
+    if (js.length !== 1) return cannot(js.length ? "several" : "none");
+    payloadEntry = js[0];
+    try {
+      const b = await zip.read(payloadEntry); if (crc32(b) !== payloadEntry.crc) throw new Error("zip");
+      payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(b));
+    } catch (e) { return cannot("json"); }
+    if (!isObj(payload)) return cannot("json");
+
+    // 2 the format
+    if (payload.format !== FORMAT && fault("format", [{ carries: typeof payload.format === "string" ? payload.format.slice(0, 60) : null }])) return r;
+
+    // 3 the assignment: the version published last, or an earlier one, then marked with which
+    const vi = asg.versions.map(v => v.fingerprint).lastIndexOf(payload.assignment_fingerprint);
+    if (vi < 0) { if (fault("assignment", [{}])) return r; }
+    else { r.version = asg.versions[vi].version; r.earlier = asg.versions[vi].fingerprint !== asg.versions.at(-1).fingerprint; }
+
+    // 4 the fingerprints
+    const others = entries.filter(e => e !== payloadEntry), bytes = new Map(), bad = [], listed = isObj(payload.files) ? payload.files : null;
+    if (!listed) bad.push({ what: "none" });
+    for (const e of others) {
+      let b = null; try { b = await zip.read(e); } catch (x) {}
+      if (b) bytes.set(e.name, b);
+      if (!listed) continue;
+      if (!has(listed, e.name)) bad.push({ entry: e.name, what: "extra" });
+      else if (!b || await sha256Hex(b) !== listed[e.name]) bad.push({ entry: e.name, what: "changed" });
+    }
+    for (const n of Object.keys(listed || {})) if (!others.some(e => e.name === n)) bad.push({ entry: n, what: "missing" });
+    if (fault("files", bad)) return r;
+
+    // 5 identity-shaped keys and entries the format does not name: dropped and recorded, never held
+    r.dropped = dropIdentity(payload);
+    const images = {};                                               // unit id: { n: entry name }
+    for (const e of others) {
+      const m = e.name.match(/^(.+)_image_([1-9]\d*)\.jpg$/);
+      if (m) { (images[m[1]] ||= {})[m[2]] = e.name; continue; }
+      // the app's own PDF, and the pages and crops of a handwritten assignment, are named by the format and not read
+      if (/_submission(_\d{8}-\d{4})?\.pdf$|_answers\.pdf$|^page_\d+\.jpg$|^crops\/[^/]+\.jpg$/.test(e.name)) continue;
+      r.dropped.push({ entry: e.name });
+    }
+
+    // 6a the units
+    const data = isObj(payload.submission_data) ? payload.submission_data : null, known = new Map(asg.units.map(u => [u.id, u]));
+    const unknown = data ? [...new Set([...Object.keys(data), ...Object.keys(images)])].filter(k => !known.has(k)).map(unit => ({ unit })) : [{ what: "none" }];
+    if (fault("unit", unknown)) return r;
+
+    // 6b the pieces: only what the unit's type takes, every image readable
+    const answers = {}, off = [];
+    for (const u of asg.units) {
+      const d = data && has(data, u.id) ? data[u.id] : null, mine = images[u.id] || {}, nums = Object.keys(mine).map(Number).sort((a, b) => a - b), a = { text: null, images: [] };
+      if (d !== null && !isObj(d)) off.push({ unit: u.id, what: "answer" });
+      const t = isObj(d) && d.answer !== undefined ? d.answer : null, said = isObj(d) && d.images_submitted !== undefined ? d.images_submitted : 0;
+      if (t !== null && typeof t !== "string") off.push({ unit: u.id, what: "answer" });
+      else if (t !== null && t.trim()) { if (u.typed) a.text = t.replace(/\r\n?/g, "\n"); else off.push({ unit: u.id, what: "text_not_taken" }); }
+      if (nums.length && !u.images) off.push({ unit: u.id, what: "image_not_taken" });
+      else if (nums.length > u.images) off.push({ unit: u.id, what: "too_many_images", images: nums.length, takes: u.images });
+      if (said !== nums.length || nums.some((n, i) => n !== i + 1)) off.push({ unit: u.id, what: "image_count" });
+      for (const n of nums) {
+        const b = bytes.get(mine[n]);
+        try { if (!b) throw new Error("zip"); if (o.image) await o.image(b); } catch (e) { off.push({ unit: u.id, what: "image_unreadable", entry: mine[n] }); continue; }
+        if (a.images.length < u.images) a.images.push(b);
+      }
+      answers[u.id] = a;
+    }
+    if (fault("piece", off)) return r;
+
+    // 6c the length: the characters, then the page
+    const long = [];
+    for (const u of asg.units) {
+      const t = answers[u.id].text; if (t === null) continue;
+      const n = characters(t);
+      if (n > u.max_characters) long.push({ unit: u.id, what: "characters", characters: n, most: u.max_characters });
+      else if (o.fits && !(await o.fits(t, u))) long.push({ unit: u.id, what: "page" });
+    }
+    if (fault("length", long)) return r;
+
+    for (const u of asg.units) {
+      const a = answers[u.id]; if (a.text === null && !a.images.length) { r.unanswered.push(u.id); continue; }
+      if (a.text !== null && words(a.text) < u.min_words) r.short.push({ unit: u.id, asked: u.min_words, words: words(a.text) });
+    }
+    // what the file says about itself: recorded, never trusted
+    for (const [k, t] of [["personal_info_confirmed", "boolean"], ["personal_info_wording", "string"], ["app_version", "string"], ["last_saved", "string"]])
+      if (typeof payload[k] === t) r.stated[k] = t === "string" ? payload[k].slice(0, 60) : payload[k];
+    r.answers = answers; return r;
+  }
+  const characters = t => [...t.replace(/\r\n?/g, "\n")].length;     // Unicode characters; a line break is one
+  const words = t => t.trim() ? t.trim().split(/\s+/).length : 0;    // as the app counts them
+
+  // ---------------------------------------------------------------- which file counts
+  // rows: one for each file of this download, { file, student_id, late, upload, why }; why is "" when the student is known.
+  // prior: the record's files so far; graded: an AI reading or a grade exists in grading.
+  // Gives each row's fate: "check"; "held" (step 0); "same" (already recorded); or "not_used" with why:
+  // "earlier" (a later one from this student is there) or "being_graded" (Q2).
+  const later = (a, b) => a.length !== b.length ? a.length > b.length : a > b;     // upload numbers can be longer than a number holds exactly
+  const up = x => String(x || "").replace(/^0+(?=\d)/, "");
+  const isIn = f => f.outcome === "taken_in" || f.outcome === "let_in";
+  function sortOut(rows, prior, graded) {
+    const out = rows.map(row => ({ row, fate: "held" })), by = new Map();
+    for (const x of out) {
+      if (prior.some(f => f.file === x.row.file && up(f.upload) === up(x.row.upload) && (x.row.upload || f.bytes === x.row.bytes))) { x.fate = "same"; }
+      if (x.row.why) continue;
+      if (!by.has(x.row.student_id)) by.set(x.row.student_id, []); by.get(x.row.student_id).push(x);
+    }
+    for (const [sid, list] of by) {
+      const before = prior.filter(f => f.student_id === sid), best = list.reduce((a, b) => later(up(b.row.upload), up(a.row.upload)) ? b : a);
+      for (const x of list) {
+        if (x.fate === "same") continue;
+        if (x !== best || before.some(f => later(up(f.upload), up(x.row.upload)))) { x.fate = "not_used"; x.why = "earlier"; }
+        else if (graded && before.some(isIn)) { x.fate = "not_used"; x.why = "being_graded"; }
+        else x.fate = "check";
+      }
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- the booklet numbers
+  // At random from the numbers not used, three digits, four for a class above 500. A number once given stays with its student.
+  function below(n) { const lim = Math.floor(0x100000000 / n) * n, b = new Uint32Array(1); do root.crypto.getRandomValues(b); while (b[0] >= lim); return b[0] % n; }
+  function drawNumber(used, classSize) {
+    const [lo, hi] = classSize > 500 ? [1000, 9999] : [1, 999], free = [];
+    for (let n = lo; n <= hi; n++) { const t = String(n).padStart(3, "0"); if (!used.has(t)) free.push(t); }
+    if (!free.length) throw new Error("numbers");
+    return free[below(free.length)];
+  }
+  // a new order, at random: the files in grading are written in it, so their times do not follow the class list
+  function shuffle(list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = below(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  // ---------------------------------------------------------------- the name map, identity\matches.csv, in the exam route's form
+  const cell = s => /[",\r\n]/.test(String(s)) ? '"' + String(s).replace(/"/g, '""') + '"' : String(s);
+  function matchesCsv(files, nameOf) {
+    const rows = files.filter(isIn).map(f => [f.number, f.student_id, nameOf(f.student_id), "matched"]).sort((a, b) => a[0] < b[0] ? -1 : 1);
+    return ["exam_number,student_number,name,outcome", ...rows.map(r => r.map(cell).join(","))].join("\n") + "\n";
+  }
+
+  // ---------------------------------------------------------------- mathematics in a typed answer (E142)
+  // The app's rule, services/mathDelimiters.ts: $$...$$ and $...$; a lone $ is text. The two must not differ.
+  function splitMath(t) {
+    const out = [];
+    for (const p of String(t || "").split(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g)) {
+      if (!p) continue;
+      if (p.length >= 4 && p.startsWith("$$") && p.endsWith("$$")) out.push({ kind: "display", tex: p.slice(2, -2), source: p });
+      else if (p.length >= 3 && p.startsWith("$") && p.endsWith("$")) out.push({ kind: "inline", tex: p.slice(1, -1), source: p });
+      else out.push({ kind: "text", source: p });
+    }
+    return out;
+  }
+
+  const GLU = { FORMAT, LIMIT, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
+  if (typeof module !== "undefined" && module.exports) module.exports = GLU; else root.GLU = GLU;
+})(typeof window !== "undefined" ? window : globalThis);

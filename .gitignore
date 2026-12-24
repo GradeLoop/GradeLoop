@@ -11,6 +11,7 @@
 *.tif
 *.tiff
 *.zip
+*.bsz
 !examples/**/*.pdf
 !examples/**/*.csv
 !examples/**/*.docx
@@ -38,6 +39,7 @@
 !tests/check_for_names/set2/*.png
 !tests/check_for_names/set2_sheet_to_write.pdf
 scans/
+submissions/
 classlist/
 identity/
 output/

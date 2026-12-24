@@ -1,10 +1,10 @@
-"""GradeLoop transformer for Canvas: class list in, grades out.
+"""GradeLoop transformer for Canvas: class list in, an assignment's submissions in, grades out.
 
 GradeLoop reads and writes two generic files and knows nothing about any learning management system (LMS).
 A transformer converts between those files and one LMS. This is the Canvas one, and the worked example for
 anyone writing a transformer for another LMS (see TRANSFORMERS.md in this folder).
 
-Two commands:
+Three commands:
 
   python canvas.py classlist <canvas_export.csv> [-o classlist.csv]
       Canvas gradebook export (Grades, Export, Export Entire Gradebook) -> GradeLoop's class list:
@@ -16,6 +16,15 @@ Two commands:
       GradeLoop's grades.csv + a FRESH gradebook export of the same course -> the Canvas import file, and,
       with --course-url, canvas_pdf_manifest.csv: one row per student, the PDF to attach and the SpeedGrader
       link to attach it at.
+
+  python canvas.py submissions <files.csv> <canvas_export.csv> [-o submissions.csv]
+      The names of the files in Canvas's download of an assignment (files.csv, one column: file) + the gradebook
+      export -> who handed in each: file, student_id, late, upload, why. Only the names are read, never a file.
+      Canvas names a file <name>_<LATE_ if late>_<user number>_<upload number>_<the student's own file name>; the user
+      number is the export's ID column. upload tells which of two files came later. why is empty when the student is
+      known; "name": the file's name is not in Canvas's form; "student": the number is not in the export, or has no
+      SIS User ID there; "anonymous": the assignment is graded anonymously, so Canvas gives no number.
+      From Canvas's published code, December 2026; not yet tested on a real download.
 
 Rules (tested on UC Davis Canvas sandbox courses, 11 December 2026):
   * Match on identifiers, never on names: SIS User ID, then SIS Login ID, then Canvas ID (--match).
@@ -48,6 +57,9 @@ import sys
 GRADELOOP = {
     "lms": "Canvas",
     "classlist": {
+        "input": "the Canvas gradebook export (in Canvas: Grades, Export, Export Entire Gradebook)",
+    },
+    "submissions": {
         "input": "the Canvas gradebook export (in Canvas: Grades, Export, Export Entire Gradebook)",
     },
     "grades": {
@@ -108,6 +120,43 @@ def classlist(export_path, out_path):
     write_rows(out_path, out)
     print("Wrote %s: %d students; %d rows left out (no name or no SIS User ID, such as Points Possible "
           "and the Test Student)." % (out_path, len(out) - 1, left_out))
+    return 0
+
+
+# ---- an assignment's submissions in
+
+# The student's own file name comes last and can hold anything, so only the first place in the name that fits is read.
+SUBMISSION = re.compile(r"^.*?_(LATE_)?(\d+)_(\d+)_.", re.S)
+ANONYMOUS = re.compile(r"^(LATE_)?anon_([A-Za-z0-9]+)_(\d+)_.", re.S)
+
+
+def submissions(files_path, export_path, out_path):
+    rows = read_rows(export_path)
+    header = [h.strip() for h in rows[0]] if rows else []
+    need_columns(header, ["Student", "ID", "SIS User ID"], "The Canvas export")
+    i_name, i_id, i_sid = header.index("Student"), header.index("ID"), header.index("SIS User ID")
+    sid_of = {}
+    for r in rows[1:]:
+        cell = lambda i: r[i].strip() if i < len(r) else ""
+        if cell(i_id) and cell(i_name) != "Points Possible":
+            sid_of[cell(i_id)] = cell(i_sid)
+    files = read_rows(files_path)
+    if not files or [h.strip() for h in files[0]] != ["file"]:
+        raise SystemExit("The list of files needs one column, file.")
+    out, known = [["file", "student_id", "late", "upload", "why"]], 0
+    for r in files[1:]:
+        name = r[0] if r else ""
+        m, a = SUBMISSION.match(name), ANONYMOUS.match(name)
+        if a and not (m and sid_of.get(m.group(2))):
+            out.append([name, "", "late" if a.group(1) else "", a.group(3), "anonymous"])
+        elif not m:
+            out.append([name, "", "", "", "name"])
+        else:
+            sid = sid_of.get(m.group(2), "")
+            known += bool(sid)
+            out.append([name, sid, "late" if m.group(1) else "", m.group(3), "" if sid else "student"])
+    write_rows(out_path, out)
+    print("Wrote %s: %d files, %d of them from a student in the Canvas export." % (out_path, len(out) - 1, known))
     return 0
 
 
@@ -230,9 +279,15 @@ def main(argv=None):
     g.add_argument("--pdf-dir", help="folder of the per-student PDFs")
     g.add_argument("--course-url", help="Canvas course address, for the PDF manifest")
     g.add_argument("--manifest", default="canvas_pdf_manifest.csv")
+    s = sub.add_parser("submissions", help="file names of an assignment's download + Canvas gradebook export -> submissions.csv")
+    s.add_argument("files")
+    s.add_argument("export")
+    s.add_argument("-o", "--out", default="submissions.csv")
     a = p.parse_args(argv)
     if a.command == "classlist":
         return classlist(a.export, a.out)
+    if a.command == "submissions":
+        return submissions(a.files, a.export, a.out)
     return grades(a.grades, a.export, a.assignment, a.out, a.match, a.pdf_dir, a.course_url, a.manifest)
 
 
