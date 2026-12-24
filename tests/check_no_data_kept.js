@@ -16,7 +16,7 @@
 //  1. Serves this folder on http://127.0.0.1:8799, GET only, the way the starters do.
 //  2. Opens a fresh Chromium profile and refuses, and records, every request to any address other than 127.0.0.1.
 //  3. Runs every step: Sort and match, naming a kept exam, Check for names, rubrics, grading, a grader package and
-//     its hand-back, Return and the grades file. The AI reader is opened, a made-up API key typed in, and its confirm
+//     its hand-back, Return and the grades file. AI assistance is opened, a made-up API key typed in, and its confirm
 //     screen shows the answers it would send, but nothing is sent: Send is never pressed and no real key is used. The check for names gets staged replies in place of Ollama's (the page and
 //     everything it does with the replies are real), so the test needs no GPU and no Ollama.
 //  4. Reads everything the browser kept: local and session storage, IndexedDB, cookies, cache storage, service workers.
@@ -161,7 +161,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const held = await p.$$eval("[data-clear]", x => x.length);
   const c0 = await p.$("[data-clear]"); if (c0) { await c0.click(); await p.waitForTimeout(800); }
 
-  step("4 AI reader: a made-up key typed in, the answers looked at on the confirm screen; nothing is sent");
+  step("4 AI assistance: a made-up key typed in, the answers looked at on the confirm screen; nothing is sent");
   await p.goto(B + "GradeLoop_reader.html" + V()); await p.waitForTimeout(800);
   if (await p.$("#wsBar [data-open]")) { await p.click("#wsBar [data-open]"); await p.waitForTimeout(1500); }
   await p.fill("#key", FAKE_KEY); await p.fill("#model", "claude-opus-5-5"); await p.dispatchEvent("#model", "change"); await p.waitForTimeout(300);

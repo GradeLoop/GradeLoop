@@ -25,7 +25,7 @@
 //  5. The wiring: Print loads gl_question_check.js; Print's approval asks questionGate() first and returns, before
 //     anything is built or written, when the gate refuses; questionGate() uses QC.gate. One gate: QC.gate is called
 //     nowhere else that writes approval.json.
-//  6. The AI reader (GradeLoop_reader.html, planWork, run here as written there): a box graded by people only is never
+//  6. AI assistance (GradeLoop_reader.html, planWork, run here as written there): a box graded by people only is never
 //     sent, to read or to suggest. Fails when that refusal is planted out.
 //  7. Print reopened (GradeLoop_print.html, restorePeople, run here as written there): a box kept "people only" in
 //     exam\exam.json, or by a "never send" question in exam\question_check.json, is ticked again when Print rebuilds its
@@ -153,10 +153,10 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   check("5c questionGate() decides with QC.gate on the exam's current questions and boxes", /QC\.gate\(await readCheck\(\), await QC\.fingerprints\(cur\.questions, shaText\), cur\.source, boxState\(\)\)/.test(qg));
   check("5d one gate: approval.json is written only in Print's approval", (html.match(/"approval\.json"/g) || []).length === 1 && body.includes('"approval.json"'));
 
-  // 6. The AI reader: planWork, as written in GradeLoop_reader.html, run with an invented exam.
+  // 6. AI assistance: planWork, as written in GradeLoop_reader.html, run with an invented exam.
   const rd = fs.readFileSync(path.join(ROOT, "GradeLoop_reader.html"), "utf8");
   const a6 = rd.indexOf("// planWork: begin"), b6 = rd.indexOf("// planWork: end");
-  if (a6 < 0 || b6 < a6) check("6 AI reader: planWork found between its markers", false);
+  if (a6 < 0 || b6 < a6) check("6 AI assistance: planWork found between its markers", false);
   else {
     const src = rd.slice(a6, b6);
     const make = new Function("Q", "AI", "exams", "isRead", "isSugg", "rubOk", "rubStamp", "RUB", "BLANK", src + "\nreturn planWork;");   // BLANK: 1.4's confirmed blank boxes (G1)
@@ -165,7 +165,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
     const AIs = { 0: { answers: { "001": { reading: "I = 1 A" }, "002": { reading: "I = 2 A" } } }, 1: { answers: { "001": { reading: "x" }, "002": { reading: "y" } } } };
     const pw = make(Qs, AIs, ["001", "002"], read, sugg, () => true, () => "r", {}, new Set());
     const r1 = pw("read", [0, 1], true), r2 = pw("suggest", [0, 1], false);
-    check("6 AI reader: a question graded by people only is never sent, to read or to suggest, and the page says so",
+    check("6 AI assistance: a question graded by people only is never sent, to read or to suggest, and the page says so",
       r1.work.length === 2 && r1.work.every(w => w.i === 0) && r2.work.length === 2 && r2.work.every(w => w.i === 0)
       && r1.skipped.some(t => /Q2: graded by people only/.test(t)), JSON.stringify({ read: r1.work, suggest: r2.work }));
   }

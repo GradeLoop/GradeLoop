@@ -20,9 +20,9 @@ An invariant is a rule no release may break. A change to any of the nine invaria
 
 1. Names and student IDs never leave the instructor's computer.
 2. The online AI service receives one cut-out answer per request, with no name, ID, booklet number or file name, and no image metadata.
-3. While the check for names is on, the AI reader sends no answer that has not been checked on the computer or cleared by a person.
+3. While the check for names is on, AI assistance sends no answer that has not been checked on the computer or cleared by a person.
 4. The check for names is on by default; switching the check off is recorded, with the time, in the exam folder.
-5. Each GradeLoop page connects only to the computer itself; the AI reader page also to the online AI services listed in the page's policy, and no others.
+5. Each GradeLoop page connects only to the computer itself; the AI assistance page also to the AI providers listed in the page's policy, and no others.
 6. No API key is written to a file or to the browser's storage.
 7. The AI's readings and suggestions never reach a returned exam, the grades file, a learning-system file or a Gradescope file; other graders see the readings and suggestions only as the instructor's setting for the exam allows.
 8. A person decides every score.

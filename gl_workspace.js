@@ -60,7 +60,7 @@
     { id: "examday", name: "Exam day", page: null, needs: "Print the booklets and give the exam. Afterwards, scan the booklets, and put the scans and the class list in their folders inside the exam folder." },
     { id: "scan", name: "Sort and match", page: "GradeLoop_scan_in.html", needs: "The scans and the class list in their folders. You confirm any booklet GradeLoop cannot match to a student." },
     { id: "names", name: "Check for names", page: "GradeLoop_names.html", needs: "Ollama and its model, installed on this computer. You clear any answer it holds back." },
-    { id: "reader", name: "AI reader", page: "GradeLoop_reader.html", needs: "Your AI service's key, typed when asked and never saved. You see the request in full before anything is sent." },
+    { id: "reader", name: "AI assistance", page: "GradeLoop_reader.html", needs: "Your AI service's key, typed when asked and never saved. You see the request in full before anything is sent." },
     { id: "grade", name: "Grade", page: "GradeLoop_grade.html", needs: "An approved rubric for each question. You decide every score; other graders get a package of their own." },
     { id: "return", name: "Return", page: "GradeLoop_return.html", needs: "The grades file to import into your learning system, and each student's graded PDF to hand back. Then tick Done." },
   ];
@@ -82,9 +82,9 @@
     return id === "examday" && path && !path.includes("examday") ? "scan" : id;
   }
   // "You are here": the step of the first line still to do whose step is on the path (lines of steps off the path are
-  // skipped), or "done". The AI reader is optional in examStatus, so never its next line; on a path that has it, it comes
+  // skipped), or "done". AI assistance is optional in examStatus, so never its next line; on a path that has it, it comes
   // before Grade until every answer is read and suggested. path null (an exam made before the check-in): every line
-  // counts, and the AI reader stays optional, as in 1.1.
+  // counts, and AI assistance stays optional, as in 1.1.
   // The first line still to do that "You are here" stops on (hereStep's walk). When it is the solutions and rubrics, Continue
   // opens Grade, where they are made, not the step's own page (addendum 18, S2 and S4).
   function firstOpen(S, path) {
@@ -454,7 +454,7 @@
   // One list for the instructor, on every page: what is done (green), the one thing to do next (red), what comes later (grey).
   // Everything is worked out from the files in the exam folder; nothing is stored for it. Graders working from a package never see it.
   const PAGES = { intake: "GradeLoop_intake.html", print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
-  const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Typeset", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.names]: "Check for names", [PAGES.reader]: "AI reader", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
+  const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Typeset", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.names]: "Check for names", [PAGES.reader]: "AI assistance", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
   // The step each page belongs to (Name kept exams is part of Sort and match)
   const PAGE_STEP = { [PAGES.intake]: "author", [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
   // what kind of data each page holds, in plain words: one place for the badge on every page and the tags in Where am I
@@ -493,7 +493,7 @@
   // keeping 8 mm below the writing; a box with no writing keeps its top 30 mm; nothing is cut if less than 10 mm would go.
   // Writing: a row with more than 3 dark pixels (light pencil counts), 4 mm in from every edge so the box's printed border is not counted.
   // src: a canvas or image at pxPerMm pixels per millimetre. Returns { canvas, cut }: cut is false, true, or "blank" (no writing seen).
-  // Used by Grade (the grading cards) and the AI reader (the list of answers before sending), so both pages show the same.
+  // Used by Grade (the grading cards) and AI assistance (the list of answers before sending), so both pages show the same.
   // The ink rule (E35, C13): writing is any mark darker than grey 170, at least 4 mm in from the box's edge, that is at
   // least 1 mm (4 pixels at 100 dpi) across in one direction or the other; a speck under that size (dust) is not writing.
   // It leans to "not blank": faint writing (grey 160), one thin stroke and a small name in a corner are all writing. The
@@ -575,11 +575,11 @@
   // (kept out) or "cleared" (a false alarm, by the instructor); sent: it went to the AI service before it was held (Read's
   // typed reading is checked after Read). Root cause of 30 and 21: the banner was fixed for each page, and Where am I? looked
   // only at answers still waiting, so an answer kept out for a name counted as "no names found".
-  const FOUND_WORDS = { name: "A name was found here", id: "A number shaped like a student ID was found here", email: "An email address was found here", marked: "The AI reader marked a name, ID or email here",
+  const FOUND_WORDS = { name: "A name was found here", id: "A number shaped like a student ID was found here", email: "An email address was found here", marked: "The AI marked a name, ID or email here",
     unread: "Check for names could not tell what is in this answer", you: "You kept this answer out" };
   function heldInfo(a) {
     if (!a || !(a.held || a.kept_out || (a.cleared && (a.held_reason || (a.local && (a.local.found || []).length))))) return null;
-    const why = [...((a.local && a.local.found) || []), a.held_reason || "", a.kept_out_reason || ""].join("; "), MARKED = /the reader marked a name, ID or email/g, rest = why.replace(MARKED, "");
+    const why = [...((a.local && a.local.found) || []), a.held_reason || "", a.kept_out_reason || ""].join("; "), MARKED = /the (?:AI|reader) marked a name, ID or email/g, rest = why.replace(MARKED, "");
     const what = /\ba name\b/.test(rest) ? "name" : /student ID/.test(rest) ? "id" : /email/.test(rest) ? "email" : rest !== why ? "marked" : /no usable reply/.test(why) ? "unread" : "you";
     return { what, state: a.kept_out ? "out" : a.cleared ? "cleared" : "held", sent: typeof a.reading === "string" };
   }
@@ -737,7 +737,7 @@
       // a task, not a step (addendum 7, E5): Continue goes on to the next step; the exam to name stays a red line of its own
       add({ id: "match", step: "2b", task: true, title: "Name kept exams", href: PAGES.match, done: !nReview, detail: nReview ? `${nReview} exam${nReview === 1 ? "" : "s"} still to name` : "every kept exam is named" });
     if (gs && !gl) {
-      add({ id: "gs", step: "", you: true, title: "You: grade in Gradescope", href: PAGES.scan, done: false, info: true, detail: "upload the files in <code>gradescope</code>; GradeLoop's Check for names, AI reader, Grade and Return are for grading in GradeLoop" });
+      add({ id: "gs", step: "", you: true, title: "You: grade in Gradescope", href: PAGES.scan, done: false, info: true, detail: "upload the files in <code>gradescope</code>; GradeLoop's Check for names, AI assistance, Grade and Return are for grading in GradeLoop" });
       return finish(S);
     }
     // 3 and 4: per question
@@ -754,9 +754,9 @@
       heldAll.push(...exams.map(e => heldInfo(A[e])).filter(Boolean));
       const live = boxes[i].people_only ? [] : exams.filter(e => !(A[e] && A[e].kept_out) && !blank.has(`${e}/${boxes[i].name}`)), nChk = live.filter(e => A[e] && (A[e].local || A[e].cleared)).length, nLive = live.length,
         nHeld = live.filter(e => A[e] && A[e].held && !A[e].cleared).length;
-      // F11 (23:00): the AI reader's counts are of the answers it may send: not people only, not blank, not kept out, not held.
+      // F11 (23:00): the AI assistance step's counts are of the answers it may send: not people only, not blank, not kept out, not held.
       // Root cause of F11: they were counted against every exam, so a question with any blank, held or people-only answer
-      // could never be read in full, the AI reader was never done, and every Continue named it again after a full reading.
+      // could never be read in full, AI assistance was never done, and every Continue named it again after a full reading.
       const send = live.filter(e => !(A[e] && A[e].held && !A[e].cleared)), nSend = send.length,
         nRead = send.filter(e => A[e] && typeof A[e].reading === "string").length, nSugg = send.filter(e => A[e] && Array.isArray(A[e].met)).length;
       const rf = await fileOf(g, "results", q + ".csv"); let nGraded = 0;
@@ -786,7 +786,7 @@
     // read; Suggest stays offered in the reader's table. With reading off, once every sendable answer is suggested.
     const qDone = x => readOn ? x.nRead === x.nSend : (!suggOn || x.nSugg === x.nSend);
     const allRead = Qn && Qs.every(qDone);
-    add({ id: "reader", step: "4", title: "AI reader", optional: true, href: PAGES.reader, done: !!allRead,
+    add({ id: "reader", step: "4", title: "AI assistance", optional: true, href: PAGES.reader, done: !!allRead,
       detail: !Qn ? "reads every answer, then suggests rubric items" : `${Qs.filter(x => x.nRead === x.nSend).length} of ${Qn} questions read, ${Qs.filter(x => x.nSugg === x.nSend).length} suggested`,
       sub: Qs.map(x => ({ name: x.name, done: qDone(x), detail: `${x.nRead}/${x.nSend} read, ${x.nSugg}/${x.nSend} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
     const noRub = Qs.filter(x => !x.ok);
@@ -811,7 +811,7 @@
       detail: sentOk ? `done ${new Date(sent.at).toLocaleDateString()}${sent.by ? ", by " + esc(sent.by) : ""}${sent.lms ? " (" + esc(sent.lms) + ")" : ""}`
         : sent && rc ? "the returns were made again after you ticked Done: send the new grades, then tick Done again (Return page)"
         : "make the file for your learning system and import it there, give each student their PDF, then tick Done (Return page)" });
-    // W30: every line that opens Grade or the AI reader carries the page's own tag, so it follows what those pages show
+    // W30: every line that opens Grade or AI assistance carries the page's own tag, so it follows what those pages show
     if (heldAll.some(h => h.state !== "cleared")) for (const it of S.items) if (it.href === PAGES.grade || it.href === PAGES.reader) it.dtag = "may hold names";
     return finish(S);
   }
@@ -864,9 +864,9 @@
   // The header's line, in one place (rulings of 20 December 2026, W2 and (b)): with no exam open (the door, Help, the
   // check-in before an exam exists) the page's own line, HEADER_LINE; with an exam open, when the header also carries
   // Where am I?, the shorter HEADER_LINE_EXAM, so the header stays one line. Each page's HTML holds HEADER_LINE
-  // (tests/check_step_pages.js checks it against this constant); a page with a line of its own (the AI reader) keeps it.
-  const HEADER_LINE = "Runs on this computer. Only the AI reader sends answers out, with no names.";
-  const HEADER_LINE_EXAM = "Only the AI reader sends answers out, with no names.";
+  // (tests/check_step_pages.js checks it against this constant); a page with a line of its own (AI assistance) keeps it.
+  const HEADER_LINE = "Runs on this computer. Only AI assistance sends answers out, with no names.";
+  const HEADER_LINE_EXAM = "Only AI assistance sends answers out, with no names.";
   function headerLine(examOpen) {
     const el = BROWSER && document.querySelector("header.top .links > .muted");
     if (!el || (el.textContent !== HEADER_LINE && el.textContent !== HEADER_LINE_EXAM)) return;
@@ -1146,7 +1146,7 @@
   // A step page's own Continue once its step is done (G12, F3): the step after it on the exam's path (every step for an
   // exam made before the check-in, or a grading folder opened on its own), so after Check for names it names the AI
   // reader whenever the reader is on the path. Root cause of F3: Check for names used the board's answer (hereStep),
-  // which names any earlier line still open and skips the optional AI reader, and showed nothing at all when the page
+  // which names any earlier line still open and skips the optional AI assistance, and showed nothing at all when the page
   // was opened on a grading folder (no exam folder to read).
   // data-gl-busy="1" on <body> while a page works before showing its result (opening a folder, looking for blank boxes,
   // fetching a list), removed when it is done; nested work counts, so the mark goes only when the last piece ends.
@@ -1167,8 +1167,8 @@
     el.innerHTML = `<button type="button" id="stepNext">${n ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
     const sn = el.querySelector("#stepNext"); if (n) sn.setAttribute("data-gl-continue", n.screen || n.id);
     sn.onclick = () => { location.href = n ? n.href : BOARD; };
-    // W24 (E95 (3), amended 23 December 2026, 09:00; walk finding 19): the AI reader is optional, so where the red button goes
-    // to it (Check for names), a second one goes past it. Not on the AI reader itself: Continue goes to Grade from there already.
+    // W24 (E95 (3), amended 23 December 2026, 09:00; walk finding 19): AI assistance is optional, so where the red button goes
+    // to it (Check for names), a second one goes past it. Not on AI assistance itself: Continue goes to Grade from there already.
     if (n && n.id === "reader") { sn.insertAdjacentHTML("afterend", ' <button type="button" class="quiet" id="toGradeNoAI">Go straight to Grade (no AI)</button>');
       el.querySelector("#toGradeNoAI").onclick = () => { location.href = PAGES.grade; }; }
     need(sn, "need"); return n;

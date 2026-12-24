@@ -95,7 +95,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Grade</h1><span class="links"><span class="muted">Runs on this computer. Only the AI reader sends answers out, with no names.</span><a href="help.html#grade" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Grade</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#grade" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
@@ -160,7 +160,7 @@
   <div class="youdo stage" data-auto id="ydAns">
     <h3 class="sth"><span class="stn">1</span> The final answer <span class="req">required</span> <span class="ssum" id="sumAns"></span> <a href="#" class="sopen" data-sopen="ydAns">Change</a></h3>
     <div class="sbody">
-    <p class="muted" style="margin:0 0 6px">The result a correct answer reaches. Graders see it under the question; the AI reader is given it with the rubric. Mathematics in $...$ is allowed.</p>
+    <p class="muted" style="margin:0 0 6px">The result a correct answer reaches. Graders see the final answer under the question; AI assistance sends the final answer with the rubric. Mathematics in $...$ is allowed.</p>
     <p style="margin:0 0 4px"><b>You have it:</b> type it here.</p>
     <textarea id="rAns" rows="3" style="width:100%;font:inherit;padding:6px" placeholder="for example: I = 12/(4+8) = 1 A; V = 8 V across the 8 ohm resistor"></textarea>
     <a href="#" class="muted" id="sUnfold" style="font-size:13px">Solve it with a chat assistant instead</a>
@@ -318,7 +318,7 @@ function rubScore(rub, items) {
 }
 // An item's key (i1, i2, ...) is never given to a second item of the same question: graded answers and AI suggestions refer to
 // items by key, so a key reused for a new item would carry old grades over to it. Taken: every key of the rubric now, every key
-// it ever had (retired_keys), every key in any line of the results, and every key the AI reader suggested.
+// it ever had (retired_keys), every key in any line of the results, and every key AI assistance suggested.
 async function keysTaken(i, rec) {
   const t = new Set(["none"]);
   for (const it of (rec && rec.items) || []) t.add(it.id);
@@ -597,7 +597,7 @@ async function exDraw(info) {
   let DEF = null; if (PRE && examRoot) try { DEF = JSON.parse(await (await (await examRoot.getFileHandle("solutions_deferred.json")).getFile()).text()); } catch (e) { /* not put off */ }
   const putOff = !!(DEF && DEF.by && DEF.deferred !== false);
   const deferHTML = !PRE ? "" : putOff
-    ? `<div class="youdo" id="exDeferred"><b>Put off</b> by ${esc(DEF.by)} on ${esc(String(DEF.at || "").slice(0, 10))}: you will make them after the exam is scanned in. Check for names and the AI reader's Read do not wait for them; the AI's suggested scores (Suggest), grading and grader packages do, until they are approved. <button class="small quiet" id="exUndefer">Make them now instead</button></div>`
+    ? `<div class="youdo" id="exDeferred"><b>Put off</b> by ${esc(DEF.by)} on ${esc(String(DEF.at || "").slice(0, 10))}: you will make them after the exam is scanned in. Check for names and the AI assistance step's Read do not wait for them; the AI's suggested scores (Suggest), grading and grader packages do, until they are approved. <button class="small quiet" id="exUndefer">Make them now instead</button></div>`
     : `<p id="exDeferLine" style="margin:0 0 10px"><button class="quiet" id="exDefer">Make the solutions and rubrics later, after the exam is scanned in</button> <span class="muted">Making them now, before the exam, is the norm: a wrong or unclear question can still be fixed, and the rubric is set before any answer is seen.</span></p>`;
   box.innerHTML = deferHTML + `<div class="exam-ai"><h3 class="aih" style="margin-top:0">Rubrics for the whole exam, with LLM chat assistants <span class="muted">(optional; no student work is sent)</span></h3>
     <p class="muted" style="margin:0 0 8px">First every question's final answer, then every question's rubric items, each in one round: GradeLoop copies all the questions for you, you paste them into a chat assistant, and paste its whole reply back here. Or do each question in its own rubric (its button in the question table, above). Either way, you check and approve each question yourself. <b>You choose two different chat assistants, and you confirm that each reply came from the one named.</b></p>
@@ -1057,7 +1057,7 @@ async function board(msg) {
       rows.push(`<tr><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n0 === exams.length ? "ok" : ""}">${n0}/${exams.length} graded</td><td></td><td><span class="busy">given to ${esc(asg[qid(b.i)])} (grader package)</span></td><td></td></tr>`); continue; }
     const g = await readResults(b.i), r = await readRubric(root, b.i), n = exams.filter(ex => g[ex] && rubScore(r, g[ex].items) != null).length, h = holder(list, b.i);
     const stale = list.find(c => c.q === qid(b.i) && !c.alive);
-    // how far the AI reader has got with this question
+    // how far AI assistance has got with this question
     let aiTxt = "";
     try { const A = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(qid(b.i) + ".json")).getFile()).text()).answers || {};
       const nr = exams.filter(ex => A[ex] && typeof A[ex].reading === "string").length, ns = exams.filter(ex => A[ex] && Array.isArray(A[ex].met)).length;
@@ -1291,7 +1291,7 @@ function showQ() {
     }
     return x < y ? -1 : 1;
   });
-  $("qTitle").innerHTML = `${esc(b.name)} <span class="tag">${b.points} points</span> <span class="tag">rubric: ${rub.mode === "subtract" ? "start from full marks, subtract" : "start from zero, add"}</span>${aiOld && aiShown() ? ` <span class="tag" style="color:var(--bad)">AI suggestions were made against an earlier version of this rubric; check them, or suggest again in the AI reader</span>` : ""}`;
+  $("qTitle").innerHTML = `${esc(b.name)} <span class="tag">${b.points} points</span> <span class="tag">rubric: ${rub.mode === "subtract" ? "start from full marks, subtract" : "start from zero, add"}</span>${aiOld && aiShown() ? ` <span class="tag" style="color:var(--bad)">AI suggestions were made against an earlier version of this rubric; check them, or suggest again in AI assistance</span>` : ""}`;
   const lab = `<span class="lab">The question, ${esc(b.name)} (${b.points} points; page ${b.page} of the booklet)${qImg ? "; click it to enlarge" : ""}</span>`;
   $("qText").innerHTML = lab + (qImg ? `<img id="qImg" src="${qImg}" alt="The question ${esc(b.name)} as printed">` + (b.text ? `<details><summary>show as text</summary>${esc(b.text)}</details>` : "")
     : b.text ? esc(b.text) : `<span class="muted">The question is not in this grading folder; see the exam paper.</span>`) +
@@ -1337,14 +1337,14 @@ function aiBlock(ex, j) {
   }
   return h;
 }
-// an answer the AI reader has suggested rubric items for; an answer only read, or held back for a name, has none
+// an answer AI assistance has suggested rubric items for; an answer only read, or held back for a name, has none
 const sugg = a => !!a && Array.isArray(a.met);
 const unsure = a => !!a && (a.needs_review || (a.verdicts || []).some(v => v.status === "partial"));
 // the reader's own flags that make the whole reading untrustworthy; "doubt" (an uncertain word somewhere) is routine and does not
 // The answer box is often mostly empty. Below the last line of writing the box is cut off on the grading page (8 mm of margin kept);
 // the whole box is one double-click away. Ink: a row with a few dark pixels, away from the box's own printed border.
 const trimmed = {}, cropsFull = {};
-function trimBlank(cv, ex) {   // the one rule, GLW.trimBlank in gl_workspace.js, shared with the AI reader
+function trimBlank(cv, ex) {   // the one rule, GLW.trimBlank in gl_workspace.js, shared with AI assistance
   const r = GLW.trimBlank(cv, PX); trimmed[ex] = r.cut; return r.canvas.toDataURL("image/jpeg", 0.92);
 }
 const SERIOUS = ["render_fail", "unnumbered_ink", "reply_unusable", "refusal", "illegible", "inferred", "instruction"];

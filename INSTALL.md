@@ -101,9 +101,9 @@ cd ~/GradeLoop-main && sh start_GradeLoop.sh
 
 The door, GradeLoop's first screen, is at `http://127.0.0.1:8765/`. If it opened in Firefox or Safari, copy that address and paste it into the address bar of Chrome or Edge: only those two can read and write your exam folders. A bookmark in Chrome or Edge saves this step next time.
 
-## 4. For the AI reader: the check for names on this computer
+## 4. For AI assistance: the check for names on this computer
 
-Check for names, a step of its own after Sort and match, checks every answer for a name, ID number or email with a small AI model that runs on your own computer, so nothing leaves it ([HELP.md](HELP.md), *Check for names*). It is required before the AI reader unless you switch it off there. Skip this part if you do not use the AI reader.
+Check for names, a step of its own after Sort and match, checks every answer for a name, ID number or email with a small AI model that runs on your own computer, so nothing leaves it ([HELP.md](HELP.md), *Check for names*). It is required before AI assistance unless you switch it off there. Skip this part if you do not use AI assistance.
 
 1. Download and install Ollama, free, from `https://ollama.com/download`. It runs in the background once installed.
 2. Download the model, about 6 GB, once. On Windows open **Windows PowerShell**, on a Mac or Linux open Terminal, and copy and paste:

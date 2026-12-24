@@ -1,6 +1,6 @@
 // Check GradeLoop 1.4's grading part in the browser, against stand-ins for the local model and the online services
 // (docs/RELEASE_NEXT_INTERFACE.md, revision 2, section 3, with A1 and A2): G1, G2, G13 and E57 on Check for names; G3,
-// G4, G7, G10, G14 and P7 on the AI reader; G8, G9 and G11 on Grade.
+// G4, G7, G10, G14 and P7 on AI assistance; G8, G9 and G11 on Grade.
 //
 //   cd <the GradeLoop folder>
 //   node tests/check_grading_14.js         (Playwright, one worker)
@@ -156,13 +156,13 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
       q2.answers["993"].held === true && q1 && q1.answers && q1.answers["994"] && q1.answers["994"].held === true, JSON.stringify(q1 && q1.answers && q1.answers["994"]));
     await p.waitForTimeout(2500);
     const cont0 = await p.evaluate(() => { const s = document.getElementById("stepNext"); return s ? [s.textContent, s.getAttribute("data-gl-continue"), !!s.offsetParent] : null; });
-    check("F3 (G12) when the check ends, the page's Continue is shown at once and names the AI reader", cont0 && cont0[0] === "Continue: AI reader" && cont0[1] === "reader" && cont0[2], JSON.stringify(cont0));
+    check("F3 (G12) when the check ends, the page's Continue is shown at once and names AI assistance", cont0 && cont0[0] === "Continue: AI assistance" && cont0[1] === "reader" && cont0[2], JSON.stringify(cont0));
     const g2w = await p.evaluate(() => ({ why: document.getElementById("namesWhy").textContent, prog: document.getElementById("namesProgress").textContent, again: document.getElementById("checkAgain").textContent,
       inDetails: !!document.getElementById("checkAgain").closest("details[data-gl-why]"), ollama: !document.getElementById("ollamaNeed").classList.contains("hide") }));
     check("G2c the words: the precaution line, the progress line, Check every answer again (rarely needed) under Details; the Ollama line not shown",
       g2w.why === "It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus." && /^Checked 10 of 10; about .+ left$/.test(g2w.prog)
       && g2w.again === "Check every answer again (rarely needed)" && g2w.inDetails && !g2w.ollama, JSON.stringify(g2w));
-    // ---------------------------------------------------------------- the AI reader before any rubric: G14, G7 (A2), G3a
+    // ---------------------------------------------------------------- AI assistance before any rubric: G14, G7 (A2), G3a
     await open("GradeLoop_reader.html"); await openCase();
     await until(() => document.querySelectorAll("[data-q]").length > 0);
     const r0 = await p.evaluate(() => ({ addList: !!document.getElementById("addList"), classList: /class list too/.test(document.body.textContent), points: document.querySelectorAll("[data-bedrock-point]").length,
@@ -185,7 +185,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     }, CASE);
     await open("GradeLoop_names.html"); await openCase(); await p.waitForTimeout(2500);
     const cont = await p.evaluate(() => { const s = document.getElementById("stepNext"); return s ? [s.textContent, s.getAttribute("data-gl-continue")] : null; });
-    check("G12 after Check for names, Continue names the AI reader (data-gl-continue reader)", cont && cont[0] === "Continue: AI reader" && cont[1] === "reader", JSON.stringify(cont));
+    check("G12 after Check for names, Continue names AI assistance (data-gl-continue reader)", cont && cont[0] === "Continue: AI assistance" && cont[1] === "reader", JSON.stringify(cont));
     await open("GradeLoop_reader.html"); await openCase();
     await until(() => document.querySelectorAll("[data-q]").length > 0); await p.waitForTimeout(500);
     await p.fill("#key", KEY); for (const c of await p.$$("[data-q]")) await c.check(); await p.waitForTimeout(300);
@@ -246,7 +246,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
       const sig = { signed_by: "A. Tester99", signed_at: "2026-12-21T09:00:00-08:00" }, html = GLC.agreementHTML(c, sig); c.agreement = { ...sig, sha256: await GLC.sha256(html) };
       await put("agreement.html", html); await put("checkin.json", JSON.stringify(c)); return true; }, [CASE, mut]);
     const r11a = await f11();
-    check("F11 after a full reading (Bedrock): the status counts what was read, as the files say; the AI reader is done and the Continue on the run screen names Grade (ruling of 00:15: Suggest optional)",
+    check("F11 after a full reading (Bedrock): the status counts what was read, as the files say; AI assistance is done and the Continue on the run screen names Grade (ruling of 00:15: Suggest optional)",
       JSON.stringify(r11a.panel) === JSON.stringify(r11a.files) && /^4 of 4 questions read, \d+ suggested$/.test(r11a.detail) && r11a.done && r11a.sn && r11a.sn[0] === "Continue: Grade" && r11a.sn[1] === "grade" && r11a.sn[2] && r11a.sn[3], JSON.stringify(r11a));
     // OPEN (00:15): the Bedrock-Suggest leg in this same page, after this reading, stalls while this test polls the page;
     // it is skipped here and traced on work/suggest-stall. The Anthropic legs below run Suggest to the end.

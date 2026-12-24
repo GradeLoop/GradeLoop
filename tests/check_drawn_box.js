@@ -9,7 +9,7 @@
 // proof, Approve.
 //   D1 Confirm shows 2(a) with the same people-only tick as every box, unticked, noted "(drawing inside)".
 //   D2 Approved unticked: exam.json has 2(a) AI-allowed (people_only false), and the record marks no page hand graded.
-//   D4 Ticked: exam.json has 2(a) people only and 2(b) AI-allowed; the AI reader shows 2(a) "Graded by people only",
+//   D4 Ticked: exam.json has 2(a) people only and 2(b) AI-allowed; AI assistance shows 2(a) "Graded by people only",
 //      offers 2(b), and its plan sends 2(b) and never 2(a). The question's grade adds both boxes (Grade and Return).
 // Serves this folder on http://127.0.0.1:8808, GET only.
 "use strict";
@@ -107,7 +107,7 @@ const CASE = "db99_exam";
     const pa = e2.boxes.find(x => x.name === "2(a)"), pb = e2.boxes.find(x => x.name === "2(b)");
     check("D4 ticked: exam.json has 2(a) people only and 2(b), the same question's other box, AI-allowed",
       okB && pa.people_only === true && pb.people_only === false, JSON.stringify(e2.boxes));
-    // the AI reader, on the exam as scanned in (its grading folder made from this print's exam.json)
+    // AI assistance, on the exam as scanned in (its grading folder made from this print's exam.json)
     await p.evaluate(async name => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(name), put = async (dir, n, data) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); };
       const g = await d.getDirectoryHandle("grading", { create: true });
       await put(await g.getDirectoryHandle("exam", { create: true }), "exam.json", await (await (await (await d.getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text());
@@ -119,7 +119,7 @@ const CASE = "db99_exam";
       const ia = Q.findIndex(x => x.name === "2(a)"), ib = Q.findIndex(x => x.name === "2(b)"), plan = planWork("read", [ia, ib], false);
       return { a: row("2(a)") && row("2(a)").textContent, bOn: !!(row("2(b)") && row("2(b)").querySelector("input[type=checkbox]:not([disabled])")),
         skipped: plan.skipped, sendsA: plan.work.some(w => w.i === ia) }; });
-    check("D4 the AI reader shows 2(a) Graded by people only and offers 2(b); its plan never sends 2(a), and names why",
+    check("D4 AI assistance shows 2(a) Graded by people only and offers 2(b); its plan never sends 2(a), and names why",
       /Graded by people only/.test(rd.a || "") && rd.bOn && !rd.sendsA && rd.skipped.some(x => /^2\(a\): graded by people only/.test(x)) && !rd.skipped.some(x => /^2\(b\)/.test(x)), JSON.stringify(rd));
     // the question's grade combines both boxes: Grade grades every box, people only or not, and Return adds every box
     const rd2 = f => fs.readFileSync(path.join(ROOT, f), "utf8");

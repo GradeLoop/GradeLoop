@@ -1,9 +1,9 @@
-// Check the record of use and its bug-report summary (gl_record_of_use.js), and their wiring in the AI reader and Return.
+// Check the record of use and its bug-report summary (gl_record_of_use.js), and their wiring in AI assistance and Return.
 //
 //   cd <the GradeLoop folder>
 //   node tests/check_record_of_use.js
 //
-// Needs Node 18 or later; nothing else. Step: 4 AI reader and 6 Return. Invariants: 1, 2 and 7: the summary is the one
+// Needs Node 18 or later; nothing else. Step: 4 AI assistance and 6 Return. Invariants: 1, 2 and 7: the summary is the one
 // part of the record meant to leave the computer, so it must hold no answers, no AI replies, no names and no booklet numbers.
 // Why: the summary is built only from an allowed list of fields (SUMMARY_FIELDS). This test plants a name, a student ID
 // and booklet numbers in a copy of the log and the approvals, and fails if any reaches the summary;
@@ -17,7 +17,7 @@
 //  3. The summary: version, browser, step, counts and timings present; the error message present with its numbers masked;
 //     no planted value, no exam code, no folder path, no answer text and no reply.
 //  4. A log from GradeLoop 1.0.0 (calls only, no run line): read, with the held-back count "not recorded".
-//  5. The wiring: the AI reader and Return load gl_record_of_use.js and mount the box; the AI reader logs a run line with
+//  5. The wiring: AI assistance and Return load gl_record_of_use.js and mount the box; AI assistance logs a run line with
 //     the held-back count, and a line for each failed call.
 // It ends with PASS or FAIL, one line per check.
 "use strict";
@@ -80,9 +80,9 @@ try {
 
   // 5. The wiring.
   const reader = fs.readFileSync(path.join(ROOT, "GradeLoop_reader.html"), "utf8"), ret = fs.readFileSync(path.join(ROOT, "GradeLoop_return.html"), "utf8");
-  check("5a the AI reader and Return load gl_record_of_use.js and mount the box",
+  check("5a AI assistance and Return load gl_record_of_use.js and mount the box",
     [reader, ret].every(h => h.includes('<script src="gl_record_of_use.js"></script>') && /GLR\.mount\(\$\("recordBox"\)/.test(h) && h.includes('id="recordBox"')));
-  check("5b the AI reader logs a run line with the held-back count, and a line for each failed call",
+  check("5b AI assistance logs a run line with the held-back count, and a line for each failed call",
     /callLog\(\{ type: "run",[^}]*held_back: plan\.held/.test(reader) && /catch \(e\) \{ failed\+\+;[^\n]*\n\s*await callLog\(\{ type: "error"/.test(reader));
   check("5c the summary is built from SUMMARY_FIELDS only",
     /for \(const k of SUMMARY_FIELDS\.about\)/.test(fs.readFileSync(path.join(ROOT, "gl_record_of_use.js"), "utf8")) && /for \(const k of SUMMARY_FIELDS\.run\)/.test(fs.readFileSync(path.join(ROOT, "gl_record_of_use.js"), "utf8")));

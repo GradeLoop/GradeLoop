@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" font-family="'Proxima Nova', Arial, Helvetica, sans-serif" role="img" aria-label="Where data goes in GradeLoop. GradeLoop runs on the instructor's computer: the browser with GradeLoop's pages, the exam folder, the local server and the local model. Student data leaves only when the instructor sends it, in four ways: one cut-out answer per call to the online AI service the instructor chooses, if the AI reader is used, with no name, student ID or booklet number; a grader package with no names to another grader; whole booklets with a named cover page to Gradescope, if chosen instead; and, after Return, graded PDFs and a grades file with names to the students and the learning system. The libraries come in at the first start, and again only if a file is missing or fails its SHA-256 check.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" font-family="'Proxima Nova', Arial, Helvetica, sans-serif" role="img" aria-label="Where data goes in GradeLoop. GradeLoop runs on the instructor's computer: the browser with GradeLoop's pages, the exam folder, the local server and the local model. Student data leaves only when the instructor sends it, in four ways: one cut-out answer per call to the online AI service the instructor chooses, if AI assistance is used, with no name, student ID or booklet number; a grader package with no names to another grader; whole booklets with a named cover page to Gradescope, if chosen instead; and, after Return, graded PDFs and a grades file with names to the students and the learning system. The libraries come in at the first start, and again only if a file is missing or fails its SHA-256 check.">
   <defs>
     <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A9C1D6"/></marker>
     <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7B1FA2"/></marker>
@@ -32,13 +32,13 @@
   <text x="362" y="504" font-size="15" fill="#4C4C4C">127.0.0.1:11434. Check for</text>
   <text x="362" y="526" font-size="15" fill="#4C4C4C">names looks at every answer</text>
   <text x="362" y="548" font-size="15" fill="#4C4C4C">for a name, ID or email</text>
-  <text x="362" y="570" font-size="15" fill="#4C4C4C">before the AI reader sends</text>
+  <text x="362" y="570" font-size="15" fill="#4C4C4C">before AI assistance sends</text>
   <text x="362" y="592" font-size="15" fill="#4C4C4C">anything. Sends nothing out.</text>
   <text x="690" y="128" font-size="20" font-weight="bold" fill="#022851">What leaves, only when the instructor sends it</text>
   <rect x="760" y="150" width="410" height="134" rx="10" fill="#ffffff" stroke="#A9C1D6" stroke-width="3"/>
   <text x="778" y="180" font-size="17" font-weight="bold" fill="#2f4a63">The AI service the instructor chooses</text>
   <text x="778" y="204" font-size="15" fill="#4C4C4C">Anthropic API, or Amazon Bedrock in the</text>
-  <text x="778" y="226" font-size="15" fill="#4C4C4C">institution's own AWS account, if the AI reader</text>
+  <text x="778" y="226" font-size="15" fill="#4C4C4C">institution's own AWS account, if AI assistance</text>
   <text x="778" y="248" font-size="15" fill="#4C4C4C">is used. One cut-out answer per call: no name,</text>
   <text x="778" y="270" font-size="15" fill="#4C4C4C">ID or booklet number.</text>
   <path d="M640,217 L752,217" fill="none" stroke="#A9C1D6" stroke-width="4" marker-end="url(#a1)"/>

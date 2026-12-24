@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://api.anthropic.com https://bedrock-runtime.us-west-2.amazonaws.com https://bedrock-runtime.us-east-1.amazonaws.com https://bedrock-runtime.us-east-2.amazonaws.com https://bedrock.us-west-2.amazonaws.com https://bedrock.us-east-1.amazonaws.com https://bedrock.us-east-2.amazonaws.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GradeLoop AI reader</title>
+<title>GradeLoop AI assistance</title>
 <link rel="stylesheet" href="gl_style.css">
 <style>
   .warn { color:var(--warn); }
@@ -12,13 +12,13 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop AI reader</h1><span class="links"><span class="muted">Runs on this computer. Sends only the cut-out answers you confirm.</span><a href="help.html#ai-assistance" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop AI assistance</h1><span class="links"><span class="muted">Runs on this computer. Sends only the cut-out answers you confirm.</span><a href="help.html#ai-assistance" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <!-- 1 the grading folder -->
 <section id="v1" data-gl-screen="reader-folder">
   <p><b>The online AI service</b> you name reads each handwritten answer (a typed reading, mathematics in LaTeX) and suggests which rubric items apply. Both appear on the grading page beside the handwriting; a person decides every score.</p>
-  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only; no names, no class list. The online AI service gets one cut-out answer at a time, with the question it answers, and nothing else. Only the AI reader sends anything out: answers with no names, to the AI service you choose.</p>
+  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only; no names, no class list. The online AI service gets one cut-out answer at a time, with the question it answers, and nothing else. Only AI assistance sends anything out: answers with no names, to the AI service you choose.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
 
@@ -80,7 +80,7 @@
 
   <h2>Names written inside answers</h2>
   <div class="box" id="held"></div>
-  <p class="muted" style="font-size:14px">Answers held back by Check for names are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the reader's own [NAME], [ID] or [EMAIL] mark A flagged answer is held back: nothing about it is sent, to read or to suggest, until you clear it.</p>
+  <p class="muted" style="font-size:14px">Answers held back by Check for names are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the AI's own [NAME], [ID] or [EMAIL] mark. A flagged answer is held back: nothing about it is sent, to read or to suggest, until you clear it.</p>
 </section>
 
 <!-- 3 before sending: the prompt in full, what is sent, a look at the answers -->
@@ -173,7 +173,7 @@ async function openFolderNow(h, kind) {
     exams.sort(); if (!exams.length) throw new Error("no answers");
   } catch (e) { $("err1").textContent = "The grading folder is incomplete (it needs exam\\exam.json and the answers): run Sort and match again and choose In GradeLoop."; log("STOP: " + e.message); return; }
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
-  // the check-in's answers (design phase 2, AI reader row): Service, Region and Model, in place of this browser's last choice;
+  // the check-in's answers (design phase 2, AI assistance row): Service, Region and Model, in place of this browser's last choice;
   // the key is still asked, every session, and never saved
   { const c = examFolder ? await GLW.checkin(examFolder) : null, v = GLS.prefill("reader", c); CK = c;
     GLW.notOnRoute($("routeLine"), c, "reader", "AI-assisted grading");
@@ -683,7 +683,7 @@ function nameCheck(i, ex) {
   const why = (a.local && a.local.found || []).map(f => `the check on this computer saw ${f}`);
   if (isRead(a)) {
   const t = a.reading.replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
-  if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the reader marked a name, ID or email");
+  if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the AI marked a name, ID or email");
   if (EMAIL.test(t)) why.push("an email address");
   if (IDNUM.test(t)) why.push("a number shaped like a student ID");
   }

@@ -14,7 +14,7 @@
 //   E14 After the whole-exam approval, an edit to one question's rubric, saved, leaves it not approved and the gate names it;
 //      approving it again records name and time, on the rubric and in solutions_approval.json, and the record of use.
 //   K1 A check-in that scores by taking off: the stage starts on it, and every rubric it approves takes off.
-//   S6 Put off and the exam scanned in (the gate narrowed, S6): Check for names runs, by the mouse; the AI reader's Read runs
+//   S6 Put off and the exam scanned in (the gate narrowed, S6): Check for names runs, by the mouse; the AI assistance step's Read runs
 //      and keeps its readings; Suggest is grey and the page names the questions not approved; grading and grader packages
 //      wait; once approved, Suggest runs. Stand-ins answer for the local model and the online service: no real call.
 //   S4 (as before) The gate: grading and grader packages each refuse
@@ -208,7 +208,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const nMsg = await p.evaluate(() => document.getElementById("localMsg").textContent);
     check("S6 Check for names runs before the solutions and rubrics are approved: no refusal, its button open, every answer checked",
       !/solutions and rubrics/.test(n1) && n1g === null && nRan && ollama >= 5, `${n1} | ${n1g} | ${nMsg} | ${ollama} calls`);
-    // the AI reader: Read runs and keeps its readings; Suggest waits, and says why
+    // AI assistance: Read runs and keeps its readings; Suggest waits, and says why
     await open("GradeLoop_reader.html");
     await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
     await until(() => document.querySelectorAll("[data-q]").length > 0);
@@ -222,7 +222,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     await until(() => !document.getElementById("v3").classList.contains("hide") || /Suggest: before|Read: before/.test(document.getElementById("cTitle").textContent));
     await p.check("#cOk"); await p.click("#send");
     const readOk = await until(() => Q.filter(q => !q.people_only).every(q => AI[q.i] && Object.values(AI[q.i].answers).some(a => a && typeof a.reading === "string")), null, 60000);
-    check("S6 the AI reader's Read runs before approval and keeps its readings; nothing says Read waits",
+    check("S6 the AI assistance step's Read runs before approval and keeps its readings; nothing says Read waits",
       r1g === null && readOk && online >= 5 && /Read<\/b> runs now|Read runs now/.test(a1), `${r1g} | ${readOk} | ${online} | ${a1}`);
     check("S6 Suggest (AI assistance) is grey before approval, says why, and the page names the questions not approved",
       s1g === "First approve the rubric of Q1, in Grade." && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);

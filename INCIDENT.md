@@ -24,14 +24,14 @@ Two ways, each with its own safeguard in GradeLoop:
 1. **The name page never travels with the answer.** The front page, with the student's name and ID, stays on your computer. Each answer is cut out of its page and sent with no name, no ID and no booklet number.
 2. **Check for names, before anything is sent.** A small AI model on your own computer reads every cut-out answer and holds back any that shows a name, a number shaped like a student ID, or an email address. Nothing leaves your computer in this step. The check is on unless you turn it off, and turning it off is recorded with the time ([HELP.md](HELP.md), "Check for names").
 3. **You decide on each held answer.** You look at the handwriting, then clear it as a false alarm or keep it out. Until you decide, nothing about it is sent.
-4. **You can look before sending.** The AI reader shows every answer about to be sent, and any one you click stays on your computer ([HELP.md](HELP.md), "AI reader").
+4. **You can look before sending.** AI assistance shows every answer about to be sent, and any one you click stays on your computer ([HELP.md](HELP.md), "AI assistance").
 5. **A second check after reading.** The online service is told to write [NAME], [ID] or [EMAIL] instead of copying one. GradeLoop then checks every typed reading on your computer for those marks, email addresses and ID-shaped numbers. A flagged answer goes no further: it is not sent again, to read or to suggest. This layer catches what layer 2 missed only after the answer has been read once, which is why layer 2 comes first.
 
 No safeguard is perfect. A check can miss unusual wording or handwriting, and a question can be changed after sign-off without being checked again outside GradeLoop. This page is for when that happens.
 
 ## 1. Stop sending, at once
 
-Close the AI reader page. Do not press Read or Suggest again for this exam. Closing the page also clears the API key from memory.
+Close the AI assistance page. Do not press Read or Suggest again for this exam. Closing the page also clears the API key from memory.
 
 ## 2. Keep the record
 

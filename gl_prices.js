@@ -1,6 +1,6 @@
-// GradeLoop: the published prices the AI reader's cost line uses (G10, ruling E60). Each entry is a provider's published
+// GradeLoop: the published prices the AI assistance step's cost line uses (G10, ruling E60). Each entry is a provider's published
 // price per million tokens, with the date it was checked and the page it was read from; it is updated each release.
-// A model not listed here gets no figure: the AI reader says so and links the provider's price page.
+// A model not listed here gets no figure: AI assistance says so and links the provider's price page.
 "use strict";
 (function (root) {
   const PRICES = {

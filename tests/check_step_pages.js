@@ -126,7 +126,7 @@ const LATER = new Set();
     ret: { transformer: "canvas.py", keep_scans: true } };
   const got = { print: pr, scan: sc, names: nm, reader: rd, grade: gr, ret: rt }, diffs = [];
   for (const [pg, w] of Object.entries(want)) for (const [k, v] of Object.entries(w)) if (JSON.stringify(got[pg][k]) !== JSON.stringify(v)) diffs.push(`${pg} ${k}: ${JSON.stringify(got[pg][k])}, not ${JSON.stringify(v)}`);
-  check("P1 each field of the work order's table holds the check-in's value (Print, Scan in, Check for names, AI reader, Grade, Return)", !diffs.length, diffs.join("; "));
+  check("P1 each field of the work order's table holds the check-in's value (Print, Scan in, Check for names, AI assistance, Grade, Return)", !diffs.length, diffs.join("; "));
   const holes = GLS.INVENTORY.filter(r => r.from && r.kind === "field" && !["gate"].includes(r.id) && got[r.page][r.id] === undefined && !(r.page === "ret" && r.id === "transformer"));
   check("P2 every field the table says is filled from the check-in has a value for a filled check-in", !holes.length, holes.map(r => r.page + " " + r.id).join(", "));
   const empty = Object.keys(GLS.PAGES).filter(pg => JSON.stringify(GLS.prefill(pg, null)) !== "{}");
@@ -169,7 +169,7 @@ const LATER = new Set();
     && GLS.prefill("grade", C.load(JSON.stringify({ ...JSON.parse(JSON.stringify(c)), grading: { ...c.grading, rubric_items_by: "Claude" } }))).dWho === undefined
     && /function draftList\(id, solver\)/.test(g) && /list="chatNamesD"/.test(g) && /list="chatNames2D"/.test(g));
   const r = pages.reader;
-  check("P13 the AI reader fills Service, Region and Model from the check-in and never saves the key",
+  check("P13 AI assistance fills Service, Region and Model from the check-in and never saves the key",
     !("key" in rd) && /function remember\(\) \{ try \{ localStorage\.setItem\("gl-reader", JSON\.stringify\(\{ prov: \$\("prov"\)\.value, model: \$\("model"\)\.value\.trim\(\), region: \$\("region"\)\.value \}\)\);/.test(r)
     && !/setItem\([^)]*\$\("key"\)/.test(r) && /GLW\.fill\(v, \["region", "model"\], \{ force: true \}\)/.test(r));
   check("P14 Check for names: the switch starts on the check-in's answer; Off is saved only when you press Confirm",
@@ -209,7 +209,7 @@ const LATER = new Set();
   check("W3 a finished Print ends with Continue: Exam day, and Your board beside it (A4); Continue opens the next step's page on this exam",
     at === "examday" && GLW.STEP[at].name === "Exam day" && GLW.continueStep(at) === "scan" && /await GLW\.continueBar\(\$\("printNext"\), root\)/.test(p)
     && /Continue: " \+ esc\(n\.name\)/.test(read("gl_workspace.js")) && /class="boardlink">Your board<\/a>/.test(read("gl_workspace.js")));
-  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="muted">${pg === "reader" ? "Runs on this computer. Sends only the cut-out answers you confirm." : "Runs on this computer. Only the AI reader sends answers out, with no names."}</span><a href="help.html#`)
+  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="muted">${pg === "reader" ? "Runs on this computer. Sends only the cut-out answers you confirm." : "Runs on this computer. Only AI assistance sends answers out, with no names."}</span><a href="help.html#`)
     || !h.includes('<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>')).map(([pg]) => pg);
   check("W4 every step page's header line says what it sends, and its top bar opens Your board, not Home", !hdr.length, hdr.join(", "));
   const one = C.blank(); one.persona.name = "A. Instructor"; one.persona.chat_assistants = ["Claude"];
@@ -268,7 +268,7 @@ check("A6 the check-in: a typed value is taken as it is typed; its change (on th
   const C = require(path.join(ROOT, "gl_checkin.js")), r = read("GradeLoop_reader.html");
   const c = C.blank(); c.persona.name = "A. Instructor"; c.grading.ai = { service: "bedrock", region: "us-west-2", model: "us.anthropic.claude-opus-4-8" };
   const v = GLS.prefill("reader", C.load(C.serialize(C.fillDefaults(C.settle(c)))));
-  check("A7 the AI reader shows the signed service, region and model, read only, with a link to update the agreement; it never offers another service",
+  check("A7 AI assistance shows the signed service, region and model, read only, with a link to update the agreement; it never offers another service",
     v.prov === "bedrock" && v.region === "us-west-2" && v.model === "us.anthropic.claude-opus-4-8"
     && /else if \(v\.prov\) \{ GLW\.fill\(v, \["prov"\]\); provChanged\(false\); GLW\.fill\(v, \["region", "model"\], \{ force: true \}\); provChanged\(false\);/.test(r)
     && /for \(const el of document\.querySelectorAll\("\.svcPick"\)\) el\.classList\.add\("hide"\);/.test(r)
@@ -347,7 +347,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("A19c an exam with no check-in has no path: every step lit, each with a page a link, as 1.1",
     !/class="st off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));
   const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header class="top"><h1 class="word">GradeLoop ${W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
-  const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Typeset|Sort and match|Check for names|AI reader|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
+  const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Typeset|Sort and match|Check for names|AI assistance|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
   check("A19d one name for each step, the same everywhere: the steps at the top, the page titles, Where am I? and Sort and match's next steps; no step numbers on any step page",
     !titles.length && !numbered.length && !/<span class="glw-step">/.test(ws), [...titles, ...numbered].join(", "));
 }
@@ -402,11 +402,11 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // addendum 5, C4: one header and one width, in gl_style.css, on the door, the check-in, Help and every step page
 {
   const W = require(path.join(ROOT, "gl_workspace.js")), css = read("gl_style.css"), ws = read("gl_workspace.js");
-  const HDR = /<header class="top"><(h1|p) class="word">GradeLoop[^<]*<\/\1><span class="links"><span class="muted">Runs on this computer\. (Only the AI reader sends answers out, with no names\.|Sends only the cut-out answers you confirm\.)<\/span>(<a href="help\.html[^"]*" target="_blank" rel="noopener">Help<\/a>)?<\/span><\/header>/;
+  const HDR = /<header class="top"><(h1|p) class="word">GradeLoop[^<]*<\/\1><span class="links"><span class="muted">Runs on this computer\. (Only AI assistance sends answers out, with no names\.|Sends only the cut-out answers you confirm\.)<\/span>(<a href="help\.html[^"]*" target="_blank" rel="noopener">Help<\/a>)?<\/span><\/header>/;
   const pages = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && f !== "about.html");
-  const bad = pages.filter(f => { const h = read(f), m = h.match(HDR); return !m || (h.match(/<header[\s>]/g) || []).length !== 1 || (f !== "help.html" && !m[3]) || (m[2] !== "Only the AI reader sends answers out, with no names." && f !== "GradeLoop_reader.html"); });
+  const bad = pages.filter(f => { const h = read(f), m = h.match(HDR); return !m || (h.match(/<header[\s>]/g) || []).length !== 1 || (f !== "help.html" && !m[3]) || (m[2] !== "Only AI assistance sends answers out, with no names." && f !== "GradeLoop_reader.html"); });
   const own = pages.filter(f => /(^|[\s,}])(header|\.top|\.word)[\s.{,:]/.test((read(f).match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1]));
-  check("C4a one header on every page: GradeLoop and the page, the line \"Runs on this computer. Only the AI reader sends answers out, with no names.\" (the AI reader says what it sends), Help in a new tab; its style in gl_style.css only",
+  check("C4a one header on every page: GradeLoop and the page, the line \"Runs on this computer. Only AI assistance sends answers out, with no names.\" (AI assistance says what it sends), Help in a new tab; its style in gl_style.css only",
     !bad.length && !own.length && /header\.top \{ display:flex;[^}]*position:sticky; top:0;/.test(css) && /header\.top \.word \{ font-size:22px; font-weight:800;/.test(css), [...bad, ...own].join(", "));
   check("C4b Where am I? sits in the header, after Help, when an exam is open; one width for every page (gl_style.css's body, 1100px)",
     /const links = document\.querySelector\("header\.top \.links"\);[^\n]*\n\s*if \(links\) \{ links\.appendChild\(btn\);/.test(ws) && /\nbody \{[^}]*max-width:1100px;/.test(css) && pages.every(f => !/--page-width|steppage/.test(read(f))));
@@ -454,7 +454,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     "GradeLoop_reader.html": [/const release = await GLW\.lockExam\(examFolder \|\| root\); if \(!release\) return;/],
     "GradeLoop_checkin.html": [/if \(\(await GLW\.whileWriting\(\(\) => GLW\.writeFile\(dir, "checkin\.json", text\), dir\)\) === GLW\.REFUSED\) return false;/, /const release = await GLW\.lockExam\(dir\); if \(!release\) return;/] };
   const missing = Object.entries(uses).filter(([f, rs]) => !rs.every(r => r.test(read(f)))).map(([f]) => f);
-  check("D4c one writer per exam: each writing page takes the exam's Web Lock for its writes (Sort and match, Print, Return, Name kept exams, Check for names, the AI reader, the check-in); a tab refused says so and does not start; Grade keeps its own guard",
+  check("D4c one writer per exam: each writing page takes the exam's Web Lock for its writes (Sort and match, Print, Return, Name kept exams, Check for names, AI assistance, the check-in); a tab refused says so and does not start; Grade keeps its own guard",
     !missing.length && /navigator\.locks\.request\(lockName\(dir\), \{ ifAvailable: true \}/.test(ws) && W.LOCKED === "This exam is being worked on in another tab. Finish there, or close that tab."
     && W.lockName({ name: "DEMO101_exam" }) === "gradeloop-exam:DEMO101_exam" && /beforeunload/.test(read("GradeLoop_grade.html")), missing.join(", "));
 }
@@ -475,7 +475,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /const fixedExam = mode !== "package" && !!examRoot && !!\(await GLW\.checkin\(examRoot\)\);/.test(g) && /\$\{fixedExam \? "" : ` <button class="quiet small" id="openChange">Change<\/button>`\}/.test(g)
     && Object.values(GLS.PAGES).every(f => !/data-change>Change/.test(read(f))));
   const rd = read("GradeLoop_reader.html");
-  check("E7a the AI reader, with a signed service: the line asks only for the key, naming the service (and region)",
+  check("E7a AI assistance, with a signed service: the line asks only for the key, naming the service (and region)",
     GLS.keyLine({ prov: "bedrock", region: "us-west-2" }) === "Paste your API key for Amazon Bedrock, us-west-2." && /\$\("youdoKey"\)\.textContent = GLS\.keyLine\(v\);/.test(rd));
   check("E7b a \"From your check-in.\" note goes with its field: a hidden field's note is hidden (gl_style.css; the browser test is check_layout.js)",
     /\.hide \+ \.fromci, \[hidden\] \+ \.fromci \{ display:none; \}/.test(read("gl_style.css")));
@@ -551,14 +551,14 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 }
 
 // H1 (ruling (b), 20 December 2026): the header's line is in one place, GLW.HEADER_LINE; every page's HTML holds it as
-// written there (the AI reader keeps its own line); with an exam open GLW.headerLine puts the shorter HEADER_LINE_EXAM
+// written there (AI assistance keeps its own line); with an exam open GLW.headerLine puts the shorter HEADER_LINE_EXAM
 // (tests/check_header_fit.js measures it in a browser)
 {
   const W = require(path.join(ROOT, "gl_workspace.js"));
   const pagesH = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && f !== "about.html" && f !== "GradeLoop_reader.html");
   const off = pagesH.filter(f => !read(f).includes(`<span class="muted">${W.HEADER_LINE}</span>`));
   check("H1 every page's header line is GLW.HEADER_LINE, and the exam-open line is its second sentence alone",
-    W.HEADER_LINE === "Runs on this computer. Only the AI reader sends answers out, with no names." && W.HEADER_LINE_EXAM === "Only the AI reader sends answers out, with no names."
+    W.HEADER_LINE === "Runs on this computer. Only AI assistance sends answers out, with no names." && W.HEADER_LINE_EXAM === "Only AI assistance sends answers out, with no names."
     && W.HEADER_LINE.endsWith(" " + W.HEADER_LINE_EXAM) && !off.length && /btn\.classList\.toggle\("hide", !f\); headerLine\(!!f\)/.test(read("gl_workspace.js")), off.join(", "));
 }
 
@@ -568,7 +568,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const mds = [], walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = path.join(d, e.name);
     if (e.isDirectory()) { if (!/^(\.|lib$|tests$|node_modules$)/.test(e.name)) walk(r); } else if (/\.md$/i.test(e.name) && r !== "CHANGELOG.md") mds.push(r); } };
   walk("");
-  const numbered = t => [...t.matchAll(/\*\*[0-9][a-z]? (?:Author|Sort|Name kept|Check for names|AI reader|Grade|Return)\b|\bStep [0-9][a-z]?,|\b[0-9][a-z]? (?:Check for names|Sort and match|Name kept exams|AI reader|Typeset)\b|\b[Hh]ome page\b/g)].map(m => m[0]);
+  const numbered = t => [...t.matchAll(/\*\*[0-9][a-z]? (?:Author|Sort|Name kept|Check for names|AI assistance|Grade|Return)\b|\bStep [0-9][a-z]?,|\b[0-9][a-z]? (?:Check for names|Sort and match|Name kept exams|AI assistance|Typeset)\b|\b[Hh]ome page\b/g)].map(m => m[0]);
   const found = mds.flatMap(f => numbered(read(f)).map(x => `${f}: ${x}`));
   check("G7 no shipped document (.md) names a step by a number (\"**2 Sort\", \"3 Check for names\", \"Step 3,\") or the old Home page",
     mds.length > 15 && !found.length, found.slice(0, 8).join(" | "));
@@ -628,7 +628,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 {
   // 1.2's tasks, E4 as amended by E10: the Author route's, unchanged
   const ORDER_12 = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Proof", "Print file",
-    "Solutions and rubrics", "Exam day", "Sort and match", "Check for names", "AI reader", "Grading", "Return"];
+    "Solutions and rubrics", "Exam day", "Sort and match", "Check for names", "AI assistance", "Grading", "Return"];
   // the intake's four tasks first (E5: one place for task names; docs/INTAKE_INTERFACE.md section 1; coordinator, 20 December 2026, 18:08)
   const INTAKE = ["Bringing in your exam", "Checking the answer units", "Approving the solutions and rubrics", "Who grades"], ORDER = [...INTAKE, ...ORDER_12];
   check("O1a gl_steps.js holds the tasks once, in the ruled order: the intake's four (Who grades, E106; interface section 1), then 1.2's (E4 as amended by E10)", JSON.stringify(GLS.TASKS.map(t => t.name)) === JSON.stringify(ORDER), GLS.TASKS.map(t => t.name).join(", "));

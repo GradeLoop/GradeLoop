@@ -19,7 +19,7 @@
   const PAGES = { print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html",
     reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
   const PAGE_TITLE = { print: "Typeset", scan: "Sort and match", match: "Name kept exams", names: "Check for names",
-    reader: "AI reader", grade: "Grade", ret: "Return" };   // the steps have names, not numbers (1.2)
+    reader: "AI assistance", grade: "Grade", ret: "Return" };   // the steps have names, not numbers (1.2)
 
   // One row per required action or field.
   //   page, step: where it is; id: the element's id (a row's element carries data-req="<id>" instead, marked row:true);
@@ -90,7 +90,7 @@
     A("names", "Check every answer", "goLocal", "Check every answer on this computer", ["gateOn"], "The check is switched off. Switch it On to check the answers.", "allChecked", asked("runs on this computer, on the answers")),
     A("names", "Check every answer", "stepNext", "Continue: <next step>", ["namesDone"], "First check every answer, or switch the check off.", "left", asked("the next step on the exam's path")),
 
-    // ---------------------------------------------------------------- 4 AI reader
+    // ---------------------------------------------------------------- 4 AI assistance
     F("reader", "The online AI service", "prov", "Service", false, from("grading.ai.service")),
     F("reader", "The online AI service", "region", "AWS region", false, from("grading.ai.region")),
     F("reader", "The online AI service", "model", "Model ID", true, from("grading.ai.model")),
@@ -159,7 +159,7 @@
     }
     return out;
   }
-  // The AI reader, the service signed in the contract (addendum 7, E7): the key only is asked
+  // AI assistance, the service signed in the contract (addendum 7, E7): the key only is asked
   const keyLine = v => `Paste your API key for ${SERVICE_NAME[v.prov] || v.prov}${v.prov === "bedrock" && v.region ? ", " + v.region : ""}.`;
   // Return, some answers not graded (addendum 7, E3): the plain line above Make the returns
   const ungradedLine = n => `${n} answer${n === 1 ? " is" : "s are"} not graded yet: ${n === 1 ? "it shows" : "they show"} as "not graded" on each return.`;
@@ -237,7 +237,7 @@
   // The steps after Sort and match, in the exam's own order (its path; every step without a check-in), each with what it
   // does, by its name only (addendum 2, A11: the same words and order as the loop, the board and Where am I?)
   const AFTER_SCAN = [["names", "Check for names", ": the AI on this computer looks for a name, ID or email a student wrote inside an answer, before anything is sent (required unless you switch it off there)."],
-    ["reader", "AI reader", ": reads the answers, and suggests rubric items for each question whose rubric is approved in Grade."],
+    ["reader", "AI assistance", ": reads the answers, and suggests rubric items for each question whose rubric is approved in Grade."],
     ["grade", "Grade", ": write and approve each question's rubric, then grade, yourself, or by sending other graders a grader package and adding their hand-back files."],
     ["return", "Return", ", when every question is graded."]];
   const nextSteps = path => AFTER_SCAN.filter(([id]) => !path || path.includes(id)).map(([, n, t]) => [n, t]);
@@ -271,7 +271,7 @@
     { id: "examday", name: "Exam day", page: null, screens: [] },
     { id: "scan", name: "Sort and match", page: "scan", screens: [] },
     { id: "names", name: "Check for names", page: "names", screens: [] },
-    { id: "reader", name: "AI reader", page: "reader", screens: [] },
+    { id: "reader", name: "AI assistance", page: "reader", screens: [] },
     { id: "grading", name: "Grading", page: "grade", screens: ["grading"] },
     { id: "return", name: "Return", page: "ret", screens: [] },
   ];

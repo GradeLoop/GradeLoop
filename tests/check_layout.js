@@ -2,7 +2,7 @@
 // E6: every text of the loop, as drawn by GLW.loopSVG on the door, the board and a step page, for an exam with a
 // check-in, one without, and each step page open: no two texts overlap and none lies outside the drawing.
 // E7b: a "From your check-in." note goes with its field: on every step page, a field filled from the check-in and then
-// hidden (as the AI reader hides its service choosers) leaves no note showing.
+// hidden (as AI assistance hides its service choosers) leaves no note showing.
 //
 //   cd <the GradeLoop folder>
 //   node tests/check_layout.js               (Playwright, as check_tabs.js; GL_CHROME=<path> runs it with that Chrome)

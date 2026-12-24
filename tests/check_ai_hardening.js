@@ -8,7 +8,7 @@
 //   cd <the GradeLoop folder>
 //   node tests/check_ai_hardening.js         (Playwright, one worker)
 //
-// Steps: 3 Check for names, 4 AI reader and 5 Grade. The fixture, in the browser's private storage and removed at the end, pass or
+// Steps: 3 Check for names, 4 AI assistance and 5 Grade. The fixture, in the browser's private storage and removed at the end, pass or
 // fail: an invented exam (check-in signed by "A. Tester99", the Anthropic API) with two booklets, 991 and 992, and units Q1
 // and Q2, cut from GradeLoop's own test set (tests/check_for_names, set 2: B03, B05, B06, B11, nothing planted). No real
 // call is made; the key is "INVENTED-NOT-A-KEY-0000". Serves this folder on http://127.0.0.1:8816, GET only.

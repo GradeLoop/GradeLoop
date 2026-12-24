@@ -63,7 +63,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Check-in</h1><span class="links"><span class="muted">Runs on this computer. Only the AI reader sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Check-in</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
 <div id="booklet" class="booklet hide" role="img" aria-label=""></div>
 <div id="banner" class="banner hide" role="status"></div>
 <p id="msg" class="muted" role="status" aria-live="polite"></p>
@@ -287,7 +287,7 @@
       <tr><td><code>author</code>, <code>source</code>, <code>print</code>, <code>exam</code></td><td>Typeset: your exam, the print file, the exam's layout</td></tr>
       <tr><td><code>classlist</code>, <code>scans</code></td><td><b>You put in, after the exam:</b> the class list, or your learning system's gradebook export (.csv), and the scanner's PDFs</td></tr>
       <tr><td><code>identity</code>, <code>output</code></td><td>Sort and match: who wrote which booklet (names)</td></tr>
-      <tr><td><code>grading</code></td><td>Sort and match makes it; Check for names, the AI reader and Grade work in it: answers by booklet number, rubrics, AI readings, grades (no names)</td></tr>
+      <tr><td><code>grading</code></td><td>Sort and match makes it; Check for names, AI assistance and Grade work in it: answers by booklet number, rubrics, AI readings, grades (no names)</td></tr>
       <tr><td><code>gradescope</code></td><td>Sort and match, if you grade in Gradescope: the files to upload (names)</td></tr>
       <tr><td><code>handoff</code></td><td>Grade: grader packages for other graders, and their hand-back files (no names)</td></tr>
       <tr><td><code>return</code></td><td>Return: graded PDFs and the grades file (names)</td></tr>
@@ -403,7 +403,7 @@ function fill() {
   $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder's author folder when you press Register the exam)" : "");
   refresh();
 }
-// P7 (E61): the model lists the check-in offers: the last list the AI reader fetched in this browser (model IDs only, never
+// P7 (E61): the model lists the check-in offers: the last list AI assistance fetched in this browser (model IDs only, never
 // a key), or GradeLoop's own; the "type its ID" box stays (the model field is a typed box with the list beside it)
 function modelLists() {
   return Object.keys(GLC.AI_SERVICES).filter(v => v !== "ollama").map(v => {

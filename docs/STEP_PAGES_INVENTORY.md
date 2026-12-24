@@ -71,7 +71,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | Check every answer | `goLocal`: Check every answer on this computer | action | yes (item 3); grey until gateOn: "The check is switched off. Switch it On to check the answers." | asked here, because runs on this computer, on the answers |
 | Check every answer | `stepNext`: Continue: <next step> | action | yes (item 3); grey until namesDone: "First check every answer, or switch the check off." | asked here, because the next step on the exam's path |
 
-## AI reader (`GradeLoop_reader.html`)
+## AI assistance (`GradeLoop_reader.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|

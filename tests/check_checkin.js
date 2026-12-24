@@ -359,7 +359,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("9b gl_workspace.js's You do this boxes (red until done, green) driven by the page, its switch, its buttons and messages; no tick boxes kept in the browser",
     (page.match(/class="youdo" data-auto/g) || []).length >= 3 && !/class="youdo"(?! data-auto)/.test(page) && /GLW\.done\(\$\("ydScans"\), st\.state\("scans"\) === "green"\)/.test(page) && /class="tog/.test(page)
     && /<script src="gl_workspace\.js"><\/script>/.test(page) && !/sessionStorage/.test(page)
-    // 1.4 (E61): the browser keeps only the model list the AI reader fetched, read here; nothing else
+    // 1.4 (E61): the browser keeps only the model list AI assistance fetched, read here; nothing else
     && (page.match(/localStorage\.[a-zA-Z]+\(/g) || []).length === (page.match(/localStorage\.getItem\("gradeloop\.models\." \+ v\)/g) || []).length);
   check("9c every row of the design has a control with its name", ["Name", "Institution", "Department", "Chat assistants you can use", "Students see grades in", "Level", "Provide exam file", "Course", "Term", "Title",
     "Exam folder", "Signed statement", "Scratch page", "Number of students", "Number of extra copies", "Paper size", "GradeLoop prints", "Grade in", "Gradescope course",

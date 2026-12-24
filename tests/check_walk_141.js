@@ -1,12 +1,12 @@
 // Check the walk findings GradeLoop 1.4.1 puts right (rulings E95 and E110, 23 December 2026):
 //   E110 the check-in tells, once, what the AI provider chosen keeps; it signs, checks, records and blocks nothing about it
 //   W30  no page says "no names" once Check for names held an answer: Grade's banner and note, and Where am I?
-//   W24  the demo exam ships with its rubrics approved; the AI reader says when Suggest needs them; a button past the AI reader, on Check for names
+//   W24  the demo exam ships with its rubrics approved; AI assistance says when Suggest needs them; a button past AI assistance, on Check for names
 //
 //   cd <the GradeLoop folder>
 //   node tests/check_walk_141.js         (Playwright, one worker; about a minute)
 //
-// Steps: check-in, 2 Sort and match, 3 Check for names, 4 AI reader, 5 Grade. Fixtures, in the browser's private storage: an invented
+// Steps: check-in, 2 Sort and match, 3 Check for names, 4 AI assistance, 5 Grade. Fixtures, in the browser's private storage: an invented
 // check-in signed by "A. Tester99", and a fresh copy of demo/DEMO101_exam (invented students) taken through the pages as an
 // instructor does. Ollama is a stand-in that reports a name for booklet 005's Question 3 only (the demo's planted answer,
 // E57); no AI service is called. Serves this folder on http://127.0.0.1:8818, GET only.
@@ -52,9 +52,10 @@ const anthropic = c => { c.grading.ai = { service: "anthropic", region: "", mode
   const out = a => ({ local: a.local, kept_out: true, kept_out_reason: "kept out by the instructor: " + a.held_reason, ...(a.reading ? { reading: a.reading } : {}) });
   const nm = held(f("a name")), id = held(f("a number shaped like a student ID")), em = held(f("an email address")), un = held(f("something it could not report (no usable reply)"));
   const marked = { local: { found: [] }, reading: "[NAME]", held: true, held_reason: "the reader marked a name, ID or email" }, own = { local: { found: [] }, kept_out: true, kept_out_reason: "kept out by the instructor before sending" };
+  const markedNow = { ...marked, held_reason: "the AI marked a name, ID or email" };     // the words written from 1.4.1 on (RN2); the old ones above stay in exams under way
   const NOTE = "A name was found here; this answer was never sent.";
   check("W30a the note: the ruled words for a name never sent, held or kept out; it never says a name was found when none was, nor \"never sent\" of an answer that was",
-    () => W.heldNote(nm) === NOTE && W.heldNote(out(nm)) === NOTE && [id, em, un, marked, own].every(a => W.heldNote(a) && !/^A name was found/.test(W.heldNote(a)))
+    () => W.heldNote(nm) === NOTE && W.heldNote(out(nm)) === NOTE && W.heldNote(markedNow) === W.heldNote(marked) && /marked a name, ID or email/.test(W.heldNote(marked)) && [id, em, un, marked, own].every(a => W.heldNote(a) && !/^A name was found/.test(W.heldNote(a)))
     && !/never sent/.test(W.heldNote(marked)) && !/never sent/.test(W.heldNote({ ...nm, reading: "typed" })) && [id, em, un, own].every(a => /this answer was never sent\.$/.test(W.heldNote(a))), () => JSON.stringify([id, em, un, marked, own].map(W.heldNote)));
   const cleared = { local: nm.local, held_reason: nm.held_reason, cleared: true };
   check("W30b no note and no banner for an answer never held, or cleared as a false alarm; Where am I? still says one was cleared",
@@ -145,12 +146,12 @@ const anthropic = c => { c.grading.ai = { service: "anthropic", region: "", mode
     check("W30f kept out: Where am I? says \"checked; 1 name found and kept out\", never \"no names found\", and Check for names' own banner no longer does",
       h2.items.names.done && h2.items.names.detail === `${n - 1} checked; 1 name found and kept out` && !/no names/.test(h2.panel) && (await text(".gldata-t")) === "This page may hold names", JSON.stringify([h2.items.names, await text(".gldata")]));
     const nx = { red: await text("#stepNext"), second: await text("#toGradeNoAI") }; if (await p.$("#toGradeNoAI")) { await p.click("#toGradeNoAI"); await p.waitForURL(/GradeLoop_grade\.html/); }
-    check("W24d Check for names, finished: \"Go straight to Grade (no AI)\" beside the red Continue, and it opens Grade", nx.red === "Continue: AI reader" && nx.second === "Go straight to Grade (no AI)", JSON.stringify(nx));
+    check("W24d Check for names, finished: \"Go straight to Grade (no AI)\" beside the red Continue, and it opens Grade", nx.red === "Continue: AI assistance" && nx.second === "Go straight to Grade (no AI)", JSON.stringify(nx));
 
-    // the AI reader: Suggest available, the way past it, its banner
+    // AI assistance: Suggest available, the way past it, its banner
     await open("GradeLoop_reader.html"); await p.fill("#key", "INVENTED-NOT-A-KEY-0000"); await p.fill("#model", "claude-invented-1"); for (const c of await p.$$("[data-q]")) await c.check(); await p.waitForTimeout(300);
     const r1 = { needs: await hidden("#suggestNeeds"), grey: await p.getAttribute("#goSuggest", "aria-disabled"), band: await text(".gldata-t"), red: await text("#stepNext"), second: await text("#toGradeNoAI") };
-    check("W24e the fresh demo reaches the AI reader with Suggest available and no sentence about rubrics; its one way on is the red Continue: Grade, with no second button to the same page (W24f)", r1.needs && r1.grey !== "true" && r1.red === "Continue: Grade" && r1.second === null && r1.band === "This page may hold names", JSON.stringify(r1));
+    check("W24e the fresh demo reaches AI assistance with Suggest available and no sentence about rubrics; its one way on is the red Continue: Grade, with no second button to the same page (W24f)", r1.needs && r1.grey !== "true" && r1.red === "Continue: Grade" && r1.second === null && r1.band === "This page may hold names", JSON.stringify(r1));
 
     // Grade: the banner and the note
     await open("GradeLoop_grade.html"); const band = await text(".gldata");

@@ -2,7 +2,7 @@
 //
 //   node tests/check_pdf_open.js
 //
-// Step: every step that reads a PDF (1 Print, 2 Sort and match, 3 Check for names, 4 AI reader, 5 Grade, 6 Return).
+// Step: every step that reads a PDF (1 Print, 2 Sort and match, 3 Check for names, 4 AI assistance, 5 Grade, 6 Return).
 // Invariants: 1 and 5. pdf.js, at its default, may build and run code from a font inside the PDF it opens (advisory
 // GHSA-wgrm-67xf-hhpq, CVE-2024-4367); isEvalSupported: false stops it. 1.2 ships pdf.js 6.5.438, which has no such path. The cause of the fault in 1.1 and earlier: each
 // call to getDocument passed its own options and none named that one. Since 1.2, gl_workspace.js's openPdf is the

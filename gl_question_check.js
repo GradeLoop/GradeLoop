@@ -17,7 +17,7 @@
 // Three sign-off choices for a flagged question (lead maintainer, 15 December 2026): "confirmed" (it asks for no
 // personal information), "changed" (the instructor will change it; the gate refuses until it is checked again), and
 // "never send" (keep the question, but its answers never go to an online AI service). "Never send" marks the
-// question's answer boxes "graded by people only" in Print; the AI reader never sends a people-only box, to read or
+// question's answer boxes "graded by people only" in Print; AI assistance never sends a people-only box, to read or
 // to suggest. The question is mapped to its boxes by name ("Question 2" is "Q2", "2(a)", "2(b)") or, for a "Page k"
 // item, by page; the gate checks that every one of those boxes is still people-only when the print file is approved.
 //

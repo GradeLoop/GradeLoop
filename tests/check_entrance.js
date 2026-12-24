@@ -55,13 +55,13 @@ function examFolder(name, c, { signed = false } = {}) {
 
 (async () => {
   // ------------------------------------------------------------------ 1. Step names: one table
-  const TABLE = ["Check-in", "Typeset", "Exam day", "Sort and match", "Check for names", "AI reader", "Grade", "Return"];
+  const TABLE = ["Check-in", "Typeset", "Exam day", "Sort and match", "Check for names", "AI assistance", "Grade", "Return"];
   check("S1 one table of step names, in gl_workspace.js, as the design's table: " + TABLE.join(", "), JSON.stringify(W.STEPS.map(s => s.name)) === JSON.stringify(TABLE)
     && W.STEPS.filter(s => s.page).every(s => fs.existsSync(path.join(ROOT, s.page))) && W.STEP.examday.page === null);
   const P = f => C.pathOf(filled(f)).map(id => W.STEP[id].name).join(", ");
-  check("S1b the path follows the design's table: Exam day with Print booklets; Check for names with Scan in and Look for names on; AI reader with Grade and AI suggestions",
+  check("S1b the path follows the design's table: Exam day with Print booklets; Check for names with Scan in and Look for names on; AI assistance with Grade and AI suggestions",
     P() === TABLE.join(", ") && !P(c => c.services.print = false).includes("Exam day") && !P(c => { c.privacy.level = "custom"; c.privacy.names_check = false; }).includes("Check for names")
-    && !P(c => c.services.ai_grading = false).includes("AI reader") && P(c => c.services.format_only = true) === "Check-in, Typeset"
+    && !P(c => c.services.ai_grading = false).includes("AI assistance") && P(c => c.services.format_only = true) === "Check-in, Typeset"
     && !P(c => Object.assign(c.services, { scan_in: false })).includes("Sort and match"));
   // the board, Where am I? and the exam's state: the same names and the same "you are here"
   const signedEx = examFolder("DEMO101_FinalExam_WQ2027", filled(), { signed: true }), unsigned = examFolder("DEMO101_Midterm_WQ2027", filled());
@@ -110,7 +110,7 @@ function examFolder(name, c, { signed = false } = {}) {
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
   const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const DOOR_WORDS = ["Runs on this computer. Only the AI reader sends answers out, with no names.", "Help", "Paper exams, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
+  const DOOR_WORDS = ["Runs on this computer. Only AI assistance sends answers out, with no names.", "Help", "Paper exams, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
     "Do you have a folder for your exams?", "Yes: open it", "No: help me make one",
     "A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.",
     "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
@@ -204,8 +204,8 @@ function examFolder(name, c, { signed = false } = {}) {
     B1.continueName === "Typeset" && B1.page === "GradeLoop_print.html" && Bday.hereName === "Exam day" && Bday.continueName === "Sort and match" && Bday.page === "GradeLoop_scan_in.html"
     && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(checkin) && /`Continue: \$\{B\.continueName\}`/.test(checkin)
     && checkin.includes("Opens on this exam. Nothing to choose.") && /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\);/.test(checkin));
-  check("B4 the AI reader comes before Grade when it is on the path; Return after Grade; every step done ends the path",
-    Brd.hereName === "AI reader" && Brd.page === "GradeLoop_reader.html" && Bdone.here === "done" && Bdone.continueTo === null
+  check("B4 AI assistance comes before Grade when it is on the path; Return after Grade; every step done ends the path",
+    Brd.hereName === "AI assistance" && Brd.page === "GradeLoop_reader.html" && Bdone.here === "done" && Bdone.continueTo === null
     && C.board(filled(c => c.services.ai_grading = false), mkS("names")).hereName === "Grade");
   check("B5 the closed box Your agreement (with agreement.html), What this step needs from you, Update the agreement and Your exams",
     /<details id="contract"><summary>Your agreement<\/summary>/.test(checkin) && /<p class="needs" id="bdNeeds"><\/p>/.test(checkin)
@@ -226,7 +226,7 @@ function examFolder(name, c, { signed = false } = {}) {
     && /auto = !\/\[\?&\]noauto\\b\/\.test\(location\.search\) && \(await h\.queryPermission\(\{ mode: "readwrite" \}\)\) === "granted";/.test(print)
     && /if \(auto\) \{ try \{ await \$\("resume"\)\.onclick\(\); \} finally \{ firstScreen\(\); \} \}/.test(print));   // F7 of 18:26: walked in check_intake_print
   const barPages = ["GradeLoop_scan_in.html", "GradeLoop_names.html", "GradeLoop_reader.html", "GradeLoop_return.html", "GradeLoop_match.html"];
-  check("P2 Scan in, Check for names, AI reader, Return and Name kept exams open the exam handed over with no press: gl_workspace.js's bar opens exam-folder by itself when allowed",
+  check("P2 Scan in, Check for names, AI assistance, Return and Name kept exams open the exam handed over with no press: gl_workspace.js's bar opens exam-folder by itself when allowed",
     /const key = opts\.key \|\| "exam-folder"/.test(ws7) && /if \(remembered && opts\.auto !== false && !\/\[\?&\]noauto\\b\/\.test\(location\.search\)\) try \{\s*if \(\(await remembered\.queryPermission\(\{ mode \}\)\) === "granted" && \(!opts\.canAuto \|\| opts\.canAuto\(\)\) && accept\.includes\(\(await kind\(remembered\)\)\.kind\)\) go\(remembered, true\);/.test(ws7)
     && barPages.every(p => { const m = read(p).match(/GLW\.bar\(\$\("wsBar"\), \{[^\n]*/); return m && !/auto: false|canAuto|key: "/.test(m[0]); }));
   check("P3 Grade keeps its rule: the grader's name first (phase 2b prefills it)", /canAuto: \(\) => !!\$\("grader"\)\.value\.trim\(\)/.test(read("GradeLoop_grade.html")));
@@ -299,8 +299,8 @@ function examFolder(name, c, { signed = false } = {}) {
     order.every((x, i) => x >= 0 && (!i || x > order[i - 1])) && (beforeNeeds.match(/<details/g) || []).length === (beforeNeeds.match(/<\/details>/g) || []).length
     && !boardSec.includes("needsBox") && /<button class="quiet small" id="bToChange">/.test(boardSec), order.join(","));
   check("K4 Typeset's needs line, as written", W.STEP.author.needs === "GradeLoop lays out your prepared exam with an answer box for every answer; you check the questions and approve the print file.");
-  check("K5 the header line on the door and the check-in: \"Runs on this computer. Only the AI reader sends answers out, with no names.\"; the door's two grey lines one size",
-    /<span class="muted">Runs on this computer\. Only the AI reader sends answers out, with no names\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Only the AI reader sends answers out, with no names\.<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(checkin)
+  check("K5 the header line on the door and the check-in: \"Runs on this computer. Only AI assistance sends answers out, with no names.\"; the door's two grey lines one size",
+    /<span class="muted">Runs on this computer\. Only AI assistance sends answers out, with no names\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Only AI assistance sends answers out, with no names\.<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(checkin)
     && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 4);     // phase 2b: "All you need to start is your exam" first (ruling of 21:03)
 
   // ------------------------------------------------------------------ the door with the loop (work order of 19:25, design's Amendment to section 1)

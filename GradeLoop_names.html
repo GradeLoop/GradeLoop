@@ -15,12 +15,12 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Check for names</h1><span class="links"><span class="muted">Runs on this computer. Only the AI reader sends answers out, with no names.</span><a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Check for names</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <!-- 1 the grading folder -->
 <section id="v1" data-gl-screen="names-folder">
-  <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to the online AI service (AI reader), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
+  <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to an AI provider (in AI assistance), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
   <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
@@ -81,7 +81,7 @@ const log = s => { const t = new Date().toLocaleTimeString(); $("log").textConte
 GLW.pdfjs();   // pdf.js and its one worker, loaded now (gl_workspace.js)
 const P = new URLSearchParams(location.search);
 const PX = 7.87;            // pixels per mm: the scan's own 200 dpi
-const LONG = 1568;          // longest side of an answer image, as the AI reader cuts it
+const LONG = 1568;          // longest side of an answer image, as AI assistance cuts it
 const qid = i => "q" + String(i).padStart(2, "0");
 const isRead = a => a && typeof a.reading === "string";
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
@@ -185,7 +185,7 @@ document.addEventListener("change", async e => { const t = e.target; if (!t || !
   if (t.checked && !localRun) runCheck(false); });
 
 // ---------------------------------------------------------------- the switch: on unless the instructor turns it off; kept in the exam folder
-// grading\ai\name_check.json: { required, changed_at, history }. The AI reader reads it: while it is on, Read and Suggest send only
+// grading\ai\name_check.json: { required, changed_at, history }. AI assistance reads it: while it is on, Read and Suggest send only
 // answers checked here. history keeps every change, with its time and the page that made it, so the record shows when it was on.
 let GATEJ = null;
 async function gateLoad() { GATEJ = await readJSON(await aiDir(), "name_check.json"); $("gate").checked = !(GATEJ && GATEJ.required === false);
@@ -198,7 +198,7 @@ function gateDraw() {
   const on = $("gate").checked, when = GATEJ && GATEJ.changed_at ? new Date(GATEJ.changed_at).toLocaleString() : "";
   $("gateWord").textContent = on ? "On" : "Off"; $("gateWord").className = "tog-w " + (on ? "" : "warn"); $("gateWord").style.color = on ? "var(--accent)" : ""; $("gateBox").classList.toggle("off", !on);
   $("gateText").innerHTML = on
-    ? `<p style="margin:0"><b>On (recommended):</b> every answer is checked on this computer before the AI reader sends it.</p>
+    ? `<p style="margin:0"><b>On (recommended):</b> every answer is checked on this computer before AI assistance sends it.</p>
        <p class="muted" style="margin:6px 0 0;font-size:14px"><b>To skip this check, switch it Off.</b> Do this only if you decide that answers may go to the online AI service without it, for example when your institution allows that, or this computer cannot run the check. Your choice is recorded in the exam folder.</p>`
     : `<p style="margin:0"><b class="warn">Off:</b> answers will go to the online AI service without this check.${when ? ` Switched off by you on ${esc(when)}.` : ""} Switch it On again at any time.</p>`;
 }
@@ -226,8 +226,8 @@ function summary() {
   $("sumLine").innerHTML = `<span class="${chk === tot ? "ok" : ""}">${chk} of ${tot} answers checked</span>${held ? `, <span class="warn">${held} held back</span> (below)` : ""}.`;
   $("nextLine").innerHTML = (done
     ? `<span class="ok">${!$("gate").checked ? "The check is off." : "Every answer is checked."}</span>${held ? " A held answer is not sent until you clear it." : ""}`
-    : `Next: check the ${GLW.count(tot - chk, "answer")} not yet checked, above. Until then the AI reader does not send them.`);
-  // Continue: the step after this one, once this one is done (G12, F3: the AI reader whenever it is on the path), shown
+    : `Next: check the ${GLW.count(tot - chk, "answer")} not yet checked, above. Until then AI assistance does not send them.`);
+  // Continue: the step after this one, once this one is done (G12, F3: AI assistance whenever it is on the path), shown
   // whether the exam folder or its grading folder was opened (examStatus reads the exam folder: not while the check runs)
   if (root && !localRun && done) { if (!$("namesNext")) $("nextLine").insertAdjacentHTML("afterend", '<p id="namesNext" style="margin:10px 0 0"></p>');
     GLW.continueAfter($("namesNext"), examFolder, "names").then(() => GLS.paint("names", NF)); }
@@ -248,7 +248,7 @@ async function toJPEG(src) {   // an image or canvas, scaled so its longest side
   const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.9));
   return new Uint8Array(await blob.arrayBuffer());
 }
-// the answer images, cut exactly as the AI reader and the grading page cut them
+// the answer images, cut exactly as AI assistance and the grading page cut them
 // pdf.js is used by one answer at a time: opening a PDF while another is being closed fails in pdf.js
 let pdfQueue = Promise.resolve();
 function answerImage(i, ex) { const r = pdfQueue.then(() => cutAnswer(i, ex)); pdfQueue = r.catch(() => {}); return r; }
@@ -275,14 +275,14 @@ async function cutAnswer(i, ex, asCanvas = false) {
 }
 const b64 = u8 => { let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
 
-// ---------------------------------------------------------------- holding an answer back: the same rule as the AI reader's
+// ---------------------------------------------------------------- holding an answer back: the same rule as the AI assistance step's
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, IDNUM = /(?<![\d.,])\d{8,10}(?![\d.,])/, MARK = /\[(NAME|ID|EMAIL)\]/;
 function nameCheck(i, ex) {
   const a = AI[i].answers[ex]; if (!a) return;
   const why = (a.local && a.local.found || []).map(f => `the check on this computer saw ${f}`);
   if (isRead(a)) {
   const t = a.reading.replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
-  if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the reader marked a name, ID or email");
+  if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the AI marked a name, ID or email");
   if (EMAIL.test(t)) why.push("an email address");
   if (IDNUM.test(t)) why.push("a number shaped like a student ID");
   }

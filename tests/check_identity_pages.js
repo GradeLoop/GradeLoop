@@ -1,11 +1,11 @@
-// Check that no front page or identity page can reach the AI reader's request (VERIFYING.md, claim 13).
+// Check that no front page or identity page can reach the AI assistance step's request (VERIFYING.md, claim 13).
 //
 //   cd <the GradeLoop folder>
 //   node tests/check_identity_pages.js
 //
 // Needs Node 18 or later, and GradeLoop's libraries in lib/ (pdf-lib and pdf.js; the starter fetches them the first time).
-// Step: 2 Sort and match, and 4 AI reader. Invariants: 1 and 2.
-// Why: the AI reader cuts each answer from an exam's answer-page PDF (grading\bodies). Two pieces of code keep the
+// Step: 2 Sort and match, and 4 AI assistance. Invariants: 1 and 2.
+// Why: AI assistance cuts each answer from an exam's answer-page PDF (grading\bodies). Two pieces of code keep the
 // front page and page 2 (name, ID and signature) out of every request: Sort and match's buildBody, which never writes
 // an identity page into that PDF, and bodyPage, which maps each answer box to its page there. Both rest on one rule,
 // gl_answer_pages.js, used by every page that writes, cuts or returns answer pages. This test runs buildBody as written
@@ -20,7 +20,7 @@
 //  3. For every answer box, bodyPage gives the answer-page PDF's page holding that box's own booklet page; a box placed
 //     on page 1 or 2 gets no page at all, so nothing is cut.
 //  4. One rule: no page or script but gl_answer_pages.js defines it (the copies were: a loop skipping exam.identity, and
-//     "order.indexOf(b.page)"), and the five pages that use it (Sort and match, Check for names, AI reader, Grade, Return)
+//     "order.indexOf(b.page)"), and the five pages that use it (Sort and match, Check for names, AI assistance, Grade, Return)
 //     load gl_answer_pages.js and call it.
 // It ends with PASS or FAIL, one line per check.
 "use strict";

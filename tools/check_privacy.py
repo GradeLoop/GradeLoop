@@ -24,7 +24,7 @@ os.chdir(ROOT)
 # where each page may connect, beyond GradeLoop itself on this computer ('self', blob:, data:)
 ALLOWED_CONNECT = {
     "GradeLoop_names.html": {"http://127.0.0.1:11434"},     # Ollama, the model on this computer (3 Check for names)
-    "GradeLoop_reader.html": {"https://api.anthropic.com",  # the online AI services, with the instructor's own key (4 AI reader):
+    "GradeLoop_reader.html": {"https://api.anthropic.com",  # the online AI services, with the instructor's own key (4 AI assistance):
                               "https://bedrock-runtime.us-west-2.amazonaws.com",   # the Anthropic API, or Amazon Bedrock
                               "https://bedrock-runtime.us-east-1.amazonaws.com",   # in a US region of the institution's
                               "https://bedrock-runtime.us-east-2.amazonaws.com",   # own AWS account
@@ -43,7 +43,7 @@ EXPECTED_STORE = {
     "gl-ai": "Grade: show the AI's suggestions (on or off)",
     "gl-read": "Grade: show the AI's reading (on or off)",
     "gl-readfirst": "Grade: reading first (on or off)",
-    "gl-reader": "AI reader: the service and model ID chosen (never the key)",
+    "gl-reader": "AI assistance: the service and model ID chosen (never the key)",
     "gradeloop.models.*": "the list of model IDs last fetched from each AI service by Test the connection (the service's own list, no student data)",
     "glt:*": "grades file: the learning system's transformer, assignment name and course address, as typed",
     "youdo ticks": "a tick on a 'You do this' box, by page and box",

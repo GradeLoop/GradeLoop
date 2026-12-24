@@ -186,7 +186,7 @@
     return c;
   }
   // grading.ai, 1.2's one service (what 1.2's pages read): the first kind that is on, when a kind is changed here; a kind
-  // run by Ollama on this computer leaves it as it was (1.2's AI reader has no local service)
+  // run by Ollama on this computer leaves it as it was (1.2's AI assistance has no local service)
   function aiToOne(c) {
     const g = c.grading, u = g.ai_use, first = isObj(u) ? AI_KINDS.map(([k]) => u[k]).find(x => isObj(x) && x.on && x.service !== "ollama") : null;
     if (first) g.ai = { service: first.service, region: first.service === "bedrock" ? first.region : "", model: first.model };
@@ -217,7 +217,7 @@
   function aiFollow(c) { const g = c.grading; if (isObj(g.ai_use)) for (const [k] of AI_KINDS) if (isObj(g.ai_use[k]) && g.ai_use[k].on) g.ai_use[k] = { on: true, service: g.ai.service, region: g.ai.region, model: g.ai.model }; return settle(c); }
 
   // ------------------------------------------------------------------ which rows are shown (design rule 8)
-  // The AI rows: only when AI-assisted grading is wanted and GradeLoop grades; 1.1's AI reader works on GradeLoop's
+  // The AI rows: only when AI-assisted grading is wanted and GradeLoop grades; 1.1's AI assistance works on GradeLoop's
   // grading folder only, so Gradescope and paper hide them.
   const aiRows = c => !!c.services.ai_grading && c.grading.grade_in === "gradeloop";
   const show = {
