@@ -1,3 +1,4 @@
+* text=auto eol=lf
 # The macOS and Linux starters must keep Unix line endings on every system
 *.sh text eol=lf
 *.command text eol=lf
