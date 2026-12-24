@@ -482,6 +482,7 @@ if (false && typeof module !== "undefined") module.exports = GL;
 <script src="lib/qrcode/qrcode.js"></script>
 <script src="lib/zxing/index.js"></script>
 <script src="lib/katex/katex.min.js"></script>
+<script src="gl_typeset.js"></script>
 <script src="gl_intake.js"></script>
 <script>
 // ================================================================ GradeLoop Author (step 0 of Print)
@@ -493,11 +494,9 @@ if (false && typeof module !== "undefined") module.exports = GL;
 // Layout: each page is laid out as HTML with KaTeX for the mathematics, drawn at 300 dpi into the PDF, and every answer box
 // is drawn as a true rectangle on top, at the position the layout measured, so Print finds it exactly.
 const GLA = (() => {
-  const MM = 96 / 25.4;                                  // CSS pixels per mm
+  const { math, fontCSS, drawPage: drawAt, escH, MM, DPI } = GLT;   // the mathematics and the drawing: gl_typeset.js
   const PAGE = { w: 215.9, h: 330.2, top: 55, bottom: 15, side: 15 };
   const TEXT_W = PAGE.w - 2 * PAGE.side, TEXT_H = PAGE.h - PAGE.top - PAGE.bottom;
-  const DPI = 300;
-  const escH = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const fmt = x => (x === Math.round(x) ? String(x) : String(x));
 
   // ---------------------------------------------------------------- reading the author input
@@ -593,13 +592,6 @@ const GLA = (() => {
   function codeBlock(body, numbered = true) {
     const lines = body.split("\n");
     return `<div class="code">${lines.map((l, i) => `<div class="cl">${numbered ? `<span class="ln">${i + 1}</span>` : ""}<span>${escH(l) || "&#8203;"}</span></div>`).join("")}</div>`;
-  }
-  function math(tex, display, ctx) {
-    // trust stays off: the exam's mathematics may not add links, classes, ids, styles or data attributes to the page
-    // (\href, \htmlClass, \htmlId, \htmlStyle, \htmlData), whatever the KaTeX version (1.2 ships KaTeX 0.19.1)
-    try { return katex.renderToString(tex, { displayMode: display, throwOnError: true, output: "html", strict: "ignore", trust: false }); }
-    catch (e) { ctx.problems.push(`${ctx.name}: the mathematics "${tex.length > 60 ? tex.slice(0, 57) + "..." : tex}" cannot be typeset (${String(e.message || e).replace(/^KaTeX parse error:\s*/, "").slice(0, 90)}); write it in standard LaTeX.`);
-      return `<span class="bad">${escH(tex)}</span>`; }
   }
   function inline(s, ctx) {
     // protect mathematics, inline code and figures; the rest is the author's text with a few LaTeX and Markdown marks
@@ -782,32 +774,8 @@ const GLA = (() => {
       return { x0: (r.left - r0.left) / MM, y0: (r.top - r0.top) / MM, x1: (r.right - r0.left) / MM, y1: (r.bottom - r0.top) / MM }; });
   }
 
-  // ---------------------------------------------------------------- drawing a page at 300 dpi
-  let FONTCSS = null;
-  async function fontCSS() {
-    if (FONTCSS) return FONTCSS;
-    let css = await (await fetch("lib/katex/katex.min.css")).text();
-    const urls = [...new Set([...css.matchAll(/url\((fonts\/[^)]+\.woff2)\)/g)].map(m => m[1]))];
-    for (const u of urls) {
-      const b = new Uint8Array(await (await fetch("lib/katex/" + u)).arrayBuffer());
-      let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
-      css = css.split("url(" + u + ")").join(`url(data:font/woff2;base64,${btoa(s)})`);
-    }
-    css = css.replace(/,url\(fonts\/[^)]+\.(woff|ttf)\) format\("(woff|truetype)"\)/g, "");
-    return (FONTCSS = css);
-  }
-  async function drawPage(pgHTML) {
-    const css = await fontCSS();
-    const w = TEXT_W * MM, h = TEXT_H * MM;
-    const xhtml = new XMLSerializer().serializeToString(Object.assign(document.createElement("div"), { innerHTML: pgHTML }));
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="${w}" height="${h}">` +
-      `<div xmlns="http://www.w3.org/1999/xhtml" class="glprint" style="width:${w}px;height:${h}px;background:#fff"><style>${css.replace(/</g, "\\3c ")}${CSS}</style>${xhtml}</div></foreignObject></svg>`;
-    const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    await img.decode();
-    const s = DPI / 96, c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
-    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-    return c;
-  }
+  // drawing a page at 300 dpi: gl_typeset.js, at the size of Print's own text block
+  const drawPage = pgHTML => drawAt(pgHTML, { w: TEXT_W, h: TEXT_H, css: CSS });
 
   return { read, blocks, layout, settle, pageEl, boxesOf, drawPage, fontCSS, CSS, PAGE, TEXT_W, TEXT_H, MM, DPI, escH };
 })();

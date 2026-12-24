@@ -19,6 +19,7 @@
  "gl_record_of_use.js",
  "gl_steps.js",
  "gl_transform.js",
+ "gl_typeset.js",
  "gl_version.js",
  "gl_workspace.js",
  "gl_style.css",
