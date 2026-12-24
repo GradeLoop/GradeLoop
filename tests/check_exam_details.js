@@ -2,7 +2,7 @@
 //
 //   node tests/check_exam_details.js         (Playwright, as check_layout.js; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: 1 Author and Print. In André Knoesen's walk of 0323991 the board said "Quiz, Winter 2027", Author's header the
+// Step: 1 Typeset. In André Knoesen's walk of 0323991 the board said "Quiz, Winter 2027", Author's header the
 // course, title and term, and the author file "Quiz" with no course or term: three names, and the chat assistant was asked
 // for details the check-in already held. Now GLC.examName is the one name (board, status, header, Your exams), the prompt
 // carries the check-in's exam title, course and term filled in, and Author writes them into every author input it is given.

@@ -2,7 +2,7 @@
 //
 //   node tests/check_fields_paint.js         (Playwright, as check_layout.js; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: 1 Author and Print, 5 Grade, 6 Return. Invariants: none. Addendum 13, L1 and L2 (the certifier's findings on
+// Step: 1 Typeset, 5 Grade, 6 Return. Invariants: none. Addendum 13, L1 and L2 (the certifier's findings on
 // 752c04c): Print's Read the reply stayed grey after the chat assistant's reply was pasted, because that one box had no
 // listener; Grade's rubric reply box and Return's last tick were left plain, because their pages never stated them.
 // Since then gl_steps.js reads an unstated red field from the field itself (GLS.paint), and each page with red fields

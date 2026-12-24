@@ -64,7 +64,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   S = await W.examStatus(ex); t = W.stepTarget(S, W.hereStep(S, S.path)); n = await W.nextStep(ex);
   check("P1c version 1 certified and who grades saved: Continue goes straight to Proof on Print (E59)", t.page === "GradeLoop_print.html" && t.name === "Proof" && n.href === "GradeLoop_print.html" && n.name === "Proof", JSON.stringify(t));
   const au = examFolder("DEMO101_Author", filled()), SA = await W.examStatus(au), tA = W.stepTarget(SA, W.hereStep(SA, SA.path));
-  check("P1d the Author route is unchanged: Author and Print, on Print", SA.route === "author" && tA.page === "GradeLoop_print.html" && tA.name === "Author and Print", JSON.stringify(tA));
+  check("P1d the Author route is unchanged: Typeset, on Print", SA.route === "author" && tA.page === "GradeLoop_print.html" && tA.name === "Typeset", JSON.stringify(tA));
   const zipScreen = read("GradeLoop_intake.html");
   check("P1e the zip screen has the way on: Go on to Proof (#toPrint), and the intake page has its own Continue", /<a id="toPrint" href="GradeLoop_print\.html">Go on to Proof<\/a>/.test(zipScreen) && /id="intakeNext"/.test(zipScreen) && /GLW\.continueBar\(el, root\)/.test(zipScreen));
   check("P1f the board's Continue and #stepNext carry data-gl-continue", /setAttribute\("data-gl-continue", B\.continueScreen\)/.test(read("GradeLoop_checkin.html")) && /sn\.setAttribute\("data-gl-continue"/.test(read("gl_workspace.js")));
@@ -73,7 +73,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   check("P4 the intake page is one of GradeLoop's pages: Where am I? (here()), its step (author) and its data badge", W.PAGES.intake === "GradeLoop_intake.html" && W.PAGE_STEP["GradeLoop_intake.html"] === "author");
   const stages = html => [...html.matchAll(/<li class="glw-steph" data-gl-stage="([a-z]+)"(?: data-gl-here="true")?>([^<]+)<\/li>/g)].map(m => [m[1], m[2]]);
   const full = filled(c => { prepared(c); c.services.ai_grading = true; }), ex2 = examFolder("DEMO101_Full", full), S2 = await W.examStatus(ex2), st = stages(W.renderStatus(S2, null, true));
-  check("E58a Where am I? lists the stages in the loop's order, Solutions and rubrics between Author and Print and Exam day",
+  check("E58a Where am I? lists the stages in the loop's order, Solutions and rubrics between Typeset and Exam day",
     JSON.stringify(st.map(x => x[0])) === JSON.stringify(["checkin", "author", "solutions", "examday", "scan", "names", "reader", "grade", "return"]), JSON.stringify(st));
   check("E58b on the prepared route the author stage reads \"Bring in your exam and Print\"; the solutions stage \"Solutions and rubrics\"; exactly one stage is here",
     st[1][1] === "Bring in your exam and Print" && st[2][1] === "Solutions and rubrics" && (W.renderStatus(S2, null, true).match(/data-gl-here="true"/g) || []).length === 1);

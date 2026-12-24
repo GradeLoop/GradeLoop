@@ -55,26 +55,26 @@ function examFolder(name, c, { signed = false } = {}) {
 
 (async () => {
   // ------------------------------------------------------------------ 1. Step names: one table
-  const TABLE = ["Check-in", "Author and Print", "Exam day", "Sort and match", "Check for names", "AI reader", "Grade", "Return"];
+  const TABLE = ["Check-in", "Typeset", "Exam day", "Sort and match", "Check for names", "AI reader", "Grade", "Return"];
   check("S1 one table of step names, in gl_workspace.js, as the design's table: " + TABLE.join(", "), JSON.stringify(W.STEPS.map(s => s.name)) === JSON.stringify(TABLE)
     && W.STEPS.filter(s => s.page).every(s => fs.existsSync(path.join(ROOT, s.page))) && W.STEP.examday.page === null);
   const P = f => C.pathOf(filled(f)).map(id => W.STEP[id].name).join(", ");
   check("S1b the path follows the design's table: Exam day with Print booklets; Check for names with Scan in and Look for names on; AI reader with Grade and AI suggestions",
     P() === TABLE.join(", ") && !P(c => c.services.print = false).includes("Exam day") && !P(c => { c.privacy.level = "custom"; c.privacy.names_check = false; }).includes("Check for names")
-    && !P(c => c.services.ai_grading = false).includes("AI reader") && P(c => c.services.format_only = true) === "Check-in, Author and Print"
+    && !P(c => c.services.ai_grading = false).includes("AI reader") && P(c => c.services.format_only = true) === "Check-in, Typeset"
     && !P(c => Object.assign(c.services, { scan_in: false })).includes("Sort and match"));
   // the board, Where am I? and the exam's state: the same names and the same "you are here"
   const signedEx = examFolder("DEMO101_FinalExam_WQ2027", filled(), { signed: true }), unsigned = examFolder("DEMO101_Midterm_WQ2027", filled());
   const S1 = await W.examStatus(signedEx), S0 = await W.examStatus(unsigned);
   const B1 = C.board(JSON.parse(await (await (await signedEx.getFileHandle("checkin.json")).getFile()).text()), S1), B0 = C.board(filled(), S0);
   const hereOf = S => (W.hereLine(S).match(/You are here: <a [^>]*>([^<]+)<\/a>/) || [])[1];
-  check("S2 the board and Where am I? give the same \"you are here\", by the same name: Check-in before signing, Author and Print after",
-    B0.hereName === "Check-in" && hereOf(S0) === "Check-in" && B1.hereName === "Author and Print" && hereOf(S1) === "Author and Print", `${B0.hereName}/${hereOf(S0)} ${B1.hereName}/${hereOf(S1)}`);
-  // 1.4 (E58, section 8 #3): Solutions and rubrics is a stage of its own, between Author and Print and Exam day
+  check("S2 the board and Where am I? give the same \"you are here\", by the same name: Check-in before signing, Typeset after",
+    B0.hereName === "Check-in" && hereOf(S0) === "Check-in" && B1.hereName === "Typeset" && hereOf(S1) === "Typeset", `${B0.hereName}/${hereOf(S0)} ${B1.hereName}/${hereOf(S1)}`);
+  // 1.4 (E58, section 8 #3): Solutions and rubrics is a stage of its own, between Typeset and Exam day
   const heads = [...W.renderStatus(S1, null, true).matchAll(/<li class="glw-steph" data-gl-stage="[a-z]+"(?: data-gl-here="true")?>([^<]+)<\/li>/g)].map(m => m[1]);
   const TABLE14 = [...TABLE.slice(0, 2), "Solutions and rubrics", ...TABLE.slice(2)];
-  check("S3 Where am I? keeps every line, grouped under the stage names, in the table's order, with Solutions and rubrics between Author and Print and Exam day (E58)", heads.length >= 7 && heads.every(h => TABLE14.includes(h))
-    && heads.every((h, i) => !i || TABLE14.indexOf(h) > TABLE14.indexOf(heads[i - 1])) && heads.indexOf("Solutions and rubrics") === heads.indexOf("Author and Print") + 1
+  check("S3 Where am I? keeps every line, grouped under the stage names, in the table's order, with Solutions and rubrics between Typeset and Exam day (E58)", heads.length >= 7 && heads.every(h => TABLE14.includes(h))
+    && heads.every((h, i) => !i || TABLE14.indexOf(h) > TABLE14.indexOf(heads[i - 1])) && heads.indexOf("Solutions and rubrics") === heads.indexOf("Typeset") + 1
     && (W.renderStatus(S1, null, true).match(/class="glw-(done|next|later|opt|info)/g) || []).length === S1.items.length, heads.join(", "));
   check("S3b the board's steps carry the table's names, for every route tried", [() => {}, c => c.services.print = false, c => c.services.format_only = true, c => c.services.grade = false]
     .every(f => { const b = C.board(filled(f)); return b.steps.every(x => x.name === W.STEP[x.id].name); }));
@@ -92,7 +92,7 @@ function examFolder(name, c, { signed = false } = {}) {
     /function loopSVG\(o = \{\}\)/.test(ws) && /const pts = STEPS\.map\(/.test(ws) && /<ul class="key">/.test(L1) && /<figure class="loop" id="boardPath"/.test(checkin)
     && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board"/.test(checkin) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/<svg viewBox="-150 -44 1110 464"/.test(read(f))));
   check("A2 the loop's steps carry the table's names, Check-in first, the same on every page", JSON.stringify(pts(L1).map(x => x.name)) === JSON.stringify(TABLE), pts(L1).map(x => x.name).join(", "));
-  check("A3 the Check-in point: on the loop before Author and Print, opening the check-in on the board; the next step before signing, done after",
+  check("A3 the Check-in point: on the loop before Typeset, opening the check-in on the board; the next step before signing, done after",
     pts(L1)[0].id === "checkin" && pts(L1)[1].id === "author" && /<g class="st next" id="lp-checkin"[^>]*><a href="GradeLoop_checkin\.html">/.test(L0)
     && pts(L1)[0].cls.includes("done") && pts(L0)[0].cls.includes("next")
     && S1.items.find(x => x.id === "checkin").done === true && S0.items.find(x => x.id === "checkin").done === false && !(await W.examStatus(new Dir("DEMO101_Quiz_FQ2026"))).items.some(x => x.id === "checkin"));
@@ -150,7 +150,7 @@ function examFolder(name, c, { signed = false } = {}) {
   parent.items.set(older.name, older); parent.items.set(newer.name, newer); parent.items.set(old11.name, old11); parent.dir("Pictures"); parent.put("notes.txt", "x");
   const Y = await C.yourExams(parent);
   check("Y1 Your exams: each exam with a checkin.json, newest first, by its name (course and title) and term, with the step it is at",
-    JSON.stringify(Y.withCheckin.map(x => [x.title, x.term, x.next])) === JSON.stringify([["DEMO 101 Final Exam", "Winter 2027", "next: Check-in"], ["DEMO 101 Midterm", "Winter 2027", "next: Author and Print"]]),
+    JSON.stringify(Y.withCheckin.map(x => [x.title, x.term, x.next])) === JSON.stringify([["DEMO 101 Final Exam", "Winter 2027", "next: Check-in"], ["DEMO 101 Midterm", "Winter 2027", "next: Typeset"]]),
     JSON.stringify(Y.withCheckin.map(x => [x.title, x.term, x.next])));
   check("Y2 an exam made before the check-in (no checkin.json) is listed under \"Exams made before the check-in\"; a folder that is not an exam is not",
     JSON.stringify(Y.before.map(x => x.name)) === '["DEMO101_Quiz_FQ2026"]');
@@ -201,7 +201,7 @@ function examFolder(name, c, { signed = false } = {}) {
     JSON.stringify(B1.steps.slice(0, 3).map(x => x.state)) === '["done","here","later"]' && /`You are here: \$\{B\.hereName\}`/.test(checkin)
     && JSON.stringify(pts(L1).filter(x => B1.path.includes(x.id)).slice(0, 3).map(x => x.cls[0])) === '["done","next","later"]' && /\.loop \.st\.done circle \{ fill:var\(--accent\);/.test(css));
   check("B3 Continue: <step name> hands this exam to the step page and opens it; at Exam day it goes on to Sort and match",
-    B1.continueName === "Author and Print" && B1.page === "GradeLoop_print.html" && Bday.hereName === "Exam day" && Bday.continueName === "Sort and match" && Bday.page === "GradeLoop_scan_in.html"
+    B1.continueName === "Typeset" && B1.page === "GradeLoop_print.html" && Bday.hereName === "Exam day" && Bday.continueName === "Sort and match" && Bday.page === "GradeLoop_scan_in.html"
     && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(checkin) && /`Continue: \$\{B\.continueName\}`/.test(checkin)
     && checkin.includes("Opens on this exam. Nothing to choose.") && /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\);/.test(checkin));
   check("B4 the AI reader comes before Grade when it is on the path; Return after Grade; every step done ends the path",
@@ -298,7 +298,7 @@ function examFolder(name, c, { signed = false } = {}) {
   check("K3 the board, top to bottom: heading, path, You are here, the step's needs (plain, no box), Continue, its line, the agreement box, then the two links, smaller",
     order.every((x, i) => x >= 0 && (!i || x > order[i - 1])) && (beforeNeeds.match(/<details/g) || []).length === (beforeNeeds.match(/<\/details>/g) || []).length
     && !boardSec.includes("needsBox") && /<button class="quiet small" id="bToChange">/.test(boardSec), order.join(","));
-  check("K4 Author and Print's needs line, as written", W.STEP.author.needs === "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file.");
+  check("K4 Typeset's needs line, as written", W.STEP.author.needs === "GradeLoop lays out your prepared exam with an answer box for every answer; you check the questions and approve the print file.");
   check("K5 the header line on the door and the check-in: \"Runs on this computer. Only the AI reader sends answers out, with no names.\"; the door's two grey lines one size",
     /<span class="muted">Runs on this computer\. Only the AI reader sends answers out, with no names\.<\/span>/.test(doorPage) && /<span class="muted">Runs on this computer\. Only the AI reader sends answers out, with no names\.<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(checkin)
     && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 4);     // phase 2b: "All you need to start is your exam" first (ruling of 21:03)

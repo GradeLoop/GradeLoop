@@ -1,6 +1,6 @@
 // GradeLoop: the prepared-folder intake. This file holds the gate: GradeLoop's exact check of a pre-prepared folder.
 //
-// Step: 1 Author and Print (the intake route, E17, E25). The contract is docs/INTAKE_INTERFACE.md (revision 8);
+// Step: 1 Typeset (the intake route, E17, E25). The contract is docs/INTAKE_INTERFACE.md (revision 8);
 // the rules are the input spec, prompts/stage1/GRADELOOP_INPUT_SPEC_v0.6.md, section 7, and the coordinator's
 // prototype GRADELOOP_GATE_PROTOTYPE_v0.4.py where the two agree. Where they differ, the spec rules (interface
 // section 8): no final answer in either file stops (no-final-answer); no END OF FILE is only reported.

@@ -3,7 +3,7 @@
 // One folder per exam holds everything. The instructor chooses it once (in Print, or on any page);
 // every subfolder below is made and found by GradeLoop, never chosen by hand:
 //
-//   <exam folder>\author, source       Author and Print: the exam as written
+//   <exam folder>\author, source       Typeset: the exam as written
 //   <exam folder>\print, exam           Print: booklets, print file, the exam's layout (exam\exam.json)
 //   <exam folder>\classlist, scans      the instructor puts the class list (or the learning system's export) and the scanner's PDFs here
 //   <exam folder>\identity, output      Sort and match: who wrote which booklet (names: stays with the instructor)
@@ -56,7 +56,7 @@
   // needs: "What this step needs from you", on the board.
   const STEPS = [
     { id: "checkin", name: "Check-in", page: "GradeLoop_checkin.html", needs: "Answer the questions this exam needs, then review and sign its agreement." },
-    { id: "author", name: "Author and Print", page: "GradeLoop_print.html", needs: "Your chat assistant turns your exam into GradeLoop's format; you check every question and approve the print file." },
+    { id: "author", name: "Typeset", page: "GradeLoop_print.html", needs: "GradeLoop lays out your prepared exam with an answer box for every answer; you check the questions and approve the print file." },
     { id: "examday", name: "Exam day", page: null, needs: "Print the booklets and give the exam. Afterwards, scan the booklets, and put the scans and the class list in their folders inside the exam folder." },
     { id: "scan", name: "Sort and match", page: "GradeLoop_scan_in.html", needs: "The scans and the class list in their folders. You confirm any booklet GradeLoop cannot match to a student." },
     { id: "names", name: "Check for names", page: "GradeLoop_names.html", needs: "Ollama and its model, installed on this computer. You clear any answer it holds back." },
@@ -322,7 +322,7 @@
   function wrongFolder(k, dir, want) {
     const nm = esc(dir.name);
     if (k.inside) return `You chose <code>${nm}</code>, a folder <i>inside</i> an exam folder. Choose the exam folder itself, one level up (the one that holds <code>exam</code>, <code>classlist</code> and <code>scans</code>).`;
-    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes a new exam only in Author and Print. Here, choose the exam folder Print made." : "Choose the exam folder, or the folder a grader package was unzipped to."}`;
+    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes a new exam only in Typeset. Here, choose the exam folder Print made." : "Choose the exam folder, or the folder a grader package was unzipped to."}`;
     if (k.kind === "package") return `<code>${nm}</code> is a grader package. Open it on the Grade page; here, choose the exam folder.`;
     if (k.kind === "grading") return `<code>${nm}</code> is a grading folder made by an earlier version of GradeLoop, outside the exam folder. Choose the exam folder.`;
     return `<code>${nm}</code> is not an exam folder: it holds none of <code>exam</code>, <code>classlist</code>, <code>scans</code>, <code>print</code>. Choose the folder Print made for this exam.`;
@@ -454,7 +454,7 @@
   // One list for the instructor, on every page: what is done (green), the one thing to do next (red), what comes later (grey).
   // Everything is worked out from the files in the exam folder; nothing is stored for it. Graders working from a package never see it.
   const PAGES = { intake: "GradeLoop_intake.html", print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
-  const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Author and Print", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.names]: "Check for names", [PAGES.reader]: "AI reader", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
+  const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Typeset", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.names]: "Check for names", [PAGES.reader]: "AI reader", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
   // The step each page belongs to (Name kept exams is part of Sort and match)
   const PAGE_STEP = { [PAGES.intake]: "author", [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
   // what kind of data each page holds, in plain words: one place for the badge on every page and the tags in Where am I
@@ -680,7 +680,7 @@
       add({ id: "checkin", step: "", title: "Agreement signed", href: "GradeLoop_checkin.html#board", done: signed,
         detail: signed ? "your answers and your signature" : ck.agreement ? "your answers changed since you signed: sign again" : "your answers, then your signature" });
     }
-    // 1 Author and Print. The route decides the first line (P1): a prepared folder is brought in and certified on Bring in
+    // 1 Typeset. The route decides the first line (P1): a prepared folder is brought in and certified on Bring in
     // your exam (record\v1 and the last run of the latest version in record\certifications.json, interface 4.3); the
     // Author route writes and checks the exam on Print.
     S.route = ck && ck.exam && ck.exam.source === "prepared_folder" ? "prepared_folder" : ck ? "author" : null;
@@ -826,9 +826,9 @@
     S.next = nx || null; return S;
   }
   // The stages Where am I? lists, in the loop's order (E58, E10, E16): the steps of the exam's path, with Solutions and
-  // rubrics as a stage of its own between Author and Print and Exam day when the exam is graded in GradeLoop. Root cause
+  // rubrics as a stage of its own between Typeset and Exam day when the exam is graded in GradeLoop. Root cause
   // of E58 in 1.3: the panel grouped its lines under STEPS only, which has no solutions stage, so the solutions line sat
-  // under Author and Print. An exam made before the check-in (no path) lists every stage.
+  // under Typeset. An exam made before the check-in (no path) lists every stage.
   function panelStages(S) {
     const path = S && S.path ? S.path : STEPS.map(x => x.id), out = [];
     for (const id of path) { out.push(id); if (id === "author" && (!S || !S.path || path.includes("grade"))) out.push("solutions"); }

@@ -2,7 +2,7 @@
 
 **What this example shows:** a scanned PDF with handwritten solutions on it: the chat assistant leaves the solutions out; parts and figures.
 
-The folder takes the exam through GradeLoop's first two steps, Author and Print, as an instructor would. Every file in between is here.
+The folder takes the exam through the Author route, GradeLoop's older way in, as an instructor would. Every file in between is here.
 
 ## The steps
 

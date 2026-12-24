@@ -3,7 +3,7 @@
 //   node tests/check_tasks.js [shots-folder]   (F1 of 18 December: no "next" pill alone on a line, at 1100 px)
 //     (Playwright, as check_layout.js; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: 1 Author and Print, and 5 Grade. Opens each screen as the page opens it and reads the line under the page's title
+// Step: 1 Typeset, and 5 Grade. Opens each screen as the page opens it and reads the line under the page's title
 // (#taskNow) and the strip (#taskStrip): the task now, the ones done, the next. With a folder named, it saves a
 // screenshot of the top of each screen there. Fixtures: an invented check-in (chat assistants Claude and Gemini) and the
 // demo exam's author input, in the browser's private storage, removed at the end, pass or fail.
@@ -40,7 +40,7 @@ const CASE = "tk99_exam";
       const y = await p.evaluate(() => document.getElementById("taskStrip").getBoundingClientRect().top + window.scrollY - 12);
       await p.screenshot({ path: path.join(SHOTS, `O1_${name}.png`), fullPage: true, clip: { x: 0, y, width: 1100, height: 150 } }); };
     const seen = {};
-    // ---- Author and Print
+    // ---- Typeset
     await p.goto(B + "GradeLoop_print.html?noauto=1"); await p.waitForTimeout(1500);
     seen.v1 = await now(); await shot("print_v1_choose");
     await p.evaluate(async name => {

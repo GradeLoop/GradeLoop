@@ -347,7 +347,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("A19c an exam with no check-in has no path: every step lit, each with a page a link, as 1.1",
     !/class="st off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));
   const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header class="top"><h1 class="word">GradeLoop ${W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
-  const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Author and Print|Sort and match|Check for names|AI reader|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
+  const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Typeset|Sort and match|Check for names|AI reader|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
   check("A19d one name for each step, the same everywhere: the steps at the top, the page titles, Where am I? and Sort and match's next steps; no step numbers on any step page",
     !titles.length && !numbered.length && !/<span class="glw-step">/.test(ws), [...titles, ...numbered].join(", "));
 }
@@ -568,7 +568,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const mds = [], walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = path.join(d, e.name);
     if (e.isDirectory()) { if (!/^(\.|lib$|tests$|node_modules$)/.test(e.name)) walk(r); } else if (/\.md$/i.test(e.name) && r !== "CHANGELOG.md") mds.push(r); } };
   walk("");
-  const numbered = t => [...t.matchAll(/\*\*[0-9][a-z]? (?:Author|Sort|Name kept|Check for names|AI reader|Grade|Return)\b|\bStep [0-9][a-z]?,|\b[0-9][a-z]? (?:Check for names|Sort and match|Name kept exams|AI reader|Author and Print)\b|\b[Hh]ome page\b/g)].map(m => m[0]);
+  const numbered = t => [...t.matchAll(/\*\*[0-9][a-z]? (?:Author|Sort|Name kept|Check for names|AI reader|Grade|Return)\b|\bStep [0-9][a-z]?,|\b[0-9][a-z]? (?:Check for names|Sort and match|Name kept exams|AI reader|Typeset)\b|\b[Hh]ome page\b/g)].map(m => m[0]);
   const found = mds.flatMap(f => numbered(read(f)).map(x => `${f}: ${x}`));
   check("G7 no shipped document (.md) names a step by a number (\"**2 Sort\", \"3 Check for names\", \"Step 3,\") or the old Home page",
     mds.length > 15 && !found.length, found.slice(0, 8).join(" | "));
@@ -644,12 +644,12 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("O1b no page states a task's name of its own: the names come from gl_steps.js only", !typed.length, typed.join("; "));
   const pp = read("GradeLoop_print.html"), gp = read("GradeLoop_grade.html");
   const holds = h => /<div class="tasks" id="taskStrip" aria-label="Your tasks"><\/div><p class="tasknow" id="taskNow"><\/p>/.test(h) && !/<div class="steps">/.test(h) && /GLS\.tasks\("/.test(h);
-  check("O1c Author and Print, and Grade: the strip and the line are empty places that GLS.tasks fills; no page draws its own", holds(pp) && holds(gp));
+  check("O1c Typeset, and Grade: the strip and the line are empty places that GLS.tasks fills; no page draws its own", holds(pp) && holds(gp));
   // every screen has a task line: each section of Print is a task's screen or opens the page (NO_TASK); Author's three screens name theirs
   const known = page => new Set([...GLS.TASKS.filter(t => t.page === page).flatMap(t => t.screens), ...(GLS.NO_TASK[page] || [])]);
   const pSecs = [...pp.matchAll(/<section id="(v\w+)"/g)].map(m => m[1]), kp = known("print");
   const pMissing = pSecs.filter(id => id === "vA" ? !["author-format", "author-figures", "author-content"].every(sc => pp.includes(`screen("${sc}"`) && kp.has(sc)) : !kp.has(id));
-  check("O1d Author and Print: every screen has its task line (Author's step 0 and corrections, the figure screen and the content check; Print's sections)",
+  check("O1d Typeset: every screen has its task line (Author's step 0 and corrections, the figure screen and the content check; Print's sections)",
     !pMissing.length && /function show\(n\) \{[^\n]*screen\("v" \+ n\); \}/.test(pp), pMissing.join(", "));
   const so = (gp.match(/const SCREEN_OF = (\{[^}]*\})/) || [])[1], SO = so ? Function("return " + so)() : {}, kg = known("grade");
   const gSecs = [...gp.matchAll(/<section id="v(\d)"/g)].map(m => +m[1]);

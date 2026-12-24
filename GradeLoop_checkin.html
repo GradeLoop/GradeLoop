@@ -10,7 +10,7 @@
   GradeLoop: the check-in. Your exams (page 0), How can GradeLoop help with your exam? (the services), Persona, Student privacy, Exam
   Profile, Before Scan in, Grading Profile, the agreement and the board; and Welcome, What the protections do, Only
   format an exam, Change a few entries and Review changes. Writes checkin.json (format 2) and agreement.html into the
-  exam folder. Step: the check-in, before 1 Author and Print. Invariants: 1, 4, 6 and 9. Every rule is in gl_checkin.js
+  exam folder. Step: the check-in, before 1 Typeset. Invariants: 1, 4, 6 and 9. Every rule is in gl_checkin.js
   (GLC); this page draws and saves. Design of record: docs\CHECKIN_DESIGN_v2_2026-12-15.md.
   The look is GradeLoop's own (design v2, rule 1): the header, step bar, buttons, boxes and colours of the step pages
   (GradeLoop_names.html), the "You do this" boxes of gl_workspace.js (red until done, then green), and its switch.
@@ -284,7 +284,7 @@
   <details id="folderInfo"><summary>What is in it?</summary>
     <div class="box"><p><b>One folder for each exam: the exam folder.</b> GradeLoop makes every folder inside it, and every step opens it by itself.</p>
     <table class="folders">
-      <tr><td><code>author</code>, <code>source</code>, <code>print</code>, <code>exam</code></td><td>Author and Print: your exam, the print file, the exam's layout</td></tr>
+      <tr><td><code>author</code>, <code>source</code>, <code>print</code>, <code>exam</code></td><td>Typeset: your exam, the print file, the exam's layout</td></tr>
       <tr><td><code>classlist</code>, <code>scans</code></td><td><b>You put in, after the exam:</b> the class list, or your learning system's gradebook export (.csv), and the scanner's PDFs</td></tr>
       <tr><td><code>identity</code>, <code>output</code></td><td>Sort and match: who wrote which booklet (names)</td></tr>
       <tr><td><code>grading</code></td><td>Sort and match makes it; Check for names, the AI reader and Grade work in it: answers by booklet number, rubrics, AI readings, grades (no names)</td></tr>

@@ -2,7 +2,7 @@
 //
 //   node tests/check_figure_screen.js         (Playwright, as check_layout.js; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: 1 Author and Print. Addendum 17, P0a, P1, P2, P3. Since b248937 the check-in sends an exam with figures to the
+// Step: 1 Typeset. Addendum 17, P0a, P1, P2, P3. Since b248937 the check-in sends an exam with figures to the
 // figure screen before the chat assistant (figureScreen(true)); a rectangle drawn there waited, blue, for its question,
 // and Use these figures dropped it without a word, writing "figures": [] (André Knoesen's walk of 0323991, 17 December).
 // No test drove the figure screen before this one.

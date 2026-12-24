@@ -2,7 +2,7 @@
 //
 //   node tests/check_intake_print.js       (Playwright, one worker; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: 1 Author and Print, the intake route (docs/INTAKE_INTERFACE.md, revision 9, sections 2, 3.1, 4.2, 9; N15).
+// Step: 1 Typeset, the intake route (docs/INTAKE_INTERFACE.md, revision 9, sections 2, 3.1, 4.2, 9; N15).
 // The prepared folder is made from the repository's own demo files (tests/intake_demo.js): synthetic, no student data.
 // The exam folder is made as the check-in makes one (exam.source: prepared_folder; the question check off at the
 // check-in, so Print asks no chat assistant). A person drives the intake page (the folder, Continue, the answer spaces
@@ -198,7 +198,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       let pf = 0; for await (const [m] of (await d.getDirectoryHandle("print")).entries()) if (/^print_.*\.pdf$/i.test(m)) pf++;
       const S2 = { ...S, items: S.items.filter(x => x.id !== "checkin") }, at = GLW.hereStep(S2, S2.path || null), t = GLW.stepTarget(S2, at);
       return { back: S.backToProof, printDone: S.items.find(x => x.id === "print").done, pf, at, name: t.name, page: t.page }; }, EXAM);
-    check("F2-1826 after Go back to Proof (no newer print file), the old print file no longer counts: the step is Author and Print, its Continue names Proof and opens Print",
+    check("F2-1826 after Go back to Proof (no newer print file), the old print file no longer counts: the step is Typeset, its Continue names Proof and opens Print",
       f2.back === true && f2.printDone === false && f2.pf >= 1 && f2.at === "author" && f2.name === "Proof" && f2.page === "GradeLoop_print.html", JSON.stringify(f2));
     await p.fill('tr[data-unit="0"] [data-f="space_cm"]', "9"); await p.press('tr[data-unit="0"] [data-f="space_cm"]', "Tab");
     const vNext = await until(v => !!(GLI.last && GLI.last.certification && GLI.last.certification.version === v && GLI.last.certification.ok), vR.version + 1, 30000);

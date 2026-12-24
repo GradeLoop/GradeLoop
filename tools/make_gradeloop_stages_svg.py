@@ -31,7 +31,7 @@ o.append(f'<path d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150
 t(420, -22, "or grade in Gradescope: upload files, with names; they go back to the students from there", 15, fill=MUTED, italic=True)
 o.append(f'<circle cx="420" cy="60" r="7" fill="{NAMES}"/>')
 t(44, 185, "graded exams", 15, fill=MUTED, anchor="end", italic=True); t(44, 205, "back to students", 15, fill=MUTED, anchor="end", italic=True)
-ST = [(200, 60, "Author and Print", "one booklet per student", "below"),
+ST = [(200, 60, "Typeset", "one booklet per student", "below"),
       (640, 60, "Sort and match", "scans in order, names apart", "below"),
       (770, 190, "Check for names", "on this computer", "right"),
       (640, 320, "AI reader", "reads, then suggests", "split"),
@@ -51,6 +51,6 @@ for x, col, label in [(-140, NAMES, "names present: on this computer only"),
     o.append(f'<rect x="{x}" y="{ky - 9}" width="30" height="9" rx="4.5" fill="{col}"/>'); t(x + 40, ky, label, 15, fill=MUTED, anchor="start")
 t(-140, 486, "The AI is optional: without Check for names and the AI reader, you grade the handwriting yourself, the same way.", 15, fill=MUTED, anchor="start")
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-170 -130 1130 660" width="1130" height="660" font-family="{FONT}" role="img" '
-       'aria-label="GradeLoop in six steps, in this order: Author and Print, Sort and match, Check for names, AI reader, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope">'
+       'aria-label="GradeLoop in six steps, in this order: Typeset, Sort and match, Check for names, AI reader, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope">'
        + "\n".join(o) + "</svg>\n")
 open(sys.argv[1] if len(sys.argv) > 1 else "gradeloop_stages.svg", "w", encoding="utf-8").write(svg)

@@ -2,7 +2,7 @@
 //
 //   node tests/check_author_round.js         (Playwright, as check_layout.js; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: 1 Author and Print. Rulings register E6 (question numbers kept as written) and E7 (the chat assistants named from
+// Step: 1 Typeset. Rulings register E6 (question numbers kept as written) and E7 (the chat assistants named from
 // the check-in; the second opinion names a different one and lists differences only).
 //   N1: a part whose text repeats its own points ("(2.5 points)") is sent back to the chat assistant, named; the prompt
 //       tells the assistant to take the points and answer space out of the text.

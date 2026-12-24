@@ -4,7 +4,7 @@
 //   node tests/check_question_check.js
 //
 // Needs Node 18 or later, and GradeLoop's libraries in lib/ (pdf.js and pdf-lib; the starter fetches them the first time).
-// Step: 1 Author and Print. Invariants: 1 and 2 (no personal information asked for, so none written into answers).
+// Step: 1 Typeset. Invariants: 1 and 2 (no personal information asked for, so none written into answers).
 // Why: the question check is the only place GradeLoop catches an exam question that asks students for personal
 // information, and Print's approval must refuse while the check is missing, unresolved or out of date. Each part
 // below fails when its fault is planted (the gate taken out of Print's approval; the fingerprint comparison taken

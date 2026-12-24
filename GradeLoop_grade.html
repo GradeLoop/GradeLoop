@@ -409,7 +409,7 @@ async function openFolderNow(h, kind) {
     const scanned = await h.getDirectoryHandle("grading").then(g => g.getDirectoryHandle("exam")).then(e => e.getFileHandle("exam.json")).then(() => true, () => false);
     if (!scanned) {   // before the exam is scanned in: the solutions and rubrics only
       if (!(await h.getDirectoryHandle("exam").then(e => e.getFileHandle("exam.json")).then(() => true, () => false)))
-        throw new Error("this exam has no print file yet: make it in Author and Print first. The solutions and rubrics are made on the questions it holds");
+        throw new Error("this exam has no print file yet: make it in Typeset first. The solutions and rubrics are made on the questions it holds");
       PRE = true; }
     root = await h.getDirectoryHandle("grading", { create: PRE }).catch(() => null);
     if (!root) throw new Error("this exam folder has no grading folder yet: run Sort and match and choose In GradeLoop"); }

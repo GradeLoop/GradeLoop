@@ -6,7 +6,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 
 **Terms.** A *required action* is a button, field or tick the person must act on before the step can go on. *Red* (`need`): required and possible now. *Green* (`isdone`): done. *Grey*: not possible yet; pressed, it says in one line what comes first. *Prefilled*: for an exam made through the check-in, the field holds the check-in's answer and shows "From your check-in."; the person can still change it, and still presses every button.
 
-## Author and Print (`GradeLoop_print.html`)
+## Typeset (`GradeLoop_print.html`)
 
 | Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |
 |---|---|---|---|---|

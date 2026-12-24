@@ -1,6 +1,6 @@
 # Examples: from an instructor's exam to a printed booklet
 
-Each folder takes one exam through GradeLoop's first two stages, Author and Print, as an instructor would, and keeps every file in between:
+Each folder takes one exam through the Author route, GradeLoop's older way in, as an instructor would, and keeps every file in between:
 
 1. **The exam, as written** (`original/`): a Word file, a PDF (typeset, or scanned), or phone photos of a handwritten draft. Nothing is retyped or redrawn by the instructor.
 2. **A first draft, by an LLM chat assistant** (ChatGPT, Gemini, Copilot, Claude or another) (`llm_steps/1_first_answer.md`): in a new chat with the chat assistant of the instructor's choice, the instructor attaches the exam and pastes GradeLoop's prompt, [`PROMPT_author_input.md`](PROMPT_author_input.md) (Author's step 0 copies it for you). The chat assistant's reply is the first draft of GradeLoop's input file: every question word for word, the points, the height of each answer box, and where each figure goes.

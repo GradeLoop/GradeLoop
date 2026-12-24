@@ -18,7 +18,7 @@
 
   const PAGES = { print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", names: "GradeLoop_names.html",
     reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
-  const PAGE_TITLE = { print: "Author and Print", scan: "Sort and match", match: "Name kept exams", names: "Check for names",
+  const PAGE_TITLE = { print: "Typeset", scan: "Sort and match", match: "Name kept exams", names: "Check for names",
     reader: "AI reader", grade: "Grade", ret: "Return" };   // the steps have names, not numbers (1.2)
 
   // One row per required action or field.
@@ -36,7 +36,7 @@
   // S6: the solutions and rubrics are needed before any AI assistance or grading, never before reading (OCR) or Check for names
   const SOLUTIONS_WHY = "The AI's suggested scores and grading need the approved solutions and rubrics: approve them first, in Grade.";
   const INVENTORY = [
-    // ---------------------------------------------------------------- 1 Author and Print
+    // ---------------------------------------------------------------- 1 Typeset
     A("print", "Formatting your exam", "s0Add", "Add your exam files", [], "", "examFile", from("exam.file")),
     A("print", "Formatting your exam", "s0Box", "Box the figures", ["examPdf"], "First add your exam as a PDF: GradeLoop cuts the figures out of it.", "figuresDone", from("exam.figures")),
     A("print", "Formatting your exam", "s0None", "My exam has no figures", [], "", "figuresDone", from("exam.figures")),
@@ -250,7 +250,7 @@
   const FROM = "From your check-in.";
 
   // ---------------------------------------------------------------- the instructor's tasks (addendum 17, O1)
-  // Every screen of Author and Print and of Grade says, in one line, which task the instructor is doing now, and its strip
+  // Every screen of Typeset and of Grade says, in one line, which task the instructor is doing now, and its strip
   // names the tasks, done, now and next (rulings register E5). The names and their order are here and nowhere else:
   // E4 as amended by E10; which screens belong to which task, E11. A page passes its screen; GLS.tasks draws the rest.
   // The prepared-folder route (E17, E25; docs/INTAKE_INTERFACE.md section 1): its three tasks come first, on the intake

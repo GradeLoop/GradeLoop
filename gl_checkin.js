@@ -1,7 +1,7 @@
 // GradeLoop: the check-in, the pages an instructor fills in before GradeLoop does anything for an exam, and checkin.json,
 // the one file they write into the exam folder.
 //
-// Step: the check-in, before 1 Author and Print. Invariants: 1, 4, 6 and 9. The design of record is
+// Step: the check-in, before 1 Typeset. Invariants: 1, 4, 6 and 9. The design of record is
 // docs\CHECKIN_DESIGN_v2_2026-12-15.md (André Knoesen, 15 December 2026). Phase 1 builds the pages and the file; nothing
 // else in GradeLoop reads the file yet (phase 2).
 //
@@ -737,7 +737,7 @@ My change:
   // ------------------------------------------------------------------ the board (design 2a, section 4)
   // The path: the step names on this exam's route (GLW.stepPath, the one table). "You are here": Check-in until the
   // agreement is signed; then, with status (GLW.examStatus of the exam folder), the step of the first line still to do
-  // (GLW.hereStep, the same answer as Where am I?); signed without status: Author and Print. Steps before it are done.
+  // (GLW.hereStep, the same answer as Where am I?); signed without status: Typeset. Steps before it are done.
   const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy).names_check);
   function board(c0, status = null) {
     const c = load(c0), s = c.services, g = c.grading, path = pathOf(c);

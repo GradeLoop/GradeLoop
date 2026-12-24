@@ -3,7 +3,7 @@
 //
 //   node tests/check_loop_and_author.js [shots-folder]   (Playwright, as check_layout.js; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: the board, the door (Home) and 1 Author and Print. With a folder named, it saves the screenshots the order asks for
+// Step: the board, the door (Home) and 1 Typeset. With a folder named, it saves the screenshots the order asks for
 // (Home and the board at 1100 px, and the board with a long exam name) there; the test needs none of them.
 //   L1: on the board and on Home every step's label is below its point, and no label or note overlaps a track or the
 //       Gradescope arrow; the board and Home place every label the same way.

@@ -1,6 +1,6 @@
-// GradeLoop: the question check, run in Author and Print before the print file is approved.
+// GradeLoop: the question check, run in Typeset before the print file is approved.
 //
-// Step: 1 Author and Print. Invariants: 1 and 2 (names and IDs never leave the instructor's computer; the online
+// Step: 1 Typeset. Invariants: 1 and 2 (names and IDs never leave the instructor's computer; the online
 // AI service gets nothing identifying). A question that asks students for personal information puts that
 // information into the answers, where the check for names may or may not catch it; GradeLoop is the one tool that
 // sees the exam before it is printed, so the question itself is checked here, and the instructor signs off.

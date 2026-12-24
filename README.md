@@ -21,7 +21,7 @@ GradeLoop is free software from the University of California, developed at UC Da
 
 The principles GradeLoop is built on: [PRINCIPLES.md](PRINCIPLES.md). Who GradeLoop is for, and how requests and releases are handled: [GOVERNANCE.md](GOVERNANCE.md).
 
-![GradeLoop in six steps, in this order: Author and Print, Sort and match, Check for names (on this computer), AI reader, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope](docs/gradeloop_stages.svg)
+![GradeLoop in six steps, in this order: Typeset, Sort and match, Check for names (on this computer), AI reader, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope](docs/gradeloop_stages.svg)
 
 ## From a handwritten problem to the printed exam
 
@@ -147,7 +147,7 @@ GradeLoop 1.4, 21 December 2026. What changed, release by release: [CHANGELOG.md
 
 | Step | Status |
 |---|---|
-| Author and Print | In use since Fall 2026; Author added December 2026 |
+| Typeset | In use since Fall 2026 (as Author and Print); prepared-folder route added December 2026 |
 | Bring in your exam: a prepared folder (exam, solutions and rubric as Markdown) checked, confirmed once and laid out for print | New in this release; tested on invented folders and on the demo exam |
 | Sort and match, with the hand-off to Gradescope (good practice for the upload: [GRADESCOPE.md](GRADESCOPE.md)) | In use since Fall 2026 |
 | AI reader: read, then suggest | New in this release; tested against a simulated service, and with the Anthropic API on the demo exam. Two services: the Anthropic API, and Amazon Bedrock in the institution's own AWS account (tested against a simulated Bedrock) |

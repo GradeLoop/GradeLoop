@@ -3,7 +3,7 @@
 //
 //   node tests/check_version_changes.js     (Playwright, one worker; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: 1 Author and Print, the intake route (docs/INTAKE_INTERFACE.md, sections 4.1, 4.2 and 7). Invented exam folders in the
+// Step: 1 Typeset, the intake route (docs/INTAKE_INTERFACE.md, sections 4.1, 4.2 and 7). Invented exam folders in the
 // browser's private storage (tests/intake_fixture.js, its rubric made kind B and its stated total taken out, so that a points
 // change can pass the check), removed at the end. The buttons are pressed in the same instant as the change: no wait.
 // Serves this folder on http://127.0.0.1:8819, GET only; any other address is refused. Ends with PASS or FAIL.

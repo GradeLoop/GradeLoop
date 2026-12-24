@@ -2,7 +2,7 @@
 //
 //   node tests/check_intake_page.js       (Playwright, one worker; GL_CHROME=<path> runs it with that Chrome)
 //
-// Step: 1 Author and Print, the intake route (docs/INTAKE_INTERFACE.md, revision 8, sections 1, 2, 8, 11, 12).
+// Step: 1 Typeset, the intake route (docs/INTAKE_INTERFACE.md, revision 8, sections 1, 2, 8, 11, 12).
 // The folders live in the browser's private storage (navigator.storage.getDirectory), as a person's folders would on disk:
 // the exam folder (made as the check-in makes one: author, scans, classlist, checkin.json) and the prepared folder (the
 // invented folder of tests/intake_fixture.js). Both are chosen through the folder window, which the test answers with
