@@ -76,7 +76,7 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 
 // ---------------------------------------------------------------- the words
 // Every sentence of this page is the coordinator's (E107), by its key in GRADELOOP_WORDS_ASSIGNMENT_ROUTE_1.0.md, section 2,
-// exactly as written there. {name} is a fact the page fills in. tests/check_submissions.js checks that every key used is here.
+// with the additions of 24 December, 16:10, exactly as written there. {name} is a fact the page fills in. tests/check_submissions.js checks that every key used is here.
 const WORDS = {
   "19 name": "Take in student files",
   "19 sentence": "Bring in the files students handed in through Canvas. GradeLoop checks each file, keeps names apart, and lays out the answers for grading.",
@@ -101,16 +101,16 @@ const WORDS = {
   "25 late list": "Handed in late",
   "25 let in list": "Let in by you",
   "25 earlier version": "Made from an earlier version of the assignment",
-  "25 dropped": "Parts GradeLoop could not place",
+  "25 dropped": "Left out of the answers: names, numbers and parts GradeLoop could not place",
   "25 no file list": "Students with no file",
   "26 student": "No student on the class list matches this file.",
   "26 ending": "This is not a student file from the Student Submission app: the name does not end in .bsz.",
   "26 payload": "This file cannot be opened.",
   "26 format": "This file was made by an older or different app.",
   "26 assignment": "This file is for a different assignment.",
-  "26 files": "Part of this file changed after the app made the file:",
+  "26 files": "Part of this file changed after the app made the file, or the file has no record to check against.",
   "26 unit": "This file has an answer for a question this assignment does not have:",
-  "26 piece": "More images than allowed, or an image that cannot be read:",
+  "26 piece": "An answer does not match what the question takes: typed text, images, or the number of images.",
   "26 length": "An answer does not fit on one page:",
   "27 your name": "Your name, as the record of who decided:",
   "27 student": "Choose the student",
@@ -138,6 +138,7 @@ const WORDS = {
   "29 short row": "{number}, {unit}: {w} of {N} words"
 };
 const W = (key, vals = {}) => (WORDS[key] || "").replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "");
+const heldFor = (code, n) => n ? W("26 " + code) : W("26 " + code).replace(/:$/, ".");       // nothing listed below it: no colon
 const reason = e => String(e && e.message ? e.message : e).trim().replace(/\.$/, "");       // 24 stopped brings its own full stop
 document.querySelectorAll("[data-w]").forEach(e => { e.textContent = W(e.dataset.w); });
 
@@ -346,8 +347,9 @@ function draw() {
   // where, and the numbers; what was found (x.what) is a code, kept in the record
   const spot = x => [x.unit ? unit(x.unit) : "", x.entry || "", x.carries || "", x.characters ? `${x.characters}/${x.most}` : "", x.images ? `${x.images}/${x.takes}` : ""].filter(Boolean).join(" ");
   $("heldBox").innerHTML = of("held").map(f => { const i = REC.files.indexOf(f), at = f.faults.at(-1).code;
+    const spots = f.faults.filter(x => x.code === at && spot(x));
     return `<div class="card" data-held="${i}" data-code="${at}"><b class="file">${esc(who(f) || f.file)}</b>${f.late ? esc(W("25 late")) : ""}
-      <p>${esc(W("26 " + at))}</p><ul>${f.faults.filter(x => x.code === at && spot(x)).map(x => `<li class="file">${esc(spot(x))}</li>`).join("")}</ul>
+      <p>${esc(heldFor(at, spots.length))}</p>${spots.length ? `<ul>${spots.map(x => `<li class="file">${esc(spot(x))}</li>`).join("")}</ul>` : ""}
       ${at === "student" ? `<div class="row"><select data-sid aria-label="${esc(W("27 student"))}"><option value="">${esc(W("27 student"))}</option>${[...roster].map(([s, n]) => `<option value="${esc(s)}">${esc(n)} (${esc(s)})</option>`).join("")}</select></div>` : ""}
       <p class="muted">${esc(W(GLU.CANNOT_LET_IN.has(at) ? "27 cannot let in" : "27 means " + at))}</p>
       <div class="row"><input data-reason type="text" autocomplete="off" aria-label="${esc(W("27 reason"))}" placeholder="${esc(W("27 reason"))}">
