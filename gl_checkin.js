@@ -757,7 +757,7 @@ My change:
     return { title: examTitle(c) || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
       hereName: here === "done" ? "" : GLW.stepOf({ work: isWork(c) }, here).name, continueTo: go, continueName: sol ? sol.name : tg ? tg.name : "", page: sol ? sol.href : tg ? tg.page : null,
       continueScreen: sol ? "solutions" : tg ? tg.screen : null,
-      needs: here === "done" ? "" : GLW.STEP[here].needs, tokens };
+      needs: here === "done" ? "" : GLW.stepOf({ work: isWork(c) }, here).needs, tokens };
   }
 
   // ------------------------------------------------------------------ Your exams (design 2a, section 2)

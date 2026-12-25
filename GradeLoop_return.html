@@ -122,7 +122,7 @@ async function checkFolder() {
     const m = parseCSV(await readText(await root.getDirectoryHandle("identity"), "matches.csv"));
     matches = m.slice(1).map(r => ({ ex: r[0], sid: r[1], name: r[2], outcome: r[3] })); haveIds = true;
     const kept = matches.filter(x => x.outcome !== "matched" && x.outcome !== "void");
-    item("okmark", "Who wrote what", `${matches.filter(x => x.outcome === "matched").length} exams matched to students` + (kept.length ? `; not returned, kept for you: ${kept.map(x => x.ex).join(", ")}` : ""));
+    item("okmark", "Who wrote what", `${matches.filter(x => x.outcome === "matched").length} ${isWork() ? "files" : "exams"} matched to students` + (kept.length ? `; not returned, kept for you: ${kept.map(x => x.ex).join(", ")}` : ""));
   } catch (e) { ready = false; item("badmark", "Who wrote what", "no identity\\matches.csv: run Sort and match on this folder again (this version of Sort and match writes it)"); }
   try {
     const rows = parseCSV(await readText(await root.getDirectoryHandle("classlist"), "classlist.csv"));   // GradeLoop's class list: student_id, name
@@ -248,7 +248,7 @@ async function makeReturns() {
     const c = out.addPage([W, H]); let y = H - 72;
     const t = (s, x0, size = 11, f = font, col = rgb(0, 0, 0)) => { c.drawText(s, { x: x0, y, size, font: f, color: col }); };
     t(exam.title || exam.code, 54, 16, bold); y -= 22;
-    t(x.name, 54, 13, bold); y -= 16; t(`Student number ${x.sid}    Exam ${x.ex}`, 54, 10); y -= 30;
+    t(x.name, 54, 13, bold); y -= 16; t(`Student number ${x.sid}    ${isWork() ? "Number" : "Exam"} ${x.ex}`, 54, 10); y -= 30;
     t(`Total: ${total} of ${max}` + (graded < exam.boxes.length ? `   (${exam.boxes.length - graded} not graded yet)` : ""), 54, 14, bold); y -= 26;
     for (const { b, g } of rows) {
       t(b.name, 54, 11, bold); t(g && g.score != null ? `${g.score} / ${b.points}` : `not graded / ${b.points}`, 400, 11);

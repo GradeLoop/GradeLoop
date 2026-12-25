@@ -58,9 +58,9 @@ GradeLoop is many steps over several weeks. Three things on every page tell you 
 
 **The loop.** At the top of every step's page, the loop shows all the steps as one circuit: done steps ticked, **You are here** under the current step, and the color of the line between steps telling you what the data holds there (purple: names present, on this computer only; light blue: booklet numbers only, what the AI provider and assistant graders see; gray: no student work yet).
 
-⟨WORDS 41⟩ **Where am I?** A panel on the right of every page with an exam open: every step for this exam, what is done, the one thing to do next in red, and what comes later. The step you are on shows that step's progress, one line per question (on Check for names, for example, "10 of 49 answers checked"). Every line links to the page where that thing is done. ⟨WORDS 42⟩ The list is worked out from the files in the exam folder, so the list is always as current as the folder.
+**Where am I?** A panel docked on the right of every page with an exam open, open from the start. At its top: the small loop, with **You are here** under the page you are on, and the button for the next thing to do. Below: every step for this exam, what is done, and what comes later. The step you are on shows that step's progress, one line per question (on Check for names, for example, "10 of 49 answers checked"). Every line links to the page where that thing is done. The **×** folds the panel to a slim tab at the right edge; the tab opens the panel again, and GradeLoop remembers the choice on every page. On a narrow window, under 1280 pixels wide, the panel starts folded and, when opened, lies over the page. The button at the top is red when the next step is on another page, and opens that page; otherwise the button names what this page still needs and brings it into view. Under the list, **Your exams** and **This exam's board** go back to the list and to the board. The list is worked out from the files in the exam folder, so the list is always as current as the folder.
 
-⟨WORDS 43⟩ **Help.** The **Help** link at the top of every page opens this page at the step you are on.
+**Help.** The **Help** link in the header of every page opens this page at the step you are on.
 
 ### Your exams and the board
 
@@ -397,7 +397,7 @@ The commands to check and set point 2 in every Region, and a policy that stops a
 
 ## If unsure
 
-Stop and ask before pressing a button you are unsure of. ⟨WORDS 44⟩ **Where am I?**, on the right of every page with an exam open, shows what is done and what comes next. When you ask anyone for help, describe the problem in words, without student names or numbers, and never send a screenshot of a page that shows them.
+Stop and ask before pressing a button you are unsure of. **Where am I?**, the panel on the right of every page with an exam open (or the tab at the right edge, when the panel is folded), shows what is done and what comes next. When you ask anyone for help, describe the problem in words, without student names or numbers, and never send a screenshot of a page that shows them.
 
 ## More help
 

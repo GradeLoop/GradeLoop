@@ -66,7 +66,7 @@
   ];
   const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
   // Homework or a lab (S.work, E133) goes round the same loop; two steps have their own names. An exam reads STEP as ever.
-  const WORK_STEP = { examday: { name: "Hand in" }, scan: { name: "Take in student files" } };
+  const WORK_STEP = { examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
   const stepOf = (S, id) => S && S.work && WORK_STEP[id] ? { ...STEP[id], ...WORK_STEP[id] } : STEP[id];
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
   function stepPath(services, namesCheck) {
@@ -117,7 +117,7 @@
   }
   function loopMidHTML(S) {
     const at = hereStep(S, S.path || null);
-    return `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(stepOf(S, at).name)}</span>`;
+    return `<b>${loopName(S)}</b><span>${at === "done" ? doneLine(S) : "You are here: " + esc(stepOf(S, at).name)}</span>`;
   }
   // ------------------------------------------------------------------ the loop: one drawing for every page (addendum 5, C3)
   // The door (no exam: Check-in gold, "Start here"), the board (this exam's progress, You are here, the key) and every step
@@ -146,6 +146,11 @@
     reader: "An online AI model, with your own key, types out every answer and suggests rubric items. You see the prompt in full and confirm first.",
     grade: "You approve the rubric, then grade, or send assistant graders a package of cut-out answers to their questions only.",
     return: "Names join the grades again: one graded PDF per student, and the grades file for your learning system." };
+  const LOOP_WORK_HOVER = {
+    author: "Your assignment becomes one student file. Your chat assistant writes out the questions; you check them, approve them, then publish the student file.",
+    examday: "Students open the student file in the Student Submission app and each hand in one file through Canvas.",
+    scan: "GradeLoop checks each student file, keeps names apart, and lays out the answers by number for grading." };
+  const doneLine = S => S && S.work ? "This assignment is finished." : "This exam is finished.";
   function loopSVG(o = {}) {
     const mode = o.mode || "door", S = o.S || null, path = S && S.path ? S.path : null;
     const at = o.here || (S ? hereStep(S, path) : null), idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
@@ -162,13 +167,13 @@
       const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` + (state === "done" ? `<text class="n" x="${x}" y="${y}">✓</text>` : "") +
         `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>` + (noCheckin ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">not used</text>` : small && mode !== "step" ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +   // G11: an exam made before the check-in
         (mine ? `<text class="you" x="${lx}" y="${ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
-      return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc(LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
+      return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc((S && S.work && LOOP_WORK_HOVER[st.id]) || LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
         (link ? `<a href="${st.page}">${inner}</a>` : inner) + `</g>`;
     }).join("\n  ");
     const mid = mode === "door" ? `<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
       : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
       : mode === "board" ? `<b>${loopName(S)}</b>`   // the board says "You are here" once, in its line under the loop (addendum 17, L2)
-      : `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(stepOf(S, at).name)}</span>`;
+      : `<b>${loopName(S)}</b><span>${at === "done" ? doneLine(S) : "You are here: " + esc(stepOf(S, at).name)}</span>`;
     const title = STEPS.map(x => stepOf(S, x.id).name).join(", then ") + ", and back to the students";
     const box = t => mode === "mini" ? t.replace('viewBox="-150 -44 1110 464"', 'viewBox="36 12 790 366"') : t;   // the panel's small copy: no words, so the track fills it
     return box(`<svg viewBox="-150 -44 1110 464" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
@@ -493,6 +498,7 @@
     [PAGES.reader]: ["nonames", "No names on this page", "answers by booklet number only"], [PAGES.grade]: ["nonames", "No names on this page", "answers by booklet number only"],
     [PAGES.ret]: ["names", "This page holds names", "student records: this step joins names to grades again"] };
   const DATA_TAG = { [PAGES.scan]: "with names", [PAGES.match]: "with names", [PAGES.names]: "may hold names", [PAGES.reader]: "no names", [PAGES.grade]: "no names", [PAGES.ret]: "with names" };
+  const FINISHED_WORK = "<b>This assignment is finished:</b> the grades are in your learning system and every graded assignment is back with its student. The assignment folder holds student records: keep the folder where your campus requires, for as long as it requires, then delete it.";
   const FINISHED = "<b>This exam is finished:</b> the grades are in your learning system and every graded exam is back with its student. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it.";
   async function dirOf(d, ...path) { try { for (const p of path) d = await d.getDirectoryHandle(p); return d; } catch (e) { return null; } }
   async function fileOf(d, ...path) { try { const dir = await dirOf(d, ...path.slice(0, -1)); return dir ? await (await dir.getFileHandle(path.at(-1))).getFile() : null; } catch (e) { return null; } }
@@ -867,7 +873,7 @@
   }
   function stageName(id, S) {
     if (id === "solutions") return GLSx().taskName("solutions");
-    if (id === "author" && S && S.route === "prepared_folder") return "Bring in your exam and Print";
+    if (id === "author" && S && S.route === "prepared_folder") return S.work ? "Bring in your assignment and Publish" : "Bring in your exam and Print";
     return stepOf(S, id).name;
   }
   // the stage a line is drawn under: as itemStep, except that the solutions line has a stage of its own until the exam
@@ -938,6 +944,7 @@
       if (open) put(body, `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`);
       return; }
     let S; try { S = await examStatus(f.h); } catch (e) { return; }
+    if (S.work) { const b = document.querySelector(".gldata-s"); if (b && b.textContent === "the exam only") b.textContent = "the assignment only"; }
     stepBar(S);     // the board's steps at the top, this exam's lit (addendum 2, A19)
     btn.classList.toggle("glw-dot", !!S.next); whereGo = targetOf(S); whereButton();
     if (open) {
@@ -974,7 +981,7 @@
   function hereLine(S, page = null) {
     const at = hereStep(S, S.path || null), mine = page && PAGE_STEP[page];
     if (mine && at !== "done" && mine !== at) return `<p class="glw-nextline">You are here: <a href="${page}">${esc(PAGE_NAME[page])}</a> <span class="glw-on">(next: ${esc(targetOf(S).name)})</span></p>`;
-    if (at === "done") return `<p class="glw-nextline glw-alldone">${FINISHED}</p>`;
+    if (at === "done") return `<p class="glw-nextline glw-alldone">${S.work ? FINISHED_WORK : FINISHED}</p>`;
     const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), pg = stepTarget(S, at).page;
     return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(stageName(at, S))}</a>${it && it.title !== stageName(at, S) ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
   }
