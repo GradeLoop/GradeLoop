@@ -28,6 +28,7 @@
  "prompts/check_all.md",
  "prompts/question_check.md",
  "prompts/read.md",
+ "prompts/read_typed.md",
  "prompts/rubric_draft.md",
  "prompts/rubric_draft_all.md",
  "prompts/solve.md",

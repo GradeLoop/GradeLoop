@@ -316,6 +316,14 @@ const LOCAL_ASK = "This image is one answer box cut from a scanned university ex
   "(2) a number of 7 or more digits, even if written at an angle, rotated or slanted; (3) an email address. " +
   "Read rotated writing too. Ordinary words, 'True'/'False' and physics or math are not names. " +
   'Reply with JSON only: {"handwriting": "<the handwriting you can read>", "names": [], "numbers": [], "emails": []}';
+// An assignment's typed answer is print, not handwriting (E144): its own first sentences and its own reply form. An exam's
+// request is LOCAL_ASK, byte for byte as in 1.4.1. The reply's key keeps its name, so the reply is read by the same code.
+const LOCAL_ASK_TYPED = "This image is one answer box from a student assignment. It holds the student's answer, typed and shown as printed text. " +
+  "Look at all the text in this box. Report anything in it that could identify a person: (1) a person's name, in any order or case; " +
+  "(2) a number of 7 or more digits, even if written at an angle, rotated or slanted; (3) an email address. " +
+  "Read rotated writing too. Ordinary words, 'True'/'False' and physics or math are not names. " +
+  'Reply with JSON only: {"handwriting": "<all the text you can read>", "names": [], "numbers": [], "emails": []}';
+const askFor = b => /^typed\b/.test(b.answer_type || "") ? LOCAL_ASK_TYPED : LOCAL_ASK;
 $("localModel").textContent = LOCAL_MODEL;
 // a number shaped like a student ID: 9 digits, possibly grouped by single spaces, dashes or one line break; not part of a
 // longer number or a decimal; not ending in 00000 (the speed of light written out in full is not an ID)
@@ -360,10 +368,10 @@ async function localReady() {   // "" when ready, else what to do
     return `Check for names did not start: the model ${LOCAL_MODEL} on this computer is not the build GradeLoop was tested with. Found: ${digest ? digest.slice(0, 12) : "no digest reported"}. Expected: ${LOCAL_DIGEST.slice(0, 12)} (the ID that "ollama list" shows). Nothing was checked. In a terminal: ollama pull ${LOCAL_MODEL}, then start the check again. If this message comes back, update GradeLoop: a newer build is used only once GradeLoop has been tested with it.`; }
   return "";
 }
-async function localOne(img) {
+async function localOne(img, ask) {
   const r = await fetch(OLLAMA + "/api/chat", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: LOCAL_MODEL, stream: false, format: "json", keep_alive: "30m", options: { temperature: 0, num_predict: LOCAL_CAP },
-      messages: [{ role: "user", content: LOCAL_ASK, images: [img] }] }) });
+      messages: [{ role: "user", content: ask, images: [img] }] }) });
   if (!r.ok) throw new Error(`Ollama answered ${r.status}`);
   // F4: the reply's content is JSON text (format: "json"); a reply in a code fence, or already an object, is read too
   // E81: a reply that stopped at the cap is not whole, so it counts as unreadable (and the answer is held), even if it parses
@@ -401,7 +409,7 @@ async function runCheck(again) {
     try {
       const img = await localImage(i, ex); if (!img) throw new Error("no answer image");
       $("namesProgress").setAttribute("data-gl-checking", boxId(i, ex));     // the stub's key (E57): which box this call is for
-      let reply; try { reply = await localOne(img); } finally { $("namesProgress").removeAttribute("data-gl-checking"); }
+      let reply; try { reply = await localOne(img, askFor(Q[i])); } finally { $("namesProgress").removeAttribute("data-gl-checking"); }
       const found = localFound(reply);
       const a = AI[i].answers[ex] = AI[i].answers[ex] || {};
       a.local = { model: LOCAL_MODEL, digest: LOCAL_DIGEST, at: new Date().toISOString(), found };
