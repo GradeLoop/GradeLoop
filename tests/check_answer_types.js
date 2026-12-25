@@ -59,8 +59,9 @@ check("E2 an exam with [handwritten], or with no tag, passes, and its units are 
   check("E4 an exam with [typed] or [image, up to 2] on one unit is still refused: exam-not-handwritten", ["[typed]", "[image, up to 2]"].every(x => stops(ends(x)) === "exam-not-handwritten"));
   const par = (v, kind) => { const f = folder(plain); for (const k of Object.keys(f)) f[k] = f[k].replace(/^### \(([a-d])\)/gm, "($1)"); f["hw_questions.md"] = f["hw_questions.md"].replace("(a) (5 points)", "(a) (5 points) " + v); return GLI.gate(f, kind ? { kind } : {}); };
   check("E5 in a part written as a paragraph the bracket stays one of an exam's words; in an assignment it is refused", par("[12 V]").ok && par("[12 V]").units[0].text.includes("[12 V]") && stops(par("[12 V]", "homework")) === "tag-unknown", J(par("[12 V]").units[0]));
-  const onQ = kind => { const f = folder(plain); f["hw_questions.md"] = f["hw_questions.md"].replace("Common-emitter stage\n", "Common-emitter stage [12 V]\n"); return GLI.gate(f, kind ? { kind } : {}); };
-  check("E6 on a question with parts: an exam passes, an assignment is refused", onQ().ok && stops(onQ("homework")) === "tag-on-parts", J([onQ().stops, onQ("homework").stops])); }
+  const onQ = (kind, x = "[12 V]") => { const f = folder(plain); f["hw_questions.md"] = f["hw_questions.md"].replace("Common-emitter stage\n", "Common-emitter stage " + x + "\n"); return GLI.gate(f, kind ? { kind } : {}); };
+  check("E6 on a question with parts: an exam passes, an assignment is refused", onQ().ok && stops(onQ("homework")) === "tag-on-parts", J([onQ().stops, onQ("homework").stops]));
+  check("E7 [handwritten] on a question with parts: an exam passes, unchanged; an assignment is refused; [typed] there is refused on both", onQ("", "[handwritten]").ok && J(onQ("", "[handwritten]").units) === J(exam(plain).units) && [onQ("homework", "[handwritten]"), onQ("", "[typed]"), onQ("homework", "[typed]")].every(r => stops(r) === "tag-on-parts"), J(onQ("", "[handwritten]").stops)); }
 
 // the answer-unit screen's changes
 const CI = { exam: { kind: "homework", title: "Homework 1", course: "ZZ 999", term: "Winter 2027" }, services: { ai_grading: true }, grading: { ai: { service: "anthropic", model: "claude-opus-5-5" } } };

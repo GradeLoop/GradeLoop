@@ -347,7 +347,7 @@
     const work = opts.kind || "exam", exam = work === "exam", tags = new Map(E.all.filter(n => n.tag !== null).map(n => [n.key, { label: n.label_as_written, raw: n.tag, ...readTag(n.tag) }]));
     result.work = work;
     { const leaf = new Set(units.map(u => u.key)), on = [...tags].filter(([k]) => leaf.has(k)).map(([, t]) => t), say = a => list(a.map(t => `${t.label} [${t.raw}]`)), stopOn = (code, n, a) => { if (a.length) stop(code, [ex], a.map(t => t.label), typeof n === "function" ? n(say(a)) : WAIT(n, say(a))); };
-      stopOn("tag-on-parts", "1b", [...tags].filter(([k]) => !leaf.has(k)).map(([, t]) => t));
+      stopOn("tag-on-parts", "1b", [...tags].filter(([k, t]) => !leaf.has(k) && !(exam && t.arrives === "handwritten")).map(([, t]) => t));
       stopOn("tag-unknown", s => `${WAIT(1, s)} Square brackets at the end of a heading are read as an answer tag. Use round brackets, or move the brackets elsewhere in the heading.`, on.filter(t => t.unknown && !t.not_taken));
       stopOn("tag-not-taken", 2, on.filter(t => t.not_taken));
       if (exam) stopOn("exam-not-handwritten", 3, on.filter(t => t.arrives && t.arrives !== "handwritten"));
