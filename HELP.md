@@ -80,7 +80,7 @@ Under the loop, every page says in plain words what the page holds: **This page 
 
 ## Prepare your exam folder
 
-**What GradeLoop needs.** One folder holding your exam file, a figure image for each figure, the solutions file and the rubric file, all written to GradeLoop's specification, `GRADELOOP_INPUT_SPEC_v0.6.md` (in `prompts\stage1`, with GradeLoop). When you bring the folder in, GradeLoop checks every file against GradeLoop's specification and lists anything that does not meet the specification.
+**What GradeLoop needs.** One folder holding your exam file, a figure image for each figure, the solutions file and the rubric file, all written to GradeLoop's specification, `GRADELOOP_INPUT_SPEC_v0.7.md` (in `prompts\stage1`, with GradeLoop). When you bring the folder in, GradeLoop checks every file against GradeLoop's specification and lists anything that does not meet the specification.
 
 **What GradeLoop does not do.** GradeLoop does not write your questions, your solutions or your rubrics. GradeLoop lays out, prints, scans in and grades the exam you wrote.
 
