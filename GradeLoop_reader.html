@@ -520,7 +520,7 @@ async function prepare(step) {
   $("cTitle").textContent = step === "read" ? "Read: before anything is sent" : "Suggest: before anything is sent";
   const perQ = plan.qs.map(i => `${esc(Q[i].name)}: ${work.filter(w => w.i === i).length} answers`).join("; ");
   $("cWhat").innerHTML = `<p style="margin:0 0 6px"><b>${work.length * runs} API calls</b> to <b>${esc(svc.label)}</b>${runs > 1 ? ` (each answer twice: where the two disagree, the answer is marked Unsure for the grader)` : ""}.</p>
-    <p style="margin:0 0 6px">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? "; its typed reading; the rubric" : ""}. No names, no ID numbers, no class list, ${isWork() ? "no numbers or names" : "no booklet numbers"}, no other answers.</p>
+    <p style="margin:0 0 6px">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? "; its typed reading; the rubric" : ""}. No names, no ID numbers, no class list, ${isWork() ? "no submission numbers" : "no booklet numbers"}, no other answers.</p>
     <p style="margin:0">${perQ}.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
   const pk = [...new Set(plan.qs.map(i => promptOf(step, Q[i])))];   // an assignment may need both of Read's
   $("cPrompt").textContent = pk.map(k => kindLine(step) + PROMPT[k].text).join("\n\n"); $("cSha").textContent = `(${pk.map(k => `prompts\\${k}.md, SHA-256 ${PROMPT[k].sha.slice(0, 12)}…`).join("; ")})`;
