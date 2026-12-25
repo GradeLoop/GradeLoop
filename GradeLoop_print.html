@@ -821,7 +821,7 @@ const VIEWS = [1, 2, "Q", 3, 4, 5, "P"];   // in the order the instructor meets 
 // An exam from the instructor's own pages (no author folder) has no Author tasks; the question check may be off at the check-in.
 // An Author screen is an Author exam's by itself: its tasks are never left out there, even while the author folder is
 // still being read (T3: the strip left Formatting out while AU was not yet set).
-const taskOpts = (id, o = {}) => ({ skip: [...(INTAKE || GLS.routeOf(CK) === "prepared_folder" ? GLS.ROUTE_SKIP.prepared_folder : !root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"]), ...(isWork() ? ["proof", "printfile", "examday"] : [])], work: isWork(), ...o });
+const taskOpts = (id, o = {}) => ({ skip: [...(INTAKE || GLS.routeOf(CK) === "prepared_folder" ? GLS.ROUTE_SKIP.prepared_folder : !root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"]), ...(isWork() ? ["proof", "printfile"] : [])], work: isWork(), ...o });
 // A task is ticked only when its own record says it is done, never by its place before the task now (T2): the author
 // input present, figures_checked.json, the content approved, the question check signed off in exam\question_check.json,
 // the proof made, the print file. The strip is drawn once these are read, so no strip from a half-known state appears.

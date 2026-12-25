@@ -271,8 +271,8 @@
     { id: "printfile", name: "Print file", page: "print", screens: ["v5"] },
     { id: "publish", name: "Publish", page: "print", screens: ["vP"], work: true },   // homework or a lab only (o.work), in place of the two before it (E133)
     { id: "solutions", name: "Solutions and rubrics", page: "grade", screens: ["solutions"] },
-    { id: "examday", name: "Exam day", page: null, screens: [] },
-    { id: "scan", name: "Sort and match", page: "scan", screens: [] },
+    { id: "examday", name: "Exam day", workName: "Hand in", page: null, screens: [] },
+    { id: "scan", name: "Sort and match", workName: "Take in student files", page: "scan", screens: [] },
     { id: "names", name: "Check for names", page: "names", screens: [] },
     { id: "reader", name: "AI assistance", page: "reader", screens: [] },
     { id: "grading", name: "Grading", page: "grade", screens: ["grading"] },
@@ -299,7 +299,7 @@
     // o.done: the tasks whose own record says done (T2); given, a task before this one is ticked only if it is in it
     const rec = o.done ? new Set(o.done) : null;
     const cls = i => at < 0 ? (i === 0 ? "next" : "later") : i < at ? (open.has(mine[i].id) || (rec && !rec.has(mine[i].id)) ? "todo" : "done") : i === at ? "now" : i === at + 1 ? "next" : "later";
-    const pill = (t, c) => `<span class="${c}" data-task="${t.id}">${esc(t.name)}${/^next/.test(c) ? ' <em>next</em>' : ""}</span>`;
+    const pill = (t, c) => `<span class="${c}" data-task="${t.id}">${esc((o.work && t.workName) || t.name)}${/^next/.test(c) ? ' <em>next</em>' : ""}</span>`;
     const pills = mine.map((t, i) => pill(t, cls(i)));
     if (after && at === mine.length - 1) pills.push(pill(after, "next after"));
     // the task now and the next one are one group: the strip wraps between groups, never leaving "next" alone on a line (F1)

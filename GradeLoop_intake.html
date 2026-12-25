@@ -186,7 +186,7 @@ document.addEventListener("click", e => {
 function show(which) {
   for (const [k, id] of Object.entries(SCREENS)) $(id).classList.toggle("hide", k !== which);
   // the task now and the strip, from gl_steps.js (E5): this route's tasks, the Author route's left out (interface section 1)
-  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : []), ...(WHO && !WHO.applies ? ["who"] : []), ...(isWork() ? ["proof", "printfile", "examday"] : [])];
+  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : []), ...(WHO && !WHO.applies ? ["who"] : []), ...(isWork() ? ["proof", "printfile"] : [])];
   // graded elsewhere (Gradescope): no Who grades, so the zip stays with the task before it
   GLS.tasks("intake", which === "zip" && WHO && !WHO.applies ? "intake-approve" : $(SCREENS[which]).dataset.glScreen, { skip, work: isWork() });
   // one main button per screen (U-1): on the gate screen, Continue when nothing stops, otherwise Check the folder again

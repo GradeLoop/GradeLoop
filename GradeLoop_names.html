@@ -21,7 +21,7 @@
 <!-- 1 the grading folder -->
 <section id="v1" data-gl-screen="names-folder">
   <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to an AI provider (in AI assistance), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
-  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
+  <p id="worksOn">It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
 <p class="muted hide" id="routeLine"></p>
@@ -113,6 +113,8 @@ async function openFolderNow(h, kind) {
     else { const bodies = await root.getDirectoryHandle("bodies"); for await (const [n, h] of bodies.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) { const ex = n.replace(/\.pdf$/i, ""); bodyFiles[ex] = h; exams.push(ex); } }
     exams.sort(); if (!exams.length) throw new Error("no answers");
   } catch (e) { $("err1").textContent = "The grading folder is incomplete (it needs exam\\exam.json and the answers): run Sort and match again and choose In GradeLoop."; log("STOP: " + e.message); return; }
+  // homework or a lab: exam.json, made by Publish, says which (words 1.0, the ruling of 24 December, 19:05)
+  if (exam.kind && exam.kind !== "exam") $("worksOn").innerHTML = "It works on the <code>grading</code> folder that Take in student files made inside the assignment folder: the answers by number only.";
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions, ${exams.length * Q.length} answers.`;

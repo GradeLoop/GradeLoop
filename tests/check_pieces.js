@@ -2,6 +2,7 @@
 // docs/ASSIGNMENT_ROUTE_INTERFACE.md, section 2).
 //   PC1 to PC4  Grade on the exam folder: a typed answer with two images, one empty; one score; an exam's box as before
 //   PC5 to PC7  the package: every piece, nothing of another question; the assistant grader's page shows them
+//   PC8         the words on homework, on Check for names and Return
 //
 //   cd <the GradeLoop folder>
 //   node tests/check_pieces.js         (Playwright, one worker; under a minute)
@@ -72,6 +73,12 @@ const GLPB = require("../gl_publish.js");
     check("PC5 the package carries every piece of its question, and nothing of the other question", J(names) === J(["991", "992"].flatMap(k => ["q00.png", "q00_2.png", "q00_3.png"].map(q => `crops/${k}/${q}`)).sort()), J(names));
     await open("pc99_pkg", "package"); await question(0); const s3 = await cards();
     check("PC6 the assistant grader's page shows the same pieces under one score", right(s3), J(s3));
+    // the coordinator's words of 24 December, 19:05, on homework
+    await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("pc99_hw"); for (const [f, n, t] of [["identity", "matches.csv", "exam_number,student_number,name,outcome\n991,99-1,Tester99 One,matched\n"], ["classlist", "classlist.csv", "student_id,name\n99-1,Tester99 One\n99-2,Tester99 Two\n"]]) { const w = await (await (await d.getDirectoryHandle(f, { create: true })).getFileHandle(n, { create: true })).createWritable(); await w.write(t); await w.close(); } await GLW.DB.set("exam-folder", d); });
+    const at = async pg => { await p.goto(B + pg + "?noauto=1"); await p.waitForTimeout(900); await p.click("[data-open]"); };
+    await at("GradeLoop_names.html"); await until(() => /Take in student files/.test(document.getElementById("worksOn").textContent)); const w1 = await p.textContent("#worksOn");
+    await at("GradeLoop_return.html"); await until(() => /Class list/.test(document.getElementById("checklist").textContent)); const w2 = await p.textContent("#checklist"), src = fs.readFileSync(path.join(ROOT, "GradeLoop_return.html"), "utf8");
+    check("PC8 on homework, Check for names says which folder it works on, and Return counts a student with no file handed in, in the coordinator's words", w1 === "It works on the grading folder that Take in student files made inside the assignment folder: the answers by number only." && /2 students; 1 with no file handed in/.test(w2) && !/with no exam/.test(w2) && src.includes('"graded assignments" : "graded exams"'), J([w1, w2]));
     check("PC7 no page errors", !errs.length, errs.join(" | "));
     await p.evaluate(async () => { const o = await navigator.storage.getDirectory(); for await (const n of o.keys()) if (n.startsWith("pc99_")) await o.removeEntry(n, { recursive: true }); });
   } catch (e) { check("the run", false, e && e.stack); }

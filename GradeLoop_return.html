@@ -105,6 +105,7 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   await checkFolder();
 } });
 let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], CKR = {}, gradedAnswers = 0, ungraded = 0;     // gradedAnswers: answers with a score, of the exams to return
+const isWork = () => !!(exam && exam.kind && exam.kind !== "exam");   // homework or a lab, as Publish wrote it in exam.json
 GLR.mount($("recordBox"), () => root, s => log(s));
 
 async function checkFolder() {
@@ -131,7 +132,7 @@ async function checkFolder() {
     const withExam = new Set(matches.filter(x => x.outcome === "matched").map(x => x.sid));
     const absent = roster.filter(r => !withExam.has(r.sid)).length;
     if (!haveIds) item("okmark", "Class list", `${roster.length} students (who has an exam is known once Sort and match has written identity\\matches.csv)`);
-    else item(absent ? "warnmark" : "okmark", "Class list", `${roster.length} students; ${absent} with no exam (marked no_exam in grades.csv)`);
+    else item(absent ? "warnmark" : "okmark", "Class list", `${roster.length} students; ${absent} ${isWork() ? "with no file handed in" : "with no exam"} (marked no_exam in grades.csv)`);
   } catch (e) { ready = false; item("badmark", "Class list", "no <code>classlist\\classlist.csv</code> (student_id, name): Sort and match makes it"); }
   try {
     // the graders' results: results\qNN.csv in the grading folder, one file per question; the last line for an answer is its grade
@@ -284,7 +285,7 @@ async function makeReturns() {
   await GLW.writeFile(ret, "grades.csv", lines.join("\n") + "\n");
   $("prog").classList.add("hide"); $("done").classList.remove("hide");
   $("doneHead").textContent = PARTLY ? `${toReturn.length} returns made (partly graded)` : "Ready to return";
-  $("doneText").innerHTML = `<span class="ok">${toReturn.length} graded exams</span> in <code>return</code>, one PDF per student, named by student number and name, plus <code>grades.csv</code>: ${count.graded} graded, ${count.partial} partly graded, ${count.no_exam} with no exam.`;
+  $("doneText").innerHTML = `<span class="ok">${toReturn.length} ${isWork() ? "graded assignments" : "graded exams"}</span> in <code>return</code>, one PDF per student, named by student number and name, plus <code>grades.csv</code>: ${count.graded} graded, ${count.partial} partly graded, ${count.no_exam} ${isWork() ? "with no file handed in" : "with no exam"}.`;
   log(`returns written: ${toReturn.length}; grades.csv rows ${people.length} (${count.graded} graded, ${count.partial} partial, ${count.no_exam} no exam)`);
   lmsOut(ret);
 }
