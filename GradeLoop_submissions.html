@@ -76,7 +76,7 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 
 // ---------------------------------------------------------------- the words
 // Every sentence of this page is the coordinator's (E107), by its key in GRADELOOP_WORDS_ASSIGNMENT_ROUTE_1.0.md, section 2,
-// with the additions of 24 December, 16:10, exactly as written there. {name} is a fact the page fills in. tests/check_submissions.js checks that every key used is here.
+// with the additions of 24 December, 16:10 and 18:25, exactly as written there. {name} is a fact the page fills in. tests/check_submissions.js checks that every key used is here.
 const WORDS = {
   "19 name": "Take in student files",
   "19 sentence": "Bring in the files students handed in through Canvas. GradeLoop checks each file, keeps names apart, and lays out the answers for grading.",
@@ -110,7 +110,8 @@ const WORDS = {
   "26 assignment": "This file is for a different assignment.",
   "26 files": "Part of this file changed after the app made the file, or the file has no record to check against.",
   "26 unit": "This file has an answer for a question this assignment does not have:",
-  "26 piece": "An answer does not match what the question takes: typed text, images, or the number of images.",
+  "26 piece": "An answer does not match what the question takes: typed text, images, or the number of images; or an image cannot be read.",
+  "26 no answers": "This file holds no answers.",
   "26 length": "An answer does not fit on one page:",
   "27 your name": "Your name, as the record of who decided:",
   "27 student": "Choose the student",
@@ -138,7 +139,7 @@ const WORDS = {
   "29 short row": "{number}, {unit}: {w} of {N} words"
 };
 const W = (key, vals = {}) => (WORDS[key] || "").replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "");
-const heldFor = (code, n) => n ? W("26 " + code) : W("26 " + code).replace(/:$/, ".");       // nothing listed below it: no colon
+const heldFor = (code, n) => n ? W("26 " + code) : code === "unit" ? W("26 no answers") : W("26 " + code).replace(/:$/, ".");       // nothing listed below it: no colon; "unit" lists nothing only when the file has no answers section
 const reason = e => String(e && e.message ? e.message : e).trim().replace(/\.$/, "");       // 24 stopped brings its own full stop
 document.querySelectorAll("[data-w]").forEach(e => { e.textContent = W(e.dataset.w); });
 
