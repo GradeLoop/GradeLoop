@@ -76,6 +76,8 @@ def _glt_run(path, argv, work):
 
   const remember = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem("glt:" + k) || "{}"); localStorage.setItem("glt:" + k, JSON.stringify(v)); } catch (e) { return {}; } };
 
+  // what a transformer asks for, in its own words; for homework or a lab (work), "the assignment" (coordinator, 25 December 2026, 00:30)
+  const wants = (C, work) => { const t = C.input || "the export from your learning system"; return work ? t.replace("the exam's assignment", "the assignment") : t; };
   function panel(el, o) {
     const id = "glt" + Math.random().toString(36).slice(2, 7), $ = s => el.querySelector(s);
     let chosen = null, mine = null, exportFile = null, M = null;
@@ -128,7 +130,7 @@ def _glt_run(path, argv, work):
     async function inputBox(C) {
       const ex = o.exports ? await o.exports() : [];
       exportFile = ex.length === 1 ? ex[0] : null;
-      const want = esc(C.input || "the export from your learning system"), give = `<br><span class="muted">It takes ${want}.</span>`;
+      const want = esc(wants(C, o.work)), give = `<br><span class="muted">It takes ${want}.</span>`;
       if (ex.length > 1) {
         $(".glt-in").innerHTML = `From: <select class="glt-ex">${ex.map((f, k) => `<option value="${k}">${esc(f.name)}</option>`).join("")}</select>${give}`;
         exportFile = ex[0]; $(".glt-ex").onchange = e => { exportFile = ex[+e.target.value]; };
@@ -185,5 +187,5 @@ def _glt_run(path, argv, work):
     .glt button.quiet { background:transparent; color:var(--accent, #022851); padding:6px 12px; }
     .glt .glt-howto { border-left:4px solid var(--accent, #022851); background:var(--card, #f5f6f8); border-radius:6px; padding:8px 12px; margin:8px 0; }`;
   document.head.appendChild(css);
-  window.GLT = { panel, list, run, meta, python };
+  window.GLT = { panel, wants, list, run, meta, python };
 })();

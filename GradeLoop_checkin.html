@@ -249,7 +249,7 @@
 
 <!-- 5a The agreement -->
 <section id="v-agreement" data-view data-gl-screen="checkin-agreement">
-  <h1 tabindex="-1">Your exam's agreement</h1>
+  <h1 tabindex="-1" id="agHead">Your exam's agreement</h1>
   <div class="badge" id="agBadge"></div>
   <p class="err" id="agStale"></p>
   <p id="agreementReminder" class="lead"><b>Check every line and change what is wrong.</b></p>
@@ -477,6 +477,7 @@ function refresh() {
   $("aiLine").textContent = svc === "none" ? "People grade every answer. No AI provider is used." : "Your key is asked for at grading time and never saved.";
   $("providerFacts").innerHTML = GLC.providerFacts(C).map(x => `<p class="muted" data-provider-fact="${x.provider}">${esc(x.text)}</p>`).join("");
   $("paperLine").classList.toggle("hide", C.grading.grade_in !== "paper");
+  setText($("solutionsLine"), GLW.isOnline(C) ? "Your prepared folder brings its own solutions and rubrics; you approve them on Bring in your exam." : "You will make the solutions and rubrics before the exam is given: right after the print file, in GradeLoop's grading page.");
   const nB = GLC.booklets(C); setText($("e_booklets"), nB == null ? "" : `${nB} booklets`);
   // Your path, redrawn on every tick: the step names of this route, in order (the board's path for the same answers)
   $("svcPath").innerHTML = GLC.pathOf(C).map(id => `<span>${esc(GLW.stepOf({ work: GLC.isWork(C) }, id).name)}</span>`).join("");
@@ -731,6 +732,7 @@ $("bSaveChanges").onclick = async () => {
 // a job done on a step's own page, not in the check-in: its line opens that page (an assignment's Take in student files)
 const stepLink = id => { const t = GLW.stepTarget({ work: true, route: "prepared_folder", items: [] }, id); return ` <a href="${t.page}" data-gl-step="${id}">${esc(t.name)} ›</a>`; };
 async function drawAgreement() {
+  $("agHead").textContent = `Your ${GLW.isOnline(C) ? "assignment" : "exam"}'s agreement`;
   const L = GLC.agreementLines(C);
   // signing again: each line that changed since the last signature is marked "changed" (finding 9)
   let signedHTML = null;

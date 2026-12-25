@@ -1273,7 +1273,7 @@ function aiBar() {
   el.classList.remove("hide");
   const todo = sure.filter(ex => !isGraded(ex));
   if (aiAccepted !== null && !todo.length) {
-    el.innerHTML = `<span id="acceptDone">Filled ${GLW.count(aiAccepted, "answer")} with the AI's suggestion; left ${aiKept} you graded by hand as they were.</span> Each now shows its score. Check them against the handwriting; change any by clicking its rubric items.` +
+    el.innerHTML = `<span id="acceptDone">Filled ${GLW.count(aiAccepted, "answer")} with the AI's suggestion; left ${aiKept} you graded by hand as they were.</span> Each now shows its score. Check them against the ${typedNow() ? "answers" : "handwriting"}; change any by clicking its rubric items.` +
       (uns.length ? ` <b>${uns.length} answer${uns.length === 1 ? " is" : "s are"} marked Unsure</b> (at the end): grade ${uns.length === 1 ? "it" : "them"} yourself.` : "");
     GLW.done(el, true); return;
   }

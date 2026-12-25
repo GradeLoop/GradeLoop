@@ -139,6 +139,7 @@ const placeNext = n => { const el = $("readerNext"), to = $(n === 4 ? "readerNex
 const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); placeNext(n); };
 
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate on Suggest (S4, narrowed by S6)   // examFolder: null when a grading folder is opened on its own
+const isWork = () => !!(exam && exam.kind && exam.kind !== "exam");   // homework or a lab, as Publish wrote it in exam.json
 // Read's prompt for an assignment's typed answer is its own file with its own SHA-256 (E144); every other box's is read.md
 const promptOf = (step, b) => step === "read" && /^typed\b/.test(b.answer_type || "") ? "read_typed" : step;
 let AI = {}, RUB = {}, PROMPT = {}, job = null, stopping = false;
@@ -518,7 +519,7 @@ async function prepare(step) {
   $("cTitle").textContent = step === "read" ? "Read: before anything is sent" : "Suggest: before anything is sent";
   const perQ = plan.qs.map(i => `${esc(Q[i].name)}: ${work.filter(w => w.i === i).length} answers`).join("; ");
   $("cWhat").innerHTML = `<p style="margin:0 0 6px"><b>${work.length * runs} API calls</b> to <b>${esc(svc.label)}</b>${runs > 1 ? ` (each answer twice: where the two disagree, the answer is marked Unsure for the grader)` : ""}.</p>
-    <p style="margin:0 0 6px">Each call sends: the prompt below; the question as printed (an image cut from the blank exam); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? "; its typed reading; the rubric" : ""}. No names, no ID numbers, no class list, no booklet numbers, no other answers.</p>
+    <p style="margin:0 0 6px">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? "; its typed reading; the rubric" : ""}. No names, no ID numbers, no class list, ${isWork() ? "no numbers or names" : "no booklet numbers"}, no other answers.</p>
     <p style="margin:0">${perQ}.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
   const pk = [...new Set(plan.qs.map(i => promptOf(step, Q[i])))];   // an assignment may need both of Read's
   $("cPrompt").textContent = pk.map(k => kindLine(step) + PROMPT[k].text).join("\n\n"); $("cSha").textContent = `(${pk.map(k => `prompts\\${k}.md, SHA-256 ${PROMPT[k].sha.slice(0, 12)}…`).join("; ")})`;

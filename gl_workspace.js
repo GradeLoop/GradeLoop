@@ -66,7 +66,8 @@
   ];
   const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
   // Homework or a lab (S.work, E133) goes round the same loop; two steps have their own names. An exam reads STEP as ever.
-  const WORK_STEP = { examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
+  const WORK_STEP = { checkin: { needs: "Answer the questions this assignment needs, then review and sign its agreement." },
+    author: { needs: "GradeLoop checks your prepared assignment and its answer units; you approve them and publish the student file." }, examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
   const stepOf = (S, id) => S && S.work && WORK_STEP[id] ? { ...STEP[id], ...WORK_STEP[id] } : STEP[id];
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
   // homework or a lab from a prepared folder: published for the Student Submission app, never printed or scanned (E133). One
@@ -193,7 +194,7 @@
   <text class="mark" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
   ${mode === "step" || mode === "mini" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
-</svg>`) + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI provider and assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
+</svg>`) + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>${S && S.work ? "numbers only, no names" : "booklet numbers only"}: what the AI provider and assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
   }
   // The exam's name in the loop's middle is never clipped (addendum 17, L3): it wraps at a word or after an underscore
   // (never inside a word, A4); a name still wider than the box is drawn smaller until it fits.
@@ -737,7 +738,7 @@
       const cf = k ? await jsonOf(ex, "record", "certifications.json") : null, run = cf && Array.isArray(cf.runs) ? cf.runs.filter(r => r.version === k).at(-1) : null, cert = !!(run && run.ok);
       const who = await whoGrades(ex);    // who grades is asked here, right after the approval; an exam already printed is past it (E106)
       add({ id: "intake", step: "1a", title: S.work ? "Assignment brought in and approved" : "Exam brought in and approved", href: PAGES.intake, done: (cert && (who.saved || !who.applies)) || !!printFile,
-        detail: cert ? `version ${k} approved and checked` : k ? `version ${k}: GradeLoop's check of its own files has not passed` : "Bring in your exam: the folder, the answer units, one approval" });
+        detail: cert ? `version ${k} approved and checked` : k ? `version ${k}: GradeLoop's check of its own files has not passed` : S.work ? "Bring in your assignment: the folder, the answer units, one approval" : "Bring in your exam: the folder, the answer units, one approval" });
     } else add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
     if (S.work) add({ id: "print", step: "1b", title: "Publish", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Not published yet" });
     else add({ id: "print", step: "1b", title: "Print file made", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Print: one booklet per student" });
@@ -848,7 +849,7 @@
     // the instructor's own last part: the grades imported into the learning system and the graded exams given out, ticked Done on
     // the Return page (return\sent_to_lms.json). Made returns again after that tick: the line is red again.
     const sent = await jsonOf(ex, "return", "sent_to_lms.json"), sentOk = !!(sent && rc && Date.parse(sent.at) >= rc.lastModified - 2000);
-    add({ id: "sent", step: "", you: true, title: "You: grades and graded exams to your students", href: PAGES.ret, done: sentOk,
+    add({ id: "sent", step: "", you: true, title: S.work ? "You: grades and graded assignments to your students" : "You: grades and graded exams to your students", href: PAGES.ret, done: sentOk,
       detail: sentOk ? `done ${new Date(sent.at).toLocaleDateString()}${sent.by ? ", by " + esc(sent.by) : ""}${sent.lms ? " (" + esc(sent.lms) + ")" : ""}`
         : sent && rc ? "the returns were made again after you ticked Done: send the new grades, then tick Done again (Return page)"
         : "make the file for your learning system and import it there, give each student their PDF, then tick Done (Return page)" });

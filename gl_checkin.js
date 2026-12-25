@@ -657,11 +657,11 @@ My change:
   // One line per thing GradeLoop does, and per job of the instructor, from the saved answers only. page: where the line
   // was set (its link), or null for a line that is always true.
   function agreementLines(c0) {
-    const c = load(c0), ps = privacyState(c), g = c.grading, s = c.services, will = [], you = [];
+    const c = load(c0), ps = privacyState(c), g = c.grading, s = c.services, hw = GLW.isOnline(c), will = [], you = [];     // hw: homework or a lab, published; the words of 25 December 2026, 00:10
     const nB = c.exam.printing.booklets, paper = PAPER_NAME[c.exam.printing.paper] || "";
-    will.push({ text: s.print ? `Format the exam and print ${nB != null ? nB + " booklets" : "one booklet per student"}${paper ? ` on ${paper} paper` : ""}, with QR codes.` : "Format the exam.", page: "exam" });
-    if (ps.on.check_questions) will.push({ text: "Check every question for personal information before the exam can be printed.", page: studentWork(c) ? "privacy" : null });
-    if (s.scan_in) will.push({ text: "Put every scanned page back in its booklet and match each booklet to its student, on this computer.", page: "services" });
+    will.push({ text: hw ? "Format the assignment." : s.print ? `Format the exam and print ${nB != null ? nB + " booklets" : "one booklet per student"}${paper ? ` on ${paper} paper` : ""}, with QR codes.` : "Format the exam.", page: "exam" });
+    if (ps.on.check_questions) will.push({ text: hw ? "Check every question for personal information before the assignment can be published." : "Check every question for personal information before the exam can be printed.", page: studentWork(c) ? "privacy" : null });
+    if (s.scan_in) will.push({ text: hw ? "Check each student file handed in, keep names apart, and lay out the answers by number, on this computer." : "Put every scanned page back in its booklet and match each booklet to its student, on this computer.", page: "services" });
     if (studentWork(c) && ps.on.names_check) will.push({ text: "Look for names in answers on this computer.", page: "privacy" });
     if (s.grade && g.grade_in === "gradescope") will.push({ text: "Make one PDF per student for Gradescope.", page: "grading" });
     if (s.grade && g.grade_in === "paper") will.push({ text: "Leave the grading to the graders, on the booklets themselves.", page: "grading" });
@@ -687,9 +687,9 @@ My change:
     }
     if (s.return && g.grade_in !== "paper") will.push({ text: `Return one graded PDF per student${c.persona.learning_system !== "paper" ? `, and the grades file for ${LS_NAME(c)}` : ""}.`, page: "persona" });
     will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI provider.", page: null });
-    will.push({ text: "Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which AI provider, and when.", page: null });
+    will.push({ text: `Keep a record of use: record_of_use.html in the ${hw ? "assignment" : "exam"} folder, listing what was sent, to which AI provider, and when.`, page: null });
 
-    if (s.scan_in && GLW.isOnline(c)) you.push({ text: `After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder,${ps.on.one_class_list ? "" : " and"} take the submissions in on Take in student files${ps.on.one_class_list ? ", and delete every other copy of the gradebook export" : ""}.`, page: null, step: "scan" });
+    if (s.scan_in && hw) you.push({ text: `After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder,${ps.on.one_class_list ? "" : " and"} take the submissions in on Take in student files${ps.on.one_class_list ? ", and delete every other copy of the gradebook export" : ""}.`, page: null, step: "scan" });
     else if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
     if (studentWork(c) && ps.on.names_check) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
     const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c);
@@ -710,7 +710,7 @@ My change:
 <title>GradeLoop agreement: ${esc(title)}</title>
 <style>body{font:15px/1.5 Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d1d1f}h1{font-size:21px;color:#022851}h2{font-size:17px;margin-top:22px}
 .badge{display:inline-block;padding:4px 10px;border-radius:12px;color:#fff;font-weight:700}.m{color:#555}.sig{margin-top:26px;border-top:1px solid #ccc;padding-top:10px}</style></head><body>
-<h1>Your exam's agreement: ${esc(title)}</h1>
+<h1>Your ${GLW.isOnline(c) ? "assignment" : "exam"}'s agreement: ${esc(title)}</h1>
 <p><span class="badge" style="background:${L.shade}">${esc(L.badge.text)}</span></p>
 <h2>GradeLoop will</h2>
 <ul>${L.will.map(li).join("\n")}</ul>
