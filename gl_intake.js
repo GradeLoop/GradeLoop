@@ -47,14 +47,15 @@
     "1": "{units}: GradeLoop does not know this answer tag. Use one of: [typed], [typed, at least N words], [image], [image, up to N], [typed and image], [typed and image, up to N].",
     "1b": "{units}: a tag goes at the end of an answer unit's heading, not on a question with parts. Move the tag to each part.",
     "2": "{units}: GradeLoop does not take this kind of answer. Ask for the answer as typed text, an image, or both.",
+    "3": "{units}: an exam is printed and answered by hand, so every answer unit is [handwritten]. Remove the tag, or make this an assignment instead of an exam.",
+    "4": "{units}: handwritten assignments come in a later release of GradeLoop. Change the tag to [typed], [image] or [typed and image].",
     "5": "Words: a whole number from {range}. A typed answer holds at most about 800 words.",
     "5b": "Images: a whole number from {range}.",
     "5c": "{units}: two dollar signs on one line are read as math in the Student Submission app. Write \"USD 5\" or \"5 dollars\" instead of \"$5\".",
     "5d": "{units}: students see this table as typed text, not as a table. If the layout matters, give the table as a figure.",
     "5e": "An assignment takes at most 8 images in all, and at most 5 for one answer unit.",
     "8": "{name}: an image is graded by people only in this release." };
-  // a key with no words yet shows its placeholder, and check_placeholders fails
-  const WAIT = (n, what) => SAY[n] ? SAY[n].replace(/\{\w+\}/, () => what) : `\u27E8WORDS ${n}\u27E9 ${what}.`;
+  const WAIT = (n, what) => SAY[n].replace(/\{\w+\}/, () => what);
   const EOF_LINE = /^\s*END OF FILE\s*$/;
   // points are compared exactly: decimals are held as thousandths
   const milli = v => Math.round(parseFloat(v) * 1000);

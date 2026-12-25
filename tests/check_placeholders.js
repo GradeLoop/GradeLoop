@@ -11,4 +11,8 @@ let n = 0, bad = 0; const check = (t, ok, d) => { n++; if (!ok) bad++; console.l
 check("W0 the sign is recognised, written out or as an escape", ["\u27E8WORDS 5\u27E9", "\\u27E8WORDS ${n}\\u27E9"].every(s => SIGN.test(s)) && !SIGN.test("words"), "");
 const left = files.flatMap(f => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => SIGN.test(l) ? `${f}:${i + 1}` : null).filter(Boolean));
 check(`W1 none of the ${files.length} files holds a placeholder for words still to come`, files.length > 30 && !left.length, `${left.length} lines: ${left.join(", ")}`);
+// gl_intake.js keeps its words by key: a key it uses and does not have would stop the gate
+{ const g = fs.readFileSync(path.join(ROOT, "gl_intake.js"), "utf8"), say = g.slice(g.indexOf("const SAY = {"), g.indexOf("const WAIT =")), have = [...say.matchAll(/^\s*"(\w+)": "/gm)].map(m => m[1]);
+  const used = [...new Set([...g.matchAll(/WAIT\("?(\w+)"?,/g), ...g.matchAll(/stopOn\("[\w-]+", "?(\d\w*)"?,/g), ...g.matchAll(/ \? (\d) : "(\w+)", `/g)].flatMap(m => m.slice(1)).filter(k => k && /^\d/.test(k)))];
+  check(`W2 every key gl_intake.js uses has its words (${used.sort().join(", ")})`, used.length >= 9 && used.every(k => have.includes(k)), used.filter(k => !have.includes(k)).join(", ")); }
 console.log(bad ? `\nFAIL (${bad} of ${n} checks failed)` : `\nPASS: ${n} checks`); process.exit(bad ? 1 : 0);
