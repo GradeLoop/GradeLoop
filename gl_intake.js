@@ -42,7 +42,19 @@
   const takesText = a => a === "typed" || a === "typed_and_image", takesImage = a => a === "image" || a === "typed_and_image";
   // the coordinator writes every word on a screen (E107): these lines wait for them, by their number in
   // docs/ASSIGNMENT_ROUTE_INTERFACE.md, section 4. No release goes out while a line here still holds a placeholder.
-  const WAIT = (n, what) => `\u27E8WORDS ${n}\u27E9 ${what}.`;
+  // The coordinator's words for the assignment route (words 1.0, E107), by their key; {...} is what the program fills in.
+  const SAY = {
+    "1": "{units}: GradeLoop does not know this answer tag. Use one of: [typed], [typed, at least N words], [image], [image, up to N], [typed and image], [typed and image, up to N].",
+    "1b": "{units}: a tag goes at the end of an answer unit's heading, not on a question with parts. Move the tag to each part.",
+    "2": "{units}: GradeLoop does not take this kind of answer. Ask for the answer as typed text, an image, or both.",
+    "5": "Words: a whole number from {range}. A typed answer holds at most about 800 words.",
+    "5b": "Images: a whole number from {range}.",
+    "5c": "{units}: two dollar signs on one line are read as math in the Student Submission app. Write \"USD 5\" or \"5 dollars\" instead of \"$5\".",
+    "5d": "{units}: students see this table as typed text, not as a table. If the layout matters, give the table as a figure.",
+    "5e": "An assignment takes at most 8 images in all, and at most 5 for one answer unit.",
+    "8": "{name}: an image is graded by people only in this release." };
+  // a key with no words yet shows its placeholder, and check_placeholders fails
+  const WAIT = (n, what) => SAY[n] ? SAY[n].replace(/\{\w+\}/, () => what) : `\u27E8WORDS ${n}\u27E9 ${what}.`;
   const EOF_LINE = /^\s*END OF FILE\s*$/;
   // points are compared exactly: decimals are held as thousandths
   const milli = v => Math.round(parseFloat(v) * 1000);

@@ -738,12 +738,13 @@ My change:
   // The path: the step names on this exam's route (GLW.stepPath, the one table). "You are here": Check-in until the
   // agreement is signed; then, with status (GLW.examStatus of the exam folder), the step of the first line still to do
   // (GLW.hereStep, the same answer as Where am I?); signed without status: Typeset. Steps before it are done.
+  const isWork = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam");   // homework or a lab: two steps have their own names
   const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy).names_check);
   function board(c0, status = null) {
     const c = load(c0), s = c.services, g = c.grading, path = pathOf(c);
     const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement && !s.format_only ? "checkin" : "author";
     const at = here === "done" ? path.length : path.indexOf(here);
-    const steps = path.map((id, i) => ({ id, name: GLW.STEP[id].name, state: i < at ? "done" : i === at ? "here" : "later" }));
+    const steps = path.map((id, i) => ({ id, name: GLW.stepOf({ work: isWork(c) }, id).name, state: i < at ? "done" : i === at ? "here" : "later" }));
     const go = here === "done" ? null : GLW.continueStep(here), sol = status && Array.isArray(status.items) ? GLW.solutionsNext(status, path) : null;   // the solutions and rubrics: Continue opens Grade (addendum 18)
     // the step's page and name by the exam's route (P1): a prepared folder goes to Bring in your exam until version 1 is certified
     const tg = go ? GLW.stepTarget(status && Array.isArray(status.items) ? status : { route: c.exam.source === "prepared_folder" ? "prepared_folder" : "author", items: [] }, here) : null;
@@ -754,7 +755,7 @@ My change:
     if (s.grade && g.grade_in === "gradescope") tokens.push("Gradescope"); else if (s.grade && g.grade_in === "paper") tokens.push("On paper");
     if (aiGrade) tokens.push(g.ai.service === "bedrock" ? "Bedrock" : "Anthropic");
     return { title: examTitle(c) || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
-      hereName: here === "done" ? "" : GLW.STEP[here].name, continueTo: go, continueName: sol ? sol.name : tg ? tg.name : "", page: sol ? sol.href : tg ? tg.page : null,
+      hereName: here === "done" ? "" : GLW.stepOf({ work: isWork(c) }, here).name, continueTo: go, continueName: sol ? sol.name : tg ? tg.name : "", page: sol ? sol.href : tg ? tg.page : null,
       continueScreen: sol ? "solutions" : tg ? tg.screen : null,
       needs: here === "done" ? "" : GLW.STEP[here].needs, tokens };
   }
@@ -788,7 +789,7 @@ My change:
   // A choice of "Start from the answers of": "<title>, <term> (<folder name>)"
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
-  const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf,
+  const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf, isWork,
     blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,

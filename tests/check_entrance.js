@@ -180,8 +180,13 @@ function examFolder(name, c, { signed = false } = {}) {
   const routes = [() => {}, c => C.tick(c, "print", false), c => C.tick(c, "grade", false), c => C.tick(c, "scan_in", false), c => { c.services.ai_grading = false; }];
   check("V3 Your path is redrawn on every tick and matches the board's path for the same answers",
     /if \(el\.dataset && el\.dataset\.tick\) \{ GLC\.tick\(C, el\.dataset\.tick, el\.checked\); fill\(\); return; \}/.test(checkin)
-    && /\$\("svcPath"\)\.innerHTML = GLC\.pathOf\(C\)\.map\(id => `<span>\$\{esc\(GLW\.STEP\[id\]\.name\)\}<\/span>`\)/.test(checkin)
+    && /\$\("svcPath"\)\.innerHTML = GLC\.pathOf\(C\)\.map\(id => `<span>\$\{esc\(GLW\.stepOf\(\{ work: GLC\.isWork\(C\) \}, id\)\.name\)\}<\/span>`\)/.test(checkin)
     && routes.every(f => { const c = filled(f); return JSON.stringify(C.pathOf(c)) === JSON.stringify(C.board(c).steps.map(x => x.id)); }));
+  // words 1.0 with the additions of 24 December, 16:10: two steps, three small lines of the loop; an exam's as ever
+  { const hw = filled(c => { c.exam.source = "prepared_folder"; c.exam.kind = "homework"; }), ex = filled(() => {}), nm = c => C.board(c).steps.map(x => x.name), svg = c => W.loopSVG({ mode: "board", S: { path: C.pathOf(c), work: C.isWork(c), items: [], name: "zz99" } });
+    const old = ["Exam day", "Sort and match", "one booklet per student", "students write the exam", "scans in order, names apart"], neu = ["Hand in", "Take in student files", "one student file for all", "students hand in their files", "names kept apart"], shown = t => t.replace(/ data-[td]="[^"]*"/g, "").replace(/aria-label="[^"]*"/, "");
+    check("V3b homework or a lab: the board and the loop say Hand in and Take in student files, with the coordinator's small lines, and nowhere the exam's; an exam keeps its own", nm(hw).includes("Hand in") && nm(hw).includes("Take in student files") && nm(ex).includes("Exam day") && nm(ex).includes("Sort and match")
+      && neu.every(x => shown(svg(hw)).includes(">" + x + "<")) && old.every(x => !shown(svg(hw)).includes(x)) && old.every(x => shown(svg(ex)).includes(">" + x + "<")) && neu.every(x => !svg(ex).includes(x)), JSON.stringify([nm(hw), nm(ex)])); }
   check("V4 \"Start from the answers of\" only for a new exam, never on a change (finding 8)",
     /\$\("startFromRow"\)\.classList\.toggle\("hide", !\(mode === "new" && earlier\.length\)\);/.test(checkin) && (checkin.match(/startFromRow"\)\.classList/g) || []).length === 1
     && /\$\("bOnPages"\)\.onclick = \(\) => \{ mode = "change";/.test(checkin));

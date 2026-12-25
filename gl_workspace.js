@@ -65,6 +65,9 @@
     { id: "return", name: "Return", page: "GradeLoop_return.html", needs: "The grades file to import into your learning system, and each student's graded PDF to hand back. Then tick Done." },
   ];
   const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
+  // Homework or a lab (S.work, E133) goes round the same loop; two steps have their own names. An exam reads STEP as ever.
+  const WORK_STEP = { examday: { name: "Hand in" }, scan: { name: "Take in student files" } };
+  const stepOf = (S, id) => S && S.work && WORK_STEP[id] ? { ...STEP[id], ...WORK_STEP[id] } : STEP[id];
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
   function stepPath(services, namesCheck) {
     const s = services || {};
@@ -114,7 +117,7 @@
   }
   function loopMidHTML(S) {
     const at = hereStep(S, S.path || null);
-    return `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(STEP[at].name)}</span>`;
+    return `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(stepOf(S, at).name)}</span>`;
   }
   // ------------------------------------------------------------------ the loop: one drawing for every page (addendum 5, C3)
   // The door (no exam: Check-in gold, "Start here"), the board (this exam's progress, You are here, the key) and every step
@@ -131,6 +134,7 @@
     grade: [420, 320, 28, 420, 374, "middle", "a person decides every score"],
     return: [200, 320, 28, 200, 374, "middle", "graded PDFs, grades file"],
   };   // every label below its point, on every page (addendum 17, L1): above the bottom row, a label met the purple arc
+  const LOOP_WORK_SMALL = { author: "one student file for all", examday: "students hand in their files", scan: "names kept apart" };   // an assignment's
   // the step pages' loop has no small lines and no centre text (addendum 7, E6): these labels move clear of their points
   const LOOP_STEP_LABEL = { checkin: [88, 20, "middle"], names: [728, 196, "end"] };
   const LOOP_HOVER = { checkin: "Your answers for this exam, and the agreement you sign, before anything else. No student work yet.",
@@ -145,8 +149,8 @@
     const mode = o.mode || "door", S = o.S || null, path = S && S.path ? S.path : null;
     const at = o.here || (S ? hereStep(S, path) : null), idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
     const order = STEPS.map(x => x.id);
-    const pts = STEPS.map(st => {
-      const [x, y, r, lx0, ly0, anchor0, small] = LOOP_AT[st.id], [lx, ly, anchor] = (mode === "step" && LOOP_STEP_LABEL[st.id]) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
+    const pts = STEPS.map(x => stepOf(S, x.id)).map(st => {
+      const [x, y, r, lx0, ly0, anchor0, small0] = LOOP_AT[st.id], small = (S && S.work && LOOP_WORK_SMALL[st.id]) || small0, [lx, ly, anchor] = (mode === "step" && LOOP_STEP_LABEL[st.id]) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
       // an exam with no check-in has no path: every step on it, in the table's order (as 1.1)
       const j = path ? i : order.indexOf(st.id), k = path ? idx : at === "done" ? order.length : order.indexOf(at);
       // an exam made before the check-in has no check-in to be done: its Check-in point plain (lit), neither done nor to do
@@ -163,8 +167,8 @@
     const mid = mode === "door" ? `<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
       : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
       : mode === "board" ? `<b>${loopName(S)}</b>`   // the board says "You are here" once, in its line under the loop (addendum 17, L2)
-      : `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(STEP[at].name)}</span>`;
-    const title = STEPS.map(x => x.name).join(", then ") + ", and back to the students";
+      : `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(stepOf(S, at).name)}</span>`;
+    const title = STEPS.map(x => stepOf(S, x.id).name).join(", then ") + ", and back to the students";
     return `<svg viewBox="-150 -44 1110 464" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
   <path class="seg none" d="M200,60 L420,60"/>
   <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
@@ -210,7 +214,7 @@
       const it = ((S && S.items) || []).find(x => x.id === "intake");
       return it && it.done ? { page: "GradeLoop_print.html", name: S.work ? "Publish" : "Proof", screen: S.work ? "publish" : "proof" } : { page: "GradeLoop_intake.html", name: "Bring in your exam", screen: "intake-folder" };
     }
-    return { page: STEP[id].page, name: STEP[id].name, screen: CONTINUE_SCREEN[id] || id };
+    return { page: STEP[id].page, name: stepOf(S, id).name, screen: CONTINUE_SCREEN[id] || id };
   }
   // the screen a step's page opens on, for data-gl-continue (interface section 0)
   const CONTINUE_SCREEN = { checkin: "checkin", author: "print-folder", scan: "scan", names: "names-check", reader: "reader", grade: "grade", return: "return" };
@@ -723,7 +727,7 @@
       add({ id: "intake", step: "1a", title: "Exam brought in and approved", href: PAGES.intake, done: (cert && (who.saved || !who.applies)) || !!printFile,
         detail: cert ? `version ${k} approved and checked` : k ? `version ${k}: GradeLoop's check of its own files has not passed` : "Bring in your exam: the folder, the answer units, one approval" });
     } else add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
-    if (S.work) add({ id: "print", step: "1b", title: "⟨WORDS 16a⟩ Published", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "⟨WORDS 16b⟩" });
+    if (S.work) add({ id: "print", step: "1b", title: "Publish", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Not published yet" });
     else add({ id: "print", step: "1b", title: "Print file made", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Print: one booklet per student" });
     // the solutions stage, before Exam day (E10); put off, it is not where you are until Sort and match is done (E3)
     const SL = await solutionsState(ex), scanned = !!(await jsonOf(ex, "output", "record.json"));
@@ -862,7 +866,7 @@
   function stageName(id, S) {
     if (id === "solutions") return GLSx().taskName("solutions");
     if (id === "author" && S && S.route === "prepared_folder") return "Bring in your exam and Print";
-    return STEP[id].name;
+    return stepOf(S, id).name;
   }
   // the stage a line is drawn under: as itemStep, except that the solutions line has a stage of its own until the exam
   // is scanned in (then Grade, E16)
@@ -1271,7 +1275,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

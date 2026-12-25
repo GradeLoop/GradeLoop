@@ -129,6 +129,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
       /look/.test(f6after.head) && f6after.go === null && f6after.look === null && f6after.boxes === 2 && !f6after.checking && (await readJ("grading", "ai", "blank.json")) === null, JSON.stringify(f6after));
     const blankShown = await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, 60000);
     await until(() => !document.body.hasAttribute("data-gl-busy"), null, 30000);
+    await until(() => (window.__busy.at(-1) || {}).busy === null, null, 10000);   // __busy is sampled once a frame: the frame after the search has to come first
     const busy1 = await p.evaluate(() => window.__busy);
     check("busy: the blank-box page carries data-gl-busy=\"1\" while it looks for blank boxes, and loses it once they are listed",
       busy1.some(x => x.busy === "1" && /^Looking for blank/.test(x.head)) && !busy1.some(x => x.busy !== "1" && /^Looking for blank/.test(x.head)) && busy1.at(-1).busy === null && /look/.test(busy1.at(-1).head), JSON.stringify(busy1.slice(-2)));

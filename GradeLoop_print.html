@@ -133,12 +133,12 @@
 
 <!-- An assignment (homework, a lab) ends here in place of the proof and the print file: the student package (E133) -->
 <section id="vP" data-gl-screen="publish" class="hide">
-  <h2>⟨WORDS 10a⟩ Publish</h2>
-  <p class="lead">⟨WORDS 10b⟩</p>
+  <h2>Publish</h2>
+  <p class="lead">Make the student file that students open in the Student Submission app. Your solutions and rubric stay on this computer.</p>
   <p id="pubBefore" class="hide" role="status"></p>
   <div class="pages" id="pubPages"></div>
-  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>⟨WORDS 11a⟩ (your name):</b></label><input id="p_by" autocomplete="name"></div></div>
-  <button id="publish">⟨WORDS 11b⟩ Publish</button> <button id="pubBack" class="quiet">Back to the questions</button>
+  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Your name, as the record of who published:</b></label><input id="p_by" autocomplete="name"></div></div>
+  <button id="publish">Publish the student file</button> <button id="pubBack" class="quiet">Back to the questions</button>
   <p class="err hide" id="pubStop" role="alert"></p>
   <div id="pubDone" class="hide" role="status"><p id="pubSaid"></p><p id="pubNext"></p></div>
 </section>
@@ -1330,34 +1330,34 @@ const pubStop = (text, code) => { const el = $("pubStop"); el.textContent = text
 let PUBIMG = [];
 async function openPublish() {
   pubStop(""); $("pubDone").classList.add("hide"); show("P"); GLW.nameFromCheckin($("p_by"), CKV && CKV.f_by); PF.published = false; paintReq();
-  PUBIMG = await questionImages(); $("pubPages").innerHTML = "";
+  $("choose").textContent = "Choose the assignment folder"; PUBIMG = await questionImages(); $("pubPages").innerHTML = "";
   PUBIMG.forEach((c, i) => { const f = document.createElement("figure"), cap = document.createElement("figcaption"); c.style.maxWidth = "100%"; cap.textContent = INTAKE.rec.units[i] ? INTAKE.rec.units[i].name : ""; f.append(c, cap); $("pubPages").append(f); });
   const before = await jsonAt("exam/publish.json"), last = Array.isArray(before) ? before.at(-1) : null;
-  $("pubBefore").classList.toggle("hide", !last); $("pubBefore").textContent = last ? `⟨WORDS 15⟩ ${last.file}, ${GLR.humanDate(last.published_at)}, version ${last.version}` : "";
+  $("pubBefore").classList.toggle("hide", !last); $("pubBefore").textContent = last ? `Already published: ${last.file}, ${GLR.humanDate(last.published_at)}, version ${last.version}. Students who opened the earlier file can still hand in; GradeLoop records which version each student used.` : "";
 }
 async function publish() {
   pubStop(""); if (!$("p_by").value.trim()) return;
-  const q = await questionGate(); if (!q.ok) return pubStop("⟨WORDS 13c⟩ " + q.problems.join(" "), "questions");
+  const q = await questionGate(); if (!q.ok) return pubStop("The questions are not signed off yet. " + q.problems.join(" "), "questions");
   const at = INTAKE.fp; if (!(await intakeCheck())) return;     // it stops on Confirm with its reason: a changed file, or a check that did not pass
-  if (INTAKE.fp !== at) return pubStop("⟨WORDS 13a⟩", "version-changed");
+  if (INTAKE.fp !== at) return pubStop("The assignment changed after the approval. Approve again, then publish.", "version-changed");
   const release = await GLW.lockExam(root); if (!release) return;
-  GLW.busy(true); $("vP").setAttribute("data-gl-busy", ""); $("pubSaid").textContent = "⟨WORDS 12a⟩"; $("pubDone").classList.remove("hide"); $("pubNext").innerHTML = "";
+  GLW.busy(true); $("vP").setAttribute("data-gl-busy", ""); $("pubSaid").textContent = "Making the student file..."; $("pubDone").classList.remove("hide"); $("pubNext").innerHTML = "";
   const stop = (t, code) => { $("pubDone").classList.add("hide"); pubStop(t, code); };
   try {
     // the approved version's own folder, read again as the gate read it: the words come from there, the types from the record
     const files = {}, walk = async (d, pre) => { for await (const [n, h] of d.entries()) { if (h.kind === "directory") await walk(h, pre + n + "/"); else { const b = await fileBytes(h); files[pre + n] = /\.md$/i.test(n) ? new TextDecoder().decode(b) : b; } } };
     await walk(await (await root.getDirectoryHandle("record")).getDirectoryHandle("pre_prepared"), "");
-    for (const [p, h] of Object.entries(INTAKE.rec.pre_prepared.files)) { const b = files[p]; if (b === undefined || await GLI.sha256Hex(b) !== h) return stop("⟨WORDS 13a⟩ " + p, "content-changed"); }
+    for (const [p, h] of Object.entries(INTAKE.rec.pre_prepared.files)) { const b = files[p]; if (b === undefined || await GLI.sha256Hex(b) !== h) return stop("The assignment changed after the approval. Approve again, then publish. " + p, "content-changed"); }
     const g = GLI.gate(files, { roles: ((await jsonAt("record/gate.json")) || {}).choices || {}, kind: INTAKE.rec.kind });
-    if (!g.ok) return stop("⟨WORDS 13a⟩ " + g.findings.filter(f => f.kind === "stop").map(f => f.text).join(" "), "gate");
+    if (!g.ok) return stop("The assignment changed after the approval. Approve again, then publish. " + g.findings.filter(f => f.kind === "stop").map(f => f.text).join(" "), "gate");
     const figures = Object.fromEntries(g.figures.map(f => [f.name, AU.figs[f.file.split("/").pop()]])), meta = metaOf(), rec = INTAKE.rec, fingerprint = INTAKE.fp;
     const pkg = GLPB.studentPackage({ rec, gate: g, meta, fingerprint, figures }), stray = GLPB.strayKeys(pkg), text = GLPB.packageText(pkg), bytes = new TextEncoder().encode(text);
-    if (stray.length) return stop("⟨WORDS 13d⟩ " + stray.join(", "), "stray-keys");
-    if (bytes.length > GLPB.MAX_BYTES) return stop(`⟨WORDS 13b⟩ ${(bytes.length / 1048576).toFixed(1)} MB`, "too-large");
+    if (stray.length) return stop("The student file could not be written. " + stray.join(", "), "stray-keys");
+    if (bytes.length > GLPB.MAX_BYTES) return stop(`The student file would be ${(bytes.length / 1048576).toFixed(1)} MB, above the limit of 1 MB. Make the figures smaller, then publish again.`, "too-large");
     const qc = await readCheck(), never = qc && Array.isArray(qc.questions) ? qc.questions.filter(x => x.decision === "never send").flatMap(x => x.never_send_boxes || []) : [];
     const layout = await GLPB.layoutOf(GLPB.examJson({ rec, meta, fingerprint, never })), was = await jsonAt("exam/exam.json");
     // answers already taken in sit in the old layout: a new one would cut them in the wrong places
-    if (was && was.layout !== layout.layout && await bytesAt(root, "identity/submissions.json")) return stop("⟨WORDS 13e⟩", "layout-in-use");
+    if (was && was.layout !== layout.layout && await bytesAt(root, "identity/submissions.json")) return stop("Students have already handed in files for this version, so the layout cannot change now.", "layout-in-use");
     const name = GLPB.packageName(meta), pub = await root.getDirectoryHandle("publish", { create: true }), ex = await root.getDirectoryHandle("exam", { create: true }), qd = await ex.getDirectoryHandle("questions", { create: true });
     for (const [i, c] of PUBIMG.entries()) await putFile(qd, GLI.qid(i) + ".png", await new Promise(r => c.toBlob(r, "image/png")));
     await putFile(ex, "exam.json", JSON.stringify(layout, null, 2) + "\n"); await putFile(pub, name, bytes);
@@ -1365,8 +1365,8 @@ async function publish() {
     const old = await jsonAt("exam/publish.json"), by = $("p_by").value.trim(), made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
     await putFile(ex, "publish.json", JSON.stringify([...(Array.isArray(old) ? old : []), { published_by: by, published_at: new Date().toISOString(), version: rec.version, fingerprint, file: name, sha256: await GLI.sha256Hex(bytes), ...(g.sheet ? { reference_pdf: g.sheet.split("/").pop() } : {}), layout: layout.layout, made_by }], null, 2) + "\n");
     await intakeStep("published", by, name);
-    PF.published = true; paintReq(); $("pubSaid").textContent = `⟨WORDS 12b⟩ publish\\${name}${g.sheet ? `, ${g.sheet.split("/").pop()}` : ""}`; await GLW.continueBar($("pubNext"), root); log(`published: ${name}, ${bytes.length} bytes, version ${rec.version}, layout ${layout.layout}`);
-  } catch (e) { stop("⟨WORDS 13d⟩ " + (e.message || e), "failed"); }
+    PF.published = true; paintReq(); $("pubSaid").textContent = `Done: publish\\${name}${g.sheet ? `, ${g.sheet.split("/").pop()}` : ""}. Upload this file to the assignment in Canvas, and tell students to open the file in the Student Submission app.`; await GLW.continueBar($("pubNext"), root); log(`published: ${name}, ${bytes.length} bytes, version ${rec.version}, layout ${layout.layout}`);
+  } catch (e) { stop("The student file could not be written. " + (e.message || e), "failed"); }
   finally { $("vP").removeAttribute("data-gl-busy"); GLW.busy(false); release(); }
 }
 $("publish").onclick = publish; $("p_by").oninput = () => paintReq();
