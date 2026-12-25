@@ -783,7 +783,7 @@ function drawBoard() {
   $("bdTokens").innerHTML = B.tokens.map(t => `<span class="token">${esc(t)}</span>`).join("");
   $("bdSig").textContent = C.agreement ? `Signed by ${C.agreement.signed_by}, ${GLC.humanDate(C.agreement.signed_at)}.` : C.services.format_only ? "Only format an exam: nothing to sign." : "Not signed yet.";
   $("bAgreement").classList.toggle("hide", !C.agreement || !dir);
-  $("bdNeeds").textContent = B.needs || "Nothing: this exam is done.";
+  $("bdNeeds").textContent = B.needs || `Nothing: this ${GLC.isWork(C) ? "assignment" : "exam"} is done.`;
   $("bToChange").classList.toggle("hide", !dir);
   GLW.where({ folder: dir });
 }

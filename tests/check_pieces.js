@@ -79,6 +79,9 @@ const GLPB = require("../gl_publish.js");
     await at("GradeLoop_names.html"); await until(() => /Take in student files/.test(document.getElementById("worksOn").textContent)); const w1 = await p.textContent("#worksOn");
     await at("GradeLoop_return.html"); await until(() => /Class list/.test(document.getElementById("checklist").textContent)); const w2 = await p.textContent("#checklist"), src = fs.readFileSync(path.join(ROOT, "GradeLoop_return.html"), "utf8");
     check("PC8 on homework, Check for names says which folder it works on, and Return counts a student with no file handed in, in the coordinator's words", w1 === "It works on the grading folder that Take in student files made inside the assignment folder: the answers by number only." && /2 students; 1 with no file handed in/.test(w2) && !/with no exam/.test(w2) && /1 files matched to students/.test(w2) && src.includes('"Number" : "Exam"} ${x.ex}') && src.includes('"graded assignments" : "graded exams"'), J([w1, w2]));
+    check("PC9 on homework, Return's checklist names the assignment", /Assignment\s*Homework 1: 2 questions, 20 points/.test(w2) && !/Exam\s*Homework/.test(w2), w2);
+    const w3 = await p.evaluate(async () => { const e = document.createElement("p"), d = await (await navigator.storage.getDirectory()).getDirectoryHandle("pc99_hw"); document.body.append(e); await GLW.continueAfter(e, d, (await GLW.examStatus(d)).path.at(-1)); return e.querySelector("button").textContent; });
+    check("PC10 the last step's button, on homework: Your board: this assignment is done", w3 === "Your board: this assignment is done", w3);
     check("PC7 no page errors", !errs.length, errs.join(" | "));
     await p.evaluate(async () => { const o = await navigator.storage.getDirectory(); for await (const n of o.keys()) if (n.startsWith("pc99_")) await o.removeEntry(n, { recursive: true }); });
   } catch (e) { check("the run", false, e && e.stack); }

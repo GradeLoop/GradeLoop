@@ -116,7 +116,7 @@ async function checkFolder() {
   let ready = true, haveIds = false;
   try {
     exam = JSON.parse(await readText(await root.getDirectoryHandle("exam"), "exam.json"));
-    item("okmark", "Exam", `${exam.title || exam.code}: ${exam.boxes.length} questions, ${exam.boxes.reduce((s, b) => s + b.points, 0)} points`);
+    item("okmark", isWork() ? "Assignment" : "Exam", `${exam.title || exam.code}: ${exam.boxes.length} questions, ${exam.boxes.reduce((s, b) => s + b.points, 0)} points`);
   } catch (e) { ready = false; item("badmark", "Exam", "no exam\\exam.json"); }
   try {
     const m = parseCSV(await readText(await root.getDirectoryHandle("identity"), "matches.csv"));

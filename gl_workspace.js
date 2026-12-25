@@ -1248,7 +1248,7 @@
     let S = null; if (dir) { try { S = await examStatus(dir); } catch (e) { S = null; } }
     const path = (S && S.path) || STEPS.map(x => x.id), k = path.indexOf(id), next = k >= 0 ? path[k + 1] : null;
     const t = next ? stepTarget(S || {}, next) : null, n = t ? { id: next, name: t.name, href: t.page || BOARD, screen: t.screen } : null;
-    el.innerHTML = `<button type="button" id="stepNext">${n ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
+    el.innerHTML = `<button type="button" id="stepNext">${n ? "Continue: " + esc(n.name) : `Your board: this ${S && S.work ? "assignment" : "exam"} is done`}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
     const sn = el.querySelector("#stepNext"); if (n) sn.setAttribute("data-gl-continue", n.screen || n.id);
     sn.onclick = () => { location.href = n ? n.href : BOARD; };
     // W24 (E95 (3), amended 23 December 2026, 09:00; walk finding 19): AI assistance is optional, so where the red button goes
@@ -1259,9 +1259,9 @@
   }
   async function continueBar(el, dir) {
     if (!el || !dir) return null;
-    let n = null; try { n = await nextStep(dir); } catch (e) { /* unreadable: the board only */ }
+    let S = null, n = null; try { S = await examStatus(dir); n = targetOf(S); } catch (e) { /* unreadable: the board only */ }
     const board = BOARD;     // every exam has a board, one made before the check-in too (addendum 5, C2)
-    el.innerHTML = `<button type="button" id="stepNext">${n && n.id !== "done" ? "Continue: " + esc(n.name) : "Your board: this exam is done"}</button> <a href="${board}" class="boardlink">Your board</a>`;
+    el.innerHTML = `<button type="button" id="stepNext">${n && n.id !== "done" ? "Continue: " + esc(n.name) : `Your board: this ${S && S.work ? "assignment" : "exam"} is done`}</button> <a href="${board}" class="boardlink">Your board</a>`;
     const sn = el.querySelector("#stepNext"); if (n && n.id !== "done") sn.setAttribute("data-gl-continue", n.screen || n.id);
     sn.onclick = () => { location.href = n && n.id !== "done" ? n.href : board; };
     need(el.querySelector("#stepNext"), "need"); return n;

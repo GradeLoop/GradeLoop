@@ -52,6 +52,15 @@ const exam = p => { const f = folder(p); f["hw_questions.md"] = f["hw_questions.
 const plain = PARTS.map(([h, w]) => [h.replace(/\s*\[.*$/, ""), w]);
 check("E1 an exam with a typed, an image or a typed and image unit stops: exam-not-handwritten, naming each", stops(exam(PARTS)) === "exam-not-handwritten" && exam(PARTS).findings[0].units.length === 4, J(exam(PARTS).stops));
 check("E2 an exam with [handwritten], or with no tag, passes, and its units are what 1.4.2 made of them", (() => { const a = exam(plain), b = exam(plain.map(([h, w]) => [h + " [handwritten]", w])); return a.ok && b.ok && J(a.units) === J(b.units) && !("arrives" in a.units[0]) && !("max_images" in GLI.unitsFrom(b, {})[0]); })());
+// brackets that are no answer tag, at the end of an exam's heading (coordinator, 24 December 2026, 19:50): part of the heading, as in 1.4.2
+{ const ends = (x, f = exam) => f(plain.map(([h, w], i) => [i ? h : h + " " + x, w])), was = J(exam(plain).units.map(u => [u.name, u.points, u.text]));
+  for (const x of ["[12 V]", "[code]", "[essay]", "[see Figure 2]"]) { const r = ends(x);
+    check(`E3 an exam with ${x} at a heading's end passes, with the same units and no finding of its own; the same heading in an assignment is refused`, r.ok && J(r.units.map(u => [u.name, u.points, u.text])) === was && r.findings.length === exam(plain).findings.length && !hw(plain.map(([h, w], i) => [i ? h : h + " " + x, w])).ok, J([r.stops, r.units[0]])); }
+  check("E4 an exam with [typed] or [image, up to 2] on one unit is still refused: exam-not-handwritten", ["[typed]", "[image, up to 2]"].every(x => stops(ends(x)) === "exam-not-handwritten"));
+  const par = (v, kind) => { const f = folder(plain); for (const k of Object.keys(f)) f[k] = f[k].replace(/^### \(([a-d])\)/gm, "($1)"); f["hw_questions.md"] = f["hw_questions.md"].replace("(a) (5 points)", "(a) (5 points) " + v); return GLI.gate(f, kind ? { kind } : {}); };
+  check("E5 in a part written as a paragraph the bracket stays one of an exam's words; in an assignment it is refused", par("[12 V]").ok && par("[12 V]").units[0].text.includes("[12 V]") && stops(par("[12 V]", "homework")) === "tag-unknown", J(par("[12 V]").units[0]));
+  const onQ = kind => { const f = folder(plain); f["hw_questions.md"] = f["hw_questions.md"].replace("Common-emitter stage\n", "Common-emitter stage [12 V]\n"); return GLI.gate(f, kind ? { kind } : {}); };
+  check("E6 on a question with parts: an exam passes, an assignment is refused", onQ().ok && stops(onQ("homework")) === "tag-on-parts", J([onQ().stops, onQ("homework").stops])); }
 
 // the answer-unit screen's changes
 const CI = { exam: { kind: "homework", title: "Homework 1", course: "ZZ 999", term: "Winter 2027" }, services: { ai_grading: true }, grading: { ai: { service: "anthropic", model: "claude-opus-5-5" } } };

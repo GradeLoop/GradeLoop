@@ -75,7 +75,10 @@
   }
 
   // --- reading one file into its answer units (spec sections 3 and 5; interface section 8, depth by nesting) ----
-  function parse(text) {
+  // exam: on an exam only a tag GradeLoop knows is read as one; any other bracket text that ends a heading stays part of
+  // the heading, as in 1.4.2 (coordinator, 24 December 2026, 19:50)
+  function parse(text, exam = false) {
+    const isTag = g => g && !(exam && readTag(g[1].trim()).unknown) ? g : null, endTag = t => isTag(t.match(new RegExp(TAG.source + "\\s*$", "i")));
     const L = text.replace(/\r\n?/g, "\n").split("\n");
     const nodes = new Map(), order = [], qpts = new Map(), qtok = new Map(), sections = { details: [], instructions: [], reference: [] };
     let q = null, p = null, s = null, cur = null, qLevel = 0, pLevel = 0, sLevel = 0, skipping = false, section = null, preamble = [];
@@ -86,8 +89,8 @@
     };
     // where each points phrase was read (line and phrase), so the zip's Markdown can carry a changed value (revision 10)
     let li = -1;
-    const setPts = (n, t) => { n.title = t.replace(PTS, " ").replace(new RegExp(TAG.source + "\\s*$", "i"), " ").replace(/\s+/g, " ").trim(); const m = t.match(PTS); if (m) { n.points = milli(m[1]); n.ptsAt = { line: li, phrase: m[0] }; }
-      const g = (m ? t.slice(m.index + m[0].length) : t).match(new RegExp(TAG.source + "\\s*$", "i")); if (g) { n.tag = g[1].trim(); n.tagAt = { line: li, phrase: g[0].trim() }; } return m; };
+    const setPts = (n, t) => { const w = t.replace(PTS, " "), e = endTag(w); n.title = (e ? w.slice(0, e.index) : w).replace(/\s+/g, " ").trim(); const m = t.match(PTS); if (m) { n.points = milli(m[1]); n.ptsAt = { line: li, phrase: m[0] }; }
+      const g = endTag(m ? t.slice(m.index + m[0].length) : t); if (g) { n.tag = g[1].trim(); n.tagAt = { line: li, phrase: g[0].trim() }; } return m; };
     for (const ln of L) {
       li++;
       if (EOF_LINE.test(ln)) continue;
@@ -130,7 +133,7 @@
         const r = b[2].trim(), m = r.match(new RegExp("^" + PTS.source, "i")) || r.slice(0, 40).match(PTS);
         if (m) { cur.points = milli(m[1]); cur.ptsAt = { line: li, phrase: m[0] }; }
         // a tag right after the points of a part written as a paragraph; it is not one of the part's words
-        const g = m && r.slice(m.index + m[0].length).match(new RegExp("^\\s*" + TAG.source, "i"));
+        const g = m && isTag(r.slice(m.index + m[0].length).match(new RegExp("^\\s*" + TAG.source, "i")));
         if (g) { cur.tag = g[1].trim(); cur.tagAt = { line: li, phrase: g[0].trim() }; }
         cur.body.push(g ? ln.replace(g[0].trim(), "").replace(/[ \t]{2,}/g, " ") : ln); continue;
       }
@@ -306,7 +309,7 @@
     // roles: proposed by content, then the instructor's choices
     const proposed = {}, roles = {};
     for (const n of md) { proposed[n] = role(n, texts[n]); roles[n] = (opts.roles && opts.roles[n]) || proposed[n]; }
-    const parsed = {}; for (const n of md) parsed[n] = parse(texts[n]);
+    const parsed = {}; for (const n of md) parsed[n] = parse(texts[n], (opts.kind || "exam") === "exam");
     const keys = n => parsed[n].leaves.map(u => u.key).join("\n");
     const by = r => md.filter(n => roles[n] === r);
     const exams = by("exam"), sols = by("solutions"), rubs = by("rubric");
