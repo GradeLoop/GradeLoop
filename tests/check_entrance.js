@@ -257,7 +257,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const ws8 = read("gl_workspace.js");
   check("X4 Where am I? on every check-in page, for the exam the check-in has open (finding 10)",
     /if \(\(!here\(\) && !onCheckin\(\)\) \|\| document\.getElementById\("glwBtn"\)\) return;/.test(ws8) && /const h = onCheckin\(\) \? whereH : await DB\.get\("exam-folder"\);/.test(ws8)
-    && /if \(v !== "board"\) GLW\.where\(\{ folder: dir \}\);/.test(checkin) && /const links = document\.querySelector\("header\.top \.links"\);/.test(ws8));
+    && /if \(v !== "board"\) GLW\.where\(\{ folder: dir \}\);/.test(checkin) && /document\.body\.append\(pan, btn\);/.test(ws8));
   check("X5 Create is renamed Register the exam; \"Created\" becomes \"Registered\"",
     (checkin.match(/data-req="create">Register the exam<\/button>/g) || []).length === 2 && /dir \? "Registered" : "Register the exam"/.test(checkin)
     && C.reds(C.blank(), "exam", {}).some(r => r.key === "create" && r.text === "Register the exam") && !/>Create<|"Create"|Created:/.test(checkin));

@@ -157,12 +157,12 @@
       // an exam made before the check-in has no check-in to be done: its Check-in point plain (lit), neither done nor to do
       const noCheckin = !path && st.id === "checkin" && S && !(S.items || []).some(it => it.id === "checkin");
       const state = mode === "door" || noCheckin ? "lit" : !on ? "off" : !S ? "lit" : j < k ? "done" : j === k ? "next" : "later";
-      const start = mode === "door" && st.id === "checkin", mine = mode === "step" && st.id === o.page;
+      const start = mode === "door" && st.id === "checkin", mine = (mode === "step" || mode === "mini") && st.id === o.page;
       const name = start ? "Start here" : st.name, link = mode !== "door" && on && st.page;
       const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` + (state === "done" ? `<text class="n" x="${x}" y="${y}">✓</text>` : "") +
         `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>` + (noCheckin ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">not used</text>` : small && mode !== "step" ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +   // G11: an exam made before the check-in
         (mine ? `<text class="you" x="${lx}" y="${ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
-      return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" id="lp-${st.id}" data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc(LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` +
+      return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc(LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
         (link ? `<a href="${st.page}">${inner}</a>` : inner) + `</g>`;
     }).join("\n  ");
     const mid = mode === "door" ? `<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
@@ -170,20 +170,21 @@
       : mode === "board" ? `<b>${loopName(S)}</b>`   // the board says "You are here" once, in its line under the loop (addendum 17, L2)
       : `<b>${loopName(S)}</b><span>${at === "done" ? "This exam is finished." : "You are here: " + esc(stepOf(S, at).name)}</span>`;
     const title = STEPS.map(x => stepOf(S, x.id).name).join(", then ") + ", and back to the students";
-    return `<svg viewBox="-150 -44 1110 464" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
+    const box = t => mode === "mini" ? t.replace('viewBox="-150 -44 1110 464"', 'viewBox="36 12 790 366"') : t;   // the panel's small copy: no words, so the track fills it
+    return box(`<svg viewBox="-150 -44 1110 464" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
   <path class="seg none" d="M200,60 L420,60"/>
   <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
   <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
   <path class="seg names" d="M200,320 A130,130 0 0 1 70,190"/>
   <path class="seg next" d="M70,190 A130,130 0 0 1 200,60"/>
-  ${mode === "step" ? "" : `<defs><marker id="loopArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
+  ${mode === "step" || mode === "mini" ? "" : `<defs><marker id="loopArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
   <path class="fork" d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150 L42,170" marker-end="url(#loopArrow)"/>
   <text class="mark" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>
   <text class="mark" x="40" y="204" text-anchor="end">graded exams</text>
   <text class="mark" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
-  ${mode === "step" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
-</svg>` + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI provider and assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
+  ${mode === "step" || mode === "mini" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
+</svg>`) + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>booklet numbers only: what the AI provider and assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
   }
   // The exam's name in the loop's middle is never clipped (addendum 17, L3): it wraps at a word or after an underscore
   // (never inside a word, A4); a name still wider than the box is drawn smaller until it fits.
@@ -881,7 +882,7 @@
   function renderStatus(S, here, full) {
     const icon = { done: "✓", next: "●", later: "○", opt: "○", info: "●", task: "●" };
     // every stage, in order, each line under its stage's name (coordinator's ruling 2, 16 December, 12:55; E58)
-    const path = S.path || null, stages = panelStages(S), at = hereStage(S);
+    const path = S.path || null, stages = panelStages(S), at = (here && hereStep(S, path) !== "done" && PAGE_STEP[here]) || hereStage(S);   // on a step page, that page's stage (ruling of 24 December, 19:05)
     const line = it => {
       const open = it.sub && (full ? it.state === "next" || (here && it.href === here) : it.href === here);
       const sub = open ? `<ul class="glw-sub">${it.sub.map(s => `<li class="${s.done ? "done" : "later"}"><span class="glw-i">${s.done ? "✓" : "○"}</span><b>${esc(s.name)}</b> ${s.detail}</li>`).join("")}</ul>` : "";
@@ -912,47 +913,87 @@
     try { if ((await h.queryPermission({ mode: "read" })) !== "granted") return { h, closed: true }; } catch (e) {}
     return { h };
   }
+  // Docked on the right of every page with an exam open (E94, E145): the small loop, the next step's button and the two
+  // links stay in view at its top; the list, with live progress, below. From 1280 px wide it is open and the page makes room
+  // for it; narrower, it starts as a tab at the edge and, opened, lies over the page. × folds it; the choice is kept, once for
+  // all exams (gl-where, in the browser: open or folded). It holds no student data, and the list is read again every time.
+  const DOCK = BROWSER && window.matchMedia ? window.matchMedia("(min-width: 1280px)") : { matches: false };
+  let whereOpen = null, whereGo = null;      // whereOpen: pressed open or folded on this page, on a narrow window
+  const wherePref = () => { try { return localStorage.getItem("gl-where") === "folded" ? "folded" : "open"; } catch (e) { return "open"; } };
+  function whereSet(open) { if (DOCK.matches) { try { localStorage.setItem("gl-where", open ? "open" : "folded"); } catch (e) { /* not kept */ } whereOpen = null; } else whereOpen = open; }
+  function whereShow(shown) {      // shown: an exam is open
+    const btn = document.getElementById("glwBtn"), pan = document.getElementById("glwPanel"), open = shown && (DOCK.matches ? wherePref() === "open" : !!whereOpen);
+    pan.classList.toggle("open", open); pan.inert = !open; btn.classList.toggle("hide", !shown || open); btn.setAttribute("aria-expanded", open ? "true" : "false");
+    document.documentElement.classList.toggle("glw-dock", open && DOCK.matches); return open;
+  }
   async function whereRefresh() {
     const btn = document.getElementById("glwBtn"), pan = document.getElementById("glwPanel");
-    if (!btn) return;
+    if (!btn || document.readyState === "loading") return;     // the page's other scripts come after this one, and the list needs them
     projDraw();
     const f = whereOff ? null : await whereFolder();
-    btn.classList.toggle("hide", !f); headerLine(!!f);   // Where am I? shown: an exam is open, the short line
-    if (!f) { pan.classList.remove("open"); return; }
-    if (f.closed) { btn.classList.remove("glw-dot");
-      if (pan.classList.contains("open")) pan.querySelector(".glw-body").innerHTML = `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`;
+    headerLine(!!f);   // an exam is open: the short line
+    const open = whereShow(!!f); if (!f) { whereGo = null; return; }
+    const body = pan.querySelector(".glw-body"), put = (el, html) => { if (el.dataset.drawn !== html) { el.dataset.drawn = html; el.innerHTML = html; } };   // drawn again only when it changed: a link in use keeps the focus
+    if (f.closed) { btn.classList.remove("glw-dot"); whereGo = null; put(pan.querySelector(".glw-loop"), ""); whereButton();
+      if (open) put(body, `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`);
       return; }
     let S; try { S = await examStatus(f.h); } catch (e) { return; }
     stepBar(S);     // the board's steps at the top, this exam's lit (addendum 2, A19)
-    btn.classList.toggle("glw-dot", !!S.next);
-    if (pan.classList.contains("open")) {
+    btn.classList.toggle("glw-dot", !!S.next); whereGo = targetOf(S); whereButton();
+    if (open) {
       pan.querySelector(".glw-head b").textContent = S.name;
-      pan.querySelector(".glw-body").innerHTML = hereLine(S) + renderStatus(S, here(), false) +
-        `<p class="glw-foot"><a href="GradeLoop_checkin.html#board">This exam's board</a> · <a href="help.html" target="_blank" rel="noopener">Help</a></p>`;
+      put(pan.querySelector(".glw-loop"), loopSVG({ mode: "mini", S, page: PAGE_STEP[here()] || hereStep(S, S.path || null) }));
+      put(body, hereLine(S, here()) + renderStatus(S, here(), false) + `<p class="glw-foot"><a href="help.html" target="_blank" rel="noopener">Help</a></p>`);
     }
+  }
+  // The panel's button, and the one red button a screen has (E145, 2). The page's own red button first: the panel names it
+  // and, pressed, brings it into view. Only when the page has none and the next step is on another page is the panel's red.
+  const inView = el => !!el && !!el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
+  const pageRed = sel => [...document.querySelectorAll(sel)].find(e => !e.closest("#glwPanel") && inView(e) && !e.disabled) || null;
+  const sayOf = f => { const at = f.closest("label") || f, s = [at, f].map(e => e.nextElementSibling).find(e => e && e.matches(".needline, .whyline") && inView(e)); return s ? s.textContent.trim() : ""; };   // the page's own line beside a red field
+  function whereButton() {
+    const el = document.getElementById("glwGo"); if (!el) return;
+    const red = pageRed("button.need"), field = red ? null : pageRed("input.need, select.need, textarea.need, label.need"), n = whereGo, there = here();
+    const away = !red && (!onCheckin() || inView(document.getElementById("bContinue"))) && n && n.id !== "done" && n.href.split("#")[0] !== there && !document.body.hasAttribute("data-gl-busy");
+    const text = red ? red.textContent.trim() : away ? "Continue: " + n.name : field ? sayOf(field) || (n && n.id !== "done" ? n.name : "") : "";
+    el.classList.toggle("hide", !text); if (el.textContent !== text) el.textContent = text;
+    el.classList.toggle("quiet", !away); el.classList.toggle("need", !!away); el.dataset.does = away ? "continue" : red ? "red" : field ? "field" : "";
+  }
+  function whereGoNow() {
+    const el = document.getElementById("glwGo"); if (el.dataset.does === "continue") { if (whereGo) location.href = whereGo.href; return; }
+    const t = pageRed("button.need") || pageRed("input.need, select.need, textarea.need, label.need"); if (!t) return whereButton();
+    if (!DOCK.matches) { whereSet(false); whereShow(true); }      // over the page: out of the way first
+    t.scrollIntoView({ block: "center" }); t.focus({ preventScroll: true });
   }
   // "You are here", the same answer as the board's (hereStep), with the line still to do in that step
   // The tasks still open (an exam to name, addendum 7, E5): each its own red line, with the page that does it
   const tasksOf = S => ((S && S.items) || []).filter(it => it.task && !it.done);
   const taskLine = it => `${esc(it.title)}: ${it.detail}. <a href="${it.href}">Open the ${it.id === "match" ? "Match" : esc(it.title)} page</a>`;
-  function hereLine(S) {
-    const at = hereStep(S, S.path || null);
+  // page: a step page. The loop at its top marks that page's step "You are here", so the panel beside it says the same
+  // step, and then the next one (finding 22 of 23 December); on the check-in, and for the board, the exam's own step.
+  function hereLine(S, page = null) {
+    const at = hereStep(S, S.path || null), mine = page && PAGE_STEP[page];
+    if (mine && at !== "done" && mine !== at) return `<p class="glw-nextline">You are here: <a href="${page}">${esc(PAGE_NAME[page])}</a> <span class="glw-on">(next: ${esc(targetOf(S).name)})</span></p>`;
     if (at === "done") return `<p class="glw-nextline glw-alldone">${FINISHED}</p>`;
     const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), pg = stepTarget(S, at).page;
-    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(stageName(at, S))}</a>${it ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
+    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(stageName(at, S))}</a>${it && it.title !== stageName(at, S) ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
   }
   function whereInit() {
     if ((!here() && !onCheckin()) || document.getElementById("glwBtn")) return;
-    const btn = document.createElement("button"); btn.id = "glwBtn"; btn.className = "hide"; btn.type = "button"; btn.textContent = "Where am I?";
+    const btn = document.createElement("button"); btn.id = "glwBtn"; btn.className = "hide"; btn.type = "button"; btn.textContent = "Where am I?"; btn.setAttribute("aria-controls", "glwPanel");
     const pan = document.createElement("aside"); pan.id = "glwPanel"; pan.setAttribute("aria-label", "Where am I: this exam's steps");
-    pan.innerHTML = `<div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><div class="glw-body">Reading the exam folder…</div>`;
-    const links = document.querySelector("header.top .links");   // in the header, after Help (addendum 6, D1); the header stays at the top
-    if (links) { links.appendChild(btn); document.body.appendChild(pan); } else document.body.append(btn, pan);
-    const toggle = on => { pan.classList.toggle("open", on); btn.setAttribute("aria-expanded", on ? "true" : "false"); if (on) whereRefresh(); };
-    btn.onclick = () => toggle(!pan.classList.contains("open"));
-    pan.querySelector(".glw-x").onclick = () => toggle(false);
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && pan.classList.contains("open")) toggle(false); });
-    whereRefresh();
+    pan.innerHTML = `<div class="glw-top"><div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><div class="glw-loop loop"></div><p class="glw-act"><button type="button" id="glwGo" class="hide"></button></p><p class="glw-links"><a href="GradeLoop_checkin.html#exams">Your exams</a> <a href="GradeLoop_checkin.html#board">This exam's board</a></p></div><div class="glw-body">Reading the exam folder…</div>`;
+    document.body.append(pan, btn);
+    const set = open => { whereSet(open); whereRefresh().then(() => { const t = open ? pan.querySelector(".glw-x") : btn; if (inView(t)) t.focus({ preventScroll: true }); }); };
+    btn.onclick = () => set(true); pan.querySelector(".glw-x").onclick = () => set(false); pan.querySelector("#glwGo").onclick = whereGoNow;
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !DOCK.matches && pan.classList.contains("open")) set(false); });
+    if (DOCK.addEventListener) DOCK.addEventListener("change", () => { whereOpen = null; whereRefresh(); });
+    // the button follows the page's own red button as the page changes, once a frame at most
+    let due = false; const soon = () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; whereButton(); }); };
+    new MutationObserver(ms => { if (ms.some(m => !pan.contains(m.target))) soon(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "disabled", "data-gl-busy"] });
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => whereRefresh()); else whereRefresh();
+    // on the check-in the two links lead to the page already open: it is opened again at that place
+    pan.querySelector(".glw-links").onclick = e => { const a = e.target.closest("a"); if (a && onCheckin()) { e.preventDefault(); history.replaceState(null, "", a.hash); location.reload(); } };
     whereTimer = setInterval(() => { if (document.visibilityState === "visible") whereRefresh(); }, 6000);
   }
   // ---- the project name: the instructor's own name for this exam, on every page and in the files GradeLoop writes.
@@ -1012,13 +1053,16 @@
   // a page says when the panel does not apply (a grader working from a package), or that the folder just changed
   function where(opts = {}) { if ("off" in opts) whereOff = !!opts.off; if ("folder" in opts) whereH = opts.folder || null; whereRefresh(); }
   const WCSS = `.glsteps { align-items:center; }
-    header.top #glwBtn { position:static; box-shadow:none; padding:4px 14px; border-radius:16px; font-size:15px; }
-    #glwBtn { position:fixed; right:18px; top:12px; z-index:900; background:#FFBF00; color:#022851; border:2px solid #022851; border-radius:22px; padding:9px 18px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.25); cursor:pointer; }
+    #glwBtn { position:fixed; right:0; top:120px; z-index:900; writing-mode:vertical-rl; background:#FFBF00; color:#022851; border:2px solid #022851; border-right:0; border-radius:10px 0 0 10px; padding:14px 7px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:-2px 2px 8px rgba(0,0,0,.2); cursor:pointer; }
     #glwBtn.hide { display:none; } #glwBtn:hover { background:#ffd24d; }
-    #glwBtn.glw-dot::after { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:#C10230; margin-left:8px; vertical-align:1px; }
-    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(380px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid #FFBF00; box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-y:auto; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
-    #glwPanel.open { transform:none; }
-    .glw-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 14px; border-bottom:1px solid #E5E5E5; position:sticky; top:0; background:inherit; font-size:16px; font-weight:600; color:#022851; }
+    #glwBtn.glw-dot::after { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:#C10230; margin-top:8px; }
+    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(340px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid #FFBF00; box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-y:auto; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
+    #glwPanel.open { transform:none; } html.glw-dock #glwPanel { box-shadow:none; transition:none; }
+    html.glw-dock { padding-right:340px; } html.glw-dock #zoom { right:340px; }
+    .glw-top { position:sticky; top:0; z-index:1; background:var(--bg, #fff); border-bottom:1px solid #E5E5E5; padding:0 14px 8px; } .glw-top p { margin:6px 0 0; }
+    .glw-loop svg { max-width:250px; margin:0 auto; } .loop-mini .seg { stroke-width:20; } .loop-mini .st .t, .loop-mini .st .d, .loop-mini .st .you { display:none; } .loop-mini .st.mine circle { stroke:var(--accent); stroke-width:18; }
+    #glwGo { width:100%; padding:8px 12px; } .glw-links { display:flex; gap:18px; font-size:14px; } .glw-links a { color:#022851; font-weight:600; }
+    .glw-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0 4px; font-size:16px; font-weight:600; color:#022851; }
     .glw-head b { font-weight:400; color:#4C4C4C; margin-left:6px; }
     .glw-x { background:none; border:0; font-size:26px; line-height:1; cursor:pointer; color:#022851; padding:0 4px; }
     .glw-body { padding:8px 14px 16px; } .glw-body p { margin:8px 0; }
@@ -1040,9 +1084,9 @@
     .glw-tag-names { color:#4a2370; border-color:#7B1FA2; background:#f3eefa; } .glw-tag-nonames { color:#2f4a63; border-color:#A9C1D6; background:#eef2f6; }
     .glw-sub { list-style:none; padding:4px 0 0; margin:0; font-size:13.5px; } .glw-sub li { padding:1px 0; } .glw-sub .done, .glw-sub .done .glw-i { color:#266041 !important; } .glw-sub .later, .glw-sub .later .glw-i { color:#4C4C4C !important; } .glw-sub .glw-i { display:inline-block; width:16px; }
     .glw-foot { font-size:13px; color:#4C4C4C; border-top:1px solid #E5E5E5; padding-top:8px; } .glw-foot a { color:#022851; }
-    @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a { color:#B3C1D1; }
+    @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a, .glw-links a { color:#B3C1D1; } .glw-top { border-color:#33363b; }
       .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a, .glw-nextline, .glw-nextline a { color:#ff8a80; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } }
-    @media print { #glwBtn, #glwPanel { display:none; } }`;
+    @media print { #glwBtn, #glwPanel { display:none; } html.glw-dock { padding-right:0; } }`;
   if (BROWSER) { const wst = document.createElement("style"); wst.textContent = WCSS; document.head.appendChild(wst); }
   const PCSS = `#glwProj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:15px; color:#022851; }
     .glsteps #glwProj { flex-basis:100%; margin:0 0 2px; } #glwProj.hide { display:none !important; } #glwProj b { font-weight:700; }
@@ -1152,6 +1196,8 @@
   if (BROWSER) document.addEventListener("click", e => {
     const b = e.target && e.target.closest ? e.target.closest('[aria-disabled="true"]') : null; if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation(); whyShow(b);
+    // brought into view: the first red field still to fill, with the cursor in it; with none, the line that says why (E94)
+    const first = pageRed("input.need, select.need, textarea.need"); if (first) { first.scrollIntoView({ block: "center" }); first.focus({ preventScroll: true }); } else whyOf(b).scrollIntoView({ block: "nearest" });
   }, true);
   // The check-in's answers for an exam folder (design phase 2, rule 1: the one reader): format 2, a format 1 file read as
   // the check-in reads it; null when the folder has no checkin.json (an exam made with 1.1: every page works as in 1.1).
@@ -1166,8 +1212,9 @@
   // exam (the exam folder stays remembered), Exam day's on Sort and match (continueStep). Your board: this exam's board
   // (the check-in's), for an exam made before the check-in too (addendum 5, C2).
   const BOARD = "GradeLoop_checkin.html#board";
-  async function nextStep(dir) {
-    const S = await examStatus(dir), at = hereStep(S, S.path || null);
+  const nextStep = async dir => targetOf(await examStatus(dir));
+  function targetOf(S) {
+    const at = hereStep(S, S.path || null);
     if (at === "done") return { id: "done", name: "", href: BOARD, path: S.path || null };
     const sol = solutionsNext(S, S.path || null); if (sol) return { ...sol, path: S.path || null };
     const t = stepTarget(S, at);

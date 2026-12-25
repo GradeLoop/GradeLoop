@@ -37,7 +37,7 @@ const NO_EXAM_PAGES = ["index.html", "help.html", "GradeLoop_checkin.html"];
     await p.route(u => !u.href.startsWith(B), r => r.abort());
     const head = () => p.evaluate(() => { const h = document.querySelector("header.top"), m = h && h.querySelector(".links > .muted"), w = document.getElementById("glwBtn");
       const tops = new Set([...h.querySelectorAll(".word, .links > *")].filter(e => e.offsetParent !== null).map(e => Math.round(e.getBoundingClientRect().top / 8)));
-      return { h: Math.round(h.getBoundingClientRect().height), line: m ? m.textContent : null, where: !!(w && !w.classList.contains("hide")), rows: tops.size }; });
+      return { h: Math.round(h.getBoundingClientRect().height), line: m ? m.textContent : null, where: !!(w && !w.classList.contains("hide")) || document.getElementById("glwPanel")?.classList.contains("open") === true, inHeader: !!h.querySelector("#glwBtn"), rows: tops.size }; });
     // no exam open: the door, Help, and the check-in (no exam remembered yet)
     const noExam = [];
     for (const w of [1100, 1280, 1366]) { await p.setViewportSize({ width: w, height: 768 });
@@ -56,8 +56,8 @@ const NO_EXAM_PAGES = ["index.html", "help.html", "GradeLoop_checkin.html"];
         const t = Date.now(); let r; do { await p.waitForTimeout(300); r = await head(); } while (!r.where && Date.now() - t < 8000);
         await p.waitForTimeout(300); r = await head();
         const want = pg === "GradeLoop_reader.html" ? r.line : SHORT;   // AI assistance keeps its own line
-        if (!r.where || r.h !== 67 || r.line !== want) withExam.push(`${w} ${pg}: ${JSON.stringify(r)}`); } }
-    check("H1 with the demo exam open, every step page: Where am I? in the header, one line, 67 px, \"Only AI assistance sends answers out, with no names.\", at 1100, 1280 and 1366 px",
+        if (!r.where || r.inHeader || r.h !== 67 || r.line !== want) withExam.push(`${w} ${pg}: ${JSON.stringify(r)}`); } }
+    check("H1 with the demo exam open, every step page: Where am I? docked or folded at the edge and not in the header (E145), which is one line, 67 px, \"Only AI assistance sends answers out, with no names.\", at 1100, 1280 and 1366 px",
       !withExam.length, withExam.join(" | "));
     check("no page errors", errs.length === 0, errs.join(" | "));
   } catch (e) { check("the run", false, e && e.stack); }

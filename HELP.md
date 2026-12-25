@@ -58,9 +58,9 @@ GradeLoop is many steps over several weeks. Three things on every page tell you 
 
 **The loop.** At the top of every step's page, the loop shows all the steps as one circuit: done steps ticked, **You are here** under the current step, and the color of the line between steps telling you what the data holds there (purple: names present, on this computer only; light blue: booklet numbers only, what the AI provider and assistant graders see; gray: no student work yet).
 
-**Where am I?** The yellow button at the top right of every page opens a list beside the page: every step for this exam, what is done, the one thing to do next in red, and what comes later. The step you are on shows that step's progress, one line per question (on Check for names, for example, "10 of 49 answers checked"). Every line links to the page where that thing is done. A red dot on the button means something is waiting for you. The list is worked out from the files in the exam folder each time the list opens, so the list is always as current as the folder.
+⟨WORDS 41⟩ **Where am I?** A panel on the right of every page with an exam open: every step for this exam, what is done, the one thing to do next in red, and what comes later. The step you are on shows that step's progress, one line per question (on Check for names, for example, "10 of 49 answers checked"). Every line links to the page where that thing is done. ⟨WORDS 42⟩ The list is worked out from the files in the exam folder, so the list is always as current as the folder.
 
-**Help.** The **Help** link beside Where am I? opens this page at the step you are on.
+⟨WORDS 43⟩ **Help.** The **Help** link at the top of every page opens this page at the step you are on.
 
 ### Your exams and the board
 
@@ -397,7 +397,7 @@ The commands to check and set point 2 in every Region, and a policy that stops a
 
 ## If unsure
 
-Stop and ask before pressing a button you are unsure of. **Where am I?**, at the top right of every page, shows what is done and what comes next. When you ask anyone for help, describe the problem in words, without student names or numbers, and never send a screenshot of a page that shows them.
+Stop and ask before pressing a button you are unsure of. ⟨WORDS 44⟩ **Where am I?**, on the right of every page with an exam open, shows what is done and what comes next. When you ask anyone for help, describe the problem in words, without student names or numbers, and never send a screenshot of a page that shows them.
 
 ## More help
 

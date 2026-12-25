@@ -53,8 +53,8 @@ const ownStyles = html => [...html.matchAll(/<script\b[\s\S]*?<\/script>|<style>
   check("H3 GLW.need: grey keeps the button pressable and holds its reason; red and green set .need and .isdone; a green button may stay disabled (Registered); a tick is coloured on its label",
     grey && red && green && keeps && onLabel, JSON.stringify({ grey, red, green, keeps, onLabel }));
   const ws = read("gl_workspace.js");
-  check("H4 a grey button, pressed, says why in one line and does nothing else (one listener, before the page's own)",
-    /document\.addEventListener\("click", e => \{\s*const b = e\.target && e\.target\.closest \? e\.target\.closest\('\[aria-disabled="true"\]'\) : null; if \(!b\) return;\s*e\.preventDefault\(\); e\.stopImmediatePropagation\(\); whyShow\(b\);\s*\}, true\);/.test(ws));
+  check("H4 a grey button, pressed, says why in one line, brings the first red field into view (E94) and does nothing else (one listener, before the page's own)",
+    /document\.addEventListener\("click", e => \{\s*const b = e\.target && e\.target\.closest \? e\.target\.closest\('\[aria-disabled="true"\]'\) : null; if \(!b\) return;\s*e\.preventDefault\(\); e\.stopImmediatePropagation\(\); whyShow\(b\);\s*\/\/[^\n]*\n\s*const first = pageRed\([^\n]*\n\s*\}, true\);/.test(ws));
   check("H5 the check-in colours its fields and buttons with GLW.need", /GLW\.need\(el, k === "red" \? "need" : k === "green" \? "isdone" : ""\)/.test(read("GradeLoop_checkin.html")));
 }
 
@@ -408,8 +408,8 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const own = pages.filter(f => /(^|[\s,}])(header|\.top|\.word)[\s.{,:]/.test((read(f).match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1]));
   check("C4a one header on every page: GradeLoop and the page, the line \"Runs on this computer. Only AI assistance sends answers out, with no names.\" (AI assistance says what it sends), Help in a new tab; its style in gl_style.css only",
     !bad.length && !own.length && /header\.top \{ display:flex;[^}]*position:sticky; top:0;/.test(css) && /header\.top \.word \{ font-size:22px; font-weight:800;/.test(css), [...bad, ...own].join(", "));
-  check("C4b Where am I? sits in the header, after Help, when an exam is open; one width for every page (gl_style.css's body, 1100px)",
-    /const links = document\.querySelector\("header\.top \.links"\);[^\n]*\n\s*if \(links\) \{ links\.appendChild\(btn\);/.test(ws) && /\nbody \{[^}]*max-width:1100px;/.test(css) && pages.every(f => !/--page-width|steppage/.test(read(f))));
+  check("C4b Where am I? is docked at the right of the page, not in the header (E145); one width for every page (gl_style.css's body, 1100px)",
+    /document\.body\.append\(pan, btn\);/.test(ws) && !/links\.appendChild\(btn\)/.test(ws) && /\nbody \{[^}]*max-width:1100px;/.test(css) && pages.every(f => !/--page-width|steppage/.test(read(f))));
 }
 
 // addendum 6, D2: the header never interrupts: Help opens in a new tab; a writing page asks before leaving while it writes
@@ -559,7 +559,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const off = pagesH.filter(f => !read(f).includes(`<span class="muted">${W.HEADER_LINE}</span>`));
   check("H1 every page's header line is GLW.HEADER_LINE, and the exam-open line is its second sentence alone",
     W.HEADER_LINE === "Runs on this computer. Only AI assistance sends answers out, with no names." && W.HEADER_LINE_EXAM === "Only AI assistance sends answers out, with no names."
-    && W.HEADER_LINE.endsWith(" " + W.HEADER_LINE_EXAM) && !off.length && /btn\.classList\.toggle\("hide", !f\); headerLine\(!!f\)/.test(read("gl_workspace.js")), off.join(", "));
+    && W.HEADER_LINE.endsWith(" " + W.HEADER_LINE_EXAM) && !off.length && /const f = whereOff \? null : await whereFolder\(\);\s*headerLine\(!!f\);/.test(read("gl_workspace.js")), off.join(", "));
 }
 
 // G7 (S6 order, 18 December 2026): no shipped document names a step by a number, or the old Home page (1.2's steps have

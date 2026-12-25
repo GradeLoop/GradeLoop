@@ -43,6 +43,7 @@ EXPECTED_STORE = {
     "gl-ai": "Grade: show the AI's suggestions (on or off)",
     "gl-read": "Grade: show the AI's reading (on or off)",
     "gl-readfirst": "Grade: reading first (on or off)",
+    "gl-where": "every page: Where am I? open or folded (open or folded, one choice for all exams)",
     "gl-reader": "AI assistance: the AI provider and model ID chosen (never the key)",
     "gradeloop.models.*": "the list of model IDs last fetched from each AI provider by Test the connection (no student data)",
     "glt:*": "grades file: the learning system's transformer, assignment name and course address, as typed",
