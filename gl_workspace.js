@@ -69,10 +69,14 @@
   const WORK_STEP = { examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
   const stepOf = (S, id) => S && S.work && WORK_STEP[id] ? { ...STEP[id], ...WORK_STEP[id] } : STEP[id];
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
-  function stepPath(services, namesCheck) {
+  // homework or a lab from a prepared folder: published for the Student Submission app, never printed or scanned (E133). One
+  // made with Author stays on paper, as in 1.4.2. Before the check-in asks how it comes in, it counts as published.
+  const isOnline = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam" && c.exam.source !== "author" && "source" in c.exam);
+  // work: homework or a lab, published: its Hand in step is there whatever Print booklets says
+  function stepPath(services, namesCheck, work = false) {
     const s = services || {};
     if (s.format_only) return ["checkin", "author"];
-    return STEPS.map(x => x.id).filter(id => id === "checkin" || id === "author" || (id === "examday" && s.print) || (id === "scan" && s.scan_in)
+    return STEPS.map(x => x.id).filter(id => id === "checkin" || id === "author" || (id === "examday" && (s.print || work)) || (id === "scan" && s.scan_in)
       || (id === "names" && s.scan_in && namesCheck) || (id === "reader" && s.grade && s.ai_grading) || (id === "grade" && s.grade) || (id === "return" && s.return));
   }
   // The step each line of Where am I? belongs to (examStatus's ids). The instructor's part between Print and Scan in is
@@ -183,9 +187,9 @@
   <path class="seg names" d="M200,320 A130,130 0 0 1 70,190"/>
   <path class="seg next" d="M70,190 A130,130 0 0 1 200,60"/>
   ${mode === "step" || mode === "mini" ? "" : `<defs><marker id="loopArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
-  <path class="fork" d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150 L42,170" marker-end="url(#loopArrow)"/>
-  <text class="mark" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>
-  <text class="mark" x="40" y="204" text-anchor="end">graded exams</text>
+  ${S && S.work ? "" : `<path class="fork" d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150 L42,170" marker-end="url(#loopArrow)"/>
+  <text class="mark" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>`}
+  <text class="mark" x="40" y="204" text-anchor="end">${S && S.work ? "graded assignments" : "graded exams"}</text>
   <text class="mark" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
   ${mode === "step" || mode === "mini" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
@@ -705,7 +709,7 @@
     const ck = await jsonOf(ex, "checkin.json");
     if (ck) {
       const pv = ck.privacy || {}, ag = await textOf(ex, "agreement.html");
-      S.path = stepPath(ck.services, pv.level === "maximum" || pv.names_check !== false);
+      S.path = stepPath(ck.services, pv.level === "maximum" || pv.names_check !== false, isOnline(ck));
       try { S.title = GLCx().examName(GLCx().load(ck)); } catch (e) { S.title = ""; }   // the one exam name (addendum 17, D1)
       const G = typeof window !== "undefined" && window.GLC;
       let signed = false;
@@ -732,7 +736,7 @@
       let k = 0; while (await fileOf(ex, "record", "v" + (k + 1), "exam_record.json")) k++;
       const cf = k ? await jsonOf(ex, "record", "certifications.json") : null, run = cf && Array.isArray(cf.runs) ? cf.runs.filter(r => r.version === k).at(-1) : null, cert = !!(run && run.ok);
       const who = await whoGrades(ex);    // who grades is asked here, right after the approval; an exam already printed is past it (E106)
-      add({ id: "intake", step: "1a", title: "Exam brought in and approved", href: PAGES.intake, done: (cert && (who.saved || !who.applies)) || !!printFile,
+      add({ id: "intake", step: "1a", title: S.work ? "Assignment brought in and approved" : "Exam brought in and approved", href: PAGES.intake, done: (cert && (who.saved || !who.applies)) || !!printFile,
         detail: cert ? `version ${k} approved and checked` : k ? `version ${k}: GradeLoop's check of its own files has not passed` : "Bring in your exam: the folder, the answer units, one approval" });
     } else add({ id: "author", step: "1a", title: "Exam written and checked", href: PAGES.print, done: !!src, detail: src ? "the exam pages are approved" : "Author: your exam, checked page by page" });
     if (S.work) add({ id: "print", step: "1b", title: "Publish", href: PAGES.print, done: !!printFile, detail: printFile ? printFile : "Not published yet" });
@@ -895,7 +899,8 @@
       return `<li class="glw-${it.state}${it.href === here ? " glw-here" : ""}"><span class="glw-i">${icon[it.state]}</span><div>
         <a href="${it.href}">${esc(it.title)}</a>${it.optional ? ' <span class="glw-tag">optional</span>' : ""}${it.state === "next" ? ' <span class="glw-tag glw-tag-next">next</span>' : it.state === "task" ? ' <span class="glw-tag glw-tag-next">to do</span>' : ""}${it.href === here && !full ? ' <span class="glw-tag">this page</span>' : ""}${(it.dtag || DATA_TAG[it.href]) ? ` <span class="glw-tag glw-tag-data glw-tag-${/may hold|with names/.test(it.dtag || DATA_TAG[it.href]) ? "names" : "nonames"}">${it.dtag || DATA_TAG[it.href]}</span>` : ""}
         <div class="glw-d">${it.detail}</div>${sub}</div></li>`; };
-    return `<ol class="glw-list">${stages.map(st => `<li class="glw-steph" data-gl-stage="${st}"${st === at ? ' data-gl-here="true"' : ""}>${esc(stageName(st, S))}</li>`
+    const has = st => S.items.some(it => panelStage(it, path) === st);     // on an assignment the solutions stage's heading stands only over its line
+    return `<ol class="glw-list">${stages.filter(st => !(S.work && st === "solutions") || has(st)).map(st => `<li class="glw-steph" data-gl-stage="${st}"${st === at ? ' data-gl-here="true"' : ""}>${esc(stageName(st, S))}</li>`
       + S.items.filter(it => panelStage(it, path) === st).map(line).join("")).join("")}</ol>`;
   }
   // The header's line, in one place (rulings of 20 December 2026, W2 and (b)): with no exam open (the door, Help, the
@@ -945,6 +950,8 @@
       return; }
     let S; try { S = await examStatus(f.h); } catch (e) { return; }
     if (S.work) { const b = document.querySelector(".gldata-s"); if (b && b.textContent === "the exam only") b.textContent = "the assignment only"; }
+    { const a = pan.querySelector('.glw-links a[href$="#board"]'), t = S.work ? "This assignment's board" : "This exam's board"; if (a.textContent !== t) a.textContent = t;
+      for (const b of document.querySelectorAll('.glsteps a[href$="#board"]')) if (b.title !== t) b.title = t; }     // the Your board button's tooltip
     stepBar(S);     // the board's steps at the top, this exam's lit (addendum 2, A19)
     btn.classList.toggle("glw-dot", !!S.next); whereGo = targetOf(S); whereButton();
     if (open) {
@@ -1284,7 +1291,7 @@
   function notOnRoute(el, c, step, what) {
     // the same line as the steps at the top give (addendum 3, B3): a page off the exam's path says so, and nothing else on it acts
     if (!el || !c) return false; const G = typeof window !== "undefined" ? window.GLC : null;
-    const p = G ? G.pathOf(c) : stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false));
+    const p = G ? G.pathOf(c) : stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false), isOnline(c));
     const off = !p.includes(step); el.classList.add("hide"); offPath(step, off); return off;
   }
   // A pasted reply, kept in the folder as soon as it is read, and shown again on return (addendum A2, André Knoesen's Chrome
@@ -1330,7 +1337,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

@@ -85,6 +85,7 @@ const LONG = 1568;          // longest side of an answer image, as AI assistance
 const qid = i => "q" + String(i).padStart(2, "0");
 const isRead = a => a && typeof a.reading === "string";
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
+const noun = () => exam && exam.kind && exam.kind !== "exam" ? "assignment" : "exam";     // homework or a lab, as Publish wrote it in exam.json
 let AI = {}, localRun = false, examFolder = null, NF = {};   // NF: the page's facts for GLS.paint     // examFolder: the exam folder, when it was opened (not its grading folder alone)
 
 // ---------------------------------------------------------------- files
@@ -117,7 +118,7 @@ async function openFolderNow(h, kind) {
   if (exam.kind && exam.kind !== "exam") $("worksOn").innerHTML = "It works on the <code>grading</code> folder that Take in student files made inside the assignment folder: the answers by number only.";
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
-  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions, ${exams.length * Q.length} answers.`;
+  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} ${noun()}s, ${Q.length} questions, ${exams.length * Q.length} answers.`;
   log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
   await gateLoad(); BLANKJ = await readJSON(await aiDir(), "blank.json"); heldBox(); summary();
   CK = examFolder ? await GLW.checkin(examFolder) : null;
@@ -138,7 +139,7 @@ const PER_ANSWER = () => nMeasured >= 2 && t1 ? (Date.now() - t1) / 1000 / (nMea
 function estimate(el = $("namesEstimate")) {
   const todo = []; for (const b of aiUnits()) for (const ex of exams) if (inScope(b.i, ex)) { const a = AI[b.i].answers[ex] || {}; if (!(a.local && a.local.model === LOCAL_MODEL) && !a.cleared) todo.push(1); }
   const N = todo.length, M = blankSet().size;
-  el.textContent = `Answers to check: ${N} (${GLW.count(exams.length, "exam")}, ${GLW.count(aiUnits().length, "answer")} each), ${M} blank box${M === 1 ? "" : "es"} skipped; about ${dur(N * PER_ANSWER())} on this computer`;
+  el.textContent = `Answers to check: ${N} (${GLW.count(exams.length, noun())}, ${GLW.count(aiUnits().length, "answer")} each), ${M} blank box${M === 1 ? "" : "es"} skipped; about ${dur(N * PER_ANSWER())} on this computer`;
   return N;
 }
 async function blankPage() { return GLW.whileBusy(blankPageNow); }   // busy until the blank boxes are listed

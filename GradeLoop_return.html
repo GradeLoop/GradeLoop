@@ -18,7 +18,7 @@
 <header class="top"><h1 class="word">GradeLoop Return</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#return" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <p class="lead">Return joins names to grades again, and makes each student's graded PDF and the grades file. <b>Press Make the returns.</b></p>
-<p class="muted">Gives each student their graded exam back: their own pages with the score and comment on every answer, a cover with the total, and GradeLoop's grades file, <code>grades.csv</code>, which a transformer turns into the file your learning system (Canvas or another) imports. This is the only step that puts names back on the work, so its files go into the exam folder's <code>return</code> folder, apart from the graders'.</p>
+<p class="muted">Gives each student their graded <span data-work="assignment">exam</span> back: their own pages with the score and comment on every answer, a cover with the total, and GradeLoop's grades file, <code>grades.csv</code>, which a transformer turns into the file your learning system (Canvas or another) imports. This is the only step that puts names back on the work, so its files go into the exam folder's <code>return</code> folder, apart from the graders'.</p>
 
 <p><b>This step joins names to grades again.</b> Until now the answers travelled by booklet number only; the returns and the grades file hold names, and are student records.</p>
 <div id="wsBar"></div>
@@ -41,8 +41,8 @@
   <h2>To your learning system</h2>
   <p class="muted">A transformer turns <code>return\grades.csv</code> into the file your learning system imports, and writes it into <code>return</code>. It runs in this page: nothing is sent anywhere. Then you import that file yourself, in your learning system.</p>
   <div id="lmsOut"></div>
-  <div class="youdo" data-auto id="sentBox"><b>Last, yourself:</b> import the file into your learning system (check its preview, then save), and give each student their graded PDF. Then tick here, so <b>Where am I?</b> shows this exam as finished.
-    <label class="youdo-tick" style="margin-top:6px"><input type="checkbox" id="sentTick"> Done: the grades and the graded exams are with the students</label> <span id="sentMsg" class="muted"></span></div>
+  <div class="youdo" data-auto id="sentBox"><b>Last, yourself:</b> import the file into your learning system (check its preview, then save), and give each student their graded PDF. Then tick here, so <b>Where am I?</b> shows this <span data-work="assignment">exam</span> as finished.
+    <label class="youdo-tick" style="margin-top:6px"><input type="checkbox" id="sentTick"> Done: the grades and the graded <span data-work="assignments">exams</span> are with the students</label> <span id="sentMsg" class="muted"></span></div>
   <p id="retNext" style="margin-top:10px"></p>
   <div id="recordBox" style="margin-top:14px"></div>
 </section>
@@ -108,6 +108,12 @@ let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], C
 const isWork = () => !!(exam && exam.kind && exam.kind !== "exam");   // homework or a lab, as Publish wrote it in exam.json
 GLR.mount($("recordBox"), () => root, s => log(s));
 
+// the page's own words that say exam, on an assignment (coordinator, 24 December 2026, 23:30)
+function workWords() {
+  for (const el of document.querySelectorAll("[data-work]")) { if (!el.dataset.exam) el.dataset.exam = el.textContent; el.textContent = isWork() ? el.dataset.work : el.dataset.exam; }
+  const t = document.querySelector("#wsBar .glws-on span"); if (t && isWork()) t.firstChild.nodeValue = "Assignment folder: ";
+}
+
 async function checkFolder() {
   gradedAnswers = 0; ungraded = 0;
   $("err").textContent = "";
@@ -116,6 +122,7 @@ async function checkFolder() {
   let ready = true, haveIds = false;
   try {
     exam = JSON.parse(await readText(await root.getDirectoryHandle("exam"), "exam.json"));
+    workWords();
     item("okmark", isWork() ? "Assignment" : "Exam", `${exam.title || exam.code}: ${exam.boxes.length} questions, ${exam.boxes.reduce((s, b) => s + b.points, 0)} points`);
   } catch (e) { ready = false; item("badmark", "Exam", "no exam\\exam.json"); }
   try {
@@ -160,7 +167,7 @@ async function checkFolder() {
     const missing = ungraded = toReturn.reduce((s, x) => s + exam.boxes.filter((b, i) => !grades[x.ex + "|" + i] || grades[x.ex + "|" + i].score == null).length, 0);
     gradedAnswers = toReturn.reduce((s, x) => s + exam.boxes.filter((b, i) => grades[x.ex + "|" + i] && grades[x.ex + "|" + i].score != null).length, 0);
     const full = toReturn.filter(x => exam.boxes.every((b, i) => grades[x.ex + "|" + i] && grades[x.ex + "|" + i].score != null)).length;
-    item(missing ? "warnmark" : "okmark", "Grades", `${full} of ${toReturn.length} exams fully graded` + (missing ? `; ${missing} answers not graded yet (shown as "not graded" on the return)` : ""));
+    item(missing ? "warnmark" : "okmark", "Grades", `${full} of ${toReturn.length} ${isWork() ? "assignments" : "exams"} fully graded` + (missing ? `; ${missing} answers not graded yet (shown as "not graded" on the return)` : ""));
   } catch (e) { ready = false; if (e !== "shown") item("badmark", "Grades", "the <code>grading</code> folder is incomplete (no exam\\exam.json or results)"); }
   try { const made = JSON.parse(await readText(await root.getDirectoryHandle("handoff"), "packages.json")), wait = made.filter(m => !m.handed_back && !m.replaced_by);
     if (wait.length) item("warnmark", "Assistant grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
@@ -186,7 +193,7 @@ async function sentDraw(ret) {
   let s = null, g = null; try { s = JSON.parse(await readText(ret, "sent_to_lms.json")); } catch (e) {} try { g = await (await ret.getFileHandle("grades.csv")).getFile(); } catch (e) {}
   const ok = !!(s && g && Date.parse(s.at) >= g.lastModified - 2000);
   $("sentTick").checked = ok; GLW.done($("sentBox"), ok); paintRet({ f_sentTick: ok });
-  if (ok) GLW.continueBar($("retNext"), root).then(() => { if (CKR.keep_scans) $("retNext").insertAdjacentHTML("beforeend", '<span class="whyline" style="color:var(--fg)" id="deleteAdvice">Delete the full scans when grade challenges are over.</span>'); });
+  if (ok) GLW.continueBar($("retNext"), root).then(() => { if (CKR.keep_scans) $("retNext").insertAdjacentHTML("beforeend", `<span class="whyline" style="color:var(--fg)" id="deleteAdvice">${isWork() ? "Delete the students' downloaded files (the submissions folder) when grade challenges are over." : "Delete the full scans when grade challenges are over."}</span>`); });
   else $("retNext").innerHTML = "";
   $("sentMsg").textContent = ok ? `ticked ${new Date(s.at).toLocaleString()}` : s ? "the returns were made again after the last tick: send the new grades, then tick again" : "";
   $("sentTick").onchange = async () => {

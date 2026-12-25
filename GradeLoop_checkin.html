@@ -424,7 +424,9 @@ document.addEventListener("input", e => {
   if (!p) return;
   const v = el.type === "checkbox" ? el.checked : el.type === "number" ? (el.value === "" ? null : parseInt(el.value, 10)) : el.value;
   const prot = /^privacy\./.test(p) && GLC.PROTECTIONS.some(([k]) => "privacy." + k === p);
+  const wasOnline = GLW.isOnline(C);
   if (prot) GLC.privacySwitch(C, p.slice(8), v); else GLC.set(C, p, Number.isNaN(v) ? null : v);
+  if (/^exam\.(kind|source)$/.test(p) && !C.services.format_only) { GLC.printFollows(C, ui, wasOnline); document.querySelector('[data-tick="print"]').checked = GLC.ticked(C, "print"); }
   if (p === "privacy.level" && v === "maximum") for (const [k] of GLC.PROTECTIONS) C.privacy[k] = true;
   if (p === "grading.ai.service") { C.grading.ai.model = GLC.MODELS[v] || ""; if (v === "bedrock" && !C.grading.ai.region) C.grading.ai.region = "us-west-2"; }
   if (p === "grading.grade_in" && v === "gradescope" && !C.grading.gradescope) C.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
@@ -685,7 +687,7 @@ async function applyStartFrom() {
   const x = startFromPicked === "" ? earlier[0] : earlier[+startFromPicked];
   const r = await readCheckin(x.h);
   if (startFromPicked === "") { C.persona = GLC.load(r.text).persona; filledFrom = { name: x.name, all: false }; }
-  else { C = GLC.startFrom(r.text, C.services, { folder: x.name, sha256: r.sha }); filledFrom = { name: x.name, all: true }; }
+  else { C = GLC.startFrom(r.text, C.services, { folder: x.name, sha256: r.sha }); filledFrom = { name: x.name, all: true }; GLC.printFollows(C, ui); }
   fill();
 }
 $("bFormat").onclick = () => {
@@ -726,6 +728,8 @@ $("bSaveChanges").onclick = async () => {
 };
 
 // ------------------------------------------------------------------ the agreement and the board
+// a job done on a step's own page, not in the check-in: its line opens that page (an assignment's Take in student files)
+const stepLink = id => { const t = GLW.stepTarget({ work: true, route: "prepared_folder", items: [] }, id); return ` <a href="${t.page}" data-gl-step="${id}">${esc(t.name)} ›</a>`; };
 async function drawAgreement() {
   const L = GLC.agreementLines(C);
   // signing again: each line that changed since the last signature is marked "changed" (finding 9)
@@ -733,7 +737,7 @@ async function drawAgreement() {
   if (C.agreement && dir) { try { signedHTML = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); } catch (e) { /* none on disk */ } }
   const changed = GLC.changedLines(signedHTML, L);
   let nLine = 0;
-  const li = x => `<li id="agreeLine-${++nLine}"${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}</li>`;
+  const li = x => `<li id="agreeLine-${++nLine}"${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}${x.step ? stepLink(x.step) : ""}</li>`;
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
   $("agName").textContent = C.persona.name; $("agree").checked = false; $("bSign").disabled = true;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
@@ -779,7 +783,7 @@ function drawBoard() {
   $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");
   $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : "";
   if (B.continueScreen) $("bContinue").setAttribute("data-gl-continue", B.continueScreen); else $("bContinue").removeAttribute("data-gl-continue");
-  $("bdWill").innerHTML = L.will.map(x => `<li>${esc(x.text)}</li>`).join(""); $("bdYou").innerHTML = L.you.map(x => `<li>${esc(x.text)}</li>`).join("");
+  $("bdWill").innerHTML = L.will.map(x => `<li>${esc(x.text)}</li>`).join(""); $("bdYou").innerHTML = L.you.map(x => `<li>${esc(x.text)}${x.step ? stepLink(x.step) : ""}</li>`).join("");
   $("bdTokens").innerHTML = B.tokens.map(t => `<span class="token">${esc(t)}</span>`).join("");
   $("bdSig").textContent = C.agreement ? `Signed by ${C.agreement.signed_by}, ${GLC.humanDate(C.agreement.signed_at)}.` : C.services.format_only ? "Only format an exam: nothing to sign." : "Not signed yet.";
   $("bAgreement").classList.toggle("hide", !C.agreement || !dir);

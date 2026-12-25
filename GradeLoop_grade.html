@@ -1374,10 +1374,12 @@ function trimBlank(cv, ex) {   // the one rule, GLW.trimBlank in gl_workspace.js
 }
 const SERIOUS = ["render_fail", "unnumbered_ink", "reply_unusable", "refusal", "illegible", "inferred", "instruction"];
 const doubtfulReading = a => !!a && (a.reading_flags || []).some(f => SERIOUS.includes(f));
+// the reading of a typed answer of an assignment: the coordinator's words of 24 December 2026, 23:30; an exam's as they were
+const typedNow = () => held !== null && /^typed\b/.test((Q[held] || {}).answer_type || "");
 function readBlock(ex) {
   const a0 = ai[ex];
   if (readShown() && a0 && a0.reading && doubtfulReading(a0))
-    return `<details class="reading"><summary class="lab">The typed reading of this answer is doubtful: grade from the handwriting (click to show it anyway)</summary>${strike(esc(a0.reading))}</details>`; const a = ai[ex]; return readShown() && a && a.reading ? `<div class="reading"><span class="lab">Typed reading (AI transcription; check it against the handwriting)</span>${strike(esc(a.reading))}</div>` : ""; }
+    return `<details class="reading"><summary class="lab">${typedNow() ? "The AI's reading of this answer is doubtful: grade from the answer itself (click to show the reading anyway)" : "The typed reading of this answer is doubtful: grade from the handwriting (click to show it anyway)"}</summary>${strike(esc(a0.reading))}</details>`; const a = ai[ex]; return readShown() && a && a.reading ? `<div class="reading"><span class="lab">${typedNow() ? "AI reading of the typed answer (check it against the answer itself)" : "Typed reading (AI transcription; check it against the handwriting)"}</span>${strike(esc(a.reading))}</div>` : ""; }
 const aiScore = ex => { const a = ai[ex]; return !sugg(a) ? null : unsure(a) ? "unsure" : rubScore(rub, a.met.length ? a.met : ["none"]); };
 function accept(j) { const a = ai[exams[j]]; if (!sugg(a) || unsure(a)) return; set(j, a.met.length ? [...a.met] : ["none"], undefined, false, "accepted_ai_one"); }
 function marks() {

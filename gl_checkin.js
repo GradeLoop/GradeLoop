@@ -50,6 +50,14 @@
     if (key === "grade") c.services.ai_grading = !!on;
     return aiSettle(c);     // the AI choice follows (B4c)
   }
+  // Print booklets follows "What is it?" (coordinator, 24 December 2026, 23:05): off when it becomes homework or a lab, and
+  // back as it was when it becomes an exam again. mem holds the tick as it was, on the page only; was: published before the change.
+  function printFollows(c, mem, was = false) {
+    const now = GLW.isOnline(c), kept = "printWas" in mem;
+    if (now && !was && !kept) { mem.printWas = c.services.print; c.services.print = false; }
+    else if (!now && (was || kept)) { c.services.print = kept ? mem.printWas : true; delete mem.printWas; }
+    return c;
+  }
   const ticked = (c, key) => { const t = TICKS.find(x => x[0] === key); return key === "format" || (!!t && t[3].every(f => c.services[f])); };
   // The labels Review changes shows for the services' fields
   const SERVICES = [["print", "Print booklets"], ["ai_solutions", "AI help with solutions"], ["ai_rubrics", "AI help with rubrics"], ["scan_in", "Scan in"],
@@ -113,7 +121,7 @@
   const studentWork = c => !!(c.services.scan_in || c.services.grade || c.services.ai_grading || c.services.return);
   function route(c) {
     if (c.services.format_only) return ["format"];
-    return ["services", "persona", ...(studentWork(c) ? ["privacy"] : []), "exam", ...(c.services.scan_in ? ["before"] : []), ...(c.services.grade ? ["grading"] : [])];
+    return ["services", "persona", ...(studentWork(c) ? ["privacy"] : []), "exam", ...(c.services.scan_in && !GLW.isOnline(c) ? ["before"] : []), ...(c.services.grade ? ["grading"] : [])];
   }
 
   // ------------------------------------------------------------------ the parts that follow from other answers
@@ -225,7 +233,7 @@
     chats: c => !!(c.services.ai_solutions || c.services.ai_rubrics || GLR.protectionsOn(c.privacy).check_questions),
     learningSystem: c => !!c.services.return,
     learningOther: c => !!c.services.return && c.persona.learning_system === "other",
-    printing: c => !!c.services.print,
+    printing: c => !!c.services.print && !GLW.isOnline(c),
     gradescope: c => c.grading.grade_in === "gradescope",
     belowGradeIn: c => c.grading.grade_in !== "paper",
     // Rubric scoring and the solution rows work only on GradeLoop's own grading route
@@ -260,9 +268,9 @@
     ["exam.kind", "exam", "What is it?", c => !c.services.format_only],
     ["exam.file", "exam", "Provide exam file", c => c.exam.source !== "prepared_folder"],
     ["exam.folder_name", "exam", "Exam folder", () => true],
-    ["exam.printing.students", "exam", "Number of students", c => !c.services.format_only && !!c.services.print],
-    ["exam.printing.extra_copies", "exam", "Number of extra copies", c => !c.services.format_only && !!c.services.print],
-    ["exam.printing.paper", "exam", "Paper size", c => !c.services.format_only && !!c.services.print],
+    ["exam.printing.students", "exam", "Number of students", c => !c.services.format_only && show.printing(c)],
+    ["exam.printing.extra_copies", "exam", "Number of extra copies", c => !c.services.format_only && show.printing(c)],
+    ["exam.printing.paper", "exam", "Paper size", c => !c.services.format_only && show.printing(c)],
     ["grading.ai.model", "grading", "Model", c => !c.services.format_only && c.services.grade && show.model(c)],
   ];
   const get = (o, p) => p.split(".").reduce((a, k) => (a == null ? undefined : a[k]), o);
@@ -681,7 +689,8 @@ My change:
     will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI provider.", page: null });
     will.push({ text: "Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which AI provider, and when.", page: null });
 
-    if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
+    if (s.scan_in && GLW.isOnline(c)) you.push({ text: `After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder,${ps.on.one_class_list ? "" : " and"} take the submissions in on Take in student files${ps.on.one_class_list ? ", and delete every other copy of the gradebook export" : ""}.`, page: null, step: "scan" });
+    else if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
     if (studentWork(c) && ps.on.names_check) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
     const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c);
     if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && show.solutionsAsk(c) && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && show.rubricItemsAsk(c) && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
@@ -739,7 +748,7 @@ My change:
   // agreement is signed; then, with status (GLW.examStatus of the exam folder), the step of the first line still to do
   // (GLW.hereStep, the same answer as Where am I?); signed without status: Typeset. Steps before it are done.
   const isWork = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam");   // homework or a lab: two steps have their own names
-  const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy).names_check);
+  const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy).names_check, GLW.isOnline(c));
   function board(c0, status = null) {
     const c = load(c0), s = c.services, g = c.grading, path = pathOf(c);
     const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement && !s.format_only ? "checkin" : "author";
@@ -789,7 +798,7 @@ My change:
   // A choice of "Start from the answers of": "<title>, <term> (<folder name>)"
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
-  const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, pathOf, isWork,
+  const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
     blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,

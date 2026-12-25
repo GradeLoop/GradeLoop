@@ -407,6 +407,23 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && !/say\(/.test(createFn) && /const created = dir \? `Registered: \$\{dir\.name\}/.test(page));
   check("10d the page creates only through GLC.createExam", /GLC\.createExam\(parent,/.test(page) && !/parent\.getDirectoryHandle\(name, \{ create: true \}\)/.test(page));
 
+  // homework and labs, published from a prepared folder (coordinator, 24 December 2026, 23:05); an exam keeps every byte
+  const kind = (k, src = "prepared_folder", f = () => {}) => { const c = filled(); c.exam.source = src; c.exam.kind = k; Object.assign(c.exam.printing, { students: null, extra_copies: null }); f(c); return C.settle(c); };
+  check("11a homework and a lab do not ask for a scans folder; an exam does, and so does a homework made with Author, on paper",
+    ["homework", "lab"].every(k => !C.route(kind(k)).includes("before")) && C.route(kind("exam")).includes("before") && C.route(kind("homework", "author")).includes("before"));
+  { const c = kind("homework"), mem = {}; C.printFollows(c, mem); const off = c.services.print; c.exam.kind = "lab"; C.printFollows(c, mem, true); const lab = c.services.print; c.exam.kind = "exam"; C.printFollows(c, mem, true);
+    const d = kind("exam"); d.services.print = false; const m2 = {}; d.exam.kind = "homework"; C.printFollows(d, m2); d.exam.kind = "exam"; C.printFollows(d, m2, true);
+    const e = kind("homework"), m3 = {}; C.printFollows(e, m3); C.tick(e, "print", true); C.printFollows(e, m3, true); const kept = e.services.print, g = kind("exam"); C.printFollows(g, {});
+    check("11b Print booklets goes off with homework, stays off for a lab, and comes back as it was for an exam; a tick the instructor puts on again is kept; an exam's is not touched",
+      off === false && lab === false && c.services.print === true && !("printWas" in mem) && d.services.print === false && kept === true && g.services.print === true); }
+  check("11c the copy counts are not asked for on homework, with Print booklets ticked or not; an exam's are",
+    [true, false].every(t => { const c = kind("homework", "prepared_folder", x => { x.services.print = t; }); return !C.show.printing(c) && !C.reds(c, "exam", { created: true }).some(r => /printing/.test(r.key || r.path || "")); })
+    && C.show.printing(kind("exam")) && C.reds(kind("exam"), "exam", { created: true }).filter(r => /printing\.(students|extra)/.test(r.key || r.path || "")).length === 2, JSON.stringify(C.reds(kind("exam"), "exam", { created: true })));
+  check("11d homework keeps its Hand in step without Print booklets; an exam without it has no Exam day, as before",
+    C.pathOf(kind("homework", "prepared_folder", x => { x.services.print = false; })).includes("examday") && C.board(kind("homework", "prepared_folder", x => { x.services.print = false; })).steps.some(s => s.name === "Hand in")
+    && !C.pathOf(kind("exam", "prepared_folder", x => { x.services.print = false; })).includes("examday"));
+  check("11e no line of a homework's agreement links to the page it does not have", (() => { const L = C.agreementLines(kind("homework")).you, x = L.find(y => y.step === "scan"); return L.every(y => y.page !== "before") && x && x.text === "After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder, take the submissions in on Take in student files, and delete every other copy of the gradebook export."; })() && C.agreementLines(kind("exam")).you.some(x => x.page === "before"));
+
   let pass = true;
   console.log("GradeLoop check-in test, from the files in", ROOT);
   for (const x of results) { console.log(`${x.ok ? "PASS" : "FAIL"}  ${x.name}${x.detail && !x.ok ? "\n        " + x.detail : ""}`); pass = pass && x.ok; }
