@@ -290,6 +290,7 @@ const SETTLE = 1000 * +(P.get("settle") || 20), BEAT = 1000 * +(P.get("beat") ||
 const PX = 7.87;    // pixels per mm in the crops: the scan's own 200 dpi, no loss
 
 let root, exam, Q = [], exams = [], bodyFiles = {}, me = "", slug = "", held = null, beatTimer = null, boardTimer = null;
+const noun = () => exam && exam.kind && exam.kind !== "exam" ? "assignment" : "exam";     // homework or a lab, as Publish wrote it in exam.json
 let crops = {}, grades = {}, resultFile, sel = 0, rub = null, cropDir = null, ai = {}, aiOld = false, examDirH = null, qImg = "";
 // ---- rubric: rubric\qNN.json in the grading folder, written only by GradeLoop rubric.
 // An answer's grade is the list of rubric items applied to it; its score is always worked out from the current
@@ -438,12 +439,12 @@ async function openFolderNow(h, kind) {
   { const all = []; for (const b of Q) { try { all.push(...Object.values(JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(qid(b.i) + ".json")).getFile()).text()).answers || {})); } catch (e) { /* no AI file for this question */ } }
     const bd = GLW.heldBand(all); if (bd) GLW.dataBand("names", ...bd); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
   await root.getDirectoryHandle("checkout", { create: true }); if (!PRE) await root.getDirectoryHandle("results", { create: true });
-  log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions; you are ${me}` + (pkg ? `; assistant grader package for ${GLW.count(pkg.questions.length, "question")}` : ""));
+  log(`grading folder: ${exam.code}, ${exams.length} ${noun()}s, ${Q.length} questions; you are ${me}` + (pkg ? `; assistant grader package for ${GLW.count(pkg.questions.length, "question")}` : ""));
   $("toPlan").classList.toggle("hide", mode !== "instructor");
   document.querySelector("header.top .links a").href = "help.html#" + (mode === "package" ? "for-assistant-graders" : "grade");     // Help opens at the reader's own part (RN4, E103)
   GLW.where({ off: mode === "package" });     // graders working from a package do not get the instructor's punch list
   const fixedExam = mode !== "package" && !!examRoot && !!(await GLW.checkin(examRoot));     // an exam with a check-in: no Change (addendum 7, E4)
-  $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Assistant grader package for <b>${esc(me)}</b>` : `Exam folder: <b>${esc((examRoot || root).name)}</b>, grading as <b>${esc(me)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
+  $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Assistant grader package for <b>${esc(me)}</b>` : `${noun() === "exam" ? "Exam" : "Assignment"} folder: <b>${esc((examRoot || root).name)}</b>, grading as <b>${esc(me)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
   if ($("openChange")) $("openChange").onclick = () => { if (held !== null) { $("openMsg").textContent = "Hand back the question you have checked out first."; return; } show(1); wsBar.then(b => b.reset()); };
   await home();
 }
@@ -1082,7 +1083,7 @@ async function board(msg) {
   $("board").innerHTML = rows.join("");
   await pkgPanel();
   $("pkgView").classList.toggle("hide", !(pkg && VIEW.choice)); if (pkg && VIEW.choice) { $("pkgView").setAttribute("data-gl-view", VIEW.choice); $("pkgView").textContent = `The instructor chose what you see of the AI's work: ${GLW.VIEWS[VIEW.choice]}.`; }
-  $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: assistant grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${GLW.count(pkg.questions.length, "question")}, ${exams.length} exams by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} exams. ${ONE ? "Press Grade in the row of an available question." : "Check out an available question to grade it."} A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
+  $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: assistant grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${GLW.count(pkg.questions.length, "question")}, ${exams.length} ${noun()}s by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} ${noun()}s. ${ONE ? "Press Grade in the row of an available question." : "Check out an available question to grade it."} A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
   document.querySelectorAll("[data-take]").forEach(b => b.onclick = () => checkout(+b.dataset.take));
   document.querySelectorAll("[data-grade]").forEach(b => b.onclick = () => checkout(+b.dataset.grade));
   $("boardLead").textContent = ONE ? "Choose a question to grade it." : "Check out a question to grade it.";

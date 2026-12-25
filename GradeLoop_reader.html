@@ -139,6 +139,7 @@ const placeNext = n => { const el = $("readerNext"), to = $(n === 4 ? "readerNex
 const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); placeNext(n); };
 
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate on Suggest (S4, narrowed by S6)   // examFolder: null when a grading folder is opened on its own
+const noun = () => exam && exam.kind && exam.kind !== "exam" ? "assignment" : "exam";     // homework or a lab, as Publish wrote it in exam.json
 const isWork = () => !!(exam && exam.kind && exam.kind !== "exam");   // homework or a lab, as Publish wrote it in exam.json
 // Read's prompt for an assignment's typed answer is its own file with its own SHA-256 (E144); every other box's is read.md
 const promptOf = (step, b) => step === "read" && /^typed\b/.test(b.answer_type || "") ? "read_typed" : step;
@@ -198,10 +199,10 @@ async function openFolderNow(h, kind) {
     const t = await (await fetch(`prompts/${k}.md`, { cache: "no-store" })).text();
     PROMPT[k] = { text: t, sha: await sha256(t) };
   }
-  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} exams, ${Q.length} questions.`;
+  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} ${noun()}s, ${Q.length} questions.`;
   // the gate (S4, narrowed by S6): reading the handwriting runs at once; Suggest (AI assistance) waits for the approved solutions and rubrics
   { const G = await GLW.solutionsGate(examFolder); SOL_OK = G.ok; if (!G.ok) { $("err1").innerHTML = `<span class="muted"><b>Read</b> runs now. <b>Suggest</b> waits: ${esc(G.line)}</span>`; log("Suggest waits: " + G.line); } }
-  log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
+  log(`grading folder: ${exam.code}, ${exams.length} ${noun()}s, ${Q.length} questions`);
   await gateLoad(); settings(); table(); heldBox(); show(2);
 }
 

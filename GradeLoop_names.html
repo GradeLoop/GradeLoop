@@ -119,7 +119,7 @@ async function openFolderNow(h, kind) {
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} ${noun()}s, ${Q.length} questions, ${exams.length * Q.length} answers.`;
-  log(`grading folder: ${exam.code}, ${exams.length} exams, ${Q.length} questions`);
+  log(`grading folder: ${exam.code}, ${exams.length} ${noun()}s, ${Q.length} questions`);
   await gateLoad(); BLANKJ = await readJSON(await aiDir(), "blank.json"); heldBox(); summary();
   CK = examFolder ? await GLW.checkin(examFolder) : null;
   if ($("gate").checked && !(BLANKJ && BLANKJ.confirmed)) await blankPage(); else { $("v2").classList.remove("hide"); estimate(); }
