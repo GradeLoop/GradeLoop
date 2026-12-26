@@ -49,11 +49,12 @@
       <label for="model" class="svcPick">Model ID</label>
       <input type="text" id="model" class="svcPick" style="width:100%" list="modelList"><datalist id="modelList" data-from="fallback"></datalist>
       <label for="key">API key</label>
-      <input type="password" id="key" autocomplete="off" spellcheck="false" style="width:100%" placeholder="paste your key; it is kept in this page only">
+      <input type="password" id="key" autocomplete="off" spellcheck="false" style="width:100%" placeholder="Paste your key. It is kept only while GradeLoop is open.">
       <label for="key2" class="key2 hide" id="key2Label">API key, second AI provider</label>
-      <input type="password" id="key2" class="key2 hide" autocomplete="off" spellcheck="false" style="width:100%" placeholder="paste your key; it is kept in this page only">
+      <input type="password" id="key2" class="key2 hide" autocomplete="off" spellcheck="false" style="width:100%" placeholder="Paste your key. It is kept only while GradeLoop is open.">
     </div>
-    <p class="muted" style="font-size:14px;margin:10px 0 0">GradeLoop comes with no key. The key you paste is held in this page's memory only: it is never written to a file or to the browser's storage, and it is sent only to the AI provider chosen above. Close or reload the page and it is gone. Use an AI provider your institution approves for this kind of student work. What is kept, and for how long, is set by that AI provider's terms and your institution's agreement. Model IDs change; the one you use is written with every reading.</p>
+    <p style="margin:10px 0 0"><button class="small quiet" id="keyForget">Forget the key</button></p>
+    <p class="muted" style="font-size:14px;margin:10px 0 0">GradeLoop comes with no key. The key you paste is held in the browser's memory while GradeLoop is open, so you paste it once. It is never written to a file or to the browser's storage, and it is sent only to the AI provider chosen above. It is forgotten when you press <b>Forget the key</b>, when you close the browser, or about 15 seconds after you close the last GradeLoop tab. Some browsers cannot keep it this way; then you paste it each time you open this page. Use an AI provider your institution approves for this kind of student work. What is kept, and for how long, is set by that AI provider's terms and your institution's agreement. Model IDs change; the one you use is written with every reading.</p>
     <p style="margin:10px 0 0"><button class="small quiet" id="test">Test the connection</button> <span id="testMsg" class="muted">(sends one short line of text, no student work, and asks the AI provider for its list of models)</span></p>
     <p class="muted hide" id="modelListNote"></p>
     <p class="muted" id="kindsLine"></p>
@@ -178,7 +179,7 @@ async function openFolderNow(h, kind) {
   } catch (e) { $("err1").textContent = "The grading folder is incomplete (it needs exam\\exam.json and the answers): run Sort and match again and choose In GradeLoop."; log("STOP: " + e.message); return; }
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   // the check-in's answers (design phase 2, AI assistance row): Service, Region and Model, in place of this browser's last choice;
-  // the key is still asked, every session, and never saved
+  // the key is still asked once while GradeLoop is open, and never saved (G17)
   { const c = examFolder ? await GLW.checkin(examFolder) : null, v = GLS.prefill("reader", c); CK = c;
     GLW.notOnRoute($("routeLine"), c, "reader", "AI-assisted grading");
     if (v.prov === "none") { $("routeLine").classList.remove("hide"); $("routeLine").textContent = "This exam's check-in chose no AI provider. You can still use this page."; }
@@ -203,7 +204,7 @@ async function openFolderNow(h, kind) {
   // the gate (S4, narrowed by S6): reading the handwriting runs at once; Suggest (AI assistance) waits for the approved solutions and rubrics
   { const G = await GLW.solutionsGate(examFolder); SOL_OK = G.ok; if (!G.ok) { $("err1").innerHTML = `<span class="muted"><b>Read</b> runs now. <b>Suggest</b> waits: ${esc(G.line)}</span>`; log("Suggest waits: " + G.line); } }
   log(`grading folder: ${exam.code}, ${exams.length} ${noun()}s, ${Q.length} questions`);
-  await gateLoad(); settings(); table(); heldBox(); show(2);
+  await gateLoad(); settings(); await keyFill(); table(); heldBox(); show(2);
 }
 
 // ---------------------------------------------------------------- 2 the service
@@ -224,9 +225,15 @@ function provChanged(reset = true) {
   $("model").placeholder = MODEL_EXAMPLE[$("prov").value];
   document.querySelectorAll(".bedrockOnly").forEach(e => e.style.display = $("prov").value === "bedrock" ? "" : "none");
 }
-$("prov").onchange = () => { provChanged(); remember(); };
+$("prov").onchange = () => { provChanged(); remember(); if (usedProvs().length < 2) { $("key").value = ""; keyFill(); } };   // another provider, its own key
 $("region").onchange = remember;
-$("key").oninput = () => { GLW.done($("youdoKey"), $("key").value.trim().length > 0); paintReader(); };   // green once a key is pasted
+// the key stays in memory while GradeLoop is open (G17, GLW.sessionKey), one per AI provider; green once a key is there
+const keyProv = id => usedProvs()[id === "key2" ? 1 : 0] || $("prov").value;
+function keyPaint() { GLW.done($("youdoKey"), $("key").value.trim().length > 0); paintReader(); }
+async function keyFill() { for (const id of ["key", "key2"]) { const el = $(id), prov = keyProv(id), k = await GLW.sessionKey.get(prov); if (k && !el.value && keyProv(id) === prov) el.value = k; } keyPaint(); }
+for (const id of ["key", "key2"]) $(id).oninput = () => { GLW.sessionKey.set(keyProv(id), $(id).value.trim()); keyPaint(); };
+const keyEmpty = () => { $("key").value = ""; $("key2").value = ""; keyPaint(); };
+GLW.sessionKey.onForgotten(keyEmpty); $("keyForget").onclick = () => { GLW.sessionKey.forget(); keyEmpty(); };
 $("model").onchange = () => { remember(); paintReader(); };
 
 function service(step = "read") {

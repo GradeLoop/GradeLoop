@@ -1166,6 +1166,22 @@
     const got = await new Promise(res => { navigator.locks.request(lockName(dir), { ifAvailable: true }, lock => { res(!!lock); return lock ? held : undefined; }).catch(() => res(true)); });
     lockSay(!got); return got ? () => release() : null;
   }
+  // The API key, for as long as GradeLoop is open (G17): held by the shared worker gl_key.js, in memory only. The worker must
+  // outlive a page change, which takes the browser's extendedLifetime. A browser that does not know that option never reads it
+  // below: it is given no key to hold, and AI assistance asks for the key on each visit, as before.
+  const sessionKey = (() => {
+    let port = null, n = 0, gone = () => {}; const waits = new Map();
+    if (BROWSER && typeof SharedWorker !== "undefined" && typeof navigator !== "undefined" && navigator.locks) {
+      navigator.locks.request("gl-page", { mode: "shared" }, () => new Promise(() => {})).catch(() => {});      // held until this page closes
+      let known = false;
+      try {
+        const w = new SharedWorker("gl_key.js", { name: "gl-key", get extendedLifetime() { known = true; return true; } });
+        if (known) { port = w.port; port.onmessage = ({ data: d }) => { if (d.forgotten) return gone(); const f = waits.get(d.n); waits.delete(d.n); if (f) f(d.key); }; } else w.port.close();
+      } catch (e) { port = null; }
+    }
+    const ask = m => !port ? Promise.resolve("") : new Promise(res => { m.n = ++n; waits.set(m.n, res); port.postMessage(m); setTimeout(() => { if (waits.delete(m.n)) res(""); }, 3000); });
+    return { kept: () => !!port, get: prov => ask({ do: "get", prov }), set: (prov, key) => ask({ do: "set", prov, key }), forget: () => ask({ do: "forget" }), onForgotten: f => { gone = f; } };
+  })();
   async function whileWriting(fn, dir) {
     const release = await lockExam(dir); if (!release) return REFUSED;
     busy(true); try { return await fn(); } finally { busy(false); release(); }
@@ -1338,7 +1354,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

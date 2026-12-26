@@ -240,7 +240,7 @@ This is the step GradeLoop is built around. AI assistance does two things for yo
 
 AI assistance sends cut-out answers, with no names, to the AI provider you chose: first to read the handwriting (**Read**), then to suggest rubric items (**Suggest**).
 
-**The key.** Type the model ID and paste your API key. The key stays in the page's memory only, and is forgotten when you close the page. **Test the connection** sends one line of text, no student work.
+**The key.** Type the model ID and paste your API key. The key stays in the browser's memory while GradeLoop is open, and is forgotten when you close GradeLoop or press **Forget the key**. **Test the connection** sends one line of text, no student work.
 
 **Read.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page shows the prompt in full (`prompts\read.md`), what each call carries and how many calls are made. A typed answer of an assignment uses `prompts\read_typed.md`, which says the text is typed. Open **Look at the answers before they are sent**, and click any answer you want kept on this computer. Then tick the confirmation and press **Send**.
 

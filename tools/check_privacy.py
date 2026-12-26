@@ -159,6 +159,14 @@ def main():
         print(f"        at {', '.join(sorted(where)[:4])}{' ...' if len(where) > 4 else ''}")
     if tab != TAB_KEYS:
         ok = False; print(f"   FAIL the keys kept per tab are {sorted(tab)}; expected {sorted(TAB_KEYS)}")
+    # the API key's shared worker (G17): one worker, one file, and that file names nothing that keeps or sends
+    uses = [(f, n) for f in code_files() for n, l in enumerate(open(f, encoding="utf-8"), 1) if re.search(r"new SharedWorker\(", l)]
+    src = re.sub(r"//.*", "", open("gl_key.js", encoding="utf-8").read())
+    one = len(uses) == 1 and uses[0][0] == "gl_workspace.js" and 'new SharedWorker("gl_key.js"' in open("gl_workspace.js", encoding="utf-8").read()
+    clean = not re.search(r"fetch|XMLHttp|WebSocket|EventSource|sendBeacon|importScripts|import\(|indexedDB|caches|storage|cookie|https?:", src, re.I)
+    if not (one and clean): ok = False
+    print(f"   {'ok  ' if one and clean else 'FAIL'} the API key: in memory only, in gl_key.js, which keeps nothing and connects to nothing"
+          f" ({', '.join(f'{f}:{n}' for f, n in uses)})")
     print("   No cookies, no cache storage and no service worker are used, and session storage only as listed above.")
     print("   The exam folder itself is a folder you choose on this computer; the browser keeps only its handle.")
     print()
