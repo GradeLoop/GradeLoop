@@ -1331,6 +1331,13 @@
     sn.onclick = () => { location.href = n && n.id !== "done" ? n.href : board; };
     need(el.querySelector("#stepNext"), "need"); return n;
   }
+  // The due date of an assignment, in words only (ruling of 26 December 2026, item 9): Canvas stays the record of the due date
+  // and of who was late. GradeLoop never decides anything by it. "" when it is not set yet.
+  function dueText(due) {
+    const m = /^(20\d\d)-(\d\d)-(\d\d)$/.exec(String(due || "")), d = m && new Date(+m[1], +m[2] - 1, +m[3]);
+    return d && d.getDate() === +m[3] ? d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+  }
+  const publishedLine = due => `Published. Students can now hand in. ${dueText(due) ? `Due ${dueText(due)}. ` : ""}After the due date in Canvas, download the submissions and come back to Take in student files.`;
   // Fill a page's fields from the check-in (design phase 2, rules 3 and 5): vals is GLS.prefill(page, checkin); each value
   // goes into its own field, marked "From your check-in."; a text field the person already filled keeps its value (force:
   // replace it, for a page that has just made a suggestion of its own). Fills, never presses. Returns the ids filled.
@@ -1401,7 +1408,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { gradeProgress, pick, openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { dueText, publishedLine, gradeProgress, pick, openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

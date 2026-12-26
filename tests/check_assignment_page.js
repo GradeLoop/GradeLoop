@@ -88,6 +88,16 @@ const FILES = {
     check("Q7 the board counts Typeset as done once published, and names the step Publish", J(status) === J({ work: true, print: true, intake: true, target: "Publish" }), J(status));
     await p.click("#publish"); await p.waitForTimeout(300); await until(() => !document.querySelector("#vP[data-gl-busy]"), null, 40000); await p.waitForTimeout(400);
     check("Q8 published a second time, the list has two entries and the package the same bytes", (await json(f, "exam/publish.json")).length === 2 && (await json(f, "exam/publish.json"))[1].sha256 === pub[0].sha256, J(await json(f, "exam/publish.json")).slice(0, 400));
+    // G9: what Publish says, and the board after it; the due date is set, changed and taken off there, in words only
+    {
+    const PUBLISHED = "Published. Students can now hand in. After the due date in Canvas, download the submissions and come back to Take in student files.", saidP = await p.$eval("#pubNext", e => [e.querySelector("[data-gl-published]").textContent, e.querySelector("button").textContent, e.querySelector("button").classList.contains("need")]);
+    await p.click("#stepNext"); await p.waitForURL(/GradeLoop_checkin\.html/); await until(() => { const e = document.getElementById("boardPublished"); return e && e.getClientRects().length > 0; }, null, 40000);
+    const bd = () => p.evaluate(() => [document.getElementById("boardPublished").textContent, document.getElementById("dueNow").textContent, document.getElementById("bContinue").textContent]), b0 = await bd(), sig0 = (await json(f, "checkin.json")).agreement;
+    await p.fill("#b_due", "2027-01-08"); await p.dispatchEvent("#b_due", "change"); await until(() => /Due 8 January 2027/.test(document.getElementById("boardPublished").textContent)); const b1 = await bd(), k1 = await (async () => { for (let k = 0; k < 20; k++) { const c = await json(f, "checkin.json"); if (c && c.exam.due) return c; await p.waitForTimeout(150); } return { exam: {} }; })(), current = await p.evaluate(async () => !C.agreement || GLC.agreementCurrent(C, GLC.sha256));
+    await p.fill("#b_due", ""); await p.dispatchEvent("#b_due", "change"); await until(() => document.getElementById("dueNow").textContent === "not set yet"); const b2 = await bd();
+    check("D1 after Publish: the ruled sentence, and one red button back to the board; the board says the same line", J(saidP) === J([PUBLISHED, "Back to the board", true]) && b0[0] === PUBLISHED && b0[1] === "not set yet" && /^Continue: /.test(b0[2]), [saidP, b0]);
+    check("D2 the due date is set, and taken off again, on the board: it is in the words, no step waits for it, and the agreement stays signed as it was", b1[0] === PUBLISHED.replace("After the due", "Due 8 January 2027. After the due") && b1[1] === "8 January 2027" && b1[2] === b0[2] && k1.exam.due === "2027-01-08" && J(k1.agreement) === J(sig0) && current && b2[0] === PUBLISHED, [b1, k1.exam, current, b2]);
+    }
     // published: the answer units are fixed
     await p.goto(B + "GradeLoop_intake.html?noauto=1&z=1"); await p.waitForTimeout(700); await p.evaluate(f => window.__pick.push(f), f); await p.click("[data-choose]"); await until(() => !document.querySelector("#sApprove").classList.contains("hide")); await p.click("#toUnits"); await until(() => !document.querySelector("#sUnits").classList.contains("hide"));
     check("Q9 once published, the questions, points and types are fixed on the answer-unit screen", await p.evaluate(() => document.querySelector("#sUnits").hasAttribute("data-gl-frozen") && [...document.querySelectorAll("#unitsBody [data-f]")].every(e => e.disabled) && !document.querySelector("#frozenSay").classList.contains("hide")));
@@ -109,7 +119,7 @@ const FILES = {
     await p.click("#publish"); await until(() => document.querySelector("#pubNext").innerHTML || !document.querySelector("#pubStop").classList.contains("hide"), null, 40000); const k2 = await json("hw99_lab", "publish/ZZ999_Homework_1_OPEN_IN_APP.json");
     check("Q11 its student package holds the choices and the figure, with the description's brackets taken out", k2 && k2.kind === "lab" && /A\) yes, larger/.test(k2.problems[0].subsections[0].description) && /!\[the samples v n against n\]\(data:image\/png;base64,/.test(k2.problems[0].subsections[1].description), J([await p.textContent("#pubStop"), k2]).slice(0, 700));
     check("no page errors", !errs.length, errs.join(" | "));
-  } catch (e) { check("the test ran to the end", false, e.stack.slice(0, 700)); }
+  } catch (e) { check("the test ran to the end", false, e.stack.replace(/\s+/g, " ").slice(0, 900)); }
   finally { await b.close(); srv.close(); }
   console.log(ok === n ? `\nPASS: ${n} checks` : `\nFAIL (${n - ok} of ${n} checks failed)`); process.exit(ok === n ? 0 : 1);
 })();

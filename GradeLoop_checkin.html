@@ -152,6 +152,9 @@
     <label for="e_source">How does your exam come in?</label><select id="e_source" data-p="exam.source" data-req="exam.source"><option value="" disabled>Choose</option><option value="prepared_folder">A prepared folder (exam, solutions and rubric, ready)</option><option value="author">Author, as before (GradeLoop formats it with you)</option></select>
     <label for="e_kind">What is it?</label><select id="e_kind" data-p="exam.kind" data-req="exam.kind"><option value="" disabled>Choose</option><option value="exam">An exam</option><option value="homework">Homework</option><option value="lab">A lab assignment</option></select>
   </div>
+  <div class="box grid2" data-show="workOnly">
+    <label for="e_due">Due date in Canvas</label><span><input type="date" id="e_due" data-p="exam.due"> <span class="muted">Not set yet? Leave it empty; you can set or change it on the board.</span></span>
+  </div>
   <div class="box grid2" data-show="whoAsk">
     <label for="e_solved">Who solved the solutions?</label><select id="e_solved" data-p="exam.solved_by.who" data-req="exam.solved_by.who"></select>
     <label for="e_solvedName" data-show="solvedOther">Their name</label><input type="text" id="e_solvedName" autocomplete="off" data-p="exam.solved_by.name" data-req="exam.solved_by.name" data-show="solvedOther">
@@ -279,6 +282,8 @@
   <figure class="loop" id="boardPath" aria-label="The steps of this exam"></figure>
   <p class="muted hide" id="legacyLine">This exam was made before the check-in: every step is open, as before.</p>
   <p class="herel" id="boardHere"></p>
+  <p id="boardPublished" class="hide"></p>
+  <p id="boardDue" class="hide"><label>Due date in Canvas: <input type="date" id="b_due"></label> <span class="muted" id="dueNow"></span></p>
   <div id="boardTasks"></div>
   <p class="needs" id="bdNeeds"></p>
   <div class="actions"><button class="big" id="bContinue"></button></div>
@@ -786,13 +791,14 @@ $("bSign").onclick = async () => {
 let boardB = null;
 function drawBoard() {
   for (const id of ["contract", "bToChange"]) $(id).classList.toggle("hide", mode === "legacy"); $("legacyLine").classList.toggle("hide", mode !== "legacy");
+  for (const id of ["boardDue", "boardPublished"]) $(id).classList.add("hide");
   if (mode === "legacy") return drawLegacyBoard();
   const B = boardB = GLC.board(C, status), L = GLC.agreementLines(C);
   $("boardTitle").textContent = [B.title, B.term].filter(Boolean).join(", ");
   // the one loop (addendum 5, C3): this exam's path and progress, "You are here" the board's answer
   GLW.drawLoop($("boardPath"), { mode: "board", here: B.here, S: { path: B.path, work: GLC.isWork(C), items: status ? status.items : [], title: $("boardTitle").textContent, name: dir ? dir.name : "" } });
   $("boardHere").textContent = B.here === "done" ? "Every step is done." : `You are here: ${B.hereName}`;
-  drawTasks();
+  drawTasks(); drawDue();
   $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");
   $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : ""; GLW.need($("bContinue"), B.continueTo ? "need" : "");
   if (B.continueScreen) $("bContinue").setAttribute("data-gl-continue", B.continueScreen); else $("bContinue").removeAttribute("data-gl-continue");
@@ -804,6 +810,14 @@ function drawBoard() {
   $("bToChange").classList.toggle("hide", !dir);
   GLW.where({ folder: dir });
 }
+// an assignment's due date, a reminder in words only, changed here at any time; the agreement does not hold it, so nothing is
+// signed again. After Publish and before any file is taken in, the board says what comes next (G9; WORDS of the labels: placeholder)
+function drawDue() {
+  const it = id => ((status && status.items) || []).find(x => x.id === id) || {}, work = GLC.isWork(C);
+  $("boardDue").classList.toggle("hide", !work || !dir); $("b_due").value = C.exam.due || ""; $("dueNow").textContent = GLW.dueText(C.exam.due) || "not set yet";
+  const on = work && !!it("print").done && !it("scan").done; $("boardPublished").classList.toggle("hide", !on); $("boardPublished").textContent = on ? GLW.publishedLine(C.exam.due) : "";
+}
+$("b_due").onchange = async () => { const v = $("b_due").value; if (v && !GLW.dueText(v)) return; const was = C.exam.due; C.exam.due = v; if (!(await save())) C.exam.due = was; drawDue(); };
 // the tasks still open beside the path (an exam to name, addendum 7, E5): each its own red line
 function drawTasks() { $("boardTasks").innerHTML = GLW.gradeProgress(status) + GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join(""); }
 // the board of an exam made before the check-in: the loop with every step lit, "You are here" from the folder (as 1.1)

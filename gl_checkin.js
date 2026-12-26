@@ -73,7 +73,7 @@
       persona: { name: "", institution: "", department: "", chat_assistants: [], learning_system: "canvas", learning_system_other: "" },
       services: { format_only: false, print: true, ai_solutions: true, ai_rubrics: true, scan_in: true, grade: true, ai_grading: true, return: true },
       privacy: { level: "maximum", check_questions: true, names_check: true, one_class_list: true, keep_scans: true },
-      exam: { source: "", kind: "", file: "", figures: null, course: "", term: "", title: "", folder_name: "",     // source, kind: "How does your exam come in?", "What is it?" (B1, B4c; André Knoesen, 18:36): red until chosen     // figures: "Does your exam have figures?" (true, false, or null: not sure); Print's Author reads it (phase 2b)
+      exam: { source: "", kind: "", file: "", figures: null, course: "", term: "", title: "", due: "", folder_name: "",     // due: a homework's due date, for words only (G9); source, kind: "How does your exam come in?", "What is it?" (B1, B4c; André Knoesen, 18:36): red until chosen     // figures: "Does your exam have figures?" (true, false, or null: not sure); Print's Author reads it (phase 2b)
         page2: { signed_statement: true, scratch_page: true },     // Instructions for students: asked by Print, as in 1.1 (ruling 11)
         printing: { students: null, extra_copies: null, paper: "legal", booklets: null } },    // Legal by default (ruling, finding 12)
       grading: { grade_in: "gradeloop", gradescope: null, ai: { service: "bedrock", region: "us-west-2", model: MODELS.bedrock }, ai_use: null,
@@ -267,6 +267,7 @@
     aiSuggestions: c => !!c.services.grade,
     // the prepared-folder route: no exam file and no figures question (André Knoesen, 18:36)
     examFile: c => c.exam.source !== "prepared_folder",
+    workOnly: c => isWork(c),
     whoAsk: c => c.exam.source === "prepared_folder" && !c.services.format_only,
     solvedOther: c => show.whoAsk(c) && isObj(c.exam.solved_by) && c.exam.solved_by.who === OTHER,
     draftedOther: c => show.whoAsk(c) && isObj(c.exam.drafted_by) && c.exam.drafted_by.who === OTHER,
@@ -533,7 +534,7 @@
   function startFrom(prev, services, { folder = "", sha256 = "" } = {}) {
     const c = load(prev);
     if (services) c.services = clone(services);
-    c.exam = { ...c.exam, file: "", course: "", term: "", title: "", folder_name: "", solved_by: null, drafted_by: null,      // asked again: another folder (G16)
+    c.exam = { ...c.exam, file: "", course: "", term: "", title: "", due: "", folder_name: "", solved_by: null, drafted_by: null,      // asked again: another folder (G16)
       printing: { ...c.exam.printing, students: null, extra_copies: null, booklets: null } };
     c.agreement = null; c.saved_at = ""; c.saved_by = "";
     c.started_from = folder ? { exam_folder: folder, sha256 } : null;

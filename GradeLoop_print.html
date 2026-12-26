@@ -1365,7 +1365,9 @@ async function publish() {
     const old = await jsonAt("exam/publish.json"), by = $("p_by").value.trim(), made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
     await putFile(ex, "publish.json", JSON.stringify([...(Array.isArray(old) ? old : []), { published_by: by, published_at: new Date().toISOString(), version: rec.version, fingerprint, file: name, sha256: await GLI.sha256Hex(bytes), ...(g.sheet ? { reference_pdf: g.sheet.split("/").pop() } : {}), layout: layout.layout, made_by }], null, 2) + "\n");
     await intakeStep("published", by, name);
-    PF.published = true; paintReq(); $("pubSaid").textContent = `Done: publish\\${name}${g.sheet ? `, ${g.sheet.split("/").pop()}` : ""}. Upload this file to the assignment in Canvas, and tell students to open the file in the Student Submission app.`; await GLW.continueBar($("pubNext"), root); log(`published: ${name}, ${bytes.length} bytes, version ${rec.version}, layout ${layout.layout}`);
+    PF.published = true; paintReq(); $("pubSaid").textContent = `Done: publish\\${name}${g.sheet ? `, ${g.sheet.split("/").pop()}` : ""}. Upload this file to the assignment in Canvas, and tell students to open the file in the Student Submission app.`;
+    // the students have it now: the next step waits for the due date, so the way on is the board (item 9)
+    { const ck = await GLW.checkin(root); $("pubNext").innerHTML = `<span data-gl-published></span><br><button type="button" id="stepNext" style="margin-top:10px">Back to the board</button>`; $("pubNext").firstChild.textContent = GLW.publishedLine(ck && ck.exam && ck.exam.due); $("stepNext").onclick = () => { location.href = GLW.BOARD; }; GLW.need($("stepNext"), "need"); } log(`published: ${name}, ${bytes.length} bytes, version ${rec.version}, layout ${layout.layout}`);
   } catch (e) { stop("The student file could not be written. " + (e.message || e), "failed"); }
   finally { $("vP").removeAttribute("data-gl-busy"); GLW.busy(false); release(); }
 }
