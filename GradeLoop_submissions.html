@@ -17,6 +17,10 @@
   .nums div { background:var(--card); border-radius:10px; padding:12px; }
   .nums b { display:block; font-size:24px; }
   .file { overflow-wrap:anywhere; }
+  .steps4 { margin:8px 0; padding-left:24px; } .steps4 li { padding:2px 0; color:var(--muted); } .steps4 li.now { color:var(--fg); font-weight:700; } .steps4 li.done { color:var(--ok); } .steps4 li.done::after { content:" \2713"; }
+  /* Let in green, Keep out plain with a red outline, well apart (ruling of 26 December, item 5) */
+  button.letin:not([aria-disabled="true"]) { background:var(--ok); border-color:var(--ok); color:#fff; } button.keepout { margin-left:56px; } button.keepout:not([aria-disabled="true"]) { background:transparent; border:2px solid var(--bad); color:var(--fg); }
+  .reasons { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-top:10px; padding-left:12px; border-left:3px solid var(--line); } .reasons button { text-align:left; } .outrow { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; }
 </style>
 </head>
 <body>
@@ -31,8 +35,8 @@
 
 <section id="choose" class="hide" data-gl-screen="submissions">
   <p class="row"><label><span data-w="27 your name"></span> <input id="by" type="text" autocomplete="off"></label></p>
-  <p data-w="20 choose"></p>
-  <p class="row"><button id="pickZip" data-w="20 zip"></button> <button id="pickFolder" data-w="20 folder"></button></p>
+  <ol id="steps" class="steps4"><li data-w="20 step 1"></li><li data-w="20 step 2"></li><li data-w="20 step 3"></li><li data-w="20 step 4"></li></ol>
+  <p class="row"><button id="pickZip" data-w="20 zip"></button> <button id="pickFolder" class="linkish" data-w="20 folder"></button></p>
 </section>
 
 <section id="work" class="hide" data-gl-screen="submissions-run">
@@ -45,6 +49,7 @@
   <h2 data-w="25 summary"></h2>
   <div class="nums" id="nums"></div>
   <div id="heldBox"></div>
+  <div id="outBox"></div>
   <div id="notes"></div>
   <div class="card" id="nextBox"><p data-w="32 done"></p><div class="row" id="subNext"></div></div>
 </section>
@@ -76,13 +81,18 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 
 // ---------------------------------------------------------------- the words
 // Every sentence of this page is the coordinator's (E107), by its key in GRADELOOP_WORDS_ASSIGNMENT_ROUTE_1.0.md, section 2,
-// with the additions of 24 December, 16:10 and 18:25, exactly as written there. {name} is a fact the page fills in. tests/check_submissions.js checks that every key used is here.
+// with the additions of 24 December, 16:10 and 18:25, exactly as written there, and André Knoesen's rulings of 26 December (items 4, 5, 6
+// and 14). Placeholders until the coordinator sends the words: 20 step 1 to 4, 25 out list, 27 save, 27 undo.
+// {name} is a fact the page fills in. tests/check_submissions.js checks that every key used is here.
 const WORDS = {
   "19 name": "Take in student files",
   "19 sentence": "Bring in the files students handed in through Canvas. GradeLoop checks each file, keeps names apart, and lays out the answers for grading.",
-  "20 choose": "Choose Canvas's download of the submissions",
-  "20 zip": "The zip file",
-  "20 folder": "The folder the zip file was unpacked into",
+  "20 zip": "Choose the zip file from Canvas",
+  "20 folder": "Unpacked it already? Choose the folder instead.",
+  "20 step 1": "Download the submissions from Canvas.",
+  "20 step 2": "Choose the zip file.",
+  "20 step 3": "See what was taken in.",
+  "20 step 4": "Decide the held files.",
   "21 export": "Canvas's gradebook export (CSV)",
   "21 choose": "Choose the gradebook export",
   "21 first": "Choose the gradebook export first. GradeLoop uses it only to match each file to a student.",
@@ -100,6 +110,9 @@ const WORDS = {
   "25 no file": " students with no file",
   "25 late list": "Handed in late",
   "25 let in list": "Let in by you",
+  "25 out list": "Kept out by you",
+  "25 again list": "Hand in again",
+  "25 again done": "handed in again",
   "25 earlier version": "Made from an earlier version of the assignment",
   "25 dropped": "Left out of the answers: names, numbers and parts GradeLoop could not place",
   "25 no file list": "Students with no file",
@@ -118,6 +131,9 @@ const WORDS = {
   "27 reason": "Why? (kept in the record)",
   "27 let in": "Let in",
   "27 keep out": "Keep out",
+  "27 save": "Save this reason",
+  "27 undo": "Undo",
+  "27 ask again": "Ask to hand in again",
   "27 name first": "Enter your name first.",
   "27 reason first": "Give a reason first.",
   "27 student first": "Choose the student first.",
@@ -207,8 +223,10 @@ async function typedBeside() {
 }
 // red until done; grey says what comes first
 function paint() {
+  const n4 = REC ? REC.takes.length : 0, heldN = REC ? REC.files.filter(f => f.outcome === "held").length : 0, at = !n4 ? 1 : heldN ? 3 : 4;
+  [...$("steps").children].forEach((li, i) => { li.className = i < at ? (n4 ? "done" : "") : i === at ? "now" : ""; });
   const why = !exportFile ? W("21 first") : !$("by").value.trim() ? W("27 name first") : "";
-  for (const id of ["pickZip", "pickFolder"]) GLW.need($(id), why ? "grey" : REC && REC.takes.length ? "" : "need", why);
+  GLW.need($("pickZip"), why ? "grey" : n4 ? "" : "need", why); GLW.need($("pickFolder"), why ? "grey" : "", why);
 }
 $("by").addEventListener("input", paint);
 
@@ -273,6 +291,7 @@ async function take(source) {
     // the file as it came, kept with the record; one too large to be a submission is held without its copy
     let blob = null; try { blob = x.row.item.size > GLU.LIMIT.bytes ? null : await x.row.item.blob(); } catch (e) { /* held at the payload */ }
     if (blob) { f.saved = await save(keep, x.row.file, blob, used, k); f.sha256 = await GLU.sha256Hex(await blob.arrayBuffer()); }
+    if (GLU.handAgain(REC.files).some(a => a.student_id === f.student_id && !a.again)) f.again = true;      // handed in again (item 6): Return makes these students' files on their own
     if (x.fate === "held") f.faults.push({ step: "0", code: "student", what: x.row.why });
     else if (x.fate === "not_used") { f.outcome = "not_used"; f.why = x.why; }
     else await checkAndPlace(f, async () => blob || Promise.reject(new Error("zip")), added);
@@ -330,12 +349,14 @@ async function writeAll(added, by) {
 
 // ---------------------------------------------------------------- 4 a held file: let in, or kept out (E83)
 // what: "let_in" or "kept_out"; sid: the student the instructor picked, when that is what held it
-async function decide(f, what, by, reason, sid) {
+// pick: the reason's code in GLU.REASONS[what]; reason: its words, or the instructor's own for "other"
+async function decide(f, what, by, pick, reason, sid) {
+  const listed = (GLU.REASONS[what] || []).find(x => x[0] === pick); if (!listed) return; if (pick !== "other") reason = listed[1];
   if (f.outcome !== "held" || !by.trim() || !reason.trim()) return;
   const held = f.faults.at(-1).code; if (what === "let_in" && (GLU.CANNOT_LET_IN.has(held) || (held === "student" && !roster.has(sid)))) return;
   return start2(async () => {
     const added = [];
-    f.decisions.push({ what, code: held, by: by.trim(), at: new Date().toISOString(), reason: reason.trim() });
+    f.decisions.push({ what, code: held, by: by.trim(), at: new Date().toISOString(), pick, reason: reason.trim() });
     if (what === "kept_out") f.outcome = "kept_out";
     else {
       if (held === "student") f.student_id = sid;
@@ -346,6 +367,12 @@ async function decide(f, what, by, reason, sid) {
     await writeAll(added, by.trim());
   });
 }
+// A file kept out goes back to the held files, until grading begins (item 5). The first decision stays in the record.
+async function undo(f, by) {
+  if (f.outcome !== "kept_out" || !by.trim() || await gradingBegun()) return draw();
+  return start2(async () => { const d = f.decisions.at(-1); f.decisions.push({ what: "undone", code: d.code, by: by.trim(), at: new Date().toISOString() }); f.outcome = "held"; delete f.ask_again; await writeAll([], by.trim()); });
+}
+async function askAgain(f, by) { if (f.outcome !== "kept_out" || !by.trim()) return; return start2(async () => { f.ask_again = { by: by.trim(), at: new Date().toISOString() }; await writeAll([], by.trim()); }); }
 async function start2(fn) {
   $("err").textContent = "";
   return GLW.whileBusy(async () => { try { const r = await GLW.whileWriting(async () => { show("work"); progress(0, W("24 writing")); await LOADED; await fn(); }, root); show("result"); if (r !== GLW.REFUSED) draw(); return r; }
@@ -365,18 +392,29 @@ function draw() {
       <p>${esc(heldFor(at, spots.length))}</p>${spots.length ? `<ul>${spots.map(x => `<li class="file">${esc(spot(x))}</li>`).join("")}</ul>` : ""}
       ${at === "student" ? `<div class="row"><select data-sid aria-label="${esc(W("27 student"))}"><option value="">${esc(W("27 student"))}</option>${[...roster].map(([s, n]) => `<option value="${esc(s)}">${esc(n)} (${esc(s)})</option>`).join("")}</select></div>` : ""}
       <p class="muted">${esc(W(GLU.CANNOT_LET_IN.has(at) ? "27 cannot let in" : "27 means " + at))}</p>
-      <div class="row"><input data-reason type="text" autocomplete="off" aria-label="${esc(W("27 reason"))}" placeholder="${esc(W("27 reason"))}">
-        ${GLU.CANNOT_LET_IN.has(at) ? "" : `<button data-do="let_in">${esc(W("27 let in"))}</button>`}<button class="quiet" data-do="kept_out">${esc(W("27 keep out"))}</button></div></div>`; }).join("");
+      <div class="row">${GLU.CANNOT_LET_IN.has(at) ? "" : `<button class="letin" data-do="let_in">${esc(W("27 let in"))}</button>`}<button class="keepout" data-do="kept_out">${esc(W("27 keep out"))}</button></div>
+      <div data-why class="hide"></div></div>`; }).join("");
   $("heldBox").querySelectorAll("[data-held]").forEach(card => {
-    const f = REC.files[+card.dataset.held], reason = card.querySelector("[data-reason]"), sid = card.querySelector("[data-sid]");
-    const ready = () => card.querySelectorAll("[data-do]").forEach(b => { const why = !$("by").value.trim() ? W("27 name first") : !reason.value.trim() ? W("27 reason first") : b.dataset.do === "let_in" && sid && !sid.value ? W("27 student first") : ""; GLW.need(b, why ? "grey" : b.dataset.do === "let_in" ? "need" : "", why); });
-    reason.oninput = ready; if (sid) sid.onchange = ready; $("by").addEventListener("input", ready); ready();
-    card.querySelectorAll("[data-do]").forEach(b => b.onclick = () => { if (b.getAttribute("aria-disabled") !== "true") return decide(f, b.dataset.do, $("by").value, reason.value, sid ? sid.value : f.student_id); });
+    const f = REC.files[+card.dataset.held], sid = card.querySelector("[data-sid]"), box = card.querySelector("[data-why]");
+    const ready = () => card.querySelectorAll("[data-do]").forEach(b => { const why = !$("by").value.trim() ? W("27 name first") : b.dataset.do === "let_in" && sid && !sid.value ? W("27 student first") : ""; GLW.need(b, why ? "grey" : "", why); });
+    if (sid) sid.onchange = () => { box.classList.add("hide"); ready(); }; $("by").addEventListener("input", ready); ready();
+    // the button opens its own list of reasons; a reason picked saves the decision, and "Other" is typed first
+    card.querySelectorAll("[data-do]").forEach(b => b.onclick = () => { if (b.getAttribute("aria-disabled") === "true") return; const what = b.dataset.do, go = (pick, text) => decide(f, what, $("by").value, pick, text, sid ? sid.value : f.student_id);
+      box.className = "reasons"; box.dataset.for = what; box.innerHTML = `<b>${esc(W(what === "let_in" ? "27 let in" : "27 keep out"))}: ${esc(W("27 reason"))}</b>` + GLU.REASONS[what].map(([k, t]) => `<button type="button" class="small quiet" data-pick="${k}">${esc(t)}</button>`).join("");
+      box.querySelectorAll("[data-pick]").forEach(x => x.onclick = () => { if (x.dataset.pick !== "other") return go(x.dataset.pick, "");
+        if (box.querySelector("[data-reason]")) return; x.insertAdjacentHTML("afterend", `<div class="row"><input data-reason type="text" autocomplete="off" size="40" aria-label="${esc(W("27 reason"))}"><button type="button" class="small" data-save>${esc(W("27 save"))}</button></div>`);
+        const t = box.querySelector("[data-reason]"), s = box.querySelector("[data-save]"), can = () => GLW.need(s, t.value.trim() ? "" : "grey", W("27 reason first")); t.oninput = can; can(); t.focus(); s.onclick = () => { if (t.value.trim()) return go("other", t.value); }; }); });
   });
+  const again = GLU.handAgain(REC.files), out = of("kept_out");
+  $("outBox").innerHTML = (out.length ? `<div class="card" data-list="kept out"><b>${esc(W("25 out list"))} (${out.length})</b>${out.map(f => { const i = REC.files.indexOf(f), d = f.decisions.filter(x => x.what === "kept_out").at(-1) || {};
+      return `<p class="outrow" data-out="${i}"><span class="file">${esc(who(f) || f.file)}: ${esc(d.reason || "")}</span><button type="button" class="linkish hide" data-undo>${esc(W("27 undo"))}</button>${d.pick === "damaged" && !f.ask_again && f.student_id ? `<button type="button" class="linkish" data-ask>${esc(W("27 ask again"))}</button>` : ""}</p>`; }).join("")}</div>` : "")
+    + (again.length ? `<div class="card" data-list="hand in again"><b>${esc(W("25 again list"))} (${again.length})</b><ul>${again.map(a => `<li class="file">${esc(roster.get(a.student_id) || a.student_id)}: ${esc(a.why)}${a.again ? ` (${esc(W("25 again done"))}, ${a.again})` : ""}</li>`).join("")}</ul></div>` : "");
+  $("outBox").querySelectorAll("[data-out]").forEach(p => { const f = REC.files[+p.dataset.out]; p.querySelector("[data-undo]").onclick = () => undo(f, $("by").value); const a = p.querySelector("[data-ask]"); if (a) a.onclick = () => askAgain(f, $("by").value); });
+  gradingBegun().then(b => { if (!b) $("outBox").querySelectorAll("[data-undo]").forEach(x => x.classList.remove("hide")); });
   const list = (key, rows) => rows.length ? `<details class="card" data-list="${key.slice(3)}"><summary>${esc(W(key))} (${rows.length})</summary><ul>${rows.map(r => `<li class="file">${esc(r)}</li>`).join("")}</ul></details>` : "";
   $("notes").innerHTML = list("28 being graded", of("not_used").filter(f => f.why === "being_graded").map(who)) + list("25 late list", inn.filter(f => f.late).map(who)) + list("29 short", inn.flatMap(f => f.short.map(s => W("29 short row", { number: f.number, unit: unit(s.unit), w: s.words, N: s.asked }))))
     + list("25 earlier version", inn.filter(f => f.earlier).map(f => `${who(f)}: ${f.version}`)) + list("25 let in list", of("let_in").map(who)) + list("25 dropped", inn.flatMap(f => f.dropped.map(d => `${f.number}: ${d.key || d.entry}`))) + list("25 no file list", gone.map(x => x[1]));
-  $("nextBox").classList.toggle("hide", !inn.length); if (inn.length) GLW.continueBar($("subNext"), root); paint();
+  $("nextBox").classList.toggle("hide", !inn.length); if (inn.length) GLW.continueBar($("subNext"), root).then(() => { if (of("held").length && $("stepNext")) GLW.need($("stepNext"), ""); }); paint();      // not the next step while a file waits for a decision
 }
 </script>
 </body>

@@ -284,11 +284,35 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- the reasons, and who hands in again (rulings of 26 December 2026, items 4 to 6)
+  // The reasons an instructor picks from, word for word as ruled; "other" is typed. The list follows the button: a Let in reason
+  // cannot be given for a Keep out, nor the other way round.
+  const REASONS = {
+    let_in: [["file_type", "Right work, wrong file type"], ["permission", "Late, with permission"], ["grace", "Late, within the grace period"], ["other_way", "Handed in by email or another way, added by the instructor"], ["other", "Other (type a reason)"]],
+    kept_out: [["wrong", "Wrong file (not this assignment)"], ["cannot_open", "File cannot be opened"], ["empty", "Empty, or no answers in it"], ["damaged", "Damaged or changed"], ["newer", "A newer file from the same student replaces it"], ["too_late", "Too late, no permission"], ["other", "Other (type a reason)"]] };
+  // the same reason as the email to the student says it; "other" is the instructor's own words
+  const AGAIN = { wrong: "the file you handed in is for a different assignment", cannot_open: "the file cannot be opened", empty: "the file has no answers in it", damaged: "the file cannot be opened" };
+  // The "Hand in again" list, from the record: a student whose file was kept out for a reason that a new file mends. One that is
+  // damaged or changed is on it only once the instructor asks (f.ask_again). again: the booklet number of a file taken in since.
+  // A file kept out before the reasons were a list has only its typed words: they are used as "other".
+  function handAgain(files) {
+    const by = new Map();
+    for (const f of files) {
+      if (f.outcome !== "kept_out" || !f.student_id) continue;
+      const d = f.decisions.filter(x => x.what === "kept_out").at(-1); if (!d) continue;
+      const pick = d.pick || "other"; if (pick !== "other" && (!AGAIN[pick] || (pick === "damaged" && !f.ask_again))) continue;
+      const since = files.find(x => x.student_id === f.student_id && isIn(x) && x.take > f.take), before = files.some(x => x.student_id === f.student_id && isIn(x) && x.take <= f.take);
+      if (before) continue;                                            // a good file of this student is in already: nothing to hand in again
+      by.set(f.student_id, { student_id: f.student_id, file: f.file, why: pick === "other" ? d.reason : AGAIN[pick], again: since ? since.number : null });
+    }
+    return [...by.values()];
+  }
+
   // What each student typed, as text: submissions\typed\<number>.json, { unit id: text }. Grade shows this, and not a picture of
   // the page (W30). A unit left empty has "". It is kept with the student files, and never in grading or output: a student can
   // type a name in an answer, and nothing in those two folders may say who.
   const typedOf = (asg, number, answers) => ({ gradeloop_answers: 1, number, text: Object.fromEntries(asg.units.filter(u => u.typed).map(u => [u.id, (answers[u.id] && answers[u.id].text) || ""])) });
 
-  const GLU = { typedOf, FORMAT, LIMIT, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
+  const GLU = { REASONS, AGAIN, handAgain, typedOf, FORMAT, LIMIT, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
   if (typeof module !== "undefined" && module.exports) module.exports = GLU; else root.GLU = GLU;
 })(typeof window !== "undefined" ? window : globalThis);
