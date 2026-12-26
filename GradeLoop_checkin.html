@@ -29,7 +29,7 @@
   /* red, green and grey (.need, .isdone): gl_style.css, set by GLW.need (phase 2b, item 2) */
   /* the booklet: one box per page of this route, done filled, the current page outlined in gold (rule 2) */
   .booklet { display:flex; gap:5px; margin:0 0 10px; } .booklet span { width:16px; height:21px; border:2px solid var(--accent); border-radius:2px; position:relative; }
-  .booklet span.done { background:var(--accent); } .booklet span.cur { border-color:#FFBF00; border-width:3px; }
+  .booklet span.done { background:var(--accent); } .booklet span.cur { border-color:var(--accent); border-width:3px; }
   .booklet.stapled span:first-child::before { content:""; position:absolute; left:-4px; top:6px; width:6px; height:3px; background:#888; }
   @media (prefers-reduced-motion:no-preference) { .booklet.staple-now { animation:staple .5s ease-out 1; } }
   @keyframes staple { 0% { transform:scale(1); } 40% { transform:scale(.92); } 100% { transform:scale(1); } }
@@ -39,8 +39,8 @@
   @media (prefers-color-scheme: dark) { .banner { background:#24303d; } }
   .badge { border-radius:8px; color:#fff; padding:10px 14px; font-weight:700; margin:6px 0; } meter { width:100%; height:14px; }
   .lowered { background:#fff4e0; } @media (prefers-color-scheme: dark) { .lowered { background:#3a2e17; } }
-  .essential { display:inline-block; background:#C10230; color:#fff; font-weight:800; font-size:12px; letter-spacing:.08em; text-transform:uppercase; padding:3px 9px; border-radius:5px; }
-  li.changed { border-left:4px solid #FFBF00; padding-left:8px; margin-left:-12px; } .chg { font-size:12px; font-weight:700; color:#8a5a00; border:1px solid #FFBF00; border-radius:8px; padding:0 6px; }
+  .essential { display:inline-block; background:var(--accent); color:#fff; font-weight:800; font-size:12px; letter-spacing:.08em; text-transform:uppercase; padding:3px 9px; border-radius:5px; }
+  li.changed { border-left:4px solid var(--accent); padding-left:8px; margin-left:-12px; } .chg { font-size:12px; font-weight:700; color:var(--accent); border:1px solid var(--accent); border-radius:8px; padding:0 6px; }
   .old { text-decoration:line-through; color:var(--muted); } .new { font-weight:700; }
   .ticks { display:flex; flex-direction:column; gap:10px; } .ticks label.tk { display:flex; gap:10px; align-items:flex-start; font-weight:600; cursor:pointer; }
   .ticks label.tk input { width:20px; height:20px; margin:2px 0 0; flex:none; } .ticks .tl { display:block; font-weight:400; color:var(--muted); font-size:14.5px; }
@@ -539,7 +539,7 @@ async function listExams() {
     $("bOpenParent").onclick = async () => { if (await GLW.permit(parent, "readwrite")) listExams(); }; return; }
   taken = []; for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n);
   const Y = await GLC.yourExams(parent); exams = Y.withCheckin; before = Y.before;
-  el.innerHTML = exams.length ? exams.map((x, i) => `<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div><span class="exnext">${esc(x.next)}</span><button class="small" data-exam="${i}">Open</button></div>`).join("")
+  el.innerHTML = exams.length ? exams.map((x, i) => `<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span>${x.progress || ""}</div><span class="exnext">${esc(x.next)}</span><button class="small" data-exam="${i}">Open</button></div>`).join("")
     : `<p class="muted">No exams in this folder yet.</p>`;
   // G11: the exams made before the check-in, listed like the others (a row each, with its own Open)
   el.insertAdjacentHTML("beforeend", before.map((x, i) => `<div class="exrow" data-made="before-checkin"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div><span class="exnext">${esc(x.next)}</span><button class="small" data-before="${i}">Open</button></div>`).join(""));
@@ -794,7 +794,7 @@ function drawBoard() {
   $("boardHere").textContent = B.here === "done" ? "Every step is done." : `You are here: ${B.hereName}`;
   drawTasks();
   $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");
-  $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : "";
+  $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : ""; GLW.need($("bContinue"), B.continueTo ? "need" : "");
   if (B.continueScreen) $("bContinue").setAttribute("data-gl-continue", B.continueScreen); else $("bContinue").removeAttribute("data-gl-continue");
   $("bdWill").innerHTML = L.will.map(x => `<li>${esc(x.text)}</li>`).join(""); $("bdYou").innerHTML = L.you.map(x => `<li>${esc(x.text)}${x.step ? stepLink(x.step) : ""}</li>`).join("");
   $("bdTokens").innerHTML = B.tokens.map(t => `<span class="token">${esc(t)}</span>`).join("");
@@ -805,7 +805,7 @@ function drawBoard() {
   GLW.where({ folder: dir });
 }
 // the tasks still open beside the path (an exam to name, addendum 7, E5): each its own red line
-function drawTasks() { $("boardTasks").innerHTML = GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join(""); }
+function drawTasks() { $("boardTasks").innerHTML = GLW.gradeProgress(status) + GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join(""); }
 // the board of an exam made before the check-in: the loop with every step lit, "You are here" from the folder (as 1.1)
 function drawLegacyBoard() {
   const S = status || { items: [], name: dir.name }, at = GLW.hereStep(S, null), go = at === "done" ? null : GLW.continueStep(at === "checkin" ? "author" : at);
@@ -817,7 +817,7 @@ function drawLegacyBoard() {
   $("boardHere").textContent = at === "done" ? "Every step is done." : `You are here: ${GLW.STEP[at].name}`;
   drawTasks();
   $("bContinue").classList.toggle("hide", !go); $("contLine").classList.toggle("hide", !go);
-  $("bContinue").textContent = go ? `Continue: ${GLW.STEP[go].name}` : "";
+  $("bContinue").textContent = go ? `Continue: ${GLW.STEP[go].name}` : ""; GLW.need($("bContinue"), go ? "need" : "");
   $("bdNeeds").textContent = at === "done" ? "Nothing: this exam is done." : GLW.STEP[at].needs;
   GLW.where({ folder: dir });
 }

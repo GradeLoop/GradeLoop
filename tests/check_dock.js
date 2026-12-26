@@ -69,7 +69,7 @@ const PAGES = ["GradeLoop_intake.html", "GradeLoop_print.html", "GradeLoop_scan_
     for (const pg of ["index.html", "help.html", "GradeLoop_checkin.html"]) { await p.goto(B + pg + "?noauto=1"); await p.waitForTimeout(900); }
     check("DK11c nor on the first page, Help, or the check-in before an exam is open", await p.evaluate(() => { const x = document.getElementById("glwPanel"); return !x || !x.classList.contains("open"); }));
     await p.goto(B + "GradeLoop_checkin.html#board"); await p.reload(); await p.waitForFunction(() => document.querySelector("#glwPanel.open .glw-list"), null, { timeout: 15000 }); await p.waitForTimeout(500); const bd = await look();
-    check("DK12 on the exam's board it is docked too, with one red button on the screen, naming the step the board's Continue names", bd.on && bd.reds === 1 && bd.go && bd.go[1] && bd.go[0] === (await p.textContent("#bContinue")) && !bd.under.length, J(bd));
+    check("DK12 on the exam's board it is docked too, with one red button on the screen, the board's own Continue, and the panel names the same step", bd.on && bd.reds === 1 && bd.go && !bd.go[1] && await p.evaluate(() => document.getElementById("bContinue").classList.contains("need")) && bd.go[0] === (await p.textContent("#bContinue")) && !bd.under.length, J(bd));
     check("no page errors", !errs.length, errs.join(" | "));
     await p.evaluate(async () => { const o = await navigator.storage.getDirectory(); await o.removeEntry("dk99_exam", { recursive: true }); });
   } catch (e) { check("the run", false, e && e.stack); }

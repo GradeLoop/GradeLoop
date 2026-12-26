@@ -802,7 +802,7 @@ My change:
         let c; try { c = load(await f.text()); } catch (e) { continue; }
         let st = null; try { st = await GLW.examStatus(h); } catch (e) { /* unreadable: from the answers only */ }
         const B = board(c, st);
-        withCheckin.push({ name, h, at: f.lastModified, title: B.title || name, term: B.term, here: B.here, next: B.here === "done" ? "done" : "next: " + B.hereName });
+        withCheckin.push({ name, h, progress: GLW.gradeProgress ? GLW.gradeProgress(st) : "", at: f.lastModified, title: B.title || name, term: B.term, here: B.here, next: B.here === "done" ? "done" : "next: " + B.hereName });
       } else if ((await GLW.kind(h)).kind === "exam") {
         // G11: an exam made before the check-in is listed like the others: its title and term, its next step, Open
         let st = null, ex = null; try { st = await GLW.examStatus(h); } catch (e) {}

@@ -71,7 +71,9 @@ const LATER = new Set();
   check("R2 every step page colours its required actions through GLS.paint (and GLW.need)", !unpainted.length, unpainted.join(", "));
   // the walk: each red element of each page, before, possible, done
   const bad = [];
-  for (const r of GLS.INVENTORY.filter(x => x.red)) {
+  // G2: a row with a part is plain until started, orange while started, green when finished; never red
+  for (const r of GLS.INVENTORY.filter(x => x.part)) { const s = f => GLS.state(r.page, r.id, f).state; if (s({}) !== "" || s({ [r.part]: true }) !== "part" || s({ [r.part]: true, [r.done]: true }) !== "isdone") bad.push(`${r.page} ${r.id}`); }
+  for (const r of GLS.INVENTORY.filter(x => x.red && !x.part)) {
     const none = GLS.state(r.page, r.id, {}), ready = Object.fromEntries([...r.ready, ...(r.plainUnless ? [r.plainUnless] : [])].map(f => [f, true])), possible = GLS.state(r.page, r.id, ready), done = GLS.state(r.page, r.id, { ...ready, [r.done]: true });
     const okBefore = r.kind === "action" && r.ready.length ? none.state === "grey" && none.why === ((r.whys && r.whys[r.ready[0]]) || r.why) : none.state === "need";
     if (!okBefore || possible.state !== "need" || done.state !== "isdone") bad.push(`${r.page} ${r.id}`);
@@ -251,7 +253,7 @@ const LATER = new Set();
     const none = GLS.paint(pg, {}, doc), all = Object.fromEntries(rows.flatMap(r => [...r.ready, r.done].map(f => [f, true]))), done = GLS.paint(pg, all, doc);
     for (const r of rows) {
       const e = els[r.id], grey = r.ready.length > 0;
-      if (none[r.id] !== (grey ? "grey" : "need")) wrong.push(`${pg} ${r.id} before: ${none[r.id]}`);
+      if (none[r.id] !== (r.part ? "" : grey ? "grey" : "need")) wrong.push(`${pg} ${r.id} before: ${none[r.id]}`);
       if (done[r.id] !== "isdone" || !e.cls.has("isdone") || e.cls.has("need") || e.attr["aria-disabled"]) wrong.push(`${pg} ${r.id} done: ${done[r.id]}`);
     }
   }
@@ -304,9 +306,9 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     /if \(root && !localRun && done\) \{[^\n]*\n\s*GLW\.continueAfter\(\$\("namesNext"\), examFolder, "names"\)/.test(n) && /const ckOff = !GATEJ && ck\.gate === false;/.test(n));
   const rows = ["scan lmsGo", "scan voidAll", "scan start", "scan okCall", "scan confirmCalls", "scan mkGrading", "match okKept", "names goLocal", "reader goRead", "reader goSuggest", "reader qTick", "grade writeRubric", "grade toGrade", "grade handBack", "ret make"];
   const missing = rows.filter(k => !GLS.INVENTORY.some(x => x.page + " " + x.id === k && x.red));
-  check("A13 every required action the walk met is in the inventory, red while it is the next thing to do and green once done: Make the class list, Start, Void all ticked, Confirm this student, Confirm these calls and write, Make the grading folder; Confirm; Check every answer; Read, Suggest and their question ticks; Write the rubric, Go to grading, Done: hand this question back; Make the returns",
+  check("A13 every required action the walk met is in the inventory, coloured from its facts (a rubric's button is red only for the first one still to approve, G2 and G8): Make the class list, Start, Void all ticked, Confirm this student, Confirm these calls and write, Make the grading folder; Confirm; Check every answer; Read, Suggest and their question ticks; Write the rubric, Go to grading, Done: hand this question back; Make the returns",
     !missing.length && /<button id="voidAll" class="need">/.test(s) && /data-q="\$\{b\.i\}" data-req="qTick"/.test(r) && /GLS\.paintRow\("reader", "qTick", c, \{ ticked: c\.checked \}\)/.test(r)
-    && /<button class="small \$\{x\.ok \? "isdone" : "need"\}" data-rub="\$\{x\.b\.i\}" data-req="writeRubric">/.test(g) && /<button class="small need" data-rub="\$\{b\.i\}" data-req="writeRubric">/.test(g), missing.join(", "));
+    && /<button class="small \$\{x\.ok \? "quiet" : x\.b\.i === firstRub \? "need" : ""\}" data-rub="\$\{x\.b\.i\}" data-req="writeRubric">/.test(g) && /<button class="small need" data-rub="\$\{b\.i\}" data-req="writeRubric">/.test(g), missing.join(", "));
   check("A14 the grey buttons the walk found say why when pressed: Confirm this student, Confirm (kept exams), Use these solutions until a reply is pasted, Go to grading until every rubric is approved",
     /data-req="okCall" aria-disabled="true" data-why=/.test(s) && /GLS\.paintRow\("match", "okKept"/.test(read("GradeLoop_match.html"))
     && /const reply = \{ sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2", exUseK: "exReplyK" \};/.test(g) && /Object\.assign\(GF, \{ solutionsOk: G\.ok, rubricsReady: !noRub\.length/.test(g)

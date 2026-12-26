@@ -1,7 +1,7 @@
 /* GradeLoop: the styles every page shares (To-Do item 9). Each page links this file before its own style block;
    a page's own block holds only what that page alone has. Values settled in docs/STYLESHEET_INVENTORY.md. */
-:root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --gold:#FFBF00; --card:#f5f6f8; --line:#E5E5E5; --names:#7B1FA2; --nonames:#A9C1D6; --none:#b8c0c9; --ring:#FFBF00; --bad:#C10230; --track:#e6e6e6; --ok:#266041; --warn:#8a5a00; --sel:#FFF2CC; --c-full:#266041; --c-part:#8A532F; --c-none:#C10230; --c-unsure:#777; }
-@media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --names:#C98BEF; --nonames:#4B6E8F; --none:#5c6670; --bad:#ff8a80; --track:#333; --ok:#6fd38e; --warn:#ffcf66; --sel:#3a3420; --c-full:#6fd38e; --c-part:#f0b040; --c-none:#ff8a80; --c-unsure:#aaa; } }
+:root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --gold:#FFBF00; --card:#f5f6f8; --line:#E5E5E5; --names:#7B1FA2; --nonames:#A9C1D6; --none:#b8c0c9; --ring:#FFBF00; --bad:#C10230; --track:#e6e6e6; --ok:#266041; --part:#B35C00; --warn:#8a5a00; --sel:#FFF2CC; --c-full:#022851; --c-part:#3F6A99; --c-none:#6B7480; --c-unsure:#7B1FA2; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --names:#C98BEF; --nonames:#4B6E8F; --none:#5c6670; --bad:#ff8a80; --track:#333; --ok:#6fd38e; --part:#ffb454; --warn:#ffcf66; --sel:#3a3420; --c-full:#B3C1D1; --c-part:#7FA3CC; --c-none:#8d97a1; --c-unsure:#C98BEF; } }
 * { box-sizing:border-box; }
 /* One content width for every page: the door, the check-in, every step page and Help (addendum 5, C4; takes in addendum 2, A16) */
 body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1100px; margin:0 auto; padding:0 20px 24px; }
@@ -57,7 +57,7 @@ pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-w
 .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
 .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
 .glsteps a:hover { background:#e8edf3; }
-.glsteps [aria-current], .glsteps [aria-current]:hover { background:#FFBF00 !important; border-color:#FFBF00 !important; color:#022851 !important; font-weight:600; }
+.glsteps [aria-current], .glsteps [aria-current]:hover { background:var(--accent) !important; border-color:var(--accent) !important; color:var(--bg) !important; font-weight:600; }
 @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } }
 @media (prefers-color-scheme: dark) { .glsteps a:hover { background:#24303d; } }
 h3 { font-size:16px; margin:14px 0 6px; }
@@ -96,6 +96,8 @@ code { font-size:90%; }
 .nexttodo { color:#C10230; font-weight:600; }
 .nextdone { color:var(--ok); font-weight:600; }
 @media (prefers-color-scheme: dark) { .nexttodo { color:#ff8a80; } }
+/* One colour rule on every page (André Knoesen, 26 December 2026, 10:20; G2): red is the one thing to do now, orange (--part)
+   is started and not finished, green is done, and nothing else uses these three. "You are here" and a choice made are navy. */
 /* Red until done, then green; grey: not possible yet (work order of 16 December 2026, 22:00; the rule of 21:37). One set for the
    check-in and every step page, set by GLW.need; a grey button stays pressable and, pressed, says in one line what comes first. */
 .need { border:2px solid var(--bad) !important; }
@@ -103,6 +105,15 @@ code { font-size:90%; }
 button.need { background:var(--bad); border-color:var(--bad); color:#fff; }
 button.isdone { background:var(--ok); border-color:var(--ok); color:#fff; }
 button.isdone:disabled { opacity:1; }
+.partly { border:2px solid var(--part) !important; }
+button.partly { background:var(--part); border-color:var(--part); color:#fff; }
+.partline { color:var(--part); font-weight:600; }
+tr.rowdone > td { background:rgba(38,96,65,.14); } tr.rowdone > td:first-child { box-shadow:inset 5px 0 0 var(--ok); }
+tr.rowpart > td:first-child { box-shadow:inset 5px 0 0 var(--part); }
+/* how far grading has got, question by question: on the first page and on the board */
+.qprog { display:flex; flex-wrap:wrap; gap:4px 8px; margin:4px 0; font-size:14px; }
+.qprog span { border:1px solid var(--line); border-radius:10px; padding:1px 9px; color:var(--fg); }
+.qprog span.done { border-color:var(--ok); color:var(--ok); font-weight:600; } .qprog span.part { border-color:var(--part); color:var(--part); font-weight:600; }
 button[aria-disabled="true"] { background:#9aa1a9; border-color:#9aa1a9; color:#fff; cursor:not-allowed; }
 label.need, label.isdone { border-radius:6px; padding:2px 6px; display:inline-block; }
 .whyline { display:block; color:var(--bad); font-weight:600; font-size:14px; margin:4px 0 0; }
@@ -133,11 +144,11 @@ body.offpath > [data-offinert] { display:none !important; }
 .loop .st .you { font:700 20px "Proxima Nova", Arial, sans-serif; fill:var(--accent); }
 .loop .st a:hover circle, .loop .st a:focus-visible circle { stroke-width:5; }
 .loop .st a:focus-visible { outline:none; } .loop .st a:focus-visible circle { stroke:var(--gold); }
-.loop .st.done circle { fill:var(--accent); stroke:var(--accent); }
-.loop .st.next circle { stroke:var(--ring); stroke-width:7; }
+.loop .st.done circle { fill:var(--ok); stroke:var(--ok); }
+.loop .st.next circle { stroke:var(--bad); stroke-width:7; }
 .loop .st.later circle { stroke:var(--none); }
 .loop .st.off circle { stroke:var(--line); fill:var(--card); } .loop .st.off .t { fill:var(--muted); font-weight:400; }
-.loop .st.start circle { fill:var(--gold); stroke:var(--gold); }
+.loop .st.start circle { fill:var(--accent); stroke:var(--accent); }
 .loop .st.mine circle { stroke:var(--accent); stroke-width:8; }
 .loop .mark { font:italic 15px "Proxima Nova", Arial, sans-serif; fill:var(--muted); }
 .loop .midbox { height:104px; display:flex; flex-direction:column; justify-content:center; text-align:center; font:15px/1.4 "Proxima Nova", Arial, sans-serif; color:var(--muted); }
@@ -149,12 +160,12 @@ body.offpath > [data-offinert] { display:none !important; }
 .loop .key { display:flex; flex-wrap:wrap; gap:6px 22px; margin:4px 0 0; padding:0; list-style:none; font-size:15px; color:var(--muted); }
 .loop .key li { display:flex; align-items:center; gap:8px; } .loop .key i { display:inline-block; width:26px; height:8px; border-radius:4px; }
 .loop .pk { display:inline-block; width:14px; height:14px; border-radius:50%; margin-left:6px; border:2px solid var(--accent); background:var(--bg); }
-.loop .pk-done { background:var(--accent); } .loop .pk-next { border:4px solid var(--ring); } .loop .pk-later { border-color:var(--none); }
+.loop .pk-done { background:var(--ok); border-color:var(--ok); } .loop .pk-next { border:4px solid var(--bad); } .loop .pk-later { border-color:var(--none); }
 @media (prefers-color-scheme: dark) { .loop .st .n { fill:#022851; } }
 /* Another tab opened a different exam: this tab stays on its own (addendum 6, D3) */
-.othertab { border-left:5px solid var(--gold); background:var(--sel); border-radius:6px; padding:8px 14px; font-weight:600; }
+.othertab { border-left:5px solid var(--accent); background:var(--sel); border-radius:6px; padding:8px 14px; font-weight:600; }
 /* Another tab is writing this exam: this one does not start (addendum 6, D4) */
 .lockline { border-left:5px solid var(--bad); background:rgba(193,2,48,.07); border-radius:6px; padding:8px 14px; font-weight:600; }
 /* Before you sign, on the check-in's agreement page (addendum 9) */
-.beforesign { border-left:5px solid var(--gold); }
+.beforesign { border-left:5px solid var(--accent); }
 .beforesign h2 { margin:0 0 6px; }

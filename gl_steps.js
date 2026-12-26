@@ -122,7 +122,7 @@
     F("grade", "The rubric", "rBy", "Approved by", true, from("persona.name")),
     A("grade", "The rubric", "rApprove", "Approve the rubric", ["rubricComplete"], "First finish what the line above the button still needs.", "approved", asked("a sign-off: pressed by the person")),
     F("grade", "Grading", "aiOn", "Show AI suggestions", false, from("services.ai_grading")),
-    A("grade", "Grading", "handBack", "Done: hand this question back", [], "", "handedBack", asked("pressed by the grader")),
+    A("grade", "Grading", "handBack", "Done: hand this question back", [], "", "questionGraded", { part: "questionStarted", plainUnless: "questionStarted", ...asked("pressed by the grader: orange while some answers are graded, green when all are") }),
     A("grade", "Rubrics and who grades what", "stepNext", "Continue: <next step>", ["allGraded"], "First grade every answer, or add every assistant grader's hand-back file.", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 6 Return
@@ -139,6 +139,7 @@
   function state(page, id, facts = {}) {
     const r = rowOf(page, id); if (!r) throw new Error(`GLS: no ${page} ${id} in the inventory`);
     if (r.done && facts[r.done]) return { state: "isdone", why: "" };
+    if (r.part && facts[r.part]) return { state: "part", why: "" };        // started, not finished: orange (G2)
     if (r.kind === "action") { const f = r.ready.find(x => !facts[x]); if (f) return { state: "grey", why: (r.whys && r.whys[f]) || r.why }; }
     // possible, but not the next thing to do (Return with some answers not graded, addendum 7, E3): plain, not red
     if (r.plainUnless && !facts[r.plainUnless]) return { state: "", why: "" };

@@ -109,7 +109,7 @@ Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step
 | The rubric | `rBy`: Approved by | field | yes (item 3) | `persona.name` (item 4) |
 | The rubric | `rApprove`: Approve the rubric | action | yes (item 3); grey until rubricComplete: "First finish what the line above the button still needs." | asked here, because a sign-off: pressed by the person |
 | Grading | `aiOn`: Show AI suggestions | field | no: optional | `services.ai_grading` (item 4) |
-| Grading | `handBack`: Done: hand this question back | action | yes (item 3) | asked here, because pressed by the grader |
+| Grading | `handBack`: Done: hand this question back | action | yes (item 3) | asked here, because pressed by the grader: orange while some answers are graded, green when all are |
 | Rubrics and who grades what | `stepNext`: Continue: <next step> | action | yes (item 3); grey until allGraded: "First grade every answer, or add every assistant grader's hand-back file." | asked here, because the next step on the exam's path |
 
 ## Return (`GradeLoop_return.html`)

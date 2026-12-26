@@ -165,7 +165,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const ex = new Dir("Engineering6_FinalExamination_WQ2020"), scans = await ex.getDirectoryHandle("scans", { create: true }), other = new Dir("scans"), cls = await ex.getDirectoryHandle("classlist", { create: true });
   check("4d Select this folder: green for this exam's own folder, never for another folder of the same name or the other job's folder",
     await C.folderConfirmed(scans, scans) && !(await C.folderConfirmed(other, scans)) && !(await C.folderConfirmed(cls, scans)) && !(await C.folderConfirmed(null, scans))
-    && /ui\[which\] = await GLC\.folderConfirmed\(got, want\)/.test(page) && /showDirectoryPicker\(\{ startIn: want/.test(page));
+    && /ui\[which\] = await GLC\.folderConfirmed\(got, want\)/.test(page) && /GLW\.pick\("folder", \{ startIn: want/.test(page));
   check("4e Before Scan in: Select this folder replaces Copy this location and Open the folder; Got it, next held until both rows are green",
     (page.match(/>Select this folder</g) || []).length === 2 && !/Copy this location|Open the folder/.test(page) && page.includes("A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b>"));
 

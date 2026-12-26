@@ -867,7 +867,7 @@
     const out = graders.map(w => { const m = made.filter(m => m.grader === w && !m.replaced_by).pop(); return !m ? `${esc(w)}'s package to make` : !m.handed_back ? `${esc(w)}'s hand-back to add` : ""; }).filter(Boolean);
     add({ id: "grade", step: "5b", title: "Grading", href: PAGES.grade, done: total > 0 && graded === total,
       detail: !total ? "you, or assistant graders by package" : `${graded} of ${total} answers graded${out.length ? "; " + out.join("; ") : ""}`,
-      sub: Qs.map(x => ({ name: x.name, done: x.nGraded === N,
+      sub: Qs.map(x => ({ name: x.name, done: x.nGraded === N, n: x.nGraded, of: N,
         detail: `${x.nGraded}/${N} graded` + (x.who ? `, by ${esc(x.who)}${!x.pk ? " (package not made)" : x.pk.handed_back ? "" : " (package out, not back)"}` : ", by you") + (!x.ok ? "; rubric first" : "") })) });
     // 6 Return
     const rc = await fileOf(ex, "return", "grades.csv"), stale = rc && lastResult > rc.lastModified;
@@ -1095,10 +1095,10 @@
   // a page says when the panel does not apply (a grader working from a package), or that the folder just changed
   function where(opts = {}) { if ("off" in opts) whereOff = !!opts.off; if ("folder" in opts) whereH = opts.folder || null; whereRefresh(); }
   const WCSS = `.glsteps { align-items:center; }
-    #glwBtn { position:fixed; right:0; top:120px; z-index:900; writing-mode:vertical-rl; background:#FFBF00; color:#022851; border:2px solid #022851; border-right:0; border-radius:10px 0 0 10px; padding:14px 7px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:-2px 2px 8px rgba(0,0,0,.2); cursor:pointer; }
+    #glwBtn { position:fixed; right:0; top:120px; z-index:900; writing-mode:vertical-rl; background:#022851; color:#fff; border:2px solid #fff; border-right:0; border-radius:10px 0 0 10px; padding:14px 7px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:-2px 2px 8px rgba(0,0,0,.2); cursor:pointer; }
     #glwBtn.hide { display:none; } #glwBtn:hover { background:#ffd24d; }
     #glwBtn.glw-dot::after { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:#C10230; margin-top:8px; }
-    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(340px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid #FFBF00; box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-y:auto; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
+    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(340px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid #022851; box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-y:auto; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
     #glwPanel.open { transform:none; } html.glw-dock #glwPanel { box-shadow:none; transition:none; }
     html.glw-dock { padding-right:340px; } html.glw-dock #zoom { right:340px; }
     .glw-top { position:sticky; top:0; z-index:1; background:var(--bg, #fff); border-bottom:1px solid #E5E5E5; padding:0 14px 8px; } .glw-top p { margin:6px 0 0; }
@@ -1232,12 +1232,12 @@
   // ------------------------------------------------------------------ red until done, then green; grey says what comes first
   // (work order of 16 December 2026, 22:00, the rule of André Knoesen, 21:37). One helper for the check-in and every step
   // page; the colours are .need, .isdone and [aria-disabled] in gl_style.css. state: "need" (red: required and possible now),
-  // "isdone" (green: done), "grey" (not possible yet: the button stays pressable and, pressed, says why in one line),
+  // "isdone" (green: done), "part" (orange: started, not finished), "grey" (not possible yet: the button stays pressable and, pressed, says why in one line),
   // or "" (plain). A tick box is coloured on its label.
   function need(el, state, why = "") {
     if (!el) return;
     const tick = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type), t = tick ? (el.closest("label") || el) : el;
-    t.classList.toggle("need", state === "need"); t.classList.toggle("isdone", state === "isdone");
+    t.classList.toggle("need", state === "need"); t.classList.toggle("isdone", state === "isdone"); t.classList.toggle("partly", state === "part");
     const btn = el.tagName === "BUTTON" || el.getAttribute("role") === "button";
     if (btn) {
       if (state === "grey") { el.setAttribute("aria-disabled", "true"); el.dataset.why = why || "Not yet: finish the step above first."; el.disabled = false; }   // never silent (rule 3)
@@ -1381,7 +1381,13 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { pick, openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  // How far grading has got, question by question, for the first page and the board (G2): green when every answer is graded,
+  // orange when some are. "" before there is an answer to grade, and for an exam not graded in GradeLoop.
+  function gradeProgress(S) {
+    const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
+    return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
+  }
+  const API = { gradeProgress, pick, openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

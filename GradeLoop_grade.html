@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="gl_style.css">
 <style>
   .card[data-graded-by="you"]::after { content: "graded by you"; display:block; font-size:12px; color:var(--muted); margin-top:4px; }
-  button.on { background:var(--ok); border-color:var(--ok); color:#fff; }
+  button.on { background:var(--accent); border-color:var(--accent); color:var(--bg); }
   input[type=text], input[type=number] { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
   .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
   .tabs button { background:var(--card); color:var(--fg); border-color:var(--line); }
@@ -22,10 +22,10 @@
   .card img { cursor:zoom-in; image-rendering:auto; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; }
   .card.sel { outline:3px solid var(--accent); }
-  /* as everywhere in GradeLoop: red is still to do, green is done */
-  #grid .card:not(.graded) { background:rgba(193,2,48,.06); border-color:#e3a9b6; }
+  /* as everywhere in GradeLoop: green is done; red is only the answer to grade now, the one selected (G2) */
+  #grid .card.sel:not(.graded) { background:rgba(193,2,48,.06); outline-color:var(--bad); }
   #grid .card.graded { background:rgba(38,96,65,.08); border-color:#9cc7ad; }
-  #grid .card:not(.graded) [id^="sc"] { color:#C10230; } #grid .card.graded [id^="sc"] { color:#266041; }
+  #grid .card.sel:not(.graded) [id^="sc"] { color:var(--bad); } #grid .card.graded [id^="sc"] { color:var(--ok); }
   .card img { width:100%; border:1px solid var(--line); border-radius:4px; background:#fff; display:block; }
   .card .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
   .card .who { font-weight:600; margin-right:auto; }
@@ -74,7 +74,7 @@
   .excard.ok { border-left-color:#266041; } .exqt { font-size:14px; color:var(--muted, #4C4C4C); margin:2px 0 6px; }
   .exa { margin:4px 0; } .exa .lab { font-weight:700; margin-right:6px; } .exs { font-size:14px; margin:4px 0 4px 8px; }
   .exck { display:inline-block; margin-top:6px; font-weight:600; }
-  .exam-ai { border:2px solid #FFBF00; border-radius:8px; padding:10px 14px; margin:12px 0; }
+  .exam-ai { border:2px solid var(--accent); border-radius:8px; padding:10px 14px; margin:12px 0; }
   .youdo.stage.locked { opacity:.6; }
   /* the rubric page, one thing at a time: a finished stage folds to its title, a one-line summary and Change */
   .stage .ssum, .stage .sopen { display:none; } .stage.folded .sbody { display:none; } .stage.folded { padding-top:6px; padding-bottom:6px; }
@@ -85,7 +85,7 @@
   .rtab input[type=text], .rtab input[type=number] { font:inherit; border:2px solid #7b8ea6; border-radius:6px; padding:6px 8px; background:#fff; color:#1d1d1f; }
   .rtab input:focus { outline:3px solid #FFBF00; outline-offset:0; }
   #dWrap > summary { font-size:16px; font-weight:600; color:var(--accent, #022851); }
-  #rBar { position:sticky; bottom:0; z-index:700; background:var(--bg, #fff); border-top:3px solid #FFBF00; padding:8px 0 10px; margin-top:16px; }
+  #rBar { position:sticky; bottom:0; z-index:700; background:var(--bg, #fff); border-top:3px solid var(--accent); padding:8px 0 10px; margin-top:16px; }
   #rBar .rbtns { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } #rNeed { margin:0 0 6px; font-weight:600; }
   #rMsg:empty { display:none; } #rMsg { margin-top:6px; }
   #sUnfold { display:none; margin:6px 0 0; } .sfolded #sUnfold { display:inline-block; } .sfolded #sBox { display:none; }
@@ -538,12 +538,13 @@ async function plan(msg) {
   Object.assign(GF, { solutionsOk: G.ok, rubricsReady: !noRub.length, allGraded: done }); paintGrade();
   if (done && mode === "instructor" && examRoot) GLW.continueBar($("gradeNext"), examRoot).then(paintGrade); else $("gradeNext").innerHTML = "";
   // one row per question
+  const firstRub = (info.find(x => !x.ok && !(x.h && x.h.grader !== me)) || { b: {} }).b.i;      // one red button: the first rubric still to approve
   $("plan").innerHTML = `<tr><th>Question</th><th>Rubric</th><th>Who grades it</th><th>Status</th></tr>` + info.map(x => {
     const rub = x.ok ? '<span class="done2">approved ✓</span>' : `<span class="todo">${x.clash ? "draft again, in a different chat" : x.noAns ? "no final answer" : x.r ? "draft" : "none yet"}</span>`;
     const hasItems = !!(x.r && x.r.items && x.r.items.some(it => it.id !== "none" && String(it.text || "").trim()));
-    const rbtn = x.h && x.h.grader !== me ? `<span class="muted">${esc(x.h.grader)} has it</span>` : `<button class="small ${x.ok ? "isdone" : "need"}" data-rub="${x.b.i}" data-req="writeRubric">${x.ok ? "Change the rubric" : x.clash ? "Draft the items again" : x.noAns ? "Add the final answer" : x.r && hasItems && String(x.r.answer || "").trim() ? "Check and approve" : x.r ? "Finish the rubric" : "Write the rubric"}</button>`;
+    const rbtn = x.h && x.h.grader !== me ? `<span class="muted">${esc(x.h.grader)} has it</span>` : `<button class="small ${x.ok ? "quiet" : x.b.i === firstRub ? "need" : ""}" data-rub="${x.b.i}" data-req="writeRubric">${x.ok ? "Change the rubric" : x.clash ? "Draft the items again" : x.noAns ? "Add the final answer" : x.r && hasItems && String(x.r.answer || "").trim() ? "Check and approve" : x.r ? "Finish the rubric" : "Write the rubric"}</button>`;
     let st;
-    if (!x.who) st = x.n === exams.length ? '<span class="done2">graded by you ✓</span>' : `you grade it: ${x.n}/${exams.length} graded`;
+    if (!x.who) st = x.n === exams.length ? '<span class="done2">graded by you ✓</span>' : `<span class="${x.n ? "partline" : ""}">you grade it: ${x.n}/${exams.length} graded</span>`;
     else if (!x.ok || noRub.length) st = '<span class="todo">every rubric first</span>';
     else { const m = pkgCurrent(x.who);
       st = !m ? `<button class="small" data-mk="${esc(x.who)}">Make ${esc(x.who)}'s package (${qsOf(x.who).map(qName).join(", ")})</button>`
@@ -1065,11 +1066,11 @@ async function board(msg) {
   clearInterval(boardTimer);
   if (msg !== undefined) $("claimMsg").innerHTML = msg;
   const list = await claims(), asg = mode === "instructor" ? await planAssign() : {}, nr = await notReady();
-  const rows = [];
+  const rows = [], rowMark = n => n && n === exams.length ? ' class="rowdone"' : n ? ' class="rowpart"' : "";
   for (const b of Q) {
     if (pkg && !pkg.questions.includes(qid(b.i))) continue;
     if (asg[qid(b.i)]) { const g0 = await readResults(b.i), r0 = await readRubric(root, b.i), n0 = exams.filter(ex => g0[ex] && rubScore(r0, g0[ex].items) != null).length;
-      rows.push(`<tr><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n0 === exams.length ? "ok" : ""}">${n0}/${exams.length} graded</td><td></td><td><span class="busy">given to ${esc(asg[qid(b.i)])} (assistant grader package)</span></td><td></td></tr>`); continue; }
+      rows.push(`<tr${rowMark(n0)}><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n0 === exams.length ? "ok" : n0 ? "partline" : ""}">${n0}/${exams.length} graded</td><td></td><td><span class="busy">given to ${esc(asg[qid(b.i)])} (assistant grader package)</span></td><td></td></tr>`); continue; }
     const g = await readResults(b.i), r = await readRubric(root, b.i), n = exams.filter(ex => g[ex] && rubScore(r, g[ex].items) != null).length, h = holder(list, b.i);
     const stale = list.find(c => c.q === qid(b.i) && !c.alive);
     // how far AI assistance has got with this question
@@ -1087,11 +1088,14 @@ async function board(msg) {
     else if (nr.length) state = `<span class="busy">waits: grading starts once every question has an approved rubric with its final answer (still to do: ${nr.map(esc).join(", ")})</span>`;
     else { state = stale && !ONE ? `available <span class="muted">(${esc(stale.grader)}'s page closed without handing it back)</span>` : "available";
       // G8: with one grader (the check-in says no assistant graders) there is no check-out: the question opens to grade
-      act = `<button class="small" ${ONE ? "data-grade" : "data-take"}="${b.i}">${ONE ? "Grade" : "Check out"}</button>` + (mode === "folder" ? ` <button class="small quiet" data-rub="${b.i}">Change the rubric</button>` : ""); }
+      act = `<button class="small${n === exams.length ? " quiet" : ""}" ${ONE ? "data-grade" : "data-take"}="${b.i}">${ONE ? "Grade" : "Check out"}</button>` + (mode === "folder" ? ` <button class="small quiet" data-rub="${b.i}">Change the rubric</button>` : ""); }
     const dstate = /^available/.test(state) ? "available" : /being graded by/.test(state) ? "being-graded" : "waiting";
-    rows.push(`<tr data-state="${dstate}"><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n === exams.length ? "ok" : ""}">${n}/${exams.length} graded</td><td>${aiTxt}</td><td>${state}</td><td>${act}</td></tr>`);
+    rows.push(`<tr data-state="${dstate}"${rowMark(n)}><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n === exams.length ? "ok" : n ? "partline" : ""}">${n}/${exams.length} graded${n === exams.length && n ? " ✓" : ""}</td><td>${aiTxt}</td><td>${state}</td><td>${act}</td></tr>`);
   }
   $("board").innerHTML = rows.join("");
+  // one red button: the first question still to grade, one already started before the others (G2, G8)
+  { const go = [...$("board").querySelectorAll("tr:not(.rowdone)")].flatMap(tr => [...tr.querySelectorAll("[data-grade],[data-take],[data-open]")].map(b => [tr, b])), first = go.find(([tr]) => tr.classList.contains("rowpart")) || go[0];
+    if (first && !$("board").querySelector("button.need")) GLW.need(first[1], "need"); }
   await pkgPanel();
   $("pkgView").classList.toggle("hide", !(pkg && VIEW.choice)); if (pkg && VIEW.choice) { $("pkgView").setAttribute("data-gl-view", VIEW.choice); $("pkgView").textContent = `The instructor chose what you see of the AI's work: ${GLW.VIEWS[VIEW.choice]}.`; }
   $("boardText").textContent = pkg ? `${exam.course || ""} ${exam.code}: assistant grader package for ${me === pkg.grader ? "you" : pkg.grader}, ${GLW.count(pkg.questions.length, "question")}, ${exams.length} ${noun()}s by number. Check out a question, grade it, hand it back; when you have graded all of them, make your hand-back file below and send it to the instructor.` : `${exam.course || ""} ${exam.code}: ${exams.length} ${noun()}s. ${ONE ? "Press Grade in the row of an available question." : "Check out an available question to grade it."} A question can be graded only once the instructor has written and approved its rubric (Write the rubric). This list refreshes by itself.`;
@@ -1408,6 +1412,7 @@ function accept(j) { const a = ai[exams[j]]; if (!sugg(a) || unsure(a)) return; 
 function marks() {
   const n = exams.filter(ex => grades[ex] && rubScore(rub, grades[ex].items) != null).length;
   if (aiAccepted !== null) aiBar();
+  paintGrade({ questionGraded: n === exams.length && n > 0, questionStarted: n > 0 });
   $("holdText").innerHTML = `You have <b>${esc(Q[held].name)}</b>: ${n} of ${exams.length} graded. No one else can open it until you hand it back. Every grade is saved as you go.` + keptNote(held);
   exams.forEach((ex, j) => { const g = grades[ex] || { items: [] }, c = $("c" + j); if (!c) return;
     const sc = rubScore(rub, g.items); $("sc" + j).textContent = sc == null ? "–" : sc;
@@ -1836,7 +1841,6 @@ $("rBack").onclick = () => rLeave(`Nothing was changed in the rubric for ${esc(Q
 $("handBack").onclick = async () => {
   if (held === null) return;      // pressed twice: handed back already
   const i = held, name = Q[i].name; opening++; openFor = null;     // an opening still loading its answers stops (F13)
-  paintGrade({ handedBack: true });
   await writing; clearInterval(beatTimer); await dropClaim(i);
   log(`${name}: handed back`); held = null; crops = {};
   board(`<span class="ok">${esc(name)} handed back; your grades are saved.</span>`);
