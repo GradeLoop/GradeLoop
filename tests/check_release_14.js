@@ -101,7 +101,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   const draft = { labels: "generic", units: [], changes: [] };
   const v = await GLI.makeVersion({ draft, gate, ci: filled(prepared), files: {}, approval: { by: "A. Tester99", at: "2026-12-21T10:00:00Z", solved_by: "Claude", drafted_by: "Gemini" }, exam_id: "x99", made_by: { gradeloop: "test", fingerprint: "0".repeat(64) } });
   check("P5a the version records rubric_kind, and solved_by and drafted_by from the approval", v.record.rubric_kind === "A" && JSON.stringify(v.record.solved_by) === JSON.stringify({ name: "Claude", from: "approval" }) && JSON.stringify(v.record.drafted_by) === JSON.stringify({ name: "Gemini", from: "approval" }));
-  check("P5b the approval screen asks Solved by and Drafted by, both required, with the reasons", /id="solvedBy"/.test(ip) && /id="draftedBy"/.test(ip) && ip.includes("Say who solved the questions.") && ip.includes("Say who drafted the rubrics.") && /whoMissing\(\)\.length\) return;/.test(ip));
+  check("P5b a folder with no check-in types Solved by and Drafted by on the approval screen, both required, with the reasons (from 1.5 the check-in asks, G16: tests/check_who_solved.js)", /id="solvedBy"/.test(ip) && /id="draftedBy"/.test(ip) && ip.includes("Say who solved the questions.") && ip.includes("Say who drafted the rubrics.") && /whoMissing\(\)\.length\) return;/.test(ip));
 
   // ------------------------------------------------------------------ P6: the agreement
   const cb = filled(c => { c.grading.ai = { service: "bedrock", region: "us-east-2", model: "us.anthropic.example-model" }; c.services.ai_grading = true; C.settle(c); });

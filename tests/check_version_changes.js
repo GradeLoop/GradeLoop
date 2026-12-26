@@ -63,13 +63,13 @@ const B64 = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Buffer.
       const put = async (d, path, data) => { const q = path.split("/"); for (const x of q.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); const w = await (await d.getFileHandle(q.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
       for (const nm of [ex, ex + "_prep"]) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {}
       const d = await o.getDirectoryHandle(ex, { create: true }); for (const s of ["author", "scans", "classlist"]) await d.getDirectoryHandle(s, { create: true });
-      const c = GLC.blank(); c.persona.name = "A. Tester99"; Object.assign(c.exam, { source: "prepared_folder", kind: "exam", course: "ZZ 999", title: "Quiz", term: "Fall 2026", folder_name: ex }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 }); c.privacy.level = "custom"; c.privacy.check_questions = false; await put(d, "checkin.json", GLC.serialize(c, { now: new Date() }));
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; Object.assign(c.exam, { source: "prepared_folder", solved_by: { who: "me" }, drafted_by: { who: "Claude" }, kind: "exam", course: "ZZ 999", title: "Quiz", term: "Fall 2026", folder_name: ex }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 }); c.privacy.level = "custom"; c.privacy.check_questions = false; await put(d, "checkin.json", GLC.serialize(c, { now: new Date() }));
       const pr = await o.getDirectoryHandle(ex + "_prep", { create: true }); for (const [k, v] of Object.entries(B64)) await put(pr, k, Uint8Array.from(atob(v), ch => ch.charCodeAt(0))); }, [ex, B64]);
     // an exam certified as version 1, on its answer units
     const certified = async ex => {
       await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(400); await make(ex); await open(ex); await screen("folder");
       await p.evaluate(e => { window.__pick.push(e); }, ex + "_prep"); await p.click("#folderPick"); await p.waitForSelector("#gateContinue:not(.hide)"); await p.click("#gateContinue"); await screen("units");
-      await p.click("#unitsContinue"); await screen("approve"); await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove");
+      await p.click("#unitsContinue"); await screen("approve"); await p.click("#intakeApprove");
       await p.waitForSelector("#toWho:not(.hide)"); await still(ex); await p.click("#toUnits"); await screen("units"); };
     // a change as the page sees one, and the next button in the same instant
     const press = (chg, then) => p.evaluate(([chg, then]) => { for (const [u, f, v] of chg) { const e = document.querySelector(`tr[data-unit="${u}"] [data-f="${f}"]`); if (e.type === "checkbox") e.checked = v; else e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); }

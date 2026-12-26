@@ -62,6 +62,8 @@
   // The labels Review changes shows for the services' fields
   const SERVICES = [["print", "Print booklets"], ["ai_solutions", "AI help with solutions"], ["ai_rubrics", "AI help with rubrics"], ["scan_in", "Scan in"],
     ["grade", "Grade"], ["ai_grading", "Grade " + AI_SUGGESTIONS], ["return", "Return to students"]];
+  const WHO = ["solved_by", "drafted_by"], OTHER = "other", WHO_CHATS = CHATS.filter(x => x !== "Other");      // G16
+  const WHO_WHY = "Say who solved the solutions and who drafted the rubric. Both are needed.";
   const ME = "me", EARLIER = "earlier_exam";     // "I write them"; "From an earlier exam"
 
   // ------------------------------------------------------------------ a new check-in, every choice at its default
@@ -125,6 +127,12 @@
   }
 
   // ------------------------------------------------------------------ the parts that follow from other answers
+  // G16 (André Knoesen, 26 December 2026, 10:44): who solved the solutions and who drafted the rubric of a prepared folder,
+  // asked once, here, with no default; the approval screen shows the two and asks nothing. The check-in comes before the
+  // folder is read, and no folder carries the two names (input specification 0.7), so the check-in always asks.
+  // Kept as { who } (ME, a chat assistant's name, or OTHER with the name typed). whoDid gives the name, or "" when not said.
+  const whoDid = (c, k) => { const w = c && c.exam && c.exam.source === "prepared_folder" && isObj(c.exam[k]) ? c.exam[k] : {};
+    return String((w.who === ME ? c.persona && c.persona.name : w.who === OTHER ? w.name : w.who) || "").trim(); };
   const chatsOf = c => (c.persona.chat_assistants || []).filter(x => CHATS.includes(x));
   // Solutions and rubric items default to the first and second chat assistants ticked on Persona
   function fillDefaults(c) {
@@ -163,10 +171,16 @@
     else if (c.grading.ai.service !== "bedrock") c.grading.ai.region = "";
     if (c.grading.ai.service === "none") c.grading.ai.model = "";
     aiSettle(c);
-    // F1 of 21:50 (reading 4, P5): on the prepared route the scoring comes with the folder's rubrics and the approval screen
-    // asks who solved and who drafted; the check-in keeps none of the three, so nothing is written from its hidden controls.
+    // F1 of 21:50 (reading 4, P5): on the prepared route the scoring comes with the folder's rubrics;
+    // the check-in keeps none of the Author route's three answers, so nothing is written from its hidden controls.
     // Root cause: the rows were hidden, but blank()'s defaults (scoring "add") and fillDefaults' names were still saved.
     if (c.exam.source === "prepared_folder") { delete c.grading.scoring; delete c.grading.solutions_by; delete c.grading.rubric_items_by; }
+    // G16: who solved and who drafted, asked on the prepared route only (WHO, below); a typed name is kept only with "Someone else"
+    for (const k of WHO) {
+      if (!show.whoAsk(c)) { delete c.exam[k]; continue; }
+      const w = isObj(c.exam[k]) ? c.exam[k] : {}, who = [ME, OTHER, ...WHO_CHATS].includes(w.who) ? w.who : "";
+      c.exam[k] = who === OTHER ? { who, name: String(w.name || "") } : { who };
+    }
     // grading.graders and grading.graders_see: asked by 1.4 and earlier. They stay in an older file as they are; who grades is asked
     // once, after the intake's approval (GLW.whoGrades, E106)
     return c;
@@ -243,9 +257,8 @@
     model: c => aiRows(c) && c.grading.ai.service !== "none",
     solutionsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_solutions,
     rubricItemsBy: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_rubrics,
-    // F1 (reading 4): on the prepared route the rubric and its scoring come with the folder, and the approval screen
-    // asks "Solved by" and "Drafted by"; the check-in asks none of the three. Root cause of F1: these rows were shown
-    // by the grading route alone, never by the exam's route.
+    // F1 (reading 4): on the prepared route the rubric and its scoring come with the folder, so these three rows are the
+    // Author route's. Who solved and who drafted the folder's own is whoAsk, on Your exam (G16).
     scoring: c => c.grading.grade_in === "gradeloop" && c.exam.source !== "prepared_folder",
     rubricRows: c => c.grading.grade_in === "gradeloop" && c.exam.source !== "prepared_folder",
     solutionsAsk: c => c.grading.grade_in === "gradeloop" && !!c.services.ai_solutions && c.exam.source !== "prepared_folder",
@@ -254,6 +267,9 @@
     aiSuggestions: c => !!c.services.grade,
     // the prepared-folder route: no exam file and no figures question (André Knoesen, 18:36)
     examFile: c => c.exam.source !== "prepared_folder",
+    whoAsk: c => c.exam.source === "prepared_folder" && !c.services.format_only,
+    solvedOther: c => show.whoAsk(c) && isObj(c.exam.solved_by) && c.exam.solved_by.who === OTHER,
+    draftedOther: c => show.whoAsk(c) && isObj(c.exam.drafted_by) && c.exam.drafted_by.who === OTHER,
     notExam: c => !!c.exam.kind && c.exam.kind !== "exam",
     // the AI choice: its scope whenever GradeLoop grades; its kinds when AI is on (interface section 6.1)
     aiScope: c => !!c.services.grade && c.grading.grade_in === "gradeloop",
@@ -266,6 +282,8 @@
     ["persona.name", "persona", "Name", () => true],
     ["exam.source", "exam", "How does your exam come in?", c => !c.services.format_only],
     ["exam.kind", "exam", "What is it?", c => !c.services.format_only],
+    ["exam.solved_by.who", "exam", WHO_WHY, c => show.whoAsk(c)], ["exam.solved_by.name", "exam", WHO_WHY, c => show.solvedOther(c)],
+    ["exam.drafted_by.who", "exam", WHO_WHY, c => show.whoAsk(c)], ["exam.drafted_by.name", "exam", WHO_WHY, c => show.draftedOther(c)],
     ["exam.file", "exam", "Provide exam file", c => c.exam.source !== "prepared_folder"],
     ["exam.folder_name", "exam", "Exam folder", () => true],
     ["exam.printing.students", "exam", "Number of students", c => !c.services.format_only && show.printing(c)],
@@ -515,7 +533,7 @@
   function startFrom(prev, services, { folder = "", sha256 = "" } = {}) {
     const c = load(prev);
     if (services) c.services = clone(services);
-    c.exam = { ...c.exam, file: "", course: "", term: "", title: "", folder_name: "",
+    c.exam = { ...c.exam, file: "", course: "", term: "", title: "", folder_name: "", solved_by: null, drafted_by: null,      // asked again: another folder (G16)
       printing: { ...c.exam.printing, students: null, extra_copies: null, booklets: null } };
     c.agreement = null; c.saved_at = ""; c.saved_by = "";
     c.started_from = folder ? { exam_folder: folder, sha256 } : null;
@@ -584,7 +602,9 @@
     "persona.chat_assistants": ["Chat assistants you can use", "persona"], "persona.learning_system": ["Students see grades in", "persona"],
     "persona.learning_system_other": ["Students see grades in: other", "persona"],
     "privacy.level": ["Level", "privacy"],
-    "exam.source": ["How does your exam come in?", "exam"], "exam.kind": ["What is it?", "exam"], "exam.file": ["Provide exam file", "exam"], "exam.figures": ["Does your exam have figures?", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
+    "exam.source": ["How does your exam come in?", "exam"], "exam.kind": ["What is it?", "exam"], "exam.file": ["Provide exam file", "exam"],
+    "exam.solved_by.who": ["Who solved the solutions?", "exam"], "exam.solved_by.name": ["Who solved the solutions? Their name", "exam"], "exam.drafted_by.who": ["Who drafted the rubric?", "exam"], "exam.drafted_by.name": ["Who drafted the rubric? Their name", "exam"],
+    "exam.figures": ["Does your exam have figures?", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
     "exam.folder_name": ["Exam folder", "exam"], "exam.page2.signed_statement": ["Signed statement", "exam"], "exam.page2.scratch_page": ["Scratch page", "exam"],
     "exam.printing.students": ["Number of students", "exam"],
     "exam.printing.extra_copies": ["Number of extra copies", "exam"], "exam.printing.paper": ["Paper size", "exam"], "exam.printing.booklets": ["GradeLoop prints", "exam"],
@@ -798,7 +818,7 @@ My change:
   // A choice of "Start from the answers of": "<title>, <term> (<folder name>)"
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
-  const GLC = { TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
+  const GLC = { whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
     blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,

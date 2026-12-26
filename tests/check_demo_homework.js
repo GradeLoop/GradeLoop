@@ -56,7 +56,7 @@ const maker = f => cp.spawnSync(python[0], [...python[1], path.join(ROOT, "tools
 
     // DH2, DH3 the prepared folder through Bring in your exam, with the check-in the README asks for
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(700);
-    const [ck, name] = await p.evaluate(() => { const c = GLC.blank(); c.persona.name = "A. Tester99"; Object.assign(c.exam, { source: "prepared_folder", kind: "homework", course: "DEMO 101", title: "Demo Homework 1", term: "Winter 2027" });
+    const [ck, name] = await p.evaluate(() => { const c = GLC.blank(); c.persona.name = "A. Tester99"; Object.assign(c.exam, { source: "prepared_folder", solved_by: { who: "me" }, drafted_by: { who: "Claude" }, kind: "homework", course: "DEMO 101", title: "Demo Homework 1", term: "Winter 2027" });
       Object.assign(c.privacy, { level: "custom", check_questions: false }); Object.assign(c.services, { print: false, ai_solutions: false, ai_rubrics: false }); return [JSON.stringify(GLC.settle(c)), GLC.folderName(c)]; });
     await put("prepared", Object.fromEntries(files("prepared").map(n => [n, get("prepared", n)]))); await put(HW, { "checkin.json": ck, ["classlist/" + CSV]: get("classlist", CSV), "author/keep.txt": "" });
     await p.evaluate(h => window.__pick.push(h, "prepared"), HW);
@@ -65,7 +65,7 @@ const maker = f => cp.spawnSync(python[0], [...python[1], path.join(ROOT, "tools
     const found = await p.$$eval("#gateList li", x => x.map(e => `${e.dataset.kind}/${e.dataset.code}`));
     check("DH2 the prepared folder passes the gate with nothing to correct, and the check-in names the folder as the README does", !found.length && await p.isVisible("#gateContinue") && name === HW, [found, name]);
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
-    await p.click("#unitsContinue"); await until(() => document.querySelector("#sApprove:not(.hide)")); await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove");
+    await p.click("#unitsContinue"); await until(() => document.querySelector("#sApprove:not(.hide)")); await p.click("#intakeApprove");
     await until(() => /Approved by/.test(document.getElementById("approveMsg").textContent)); await until(() => /everything is in place/.test(document.getElementById("certSay").textContent));
     const rec = JSON.parse(await read(HW, "record/v1/exam_record.json") || '{"units":[]}');
     check("DH3 approved: a typed part, a typed part with a word count, a typed and image part and an image part, 40 points; the image alone has no AI tick", J(rec.units.map(u => [u.name, u.arrives, u.min_words, u.max_images, u.points, u.ai])) === J([["1(a)", "typed", null, null, 10, true], ["1(b)", "typed", 30, null, 10, true], ["2(a)", "typed_and_image", null, 2, 10, true], ["2(b)", "image", null, 1, 10, false]]), rec.units.map(u => [u.name, u.arrives, u.ai]));

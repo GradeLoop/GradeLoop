@@ -152,6 +152,12 @@
     <label for="e_source">How does your exam come in?</label><select id="e_source" data-p="exam.source" data-req="exam.source"><option value="" disabled>Choose</option><option value="prepared_folder">A prepared folder (exam, solutions and rubric, ready)</option><option value="author">Author, as before (GradeLoop formats it with you)</option></select>
     <label for="e_kind">What is it?</label><select id="e_kind" data-p="exam.kind" data-req="exam.kind"><option value="" disabled>Choose</option><option value="exam">An exam</option><option value="homework">Homework</option><option value="lab">A lab assignment</option></select>
   </div>
+  <div class="box grid2" data-show="whoAsk">
+    <label for="e_solved">Who solved the solutions?</label><select id="e_solved" data-p="exam.solved_by.who" data-req="exam.solved_by.who"></select>
+    <label for="e_solvedName" data-show="solvedOther">Their name</label><input type="text" id="e_solvedName" autocomplete="off" data-p="exam.solved_by.name" data-req="exam.solved_by.name" data-show="solvedOther">
+    <label for="e_drafted">Who drafted the rubric?</label><select id="e_drafted" data-p="exam.drafted_by.who" data-req="exam.drafted_by.who"></select>
+    <label for="e_draftedName" data-show="draftedOther">Their name</label><input type="text" id="e_draftedName" autocomplete="off" data-p="exam.drafted_by.name" data-req="exam.drafted_by.name" data-show="draftedOther">
+  </div>
   <p class="muted" data-show="notExam">An exam goes on to print. A homework or lab goes on to Publish, for students to open in the Student Submission app.</p>
   <div class="box grid2" data-show="examFile">
     <span id="lab_file">Provide exam file</span><span><button class="small" id="bFile" data-req="exam.file" aria-labelledby="lab_file bFile">Choose</button> <button class="quiet small" data-info="fileInfo" aria-expanded="false" aria-controls="fileInfo">What file to provide</button> <span id="fileName" class="muted"></span></span>
@@ -384,6 +390,8 @@ function fill() {
     + (k === "grade" ? `<div class="sw" data-show="aiSuggestions">${tog("s_ai_grading", GLC.AI_SUGGESTIONS, "services.ai_grading")}</div>` : "") + `</div>`).join("");
   $("chatSwitches").innerHTML = GLC.CHATS.map((c, i) => tog("ch" + i, c, "", { data: `data-chat="${esc(c)}"` })).join("");
   for (const el of document.querySelectorAll("[data-chat]")) el.checked = C.persona.chat_assistants.includes(el.dataset.chat);
+  // G16: no default; the same names in every exam, since a prepared folder may come from any chat assistant
+  for (const id of ["e_solved", "e_drafted"]) $(id).innerHTML = `<option value="" disabled>Choose</option>` + [[GLC.ME, "I did"], ...GLC.WHO_CHATS.map(x => [x, x]), [GLC.OTHER, "Someone else"]].map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
   // E53: the switches are always enabled; Level follows them (GLC.privacySwitch)
   $("protSwitches").innerHTML = GLC.PROTECTIONS.map(([k, l]) => tog("pr_" + k, l, "privacy." + k, { plain: false })).join("");
   if (!C.grading.ai_use) GLC.aiSettle(C);
@@ -501,7 +509,7 @@ function refresh() {
     const pg = sec.dataset.section, st = GLC.pageState(C, pg, ui);
     for (const el of sec.querySelectorAll("[data-req]")) { const k = st.state(el.dataset.req); GLW.need(el, k === "red" ? "need" : k === "green" ? "isdone" : ""); }
     if (pg === "before") { GLW.done($("ydScans"), st.state("scans") === "green"); GLW.done($("ydClass"), st.state("classlist") === "green"); }
-    sec.querySelector(`[data-problems="${pg}"]`).innerHTML = st.reds.map(x => `<p class="needline">${esc(x.text)}</p>`).join("");
+    sec.querySelector(`[data-problems="${pg}"]`).innerHTML = [...new Set(st.reds.map(x => x.text))].map(t => `<p class="needline">${esc(t)}</p>`).join("");
     const btn = sec.querySelector("[data-next]") || (pg === "format" ? $("bFSave") : null);
     if (btn) btn.disabled = !st.next;
   }
@@ -546,6 +554,9 @@ async function openExam(x) {
   const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; ui.classNames = await classNames(); await rememberExamFolder(dir);
   GLW.where({ folder: dir });
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
+  // G16: an exam approved before the check-in asked who solved and who drafted has the two in its record: not asked again
+  if (GLC.show.whoAsk(C)) try { const v1 = JSON.parse(await (await (await (await (await dir.getDirectoryHandle("record")).getDirectoryHandle("v1")).getFileHandle("exam_record.json")).getFile()).text());
+    for (const k of ["solved_by", "drafted_by"]) if (!C.exam[k].who && v1.approval && v1.approval[k]) C.exam[k] = { who: GLC.OTHER, name: v1.approval[k] }; } catch (e) { /* not approved yet */ }
   fill(); drawBoard(); go("board");
 }
 // an exam made before the check-in (no checkin.json): its board, from the exam folder's own state; no agreement
@@ -743,7 +754,7 @@ async function drawAgreement() {
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
   $("agName").textContent = C.persona.name; $("agree").checked = false; $("bSign").disabled = true;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
-  $("agMissing").textContent = miss.length ? "Still to do: " + miss.map(m => m.text).join("; ") : "";
+  $("agMissing").textContent = miss.length ? "Still to do: " + [...new Set(miss.map(m => m.text))].join("; ") : "";
   $("agStale").textContent = C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
 }
 $("agree").onchange = () => { $("bSign").disabled = !$("agree").checked || !!$("agMissing").textContent || !dir; };
@@ -839,11 +850,12 @@ for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("cl
   if (held && await allowed(held)) { parent = held; await readTaken(); }
   // #board: this exam's board; #change: its board, then Update the agreement (a step page's link, addendum 2, A7 and
   // A19). An exam made before the check-in opens on its board too (addendum 5, C2).
-  if (want === "board" || want === "change") {
+  // #who: Your exam, to say who solved and who drafted (the approval screen's link, G16); Done saves and goes to the board
+  if (want === "board" || want === "change" || want === "who") {
     const ex = await GLW.DB.get("exam-folder");
     if (ex && await allowed(ex)) {
       let ck = false; try { await ex.getFileHandle("checkin.json"); ck = true; } catch (e) { /* not an exam with a check-in */ }
-      if (ck) { await openExam({ name: ex.name, h: ex }); if (want === "change") go("change"); return; }
+      if (ck) { await openExam({ name: ex.name, h: ex }); if (want === "change") go("change"); if (want === "who") { returnTo = "board"; go("exam"); } return; }
       if ((await GLW.kind(ex)).kind === "exam") { await openLegacy({ name: ex.name, h: ex }); return; }
     }
   }

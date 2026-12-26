@@ -55,7 +55,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
         const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
       const ex = await o.getDirectoryHandle(EXAM, { create: true });
       for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
-      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
       await put(ex, "checkin.json", JSON.stringify(c, null, 2));
       const pr = await o.getDirectoryHandle(PREP, { create: true });
       for (const [k, v] of Object.entries(B64)) await put(pr, k, Uint8Array.from(atob(v), ch => ch.charCodeAt(0)));
@@ -180,7 +180,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)')) && await marks() && (await p.inputValue("#intakeBy")) === "A. Tester99"
       && (await p.evaluate(() => document.querySelectorAll("#approveBody tr").length)) === 3 && /12 W/.test(await p.textContent("#approveBody")));
     const t0a = Date.now();
-    await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove"); await until(() => /Approved by A\. Tester99/.test(document.getElementById("approveMsg").textContent));
+    await p.click("#intakeApprove"); await until(() => /Approved by A\. Tester99/.test(document.getElementById("approveMsg").textContent));
     const V = await readJSON("record/v1/exam_record.json"), steps2 = (await readJSON("record/steps.json")).steps;
     let contentOk = !!V; for (const [rel, sha] of Object.entries((V && V.content) || {})) { const b = await readFile(EXAM, rel); if (!b || require("crypto").createHash("sha256").update(Buffer.from(b)).digest("hex") !== sha) contentOk = false; }
     check("A2 version 1 of the exam record: who approved and when, the units as confirmed (7 cm, the unit ticked again, labels as written), the screen's changes, made_by (sections 3.3, 4.1)",
@@ -328,7 +328,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     // in a new exam (or on another computer): the record restored, and the version checked again here
     await p.evaluate(async E => { const o = await navigator.storage.getDirectory(); try { await o.removeEntry(E, { recursive: true }); } catch (e) {}
       const ex = await o.getDirectoryHandle(E, { create: true }); for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
-      const c = GLC.blank(); c.persona.name = "B. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
+      const c = GLC.blank(); c.persona.name = "B. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
       const w = await (await ex.getFileHandle("checkin.json", { create: true })).createWritable(); await w.write(JSON.stringify(c)); await w.close(); }, "in99_exam2");
     await p.reload(); await p.waitForTimeout(600); await p.evaluate(e => { window.__pick.push(e); }, "in99_exam2"); await p.click("[data-choose]");
     await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)'));
@@ -355,7 +355,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       const put = async (d, path, data) => { const parts = path.split("/"); for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
         const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
       const ex = await o.getDirectoryHandle(EXAM, { create: true }); for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
-      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "exam"; c.exam.course = "ZZ 999"; c.exam.title = "Quiz"; c.exam.term = "Fall 2026";
       await put(ex, "checkin.json", JSON.stringify(c, null, 2));
       const pr = await o.getDirectoryHandle(PREP, { create: true }); for (const [k, v] of Object.entries(B64)) await put(pr, k, Uint8Array.from(atob(v), ch => ch.charCodeAt(0)));
     }, [EXA, PRA, B64]);
@@ -365,7 +365,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     await p.selectOption("#labelsChoice", "as written"); await p.waitForTimeout(300);
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
-    await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["intakeBy", "A. Tester99"]); await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove");
+    await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["intakeBy", "A. Tester99"]); await p.click("#intakeApprove");
     await until(() => document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toWho.hide"), null, 30000);
     // I14 trace: with I14_FORCE, the page's write of record\given_back.json waits until the test has begun removing the
     // exam folder (the step after ZA1), so the two meet every time, as they do now and then by timing alone
@@ -404,7 +404,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
         const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
       const ex = await o.getDirectoryHandle(EXQ, { create: true });
       for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
-      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam";
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "exam";
       await put(ex, "checkin.json", JSON.stringify(c, null, 2));
       const pr = await o.getDirectoryHandle(PRQ, { create: true }), dec = v => Uint8Array.from(atob(v), ch => ch.charCodeAt(0));
       for (const [k, v] of Object.entries(B64)) await put(pr, k, k === "ZZ999_exam.md" ? new TextEncoder().encode(new TextDecoder().decode(dec(v)).replace("Find its resistance.", "Write your student ID number, then find its resistance.")) : dec(v));

@@ -62,7 +62,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
         const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
       const ex = await o.getDirectoryHandle(EXAM, { create: true });
       for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
-      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam";
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "exam";
       Object.assign(c.exam, { course: "DEMO 101", title: "Demo Final (synthetic)", term: "Fall 2026", folder_name: "ip99_exam" }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 });
       c.privacy.level = "custom"; c.privacy.check_questions = false;
       await put(ex, "checkin.json", GLC.serialize(c, { now: new Date() }));
@@ -78,7 +78,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     for (const [j, cm] of [[0, "10"], [1, "6"], [2, "6"], [3, "10"], [4, "10"]]) { await p.fill(`tr[data-unit="${j}"] [data-f="space_cm"]`, cm); await p.press(`tr[data-unit="${j}"] [data-f="space_cm"]`, "Tab"); await p.waitForTimeout(250); }
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
-    await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
+    await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
     check("P0 the demo, brought in as a prepared folder: the gate passes, version 1 is approved and passes GradeLoop's check of its own files",
       /everything is in place/.test(await p.textContent("#certSay")), await p.textContent("#certSay"));
     const intakeSeen = await p.evaluate(() => window.__seen);
@@ -277,7 +277,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       const put = async (d, path, data) => { const parts = path.split("/"); for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
         const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(data); await w.close(); };
       const ex = await o.getDirectoryHandle(EXAM, { create: true }); for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
-      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam";
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "exam";
       Object.assign(c.exam, { course: "DEMO 101", title: "Demo Final (synthetic)", term: "Fall 2026", folder_name: EXAM }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 });
       c.privacy.level = "custom"; c.privacy.check_questions = false; await put(ex, "checkin.json", GLC.serialize(c, { now: new Date() }));
       const pr = await o.getDirectoryHandle(PREP, { create: true }); for (const [k, v] of Object.entries(B64)) await put(pr, k, Uint8Array.from(atob(v), ch => ch.charCodeAt(0)));
@@ -290,7 +290,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     await p.uncheck('tr[data-unit="1"] [data-f="ai"]'); await p.waitForTimeout(400);   // 2(a) people only (claim 15)
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)'));
-    await p.fill("#solvedBy", "A. Tester99"); await p.fill("#draftedBy", "A. Tester99"); await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
+    await p.click("#intakeApprove"); await until(() => document.querySelector("#certList[data-gl-done]"));
     const ai2 = await p.evaluate(async E => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("author");
       return { md: await (await (await d.getFileHandle("author_input.md")).getFile()).text(), pdf: await d.getFileHandle("formula_sheet.pdf").then(() => true, () => false) }; }, EX2);
     check("RM1 a folder with reference text, a reference figure Q5_1 and a reference-sheet PDF: the gate passes; the version passes its check; the author input carries the text and figure, then \"## Reference sheets\" with pages 1-2 and the file, copied to author\\",
@@ -339,7 +339,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(600);
     await p.evaluate(async E => { const o = await navigator.storage.getDirectory(); try { await o.removeEntry(E, { recursive: true }); } catch (e) {}
       const ex = await o.getDirectoryHandle(E, { create: true }); for (const s of ["author", "scans", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
-      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.kind = "exam";
+      const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "exam";
       Object.assign(c.exam, { course: "DEMO 101", title: "Demo Final (synthetic)", term: "Fall 2026", folder_name: E }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 });
       c.privacy.level = "custom"; c.privacy.check_questions = false;
       const w = await (await ex.getFileHandle("checkin.json", { create: true })).createWritable(); await w.write(GLC.serialize(c, { now: new Date() })); await w.close(); }, EX3);

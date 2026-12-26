@@ -77,6 +77,7 @@
 <section id="sApprove" data-gl-screen="intake-approve" class="hide">
   <h2>The solutions and rubrics</h2>
   <p class="lead" id="approveLead">Read each answer unit's final answer and grading items. <b>Then type your name and approve them all at once.</b></p>
+  <p class="row hide" id="whoAtCheckin"><span class="whyline">Say who solved and who drafted at the check-in.</span> <a href="GradeLoop_checkin.html#who">Go to the check-in</a></p>
   <div class="row" id="whoRow"><label>Solved by: <input type="text" id="solvedBy" autocomplete="off" placeholder="who solved the questions"></label> <span class="whyline" id="solvedByWhy">Say who solved the questions.</span>
     <label>Drafted by: <input type="text" id="draftedBy" autocomplete="off" placeholder="who drafted the rubrics"></label> <span class="whyline" id="draftedByWhy">Say who drafted the rubrics.</span></div>
   <div class="row"><label>Approved by: <input type="text" id="intakeBy" autocomplete="name"></label> <button type="button" id="intakeApprove" data-gl-primary>Approve the solutions and rubrics</button> <span id="approveMsg"></span></div>
@@ -489,17 +490,22 @@ async function openApprove() {
   // P9: the approver's name is the check-in's, once, read-only; an exam with no check-in keeps a typed field (E15)
   if (byName()) { $("intakeBy").value = byName(); $("intakeBy").readOnly = true; $("intakeBy").setAttribute("data-from", "checkin"); GLW.fromCheckin($("intakeBy"), "From your check-in. Not you? Change it at the check-in."); }
   else if (!$("intakeBy").value) $("intakeBy").value = "";
+  // G16: who solved and who drafted, as the check-in has them, read-only. A check-in from before it asked has neither: the line
+  // that sends the person there takes their place. Only a folder whose check-in cannot ask (none, E15, or the Author route) has them typed here.
+  for (const [id, k] of [["solvedBy", "solved_by"], ["draftedBy", "drafted_by"]]) { const el = $(id), asked = whoAsked(); if (asked) el.value = GLC.whoDid(ci, k); el.readOnly = asked; el.toggleAttribute("data-from", asked); }
   if (v1 && v1.approval) { $("solvedBy").value = v1.approval.solved_by || ""; $("draftedBy").value = v1.approval.drafted_by || ""; }
   approved(v1);
 }
-// P5 (reading 4 of 12:43): who solved and who drafted, asked here on the prepared route, both required (U-2, U-3)
+// P5, G16: who solved and who drafted, both required (U-2, U-3)
+const whoAsked = () => !!(ci && GLC.show.whoAsk(ci));
 const whoMissing = () => [["solvedBy", "Say who solved the questions."], ["draftedBy", "Say who drafted the rubrics."]].filter(([id]) => !$(id).value.trim());
 function approved(v1) {
   const done = !!(v1 && v1.approval), miss = whoMissing();
+  const away = !done && whoAsked() && miss.length > 0; $("whoAtCheckin").classList.toggle("hide", !away); $("whoRow").classList.toggle("hide", away || (done && miss.length === 2));
   $("intakeBy").disabled = done; $("intakeApprove").disabled = done; $("solvedBy").disabled = done; $("draftedBy").disabled = done;
   for (const id of ["solvedBy", "draftedBy"]) { const m = !done && !$(id).value.trim(); GLW.need($(id), done ? "" : m ? "need" : ""); $(id + "Why").classList.toggle("hide", !m); }
   GLW.need($("intakeBy"), done ? "" : $("intakeBy").value.trim() ? "" : "need");
-  const why = !$("intakeBy").value.trim() ? "First type your name." : miss.length ? miss[0][1] : "";
+  const why = !$("intakeBy").value.trim() ? "First type your name." : away ? "Say who solved and who drafted at the check-in." : miss.length ? miss[0][1] : "";
   GLW.need($("intakeApprove"), done ? "isdone" : why ? "grey" : "need", why);
   approvePrimary();
   $("approveMsg").innerHTML = done ? `<span class="ok">Approved by ${esc(v1.approval.by)} on ${esc(new Date(v1.approval.at).toLocaleString())}.</span>` : "";
@@ -508,7 +514,7 @@ $("intakeBy").oninput = () => approved(null);
 $("solvedBy").oninput = () => approved(null); $("draftedBy").oninput = () => approved(null);
 $("intakeApprove").onclick = () => {
   const by = $("intakeBy").value.trim(); if (!by || whoMissing().length) return;
-  const now = copyOf(draft), gate = gateNow, who = { solved_by: $("solvedBy").value.trim(), drafted_by: $("draftedBy").value.trim() };   // what the person approved, as it stood when they pressed
+  const now = copyOf(draft), gate = gateNow, who = { solved_by: $("solvedBy").value.trim(), drafted_by: $("draftedBy").value.trim(), ...(whoAsked() ? { who_from: "checkin" } : {}) };   // what the person approved, as it stood when they pressed
   return inTurn(() => approve(by, who, now, gate));
 };
 async function approve(by, who, now, gate) {

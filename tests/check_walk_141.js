@@ -26,7 +26,7 @@ const filesUnder = (dir, pre = "") => fs.readdirSync(dir, { withFileTypes: true 
 function filled(f) {
   const c = C.blank();
   Object.assign(c.persona, { name: "A. Tester99", chat_assistants: ["Claude", "Gemini"], learning_system: "canvas" });
-  Object.assign(c.exam, { source: "prepared_folder", kind: "exam", course: "DEMO 101", term: "Winter 2027", title: "Final Exam", folder_name: "e110_99" });
+  Object.assign(c.exam, { source: "prepared_folder", solved_by: { who: "me" }, drafted_by: { who: "Claude" }, kind: "exam", course: "DEMO 101", term: "Winter 2027", title: "Final Exam", folder_name: "e110_99" });
   Object.assign(c.exam.printing, { students: 2, extra_copies: 0 });
   if (f) f(c);
   return C.settle(c);

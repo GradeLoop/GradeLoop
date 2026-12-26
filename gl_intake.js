@@ -654,12 +654,12 @@
     const pf = {}; for (const p of Object.keys(files).sort(byName)) pf[p] = await sha256Hex(files[p]);
     rec.pre_prepared = { fingerprint: await fingerprint(Object.fromEntries(Object.keys(files).sort(byName).map(p => [p, files[p]]))), files: pf };
     Object.assign(rec, { labels: draft.labels, units, total: units.reduce((a, u) => a + Math.round(u.points * 1000), 0) / 1000, stated_total: g.stated_total, ai_use: ai, approval });
-    // P5 (E49, C4, reading 4 of 12:43): the rubric's kind, from the folder (the folder wins), and who solved and who drafted,
-    // asked on the approval screen (input spec 0.6 has no such lines) and carried in the approval, so a replay from the
-    // recorded approval makes the same record
+    // P5 (E49, C4): the rubric's kind, from the folder (the folder wins), and who solved and who drafted, asked at the check-in
+    // (G16; approval.who_from says so) and carried in the approval, so a replay from the recorded approval makes the same record.
+    // Typed on the approval screen only for a folder with no check-in; every approval before 1.5 was
     rec.rubric_kind = g.kind || null;
-    if (approval && approval.solved_by) rec.solved_by = { name: approval.solved_by, from: "approval" };
-    if (approval && approval.drafted_by) rec.drafted_by = { name: approval.drafted_by, from: "approval" };
+    if (approval && approval.solved_by) rec.solved_by = { name: approval.solved_by, from: approval.who_from || "approval" };
+    if (approval && approval.drafted_by) rec.drafted_by = { name: approval.drafted_by, from: approval.who_from || "approval" };
     const shop = {}, gu = new Map(g.units.map(u => [u.n, u]));
     shop["author/author_input.md"] = authorInput(rec, g, ci, sheetPages);
     if (g.sheet && sheetPages) shop["author/" + base(g.sheet)] = files[g.sheet];   // the reference-sheet PDF, byte for byte

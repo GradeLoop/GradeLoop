@@ -120,7 +120,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
 
   // 3d2 (coordinator, 18:41): a filled check-in on the prepared route has no red on any page, and Register the exam makes the
   // folder with no exam file in it: the hidden fields are not still required
-  { const pf = v(c => { c.exam.source = "prepared_folder"; c.exam.file = ""; c.exam.figures = null; });
+  { const pf = v(c => { c.exam.source = "prepared_folder"; c.exam.file = ""; c.exam.figures = null; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; });
     const pd = new Dir("GradeLoop exams"); let made = null; try { made = await C.createExam(pd, C.folderName(pf), pf, null, { now: NOW }); } catch (e) { made = { error: e }; }
     const d = made && made.dir ? pd.items.get(made.dir.name) : null;
     check("3d2 a filled check-in on the prepared route (no exam file, no figures answer): no red on any page; Register the exam makes the folder with no exam file",
