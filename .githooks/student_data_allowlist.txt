@@ -55,6 +55,12 @@ path G6 demo/DEMO101_exam/exam/front_blank.pdf                                # 
 path G6 demo/DEMO101_exam/source/exam_pages.pdf                               # the demo exam's pages as GradeLoop Author laid them out
 path G6 demo/DEMO101_exam/author/figures/*.png                                # the demo exam's one figure, drawn by a program
 
+# Demo homework (demo/DEMO101_homework, E150): an invented class of six ("Testfam1, Testgiv1"), invented ID numbers (all starting 99),
+# and drawings made by a program. No student, no student work. Reviewed 25 December 2026 (André Knoesen, 18:23).
+path G2,G5 demo/DEMO101_homework/classlist/*_SYNTHETIC.csv      # invented class list: names, IDs and logins are all invented
+path G6 demo/DEMO101_homework/pictures/*.jpg                    # drawings made by a program; no person, no student work
+path G6 demo/DEMO101_homework/prepared/*.png                    # the demo homework's one figure, drawn by a program
+
 # README pictures (docs/): pages from the examples above, phone photos of André Knoesen's own handwritten
 # problem (examples/5), and a screenshot of grading the demo exam (invented students). Reviewed 10 December 2026.
 path G6 docs/example_*.png                                                    # pages from the examples and the demo exam; no student data
