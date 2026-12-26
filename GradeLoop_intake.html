@@ -29,6 +29,7 @@
 <section id="sFolder" data-gl-screen="intake-folder" class="hide">
   <h2>Your prepared folder</h2>
   <p class="lead">Choose the folder that holds your exam, solutions and rubric. <b>GradeLoop checks it and keeps a copy in this exam's folder.</b></p>
+  <p class="muted">Go into the folder, then press <b>Select Folder</b>.</p>
   <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button> <button type="button" class="quiet" data-zip-pick>Or choose a zip GradeLoop gave you</button>
     <input type="file" id="zipPick" accept=".zip" class="hide"></div>
   <ol id="zipCheckFolder" class="hide"></ol>
@@ -43,7 +44,7 @@
 <section id="sGate" data-gl-screen="intake-gate" class="hide">
   <h2>Checking your folder</h2>
   <p class="lead" id="gateLead"></p>
-  <div class="row" id="gateButtons"><button type="button" id="gateContinue" class="hide">Continue</button><button type="button" id="gateAgain">Check the folder again</button><button type="button" class="quiet" id="gateCopy">Copy the list for a chat assistant</button><span id="gateCopied" class="muted"></span></div>
+  <div class="row" id="gateButtons"><button type="button" id="gateContinue" class="hide">Continue</button><button type="button" id="gateAgain">Check the folder again</button><button type="button" class="linkish hide" id="gateOther">Choose a different folder</button><button type="button" class="quiet" id="gateCopy">Copy the list for a chat assistant</button><span id="gateCopied" class="muted"></span></div>
   <p class="muted" data-gl-oneline>GradeLoop goes on only when nothing in the list stops it; it does not judge whether a question or a solution is right.</p>
   <p class="gateErr hide" id="gateError"></p>
   <ol id="gateList"></ol>
@@ -220,6 +221,7 @@ async function openExam(h) {
 }
 
 // ------------------------------------------------------------------ the folder (B1)
+$("gateOther").onclick = () => $("folderPick").onclick();      // after a stop: the same choice as on the first screen (W8)
 $("folderPick").onclick = async () => {
   const h = await GLW.pick("folder", { mode: "read", id: "gradeloop-prepared" }); if (!h) return;
   await inTurn(async () => { src = h; roles = {}; await take(); }); };
@@ -279,7 +281,7 @@ function primary(ok) {
   $("gateContinue").classList.toggle("hide", !ok);
   for (const b of [$("gateContinue"), $("gateAgain")]) b.removeAttribute("data-gl-primary");
   const p = ok ? $("gateContinue") : $("gateAgain"); p.setAttribute("data-gl-primary", "");
-  $("gateAgain").classList.toggle("quiet", ok); $("gateContinue").classList.remove("quiet");
+  $("gateOther").classList.toggle("hide", ok); $("gateAgain").classList.toggle("quiet", ok); $("gateContinue").classList.remove("quiet");
   GLW.need(p, "need");
 }
 async function check(fresh) {

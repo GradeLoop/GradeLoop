@@ -219,7 +219,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     for (const c of await p.$$("[data-q]")) await c.check();
     const a1 = await p.evaluate(() => document.getElementById("err1").textContent), r1g = await greyWhy("goRead"), s1g = await greyWhy("goSuggest");
     await p.click("#goRead");
-    await until(() => !document.getElementById("v3").classList.contains("hide") || /Suggest: before|Read: before/.test(document.getElementById("cTitle").textContent));
+    await until(() => !document.getElementById("v3").classList.contains("hide") || /^Review before sending: /.test(document.getElementById("cTitle").textContent));
     await p.check("#cOk"); await p.click("#send");
     const readOk = await until(() => Q.filter(q => !q.people_only).every(q => AI[q.i] && Object.values(AI[q.i].answers).some(a => a && typeof a.reading === "string")), null, 60000);
     check("S6 the AI assistance step's Read runs before approval and keeps its readings; nothing says Read waits",
@@ -251,7 +251,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     for (const c of await p.$$("[data-q]")) await c.check();
     const s2g = await greyWhy("goSuggest"), a2 = await p.evaluate(() => document.getElementById("err1").textContent);
     await p.click("#goSuggest");
-    const sugOk = await until(() => /^Suggest: before anything is sent/.test(document.getElementById("cTitle").textContent) && plan && plan.step === "suggest" && plan.work.length > 0);
+    const sugOk = await until(() => /^Review before sending: Suggest/.test(document.getElementById("cTitle").textContent) && plan && plan.step === "suggest" && plan.work.length > 0);
     await open("GradeLoop_grade.html");
     await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
     await until(() => shown === 6); await p.waitForTimeout(500);

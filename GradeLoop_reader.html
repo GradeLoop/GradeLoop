@@ -500,7 +500,7 @@ function planWork(step, qs, again) {
       work.push({ i, ex });
     }
     { const nh = exams.filter(ex => A[ex] && A[ex].held && !A[ex].cleared).length; heldN += nh;
-      if (nh) skipped.push(`${Q[i].name}: ${GLW.count(nh, "answer")} held back for a possible name; clear them below to include them`); }
+      if (nh) skipped.push(`${Q[i].name}: ${GLW.count(nh, "answer")} held back for a possible name; clear them on the page before this one to include them`); }
     if (step === "suggest") { const nu = exams.filter(ex => !isRead(A[ex])).length;
       if (nu) skipped.push(`${Q[i].name}: ${GLW.count(nu, "answer")} not read yet`); }
   }
@@ -508,6 +508,31 @@ function planWork(step, qs, again) {
 }
 // planWork: end
 let plan = null;
+// What the review says, for the answers that Send would send now: an answer clicked out of the list below is counted out (G10)
+const clickedOut = () => new Set([...document.querySelectorAll("#looks .thumb.out")].map(d => d.dataset.q + "|" + d.dataset.ex));
+function drawWhat() {
+  const { step, svc, runs, skipped, back } = plan, out = clickedOut(), work = plan.work.filter(w => !out.has(w.i + "|" + w.ex)), n = work.length * runs, pr = GLP.price(svc.prov, svc.model);
+  const perQ = plan.qs.map(i => `${esc(Q[i].name)}: ${GLW.count(work.filter(w => w.i === i).length, "answer")}`).join("; "), stays = [...back, ...[...out].map(k => { const [i, ex] = k.split("|"); return `kept out by you: ${Q[+i].name}, ${noun()} ${ex}`; })];
+  const cost = !pr ? `price not in GradeLoop for this model; see ${GLP.pricePage(svc.prov)}` : !plan.cost ? "being worked out" : `about $${Math.max(0.01, work.reduce((t, w) => t + plan.cost[w.i], 0)).toFixed(2)} at the AI provider's published price, checked ${pr.checked}`;
+  $("cWhat").innerHTML = `<p style="margin:0 0 6px"><b>${GLW.count(n, "API call")}</b> to <b>${esc(svc.label)}</b>${runs > 1 ? ` (each answer twice: where the two disagree, the answer is marked Unsure for the grader)` : ""}.</p>
+    <p style="margin:0 0 6px"><b>Sent:</b> ${perQ}.</p>
+    <p style="margin:0 0 6px" data-gl-stays><b>Stays on this computer:</b> ${stays.length ? stays.map(esc).join("; ") : "nothing else"}.</p>
+    <p style="margin:0 0 6px" data-gl-cost><b>Estimated cost:</b> ${esc(cost)}.</p>
+    <p style="margin:0">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? "; its typed reading; the rubric" : ""}. No names, no ID numbers, no class list, ${isWork() ? "no submission numbers" : "no booklet numbers"}, no other answers.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
+}
+// Dollars for one answer to each question, worked out before anything is sent: four characters to a token, a token for every
+// 750 pixels of an image, and a reply of usual length. The cost shown after the run is from what the provider counted.
+async function costOf(pl) {
+  const pr = GLP.price(pl.svc.prov, pl.svc.model), $of = {}; if (!pr) return null;
+  const pixels = (w, h) => { const s = Math.min(1, LONG / Math.max(w, h)); return w * s * h * s / 750; };
+  for (const i of pl.qs) {
+    const b = Q[i], r = b.rect_mm, q = await questionImage(i), bm = q && await createImageBitmap(new Blob([q], { type: "image/jpeg" }));
+    const L = pl.work.filter(w => w.i === i).map(w => ((AI[i].answers[w.ex] || {}).reading || "").length), mean = pl.step === "suggest" && L.length ? L.reduce((a, x) => a + x, 0) / L.length : 0;
+    const tin = (PROMPT[promptOf(pl.step, b)].text.length + userText(pl.step, b, "", !!q).length + mean) / 4 + (bm ? pixels(bm.width, bm.height) : 0) + (r ? pixels((r[2] - r[0] + 4) * PX, (r[3] - r[1] + 4) * PX) : LONG);
+    if (bm) bm.close(); $of[i] = pl.runs * (tin * pr.input_per_mtok + (pl.step === "read" ? 150 : 260) * pr.output_per_mtok) / 1e6;
+  }
+  return $of;
+}
 async function prepare(step) {
   $("err2").textContent = "";
   const qs = ticked();
@@ -524,16 +549,17 @@ async function prepare(step) {
   if (GATE && unchecked) { $("err2").innerHTML = `${unchecked} of the answers to ${step === "read" ? "read" : "suggest items for"} have not been checked for names. Check them first in <a href="GradeLoop_names.html">Check for names</a>, or switch the check off there if you decide to send without it.`; return; }
   if (unchecked) skipped.push(`${unchecked} of these answers have not been checked for names on this computer: the check for names was turned off`);
   plan = { step, svc, work, qs: [...new Set(work.map(w => w.i))], runs, held: heldN, ticked: qs };
-  $("cTitle").textContent = step === "read" ? "Read: before anything is sent" : "Suggest: before anything is sent";
-  const perQ = plan.qs.map(i => `${esc(Q[i].name)}: ${work.filter(w => w.i === i).length} answers`).join("; ");
-  $("cWhat").innerHTML = `<p style="margin:0 0 6px"><b>${work.length * runs} API calls</b> to <b>${esc(svc.label)}</b>${runs > 1 ? ` (each answer twice: where the two disagree, the answer is marked Unsure for the grader)` : ""}.</p>
-    <p style="margin:0 0 6px">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? "; its typed reading; the rubric" : ""}. No names, no ID numbers, no class list, ${isWork() ? "no submission numbers" : "no booklet numbers"}, no other answers.</p>
-    <p style="margin:0">${perQ}.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
+  $("cTitle").textContent = `Review before sending: ${step === "read" ? "Read" : "Suggest"}`;      // WORDS: placeholder (G10)
+  plan.skipped = skipped; plan.cost = null; plan.back = [
+    ...qs.map(i => [i, exams.filter(ex => { const a = AI[i].answers[ex]; return a && a.held && !a.cleared && !a.kept_out; })]).filter(([, l]) => l.length).map(([i, l]) => `held back for a possible name: ${Q[i].name}, ${noun()} ${l.join(", ")}`),
+    ...qs.map(i => [i, exams.filter(ex => (AI[i].answers[ex] || {}).kept_out)]).filter(([, l]) => l.length).map(([i, l]) => `kept out by you: ${Q[i].name}, ${noun()} ${l.join(", ")}`),
+    ...Q.filter(b => b.people_only).map(b => `graded by people only: ${b.name}`)];
+  $("looks").innerHTML = ""; $("lookBox").open = false; looked = false;
+  drawWhat(); { const pl = plan; costOf(pl).then(c => { pl.cost = c; if (plan === pl) drawWhat(); }, e => log("no estimate: " + (e.message || e))); }
   const pk = [...new Set(plan.qs.map(i => promptOf(step, Q[i])))];   // an assignment may need both of Read's
   $("cPrompt").textContent = pk.map(k => kindLine(step) + PROMPT[k].text).join("\n\n"); $("cSha").textContent = `(${pk.map(k => `prompts\\${k}.md, SHA-256 ${PROMPT[k].sha.slice(0, 12)}…`).join("; ")})`;
   const b = Q[plan.qs[0]];
   $("cUser").textContent = userText(step, b, "(the typed reading of this answer)") + "\n\n[image: the question as printed]\n[image: one student's answer]";
-  $("looks").innerHTML = ""; $("lookBox").open = false; looked = false;
   $("cOk").checked = false; delete $("send").dataset.wait; GLW.done($("ydOk"), false); paintReader({ sent: false }); sendWhy(); show(3);
 }
 $("goRead").onclick = () => prepare("read");                // reading the handwriting evaluates nothing: it never waits for the rubric (S6)
@@ -554,7 +580,7 @@ $("lookBox").ontoggle = async () => {
       const tv = await answerView(i, w.ex); if (!tv) continue;
       const d = document.createElement("div"); d.className = "thumb"; d.dataset.q = i; d.dataset.ex = w.ex;
       d.innerHTML = `<img src="${tv.url}" alt="answer ${esc(w.ex)}"><div class="lab"><span>${esc(w.ex)}${tv.cut ? ` <span class="muted">${tv.cut === "blank" ? "(blank)" : "(trimmed)"}</span>` : ""}</span><span class="st">will be sent</span></div>`;
-      d.onclick = () => { d.classList.toggle("out"); d.querySelector(".st").textContent = d.classList.contains("out") ? "kept out" : "will be sent"; };
+      d.onclick = () => { d.classList.toggle("out"); d.querySelector(".st").textContent = d.classList.contains("out") ? "kept out" : "will be sent"; if (plan === pl) drawWhat(); };
       $("th" + i).appendChild(d);
     }
   }
@@ -709,9 +735,12 @@ function heldBox() {
   { const bd = GLW.heldBand(rows.map(r => r.a)); if (bd) GLW.dataBand("names", ...bd); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
   if (!rows.length) { $("held").innerHTML = '<span class="muted">No answer is held back.</span>'; return; }
   $("held").innerHTML = `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
-    <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}</td>
-    <td>${a.kept_out ? `<button class="small quiet" data-un="${b.i}|${ex}">Let it be sent</button>` : a.cleared ? "" : `<button class="small quiet" data-clear="${b.i}|${ex}">Clear: a false alarm</button> <button class="small quiet" data-out="${b.i}|${ex}">Keep it out</button>`}</td></tr>`).join("")}</tbody></table>
-    <p class="muted" style="font-size:14px;margin:8px 0 0">Check each against the handwriting on the grading page. A held answer is not sent, to read or to suggest; it is graded from the handwriting. Anything known about it stays on this computer.</p>`;
+    <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}<br><button type="button" class="linkish" data-show="${b.i}|${ex}" aria-expanded="false">Show the answer</button><div class="heldshown hide"></div></td>
+    <td>${a.kept_out ? `<button class="small quiet" data-un="${b.i}|${ex}">Let it be sent</button>` : a.cleared ? "" : `<div class="heldact"><button class="small quiet" data-clear="${b.i}|${ex}">Clear: a false alarm</button><span class="muted">The answer goes to the AI and is graded as usual.</span></div><div class="heldact"><button class="small quiet" data-out="${b.i}|${ex}">Keep it out</button><span class="muted">The answer never goes to the AI; you grade it yourself on the Grade page.</span></div>`}</td></tr>`).join("")}</tbody></table>
+    <p class="muted" style="font-size:14px;margin:8px 0 0">A held answer is not sent, to read or to suggest; it is graded from ${isWork() ? "the student's answer" : "the handwriting"}. Anything known about it stays on this computer.</p>`;
+  // the answer itself, only when asked for (ruling of 26 December 2026, item 7); it never leaves this page
+  document.querySelectorAll("#held [data-show]").forEach(btn => btn.onclick = async () => { const box = btn.nextElementSibling, open = btn.getAttribute("aria-expanded") === "true"; btn.setAttribute("aria-expanded", String(!open)); box.classList.toggle("hide", open); box.innerHTML = ""; if (open) return;
+    const [i, ex] = btn.dataset.show.split("|"), v = await answerView(+i, ex), c = v && Object.assign(new Image(), { src: v.url, alt: `answer ${Q[+i].name} ${ex}` }); if (btn.getAttribute("aria-expanded") !== "true") return; if (c) { c.style.cssText = "max-width:100%;height:auto;border:1px solid var(--line)"; box.replaceChildren(c); } else box.textContent = "The picture of this answer could not be opened."; });
   const act = (sel, f) => document.querySelectorAll(sel).forEach(btn => btn.onclick = async () => { const [i, ex] = btn.dataset[Object.keys(btn.dataset)[0]].split("|"); f(AI[+i].answers[ex]); await saveAI(+i); heldBox(); table(); });
   act("[data-clear]", a => { a.cleared = true; delete a.held; });
   act("[data-out]", a => { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); delete a.held; });

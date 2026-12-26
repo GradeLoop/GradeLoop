@@ -57,6 +57,8 @@ pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-w
 .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
 .glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
 .glsteps a:hover { background:#e8edf3; }
+.heldact { display:flex; flex-direction:column; align-items:flex-start; gap:2px; margin:4px 0 12px; } .heldact .muted { font-size:14px; }
+.heldshown { margin-top:8px; max-height:420px; overflow:auto; }
 .glsteps [aria-current], .glsteps [aria-current]:hover { background:transparent !important; border:3px solid var(--fg) !important; color:var(--fg) !important; font-weight:700; }
 @media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } }
 @media (prefers-color-scheme: dark) { .glsteps a:hover { background:#24303d; } }
