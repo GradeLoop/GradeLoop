@@ -1119,7 +1119,7 @@
     .glw-next, .glw-task { background:rgba(193,2,48,.07); border-left-color:#C10230 !important; } .glw-next .glw-i, .glw-next a, .glw-task .glw-i, .glw-task a { color:#C10230; } .glw-next .glw-step { background:#C10230; }
     .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#6b6b6b; } .glw-later .glw-step, .glw-opt .glw-step { background:#8a8a8a; }
     .glw-info .glw-i { color:#022851; }
-    .glw-here { box-shadow:inset 0 0 0 2px #FFBF00; }
+    .glw-here { box-shadow:inset 0 0 0 2px #1d1d1f; }
     .glw-tag { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#4C4C4C; border:1px solid #bbb; border-radius:8px; padding:0 5px; vertical-align:1px; }
     .glw-tag-next { color:#fff; background:#C10230; border-color:#C10230; }
     .glw-tag-data { text-transform:none; font-weight:600; letter-spacing:0; }

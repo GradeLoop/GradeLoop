@@ -308,11 +308,37 @@
     return [...by.values()];
   }
 
+  // The email to a student who hands in again (André Knoesen's ruling of 26 December 2026, item 6, word for word). GradeLoop
+  // sends nothing: the instructor copies it. What is not known yet stays in square brackets for the instructor to fill in.
+  const givenName = name => { const s = String(name || "").trim(), k = s.indexOf(","); return (k >= 0 ? s.slice(k + 1).trim() : s.split(/\s+/)[0]) || s; };
+  function againEmail(v) {
+    const or = (x, t) => String(x || "").trim() || `[${t}]`;
+    return { subject: `${v.course}: please hand in ${v.assignment} again`, body: `Dear ${givenName(v.name)},
+
+Your file for ${v.assignment} could not be graded: ${String(v.why).trim().replace(/\.$/, "")}.
+
+Please hand it in again in Canvas by ${or(v.by, "date and time")}, using the same assignment. Only your new file will be graded; nothing else in your record changes.
+
+As a reminder, here is how to hand it in:
+
+1. In the Student Submission app, open the file for ${v.assignment} (not another assignment's) and check your answers are there.
+2. Press Download. The app saves a file whose name ends in .bsz.
+3. In Canvas, open ${v.assignment} and upload that .bsz file.
+
+If you have trouble doing this, contact your TA (${or(v.ta, "TA contact")}).
+
+If you think this is a mistake, reply to this email.
+
+${or(v.instructor, "instructor name")}
+${v.course}
+` };
+  }
+
   // What each student typed, as text: submissions\typed\<number>.json, { unit id: text }. Grade shows this, and not a picture of
   // the page (W30). A unit left empty has "". It is kept with the student files, and never in grading or output: a student can
   // type a name in an answer, and nothing in those two folders may say who.
   const typedOf = (asg, number, answers) => ({ gradeloop_answers: 1, number, text: Object.fromEntries(asg.units.filter(u => u.typed).map(u => [u.id, (answers[u.id] && answers[u.id].text) || ""])) });
 
-  const GLU = { REASONS, AGAIN, handAgain, typedOf, FORMAT, LIMIT, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
+  const GLU = { againEmail, REASONS, AGAIN, handAgain, typedOf, FORMAT, LIMIT, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
   if (typeof module !== "undefined" && module.exports) module.exports = GLU; else root.GLU = GLU;
 })(typeof window !== "undefined" ? window : globalThis);
