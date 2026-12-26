@@ -267,7 +267,7 @@
     aiSuggestions: c => !!c.services.grade,
     // the prepared-folder route: no exam file and no figures question (André Knoesen, 18:36)
     examFile: c => c.exam.source !== "prepared_folder",
-    workOnly: c => isWork(c),
+    workOnly: c => isWork(c), examOnly: c => !isWork(c),
     whoAsk: c => c.exam.source === "prepared_folder" && !c.services.format_only,
     solvedOther: c => show.whoAsk(c) && isObj(c.exam.solved_by) && c.exam.solved_by.who === OTHER,
     draftedOther: c => show.whoAsk(c) && isObj(c.exam.drafted_by) && c.exam.drafted_by.who === OTHER,
@@ -703,7 +703,7 @@ My change:
           const name = x.service === "bedrock" ? `Amazon Bedrock (${x.region})` : x.service === "anthropic" ? "the Anthropic API" : SERVICE_NAME[x.service];
           if (seen.has(name)) continue; seen.add(name); will.push({ text: `Send answers, with no names, to ${name}.`, page: "grading" }); }
       }
-      will.push({ text: c.exam.source === "prepared_folder" ? "Score with the rubrics of your prepared folder, as you approve them on Bring in your exam."
+      will.push({ text: c.exam.source === "prepared_folder" ? "Score with the rubrics of your prepared folder, as you approve them on Bring in your " + (hw ? "assignment." : "exam.")
         : `Score with rubrics that ${g.scoring === "subtract" ? "start at full marks, items taking off points" : "start at 0, items adding points"}.`, page: "grading" });
     }
     if (s.return && g.grade_in !== "paper") will.push({ text: `Return one graded PDF per student${c.persona.learning_system !== "paper" ? `, and the grades file for ${LS_NAME(c)}` : ""}.`, page: "persona" });
@@ -723,7 +723,7 @@ My change:
   // agreement.html: printable, no script, nothing loaded from anywhere. Made from the answers and the signature only, so
   // the same answers and signature always make the same file, and the same sha256.
   function agreementHTML(c0, { signed_by, signed_at }) {
-    const c = load(c0), L = agreementLines(c), li = x => `<li>${esc(x.text)}${x.page ? ` <span class="m">(${esc(PAGE[x.page])})</span>` : ""}</li>`;
+    const c = load(c0), L = agreementLines(c), li = x => `<li>${esc(x.text)}${x.page ? ` <span class="m">(${esc(isWork(c) && x.page === "exam" ? "Assignment details" : PAGE[x.page])})</span>` : ""}</li>`;
     const title = examName(c);
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -737,7 +737,7 @@ My change:
 <ul>${L.will.map(li).join("\n")}</ul>
 <h2>You will</h2>
 <ul>${L.you.map(li).join("\n")}</ul>
-<p class="sig">Signed by <b>${esc(signed_by)}</b>, ${esc(humanDate(signed_at))}. Exam folder: ${esc(c.exam.folder_name)}.</p>
+<p class="sig">Signed by <b>${esc(signed_by)}</b>, ${esc(humanDate(signed_at))}. ${isWork(c) ? "Assignment" : "Exam"} folder: ${esc(c.exam.folder_name)}.</p>
 <p class="m">Made by GradeLoop from the answers in checkin.json. Each line names the check-in page that set it.</p>
 </body></html>
 `;

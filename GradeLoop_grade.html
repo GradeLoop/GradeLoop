@@ -427,7 +427,7 @@ async function openFolderNow(h, kind) {
   else { mode = "folder"; root = h; }
   try {
     examDirH = PRE ? await examRoot.getDirectoryHandle("exam") : await root.getDirectoryHandle("exam");
-    exam = JSON.parse(await (await (await examDirH.getFileHandle("exam.json")).getFile()).text());
+    exam = JSON.parse(await (await (await examDirH.getFileHandle("exam.json")).getFile()).text()); GLW.sayWork(exam.kind && exam.kind !== "exam");
     await loadView(); viewApply();
     if (PRE) throw "pre";   // no answers yet: none to read
     if (exam.crops) {           // answers already cut out, one image per answer: crops\<exam>\<region>.png

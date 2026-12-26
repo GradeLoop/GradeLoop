@@ -35,7 +35,7 @@
 
 <section id="choose" class="hide" data-gl-screen="submissions">
   <p class="row"><label><span data-w="27 your name"></span> <input id="by" type="text" autocomplete="off"></label></p>
-  <ol id="steps" class="steps4"><li data-w="20 step 1"></li><li data-w="20 step 2"></li><li data-w="20 step 3"></li><li data-w="20 step 4"></li></ol>
+  <ol id="steps" class="steps4"><li data-w="20 first"></li><li data-w="20 second"></li><li data-w="20 third"></li><li data-w="20 fourth"></li></ol>
   <p class="row"><button id="pickZip" data-w="20 zip"></button> <button id="pickFolder" class="linkish" data-w="20 folder"></button></p>
 </section>
 
@@ -82,17 +82,17 @@ window.addEventListener("unhandledrejection", e => log("PAGE ERROR: " + (e.reaso
 // ---------------------------------------------------------------- the words
 // Every sentence of this page is the coordinator's (E107), by its key in GRADELOOP_WORDS_ASSIGNMENT_ROUTE_1.0.md, section 2,
 // with the additions of 24 December, 16:10 and 18:25, exactly as written there, and André Knoesen's rulings of 26 December (items 4, 5, 6
-// and 14). Placeholders until the coordinator sends the words: 20 step 1 to 4, 25 out list, 27 save, 27 undo.
+// and 14). Placeholders until the coordinator sends the words: 20 first to fourth, 25 out list, 27 save, 27 undo.
 // {name} is a fact the page fills in. tests/check_submissions.js checks that every key used is here.
 const WORDS = {
   "19 name": "Take in student files",
   "19 sentence": "Bring in the files students handed in through Canvas. GradeLoop checks each file, keeps names apart, and lays out the answers for grading.",
   "20 zip": "Choose the zip file from Canvas",
   "20 folder": "Unpacked it already? Choose the folder instead.",
-  "20 step 1": "Download the submissions from Canvas.",
-  "20 step 2": "Choose the zip file.",
-  "20 step 3": "See what was taken in.",
-  "20 step 4": "Decide the held files.",
+  "20 first": "Download the submissions from Canvas.",
+  "20 second": "Choose the zip file.",
+  "20 third": "See what was taken in.",
+  "20 fourth": "Decide the held files.",
   "21 export": "Canvas's gradebook export (CSV)",
   "21 choose": "Choose the gradebook export",
   "21 first": "Choose the gradebook export first. GradeLoop uses it only to match each file to a student.",
@@ -229,6 +229,7 @@ function paint() {
   GLW.need($("pickZip"), why ? "grey" : n4 ? "" : "need", why); GLW.need($("pickFolder"), why ? "grey" : "", why);
 }
 $("by").addEventListener("input", paint);
+GLW.sayWork(true);      // this page is for a homework or a lab only
 
 // ---------------------------------------------------------------- 2 the download: a zip or a folder, read one file at a time
 const SYSTEM = /(^|\/)(__MACOSX\/|\.|Thumbs\.db$|desktop\.ini$)/i;        // files a computer adds by itself, not a student's

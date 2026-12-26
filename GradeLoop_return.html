@@ -25,8 +25,8 @@
 <p class="muted hide" id="routeLine"></p>
 <p id="err" class="err"></p>
 <ul class="check hide" id="checklist" data-gl-screen="return"></ul>
-<p id="makeWarn" class="hide"></p>
 <p id="againLine" class="hide"></p>
+<p id="makeWarn" class="hide"></p>
 <button id="make" class="hide">Make the returns</button>
 <!-- G6 (E37): with answers not graded, Return stops; the usual path is to grade them; making the returns anyway is a recorded step -->
 <section id="retStop" class="hide" data-gl-screen="return-stop">
@@ -129,7 +129,7 @@ async function checkFolder() {
   let ready = true, haveIds = false;
   try {
     exam = JSON.parse(await readText(await root.getDirectoryHandle("exam"), "exam.json"));
-    workWords();
+    workWords(); GLW.sayWork(isWork());
     item("okmark", isWork() ? "Assignment" : "Exam", `${exam.title || exam.code}: ${exam.boxes.length} questions, ${exam.boxes.reduce((s, b) => s + b.points, 0)} points`);
   } catch (e) { ready = false; item("badmark", "Exam", "no exam\\exam.json"); }
   try {
@@ -210,8 +210,8 @@ async function checkFolder() {
 async function againOnly() {
   if (!SUBS) return null;
   let rows; try { rows = parseCSV(await readText(await root.getDirectoryHandle("return"), "grades.csv")).slice(1); } catch (e) { return null; }
-  const had = new Set(rows.filter(r => r[2] !== "no_exam").map(r => r[0])), s = SUBS.filter(f => GLU.isIn(f) && f.again && !had.has(f.student_id)).map(f => f.student_id);
-  return s.length ? new Set(s) : null;
+  const had = new Set(rows.filter(r => r[2] !== "no_exam").map(r => r[0])), since = SUBS.filter(f => GLU.isIn(f) && f.again && !had.has(f.student_id)).map(f => f.student_id);
+  return since.length ? new Set(since) : null;
 }
 // the folder of the last returns, when they were for students who handed in again
 async function lastAgain(ret) {

@@ -260,7 +260,7 @@
   // page; the Author route's three come next, on Print. Each route skips the other's (ROUTE_SKIP); from Checking questions
   // for personal information on, both routes share Print's tasks. An exam from Author shows exactly 1.2's tasks.
   const TASKS = [
-    { id: "bring", name: "Bringing in your exam", page: "intake", screens: ["intake-folder", "intake-gate"] },
+    { id: "bring", name: "Bringing in your exam", workName: "Bringing in your assignment", page: "intake", screens: ["intake-folder", "intake-gate"] },
     { id: "units", name: "Checking the answer units", page: "intake", screens: ["intake-units"] },
     { id: "approve", name: "Approving the solutions and rubrics", page: "intake", screens: ["intake-approve"] },
     { id: "who", name: "Who grades", page: "intake", screens: ["intake-who", "intake-zip"] },
@@ -300,15 +300,15 @@
     // o.done: the tasks whose own record says done (T2); given, a task before this one is ticked only if it is in it
     const rec = o.done ? new Set(o.done) : null;
     const cls = i => at < 0 ? (i === 0 ? "next" : "later") : i < at ? (open.has(mine[i].id) || (rec && !rec.has(mine[i].id)) ? "todo" : "done") : i === at ? "now" : i === at + 1 ? "next" : "later";
-    const pill = (t, c) => `<span class="${c}" data-task="${t.id}">${esc((o.work && t.workName) || t.name)}${/^next/.test(c) ? ' <em>next</em>' : ""}</span>`;
+    const nm = t => (o.work && t.workName) || t.name, pill = (t, c) => `<span class="${c}" data-task="${t.id}">${esc(nm(t))}${/^next/.test(c) ? ' <em>next</em>' : ""}</span>`;
     const pills = mine.map((t, i) => pill(t, cls(i)));
     if (after && at === mine.length - 1) pills.push(pill(after, "next after"));
     // the task now and the next one are one group: the strip wraps between groups, never leaving "next" alone on a line (F1)
     const strip = pills.reduce((out, h, i) => (i && /class="next/.test(h) && /class="now"/.test(pills[i - 1])) ? (out.pop(), [...out, `<div class="grp">${pills[i - 1]}${h}</div>`]) : [...out, h], []).join("");
     const who = o.chat ? `, with ${esc(o.chat)}` : "";
     // one form on every screen (F3): "Now: <task>", then ", with <chat assistant>", then ": <what this round is>"
-    const line = !now ? (mine.length ? `Next: ${esc(mine[0].name)}` : "")
-      : `<b>Now: ${esc(now.name)}</b>${who}` + (o.correction ? `: ${o.correction === 1 ? "one correction" : o.correction + " corrections"} to send back${o.chat ? "" : " to your chat assistant"}` : "");
+    const line = !now ? (mine.length ? `Next: ${esc(nm(mine[0]))}` : "")
+      : `<b>Now: ${esc(nm(now))}</b>${who}` + (o.correction ? `: ${o.correction === 1 ? "one correction" : o.correction + " corrections"} to send back${o.chat ? "" : " to your chat assistant"}` : "");
     return { strip, line, task: now ? now.id : null };
   }
   // Draws them into the page's two places, #taskStrip and #taskNow

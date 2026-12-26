@@ -176,7 +176,7 @@
       return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc((S && S.work && LOOP_WORK_HOVER[st.id]) || LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
         (link ? `<a href="${st.page}">${inner}</a>` : inner) + `</g>`;
     }).join("\n  ");
-    const mid = mode === "door" ? `<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
+    const mid = mode === "door" ? `<b>Every exam or assignment starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
       : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
       : mode === "board" ? `<b>${loopName(S)}</b>`   // the board says "You are here" once, in its line under the loop (addendum 17, L2)
       : `<b>${loopName(S)}</b><span>${at === "done" ? doneLine(S) : "You are here: " + esc(stepOf(S, at).name)}</span>`;
@@ -977,6 +977,7 @@
       if (open) put(body, `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`);
       return; }
     let S; try { S = await examStatus(f.h); } catch (e) { return; }
+    if (S.work) sayWork(true);
     if (S.work) { const b = document.querySelector(".gldata-s"); if (b && b.textContent === "the exam only") b.textContent = "the assignment only"; }
     { const a = pan.querySelector('.glw-links a[href$="#board"]'), t = S.work ? "This assignment's board" : "This exam's board"; if (a.textContent !== t) a.textContent = t;
       for (const b of document.querySelectorAll('.glsteps a[href$="#board"]')) if (b.title !== t) b.title = t; }     // the Your board button's tooltip
@@ -1148,6 +1149,37 @@
     b.innerHTML = `<span class="gldata-t">${esc(d[1])}</span><span class="gldata-s">${esc(d[2])}</span>`; nav.after(b);
   }
   // a page whose data changes kind as the work goes on (3 Check for names) says so: kind is "names" or "nonames"
+  // ------------------------------------------------------------------ an assignment's words (E107; the coordinator's table of 26 December 2026, 11:50 and 12:05)
+  // The pages are written for an exam. Once the open folder is a homework or a lab (sayWork(true)), these phrases, and only
+  // these, are shown as the table says, wherever a page draws them; an exam's pages are never touched. What a student or the
+  // instructor wrote is not changed (OWN_WORDS), nor what is sent or written to a file.
+  const WORK_WORDS = [
+    [/\bYour exams(?! and assignments)/g, "Your exams and assignments"], [/\bThis exam's board/g, "This assignment's board"], [/\bThe steps of this exam/g, "The steps of this assignment"],
+    [/\bthis exam's steps/g, "this assignment's steps"], [/\b([Bb])ring in your exam/g, "$1ring in your assignment"],
+    [/\bExam folder/g, "Assignment folder"], [/\bRegister the exam first \(Your exam\)/g, "Register the assignment first (Your assignment)"], [/\bRegister the exam/g, "Register the assignment"],
+    [/\bOpens on this exam\./g, "Opens on this assignment."], [/\bTypeset: your exam, the print file, the exam's layout/g, "Publish: your assignment and the file students open"], [/^Typeset$/g, "Publish"], [/\bExam Profile/g, "Assignment details"],
+    [/same answer units as the exam/g, "same answer units as the assignment"], [/what the print shop lays out/g, "what students see in the app"], [/\bLabels printed on the exam/g, "Labels students see"],
+    [/one approval covers the whole exam/g, "one approval covers the whole assignment"], [/also after the print file is made/g, "also after the assignment is published"],
+    [/\bby booklet number/g, "by assignment number"], [/recorded in the exam folder/g, "recorded in the assignment folder"], [/in one page in the exam folder/g, "in one page in the assignment folder"],
+    [/Check each against the handwriting/g, "Check each against the student's answer"], [/graded from the handwriting/g, "graded from the student's answer"],
+    [/Read the handwriting \(OCR\)/g, "Read the answers"], [/^ the handwriting \(OCR\)/g, " the answers"], [/each handwritten answer/g, "each answer"], [/ Blank space below the writing is not shown in the list; each answer is sent whole\./g, " Each answer is sent whole."],
+    [/Nothing written in the box/g, "Nothing in the picture"], [/see the whole box/g, "see the whole picture"], [/\bGraded exams:/g, "Graded assignments:"], [/\bwith no exam\b/g, "with no file"], [/(\d) no exam\b/g, "$1 no file"],
+  ];
+  const workText = t => WORK_WORDS.reduce((s, [a, b]) => s.replace(a, b), t);
+  const OWN_WORDS = "script, style, textarea, pre, code, .typedans, .reading, [data-gl-own]", WORK_ATTR = ["title", "aria-label", "data-t"];
+  let workSeen = null, workOff = [];      // workOff: what was changed, to put an exam's words back when an exam is opened next
+  function sayWork(on) {
+    if (!BROWSER || !!on === !!workSeen || !document.body) return;
+    if (!on) { workSeen.disconnect(); workSeen = null; for (const x of workOff) x.undo(); workOff = []; return; }
+    const text = n => { const e = n.parentElement; if (!e || e.closest(OWN_WORDS)) return; const was = n.data, now = workText(was); if (now === was) return; n.data = now; workOff.push({ n, undo: () => { if (n.data === now) n.data = was; } }); };
+    const attrs = e => { for (const k of WORK_ATTR) { const was = e.getAttribute(k), now = was && workText(was); if (!now || now === was) continue; e.setAttribute(k, now); workOff.push({ n: e, undo: () => { if (e.getAttribute(k) === now) e.setAttribute(k, was); } }); } };
+    const all = r => { if (r.nodeType === 3) return text(r); if (r.nodeType !== 1) return; attrs(r); for (const e of r.querySelectorAll("[title], [aria-label], [data-t]")) attrs(e);
+      const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); while (w.nextNode()) text(w.currentNode); };
+    { const was = document.title, now = workText(was); if (now !== was) { document.title = now; workOff.push({ n: document.body, undo: () => { document.title = was; } }); } }
+    all(document.body);
+    workSeen = new MutationObserver(L => { if (workOff.length > 4000) workOff = workOff.filter(x => x.n.isConnected); for (const m of L) { if (m.type === "characterData") text(m.target); else m.addedNodes.forEach(all); } });
+    workSeen.observe(document.body, { subtree: true, childList: true, characterData: true });
+  }
   function dataBand(kind, title, line) {
     const b = document.querySelector(".gldata"); if (!b) return;
     b.className = "gldata gldata-" + kind; b.innerHTML = `<span class="gldata-t">${esc(title)}</span><span class="gldata-s">${esc(line)}</span>`;
@@ -1408,7 +1440,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { dueText, publishedLine, gradeProgress, pick, openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { sayWork, workText, dueText, publishedLine, gradeProgress, pick, openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

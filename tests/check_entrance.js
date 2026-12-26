@@ -110,8 +110,8 @@ function examFolder(name, c, { signed = false } = {}) {
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
   const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const DOOR_WORDS = ["Runs on this computer. Only AI assistance sends answers out, with no names.", "Help", "Paper exams, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
-    "Do you have a folder for your exams?", "Yes: open it", "No: help me make one",
+  const DOOR_WORDS = ["Runs on this computer. Only AI assistance sends answers out, with no names.", "Help", "Exams and assignments, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps each exam in its own folder, inside one folder for all your exams.",
+    "Do you have a folder for your exams and assignments?", "Yes: open it", "No: help me make one",
     "A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.",
     "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
   check("D1 the door: its header, both buttons and their lines, as written; What GradeLoop does closed, with what About said, Help in a new tab, and no link to About (addendum 6, D1)",
@@ -157,7 +157,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const allDone = { items: [{ id: "checkin", done: true }, { id: "author", done: true }, { id: "print", done: true }] };
   check("Y3 an exam whose every step on its path is done reads \"done\"", C.board(filled(c => c.services.format_only = true), allDone).here === "done");
   check("Y4 the page: A new exam (large, navy) first, the list with Open, the closed box of older exams opening their board (addendum 5, C2), Only format an exam (outlined), Change opening the folder window (E127)",
-    /<h1 tabindex="-1">Your exams<\/h1>/.test(checkin) && /<button class="big" id="bNew">A new exam<\/button>/.test(checkin) && /button\.big \{ font-size:18px;/.test(checkin)
+    /<h1 tabindex="-1">Your exams and assignments<\/h1>/.test(checkin) && /<button class="big" id="bNew">A new exam<\/button>/.test(checkin) && /button\.big \{ font-size:18px;/.test(checkin)
     && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /return openLegacy\(before\[\+b\]\);/.test(checkin) && /data-made="before-checkin"/.test(checkin) && !/about\.html/.test(checkin)
     && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = async \(\) => \{\n  \$\("changeRefuse"\)\.textContent = "";\n  const r = await GLW\.openExamsFolder\(\{ pick:/.test(checkin)
     && /data-exam="\$\{i\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
@@ -209,7 +209,7 @@ function examFolder(name, c, { signed = false } = {}) {
     && /\$\("boardTitle"\)\.textContent = \[B\.title, B\.term\]\.filter\(Boolean\)\.join\(", "\);/.test(checkin) && !/boardTitle"\)\.textContent = [^;]*dir\.name/.test(checkin.replace(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/, "")));
   check("B2 the path: done steps filled, the current one marked \"You are here: <step name>\"",
     JSON.stringify(B1.steps.slice(0, 3).map(x => x.state)) === '["done","here","later"]' && /`You are here: \$\{B\.hereName\}`/.test(checkin)
-    && JSON.stringify(pts(L1).filter(x => B1.path.includes(x.id)).slice(0, 3).map(x => x.cls[0])) === '["done","next","later"]' && /\.loop \.st\.done circle \{ fill:var\(--accent\);/.test(css));
+    && JSON.stringify(pts(L1).filter(x => B1.path.includes(x.id)).slice(0, 3).map(x => x.cls[0])) === '["done","next","later"]' && /\.loop \.st\.done circle \{ fill:var\(--ok\);/.test(css));
   check("B3 Continue: <step name> hands this exam to the step page and opens it; at Exam day it goes on to Sort and match",
     B1.continueName === "Typeset" && B1.page === "GradeLoop_print.html" && Bday.hereName === "Exam day" && Bday.continueName === "Sort and match" && Bday.page === "GradeLoop_scan_in.html"
     && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(checkin) && /`Continue: \$\{B\.continueName\}`/.test(checkin)
@@ -255,10 +255,10 @@ function examFolder(name, c, { signed = false } = {}) {
     && !/say\(`(Created|Registered)/.test(checkin));
   const sig = { signed_by: "A. Instructor", signed_at: "2026-12-16T09:00:00-08:00" }, before9 = filled(), after9 = filled(c => c.exam.printing.students = 50);
   const ch = C.changedLines(C.agreementHTML(before9, sig), C.agreementLines(after9));
-  check("X3 signing again: each line that changed since the last signature is marked \"changed\" (gold edge); unchanged lines plain (finding 9)",
+  check("X3 signing again: each line that changed since the last signature is marked \"changed\" (a dark edge); unchanged lines plain (finding 9)",
     ch.size === 1 && [...ch][0].startsWith("Format the exam and print 52 booklets") && C.changedLines(null, C.agreementLines(after9)).size === 0
     && C.changedLines(C.agreementHTML(before9, sig), C.agreementLines(before9)).size === 0
-    && /<li id="agreeLine-\$\{\+\+nLine\}"\$\{changed\.has\(x\.text\) \? ' class="changed"' : ""\}>/.test(checkin) && /li\.changed \{ border-left:4px solid #FFBF00;/.test(checkin));
+    && /<li id="agreeLine-\$\{\+\+nLine\}"\$\{changed\.has\(x\.text\) \? ' class="changed"' : ""\}>/.test(checkin) && /li\.changed \{ border-left:4px solid var\(--accent\);/.test(checkin));
   const ws8 = read("gl_workspace.js");
   check("X4 Where am I? on every check-in page, for the exam the check-in has open (finding 10)",
     /if \(\(!here\(\) && !onCheckin\(\)\) \|\| document\.getElementById\("glwBtn"\)\) return;/.test(ws8) && /const h = onCheckin\(\) \? whereH : await DB\.get\("exam-folder"\);/.test(ws8)
@@ -297,7 +297,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const rowOf = x => `<div class="exrow"><div><b>${x.title}</b>${x.term ? ` <span>${x.term}</span>` : ""}<span class="exfolder">${x.name}</span></div>`;
   check("K1 Your exams: under the title and term, each row names its exam folder in small grey text, so two exams of the same title and term differ",
     TW.length === 2 && TW[0].title === TW[1].title && TW[0].term === TW[1].term && rowOf(TW[0]) !== rowOf(TW[1])
-    && checkin.includes('`<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div>')
+    && checkin.includes('`<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span>${x.progress || ""}</div>')
     && /\.exrow \.exfolder \{ display:block; font-size:13px; color:var\(--muted\); \}/.test(checkin));
   check("K2 \"Start from the answers of\": each choice reads \"<title>, <term> (<folder name>)\"",
     C.examChoice(TW[0]) === "DEMO 101 Engineering 6 Final Examination, Winter 2020 (Engineering6_FinalExamination_WQ2020_4)"
@@ -315,7 +315,7 @@ function examFolder(name, c, { signed = false } = {}) {
 
   // ------------------------------------------------------------------ the door with the loop (work order of 19:25, design's Amendment to section 1)
   const at = t => doorPage.indexOf(t);
-  const ord = ['<header class="top">', "<h1>Paper exams, graded on your own computer.</h1>", '<figure class="loop"', "<h2>Do you have a folder for your exams?</h2>",
+  const ord = ['<header class="top">', "<h1>Exams and assignments, graded on your own computer.</h1>", '<figure class="loop"', "<h2>Do you have a folder for your exams and assignments?</h2>",
     'id="bYes"', 'id="bNo"', '<p class="err" id="refuse"', '<p class="muted">All you need to start is your exam', '<p class="muted">GradeLoop keeps each exam in its own folder', '<p class="muted">A window opens at Documents',
     '<p class="muted">Your browser (Chrome or Edge)', "<details><summary>What GradeLoop does</summary>"].map(at);
   check("L1 the door, top to bottom: header, headline, the loop, the question and both buttons, the grey lines (the first: all you need to start is your exam; then one folder for all your exams), What GradeLoop does",
@@ -325,9 +325,9 @@ function examFolder(name, c, { signed = false } = {}) {
     /<figure class="loop" id="doorLoop"/.test(doorPage) && /GLW\.drawLoop\(\$\("doorLoop"\), \{ mode: "door" \}\);/.test(doorPage) && !fs.existsSync(path.join(ROOT, "tests", "door_loop.js"))
     && JSON.stringify(pts(dsvg).map(x => x.id)) === JSON.stringify(W.STEPS.map(x => x.id)) && !/<a[\s>]/.test(dsvg) && !/class="key"/.test(dsvg)
     && !/<style>[\s\S]*\.seg[\s\S]*<\/style>/.test(doorPage) && /\.door \.loop\{max-width:760px;/.test(doorPage));
-  check("L3 \"Start here\": the Check-in point a plain gold dot (--gold), no tick, a station's size, its label; the middle reads \"Every exam starts at Check-in\" and \"then follows the loop, one step at a time.\"",
-    /<g class="st lit start" id="lp-checkin"/.test(dsvg) && />Start here<\/text>/.test(dsvg) && /\.loop \.st\.start circle \{ fill:var\(--gold\); stroke:var\(--gold\); \}/.test(css)
-    && dsvg.includes("<b>Every exam starts at Check-in</b><span>then follows the loop, one step at a time.</span>")
+  check("L3 \"Start here\": the Check-in point a plain dark dot, no state in gold, no tick, a station's size, its label; the middle reads \"Every exam or assignment starts at Check-in\" and \"then follows the loop, one step at a time.\"",
+    /<g class="st lit start" id="lp-checkin"/.test(dsvg) && />Start here<\/text>/.test(dsvg) && /\.loop \.st\.start circle \{ fill:var\(--accent\); stroke:var\(--accent\); \}/.test(css)
+    && dsvg.includes("<b>Every exam or assignment starts at Check-in</b><span>then follows the loop, one step at a time.</span>")
     && (() => { const g = (dsvg.match(/<g class="st lit start" id="lp-checkin"[\s\S]*?<\/g>/) || [""])[0], r0 = (g.match(/<circle [^>]*r="(\d+)"/) || [])[1],
          r1 = (dsvg.match(/<g class="st lit" id="lp-author"[^>]*>\s*<circle [^>]*r="(\d+)"/) || [])[1];
          return !!g && !/class="n"|✓/.test(g) && !!r0 && r0 === r1; })());
@@ -345,8 +345,8 @@ function examFolder(name, c, { signed = false } = {}) {
     check("E5 one exam not yet named: Sort and match's Continue names the next step on the path (not Sort and match), the exam to name stays a red line of its own (Where am I?, the board), and Return still holds it back",
       !!task && task.task && !task.done && task.state === "task" && at !== "scan" && n.id === at && n.name !== "Sort and match" && W.STEP[at].name === n.name
       && W.tasksOf(S).length === 1 && /Open the Match page/.test(W.taskLine(task)) && /class="glw-task/.test(W.renderStatus(S, null, true))
-      && /<div id="boardTasks"><\/div>/.test(checkin) && /function drawTasks\(\) \{ \$\("boardTasks"\)\.innerHTML = GLW\.tasksOf\(status\)/.test(checkin)
-      && /toReturn = matches\.filter\(x => x\.outcome === "matched"\);/.test(ret), `here ${at}, next ${n.name}, task ${JSON.stringify(task)}`);
+      && /<div id="boardTasks"><\/div>/.test(checkin) && /function drawTasks\(\) \{ \$\("boardTasks"\)\.innerHTML = GLW\.gradeProgress\(status\) \+ GLW\.tasksOf\(status\)/.test(checkin)
+      && /toReturn = matches\.filter\(x => x\.outcome === "matched" && \(!ONLY \|\| RETALL \|\| ONLY\.has\(x\.sid\)\)\);/.test(ret), `here ${at}, next ${n.name}, task ${JSON.stringify(task)}`);
   }
 
   // ------------------------------------------------------------------ the end

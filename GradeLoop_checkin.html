@@ -72,7 +72,7 @@
 <section id="v-welcome" data-view data-gl-screen="checkin-welcome">
   <h1 tabindex="-1">Welcome to GradeLoop.</h1>
   <p>GradeLoop keeps each exam in its own folder, inside one folder for all your exams.</p>
-  <h2>Do you have a folder for your exams?</h2>
+  <h2>Do you have a folder for your exams and assignments?</h2>
   <div class="actions"><button id="bYes">Yes: open it</button><button class="quiet" id="bNo">No: help me make one</button></div>
   <p class="muted">No: a window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.</p>
   <p class="err" id="refuse" role="alert"></p>
@@ -81,8 +81,8 @@
 
 <!-- 0 Your exams (design 2a, section 2) -->
 <section id="v-which" data-view data-gl-screen="checkin-which">
-  <h1 tabindex="-1">Your exams</h1>
-  <p>Your exams are in <b id="parentName"></b> <button class="quiet small" id="bChangeParent">Change</button> <span class="err" id="changeRefuse" role="alert"></span></p>
+  <h1 tabindex="-1">Your exams and assignments</h1>
+  <p>Your exams and assignments are in <b id="parentName"></b> <button class="quiet small" id="bChangeParent">Change</button> <span class="err" id="changeRefuse" role="alert"></span></p>
   <div class="actions"><button class="big" id="bNew">A new exam</button></div>
   <div id="examList" class="exams"></div>
   <details id="beforeBox" class="hide"><summary>Exams made before the check-in</summary><div id="beforeList" class="exams"></div></details>
@@ -180,8 +180,10 @@
     <span></span><span class="err" id="eCreateMsg" role="alert"></span>
   </div>
   <p class="muted" id="createdLine"></p>
+  <div data-show="examOnly">
   <h2>Page 2 of the booklet</h2>
   <div class="box togs" id="page2"></div>
+  </div>
   <div data-show="printing">
     <h2>Printing</h2>
     <div class="box grid2">
@@ -477,6 +479,7 @@ function chatOptions(sel, extra, current) {
 // Text written only when it differs: a redraw never replaces the words of a button the mouse may be on (A6)
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 function refresh() {
+  GLW.sayWork(GLC.isWork(C) && view !== "which");      // a homework or a lab: its own words (G14)
   for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hide", !GLC.show[el.dataset.show](C));
   if (view === "grading") GLC.fillDefaults(C);
   chatOptions($("g_sol"), [[GLC.ME, "I write them"]], C.grading.solutions_by);

@@ -202,7 +202,7 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: h => {
   return inTurn(() => openExam(h), true); } });
 let WHO = null;   // who grades, as the exam folder has it (GLW.whoGrades)
 async function openExam(h) {
-  root = h; ci = await GLW.checkin(h); WHO = await GLW.whoGrades(h);
+  root = h; ci = await GLW.checkin(h); GLW.sayWork(isWork()); WHO = await GLW.whoGrades(h);
   const source = ci && ci.exam && ci.exam.source;
   $("route").textContent = source === "prepared_folder" || !ci ? "" : "This exam's check-in chose Author. You can still bring in a prepared folder here.";
   // opened from Grade (Choose or Change who grades): this screen, for any exam graded here, one with no intake record too (E106)
@@ -277,6 +277,8 @@ function gateError(text) {
   $("gateList").innerHTML = ""; $("rolesBody").innerHTML = ""; $("gateLead").textContent = "GradeLoop could not check your folder.";
   primary(false); $("gateList").setAttribute("data-gl-done", "");
 }
+// the gate's lines as an assignment says them (G14); gl_intake.js writes them for an exam
+const gateText = f => !isWork() ? f.text : f.code === "no-exam" ? `This folder holds no assignment file. GradeLoop read: ${src ? src.name : "the copy in this folder's record"}.` : GLW.workText(f.text);
 function primary(ok) {
   $("gateContinue").classList.toggle("hide", !ok);
   for (const b of [$("gateContinue"), $("gateAgain")]) b.removeAttribute("data-gl-primary");
@@ -312,7 +314,7 @@ function draw(r) {
   const stops = r.findings.filter(f => f.kind === "stop").length;
   $("gateLead").innerHTML = stops ? `${stops === 1 ? "One thing stops" : stops + " things stop"} your folder. <b>Fix ${stops === 1 ? "it" : "them"} in your own folder, then check it again.</b>`
     : `Nothing stops your folder. <b>Press Continue.</b>`;
-  $("gateList").innerHTML = r.findings.map(f => `<li data-kind="${f.kind}" data-code="${esc(f.code)}" data-files="${esc(f.files.join(","))}" data-units="${esc(f.units.join(","))}"><span class="kind">${KIND[f.kind]}</span>${M(f.text)}</li>`).join("");
+  $("gateList").innerHTML = r.findings.map(f => `<li data-kind="${f.kind}" data-code="${esc(f.code)}" data-files="${esc(f.files.join(","))}" data-units="${esc(f.units.join(","))}"><span class="kind">${KIND[f.kind]}</span>${M(gateText(f))}</li>`).join("");
   const opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`;
   $("rolesBody").innerHTML = Object.keys(r.roles).map(n => `<tr data-file="${esc(n)}" data-role="${r.roles[n]}"${r.labelsMatch[n] ? " data-labels-match" : ""}><td><code>${esc(n)}</code>${r.labelsMatch[n] && r.roles[n] !== "exam" ? ' <span class="muted">same answer units as the exam</span>' : ""}</td>
     <td><select data-f="role" aria-label="What ${esc(n)} is">${opt("exam", "The exam", r.roles[n])}${opt("solutions", "The solutions", r.roles[n])}${opt("rubric", "The rubric", r.roles[n])}${opt("unused", "Not used", r.roles[n])}</select></td></tr>`).join("");
