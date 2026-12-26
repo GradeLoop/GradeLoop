@@ -2,6 +2,7 @@
 // docs/ASSIGNMENT_ROUTE_INTERFACE.md, section 2).
 //   PC1 to PC4  Grade on the exam folder: a typed answer with two images, one empty; one score; an exam's box as before
 //   PC5 to PC7  the package: every piece, nothing of another question; the assistant grader's page shows them
+//   PC18        the student's typed text, in Grade and in the package
 //   PC8         the words on homework, on Check for names and Return
 //
 //   cd <the GradeLoop folder>
@@ -81,6 +82,21 @@ const GLPB = require("../gl_publish.js");
     check("PC5 the package carries every piece of its question, and nothing of the other question", J(names) === J(["991", "992"].flatMap(k => ["q00.png", "q00_2.png", "q00_3.png"].map(q => `crops/${k}/${q}`)).sort()), J(names));
     await open("pc99_pkg", "package"); await question(0); const s3 = await cards();
     check("PC6 the assistant grader's page shows the same pieces under one score", right(s3), J(s3));
+    // what the students typed, as text (W30): with it, the card shows the text and not the first picture; the package takes it for
+    // this grader's question only, and not an answer in doubt
+    const typedCards = () => p.evaluate(() => [...document.querySelectorAll("#grid .card")].map(c => [(c.querySelector(".typedans") || {}).textContent || null, c.querySelectorAll("img").length]));
+    await back(); await p.evaluate(async () => { const o = await navigator.storage.getDirectory(), d = await o.getDirectoryHandle("pc99_hw"), sub = async (x, ...ms) => { for (const m of ms) x = await x.getDirectoryHandle(m, { create: true }); return x; }, put = async (dir, m, x) => { const w = await (await dir.getFileHandle(m, { create: true })).createWritable(); await w.write(JSON.stringify(x)); await w.close(); };
+      const ids = JSON.parse(await (await (await (await d.getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()).boxes.map(b => b.unit_id), t = await sub(d, "submissions", "typed");
+      for (const n of ["991", "992"]) await put(t, n + ".json", { gradeloop_answers: 1, number: n, text: { [ids[0]]: `first ${n} $x$`, [ids[1]]: `SECOND ${n}` } });
+      await put(await sub(d, "grading", "ai"), "q00.json", { answers: { 991: { reading: "r" }, 992: { held: true, flags: ["name"] } } }); await o.removeEntry("pc99_pkg", { recursive: true });
+      for await (const n of (await sub(d, "handoff")).keys()) if (n.endsWith(".zip")) await (await sub(d, "handoff")).removeEntry(n); });
+    await open("pc99_hw", "exam"); await question(0); const tc = await typedCards(); await back(); await open("pc99_hw", "exam"); await until(() => document.querySelector("[data-mk]")); await p.click("[data-mk]"); await until(() => /Made|not made/.test(document.getElementById("pkMsg").textContent));
+    const inPk = await p.evaluate(async () => { const o = await navigator.storage.getDirectory(), hd = await (await o.getDirectoryHandle("pc99_hw")).getDirectoryHandle("handoff"); let f = null; for await (const [n, h] of hd.entries()) if (n.endsWith(".zip")) f = await h.getFile();
+      const s = document.createElement("script"); s.src = "gl_intake.js"; await new Promise(r => { s.onload = r; document.head.append(s); }); const z = await GLI.readZip(new Uint8Array(await f.arrayBuffer()));
+      for (const [n, x] of Object.entries(z)) { const ps = n.split("/"); let d = await o.getDirectoryHandle("pc99_pkg", { create: true }); for (const y of ps.slice(0, -1)) d = await d.getDirectoryHandle(y, { create: true }); const w = await (await d.getFileHandle(ps.at(-1), { create: true })).createWritable(); await w.write(x); await w.close(); }
+      return Object.entries(z).filter(([n]) => n.startsWith("answers/")).map(([n, x]) => [n, new TextDecoder().decode(x)]); });
+    await open("pc99_pkg", "package"); await p.evaluate(() => openQ(0)); await until(() => document.querySelectorAll("#grid .card").length === 1 && document.getElementById("loading").classList.contains("hide")); const tp = await typedCards();
+    check("PC18 the student's typed text is on the card in place of the first picture, in Grade and for the assistant grader; the package holds it for that question only, and nothing of an answer in doubt", tc.length === 2 && tc.every(([t, n], i) => /^Typed answerfirst 99/.test(t) && n === 2 - i) && inPk.length === 1 && inPk[0][0] === "answers/991.json" && !/SECOND/.test(inPk[0][1]) && tp.length === 1 && /first 991/.test(tp[0][0]) && !/992/.test(J(inPk)), J([tc, inPk, tp]));
     // the coordinator's words of 24 December, 19:05, on homework
     await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("pc99_hw"); for (const [f, n, t] of [["identity", "matches.csv", "exam_number,student_number,name,outcome\n991,99-1,Tester99 One,matched\n"], ["classlist", "classlist.csv", "student_id,name\n99-1,Tester99 One\n99-2,Tester99 Two\n"]]) { const w = await (await (await d.getDirectoryHandle(f, { create: true })).getFileHandle(n, { create: true })).createWritable(); await w.write(t); await w.close(); } await GLW.DB.set("exam-folder", d); });
     const at = async pg => { await p.goto(B + pg + "?noauto=1"); await p.waitForTimeout(900); await p.click("[data-open]"); };

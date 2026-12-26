@@ -160,5 +160,14 @@
       const r = p.rect_mm, ok = (p.kind === "typed" || p.kind === "image") && root.GLP.bodyPage(p, exam) && !used.has(p.page) && Array.isArray(r) && r.length === 4
         && r[0] >= 0 && r[1] >= 0 && r[2] <= P.width && r[3] <= P.height && r[2] - r[0] > 40 && r[3] - r[1] > 40; used.add(p.page); return ok; }));
   }
-  root.GLB = { make, layoutOk, INSET, SIZES, HIDES };
+  // A typed answer as Grade shows it: the same text, and the same rule for its mathematics, as on the answer page. What the
+  // page shows as typed (with the mark) is shown as typed here too. The result is safe to put in a page.
+  function answerHTML(text) {
+    const plain = t => esc(t.replace(/[\u202A-\u202E\u2066-\u2069\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, code));
+    return root.GLU.splitMath(text).map(s => {
+      if (s.kind === "text") return plain(s.source);
+      if (s.tex.trim() && !HIDES.test(s.tex)) try { return root.katex.renderToString(s.tex, { displayMode: s.kind === "display", throwOnError: true, strict: false, trust: false }); } catch (e) { /* as typed */ }
+      return `<span class="asis">${plain(s.source)}</span>`; }).join("");
+  }
+  root.GLB = { answerHTML, make, layoutOk, INSET, SIZES, HIDES };
 })(window);

@@ -40,6 +40,11 @@
   .board td.n { text-align:right; white-space:nowrap; }
   .mine { color:var(--accent); font-weight:600; } .busy { color:var(--muted); }
   .reading { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin-top:8px; font-size:14px; white-space:pre-wrap; max-height:220px; overflow:auto; }
+  /* a typed answer of an assignment: the student's own text, at reading size, beside the AI's reading (W30) */
+  .grid.typedq { grid-template-columns:repeat(auto-fit, minmax(min(100%,600px),1fr)); }
+  .pair { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; } .pair > * { flex:1 1 260px; min-width:0; margin-top:0; }
+  .typedans { background:#fff; color:#111; border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:16px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; overflow-x:auto; }
+  .typedans .lab { font-size:12px; color:#555; display:block; margin-bottom:2px; } .typedans .asis { border:1px dashed #555; padding:0 2px; } .typedans .katex-display { text-align:left; margin:.4em 0; } .typedans .katex-display > .katex { text-align:left; }
   .reading .lab, .aisug .lab { font-size:12px; color:var(--muted); display:block; margin-bottom:2px; }
   .aisug { margin-top:8px; padding:6px 8px; border:1px dashed var(--accent); border-radius:6px; font-size:14px; }
   .v { font-size:13px; color:var(--muted); } .aiv { margin-top:6px; }
@@ -245,6 +250,8 @@
 <script src="gl_checkin.js"></script>
 <script src="gl_steps.js"></script>
 <script src="gl_answer_pages.js"></script>
+<script src="gl_submissions.js"></script>
+<script src="gl_submission_pages.js"></script>
 <script src="lib/katex/katex.min.js"></script>
 <script src="lib/katex/auto-render.min.js"></script>
 <script>
@@ -773,7 +780,7 @@ async function rubricDirIn(h) {
 }
 $("copyRub").onclick = async () => {
   const box = $("copyBox"); let h;
-  try { h = await window.showDirectoryPicker({ mode: "read", id: "gradeloop-copy-rubrics" }); } catch (e) { return; }
+  h = await GLW.pick("folder", { mode: "read", id: "gradeloop-copy-rubrics" }); if (!h) return;
   const src = await rubricDirIn(h);
   if (!src) { box.innerHTML = `<div class="dbad"><code>${esc(h.name)}</code> holds no rubrics: choose the other exam's folder (the one with <code>grading</code> in it).</div>`; return; }
   const theirs = [];
@@ -953,6 +960,10 @@ async function makePackage(who, qs, btn) {
         } finally { await GLW.closePdf(doc); }
       }
     }
+    // what the students typed, for this grader's questions only, without the answers in doubt
+    for (const ex of exams) { const t = await typedOfExam(ex); if (!t) continue;
+      const mine = Object.fromEntries(qi.filter(i => hasTyped(Q[i]) && !isDoubt.has(qid(i) + "|" + ex) && typeof t[Q[i].unit_id] === "string").map(i => [Q[i].unit_id, t[Q[i].unit_id]]));
+      if (Object.keys(mine).length) entries.push({ name: `answers/${ex}.json`, data: new TextEncoder().encode(JSON.stringify({ gradeloop_answers: 1, number: ex, text: mine }, null, 1)) }); }
     for (const [sub, ext] of [["rubric", ".json"], ["ai", ".json"], ["results", ".csv"]])
       try { const d = await root.getDirectoryHandle(sub); for (const q of qs) try { const h = await d.getFileHandle(q + ext);
         if (sub === "ai" && AIQ[q]) {   // the AI readings, without the answers in doubt, and only what the instructor lets graders see
@@ -993,7 +1004,7 @@ async function makeHandback() {
 }
 async function addHandback() {
   const msg = t => { $("hbAddMsg").innerHTML = t; };
-  let h; try { [h] = await window.showOpenFilePicker({ id: "gradeloop-handback", types: [{ description: "GradeLoop hand-back file", accept: { "application/json": [".json"] } }] }); } catch (e) { return; }
+  const [h] = await GLW.pick("file", { id: "gradeloop-handback", types: [{ description: "GradeLoop hand-back file", accept: { "application/json": [".json"] } }] }) || []; if (!h) return;
   let hb; try { hb = JSON.parse(await (await h.getFile()).text()); } catch (e) { return msg('<span class="err">That file is not a GradeLoop hand-back file.</span>'); }
   if (!hb.gradeloop_handback || !hb.results) return msg('<span class="err">That file is not a GradeLoop hand-back file.</span>');
   if (hb.exam !== exam.code) return msg(`<span class="err">That hand-back file is for exam ${esc(hb.exam)}, not ${esc(exam.code)}.</span>`);
@@ -1195,9 +1206,10 @@ async function openQ(i) {
   beatTimer = setInterval(() => writeClaim(i, since).catch(e => log("could not renew the checkout: " + e.message)), BEAT);
   $("holdText").innerHTML = `You have <b>${esc(Q[i].name)}</b>. No one else can open it until you hand it back. Every grade is saved as you go.` + keptNote(i);
   // cut out this question's answers only
-  const b = Q[i]; crops = {}; more = {};
+  const b = Q[i]; crops = {}; more = {}; typedText = {};
   const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule; null for a box on a page with a name, ID or signature
   $("loading").classList.remove("hide"); $("grid").innerHTML = "";
+  if (hasTyped(b)) for (const ex of exams) { const t = await typedOfExam(ex); if (gone()) return; if (t && typeof t[b.unit_id] === "string") typedText[ex] = t[b.unit_id]; }
   const prog = (j, ex) => { $("fill").style.width = (100 * (j + 1) / exams.length) + "%"; $("pct").textContent = Math.floor(100 * (j + 1) / exams.length) + "%";
     $("loadText").textContent = `Loading the answers to ${b.name}: ${ex} (${j + 1} of ${exams.length})`; };
   if (cropDir) {
@@ -1314,9 +1326,9 @@ function showQ() {
     const hn = GLW.heldNote(ai[ex]);   // W30: beside the answer itself
     return head + `<div class="card ${c ? "cat-" + c : ""}" id="c${j}" data-j="${j}">
       ${hn ? `<p class="heldnote warn" data-held-note="${esc(ex)}" style="margin:0 0 6px"><b>${esc(hn)}</b></p>` : ""}
-      ${(b.pieces || []).length > 1 ? `<div class="muted" style="font-size:12px" data-piece="1">${pieceName(b, b.pieces[0])}</div>` : ""}
-      ${readFirst() ? readBlock(ex) + `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}" style="margin-top:8px">` : `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}">` + readBlock(ex)}
-      ${trimmed[ex] ? `<div class="muted" style="font-size:12px">${trimmed[ex] === "blank" ? "Nothing written in the box, as far as GradeLoop can see." : "Blank space below the writing is not shown."} Double-click the answer to see the whole box.</div>` : ""}
+      ${ex in typedText ? typedBlock(ex) : (b.pieces || []).length > 1 ? `<div class="muted" style="font-size:12px" data-piece="1">${pieceName(b, b.pieces[0])}</div>` : ""}
+      ${ex in typedText ? "" : readFirst() ? readBlock(ex) + `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}" style="margin-top:8px">` : `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}">` + readBlock(ex)}
+      ${trimmed[ex] && !(ex in typedText) ? `<div class="muted" style="font-size:12px">${trimmed[ex] === "blank" ? "Nothing written in the box, as far as GradeLoop can see." : "Blank space below the writing is not shown."} Double-click the answer to see the whole box.</div>` : ""}
       ${moreBlock(ex)}
       <div class="row"><span class="who">${ex}${c ? `<span class="chip cat-${c}">AI: ${CATS[c]}</span>` : ""}</span><b id="sc${j}">–</b>&nbsp;/ ${b.points}${aiShown() && sugg(ai[ex]) ? `<span class="v" title="the AI's suggestion: the outlined checkpoints">&nbsp;· AI ${aiScore(ex)}</span>` : ""}</div>
       <div class="row">${rub.items.map((it, k) => `<button class="small quiet" data-it="${it.id}" title="key ${k + 1}">${k < 9 ? k + 1 + ". " : ""}${md(it.text)} (${fmtPts(+it.pts)})</button>`).join("")}</div>
@@ -1325,10 +1337,11 @@ function showQ() {
   }).join("");
   document.querySelectorAll(".card").forEach(c => c.onclick = () => select(+c.dataset.j));
   document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { const [mx, mk] = (im.dataset.more || "").split("|"); $("zimg").src = (im.dataset.more ? more[mx][+mk].full : cropsFull[im.dataset.ex]) || im.src; $("zcap").textContent = im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name; $("zoom").classList.remove("hide"); });
+  $("grid").classList.toggle("typedq", Object.keys(typedText).length > 0 && readShown());      // wide enough for the two side by side
   document.querySelectorAll("[data-it]").forEach(btn => btn.onclick = () => toggle(+btn.closest(".card").dataset.j, btn.dataset.it));
   document.querySelectorAll("[data-cm]").forEach(inp => inp.onchange = () => set(+inp.dataset.cm, undefined, inp.value));
   if (window.renderMathInElement) renderMathInElement($("qText"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
-  if (window.renderMathInElement) renderMathInElement($("grid"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }, { left: "\\[", right: "\\]", display: true }], throwOnError: false });
+  if (window.renderMathInElement) renderMathInElement($("grid"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }, { left: "\\[", right: "\\]", display: true }], ignoredClasses: ["typedans"], throwOnError: false });
   marks(); select(0, false); aiBar();
 }
 const aiShown = () => $("aiOn").checked, readShown = () => $("readOn").checked, readFirst = () => $("readFirst").checked;
@@ -1358,6 +1371,15 @@ const trimmed = {}, cropsFull = {};
 // it, under the one score (docs/ASSIGNMENT_ROUTE_INTERFACE.md, section 2). An exam's box has none. In an assistant grader
 // package they are crops\\<exam>\\<region>_2.png, _3.png and so on, by their place among the unit's pieces.
 let more = {};
+// What the student typed for this question, as text: submissions\\typed\\<number>.json in the assignment's folder, or, in an
+// assistant grader package, answers\\<number>.json without the answers in doubt. It is written when the file is taken in; an
+// assignment taken in before that has none, and its answer is shown from the answer page, as an exam's is.
+let typedText = {};
+const hasTyped = b => !!(b.pieces && b.pieces.length && b.pieces[0].kind === "typed");
+const typedOfExam = async ex => { try { return JSON.parse(await (await (await (await (mode === "package" ? root.getDirectoryHandle("answers") : examRoot.getDirectoryHandle("submissions").then(d => d.getDirectoryHandle("typed")))).getFileHandle(ex + ".json")).getFile()).text()).text; } catch (e) { return null; } };
+// WORDS: "Nothing typed." is a placeholder, the coordinator's to write (E107, G1)
+const typedBlock = ex => { const own = `<div class="typedans" data-typed="${esc(ex)}" data-piece="1"><span class="lab">Typed answer</span>${typedText[ex].trim() ? GLB.answerHTML(typedText[ex].replace(/\s+$/, "")) : `<span class="muted">Nothing typed.</span>`}</div>`, r = readBlock(ex);
+  return `<div class="pair">${readFirst() ? r + own : own + r}</div>`; };
 const morePieces = b => (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).slice(1);
 const pieceName = (b, x) => { const pics = b.pieces.filter(y => y.kind === "image").length; return x.kind === "image" ? `Image ${x.k} of ${pics}` : "Typed answer"; };
 async function cutPiece(doc, x) {

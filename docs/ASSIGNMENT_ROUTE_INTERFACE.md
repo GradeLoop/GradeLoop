@@ -166,6 +166,7 @@ A file kept out is recorded in the same way.
 | File | What |
 |---|---|
 | `submissions\` | The downloaded files, unchanged, as `scans` holds the scans. **Holds names** |
+| `submissions\typed\<NNN>.json` | What each student typed, as text: `{ "gradeloop_answers": 1, "number", "text": { unit_id: text } }`. Grade shows this text, not a picture of the answer page. Never in `grading` or `output`: **a student can type a name in an answer**. An assistant grader package carries `answers\<NNN>.json` for its own questions, without the answers in doubt |
 | `identity\matches.csv` | The name map, with the exam route's columns. Outcome `matched` for a file taken in or let in |
 | `identity\submissions.json` | The record of every file (below). **Holds names** |
 | `output\bodies\<NNN>.pdf`, `output\manifest.csv`, `output\record.json` | As the exam route. `record.json` holds counts and booklet numbers only |

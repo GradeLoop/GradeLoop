@@ -284,6 +284,11 @@
     return out;
   }
 
-  const GLU = { FORMAT, LIMIT, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
+  // What each student typed, as text: submissions\typed\<number>.json, { unit id: text }. Grade shows this, and not a picture of
+  // the page (W30). A unit left empty has "". It is kept with the student files, and never in grading or output: a student can
+  // type a name in an answer, and nothing in those two folders may say who.
+  const typedOf = (asg, number, answers) => ({ gradeloop_answers: 1, number, text: Object.fromEntries(asg.units.filter(u => u.typed).map(u => [u.id, (answers[u.id] && answers[u.id].text) || ""])) });
+
+  const GLU = { typedOf, FORMAT, LIMIT, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
   if (typeof module !== "undefined" && module.exports) module.exports = GLU; else root.GLU = GLU;
 })(typeof window !== "undefined" ? window : globalThis);

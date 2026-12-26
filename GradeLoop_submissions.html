@@ -188,11 +188,22 @@ async function openAssignment(h) {
   if (others.length === 1) exportFile = others[0];
   item(!!exportFile, W("21 export"), exportFile ? `<code>${esc(exportFile.name)}</code>` : `<button type="button" class="quiet small" id="pickExport">${esc(W("21 choose"))}</button>`);
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
-  if ($("pickExport")) $("pickExport").onclick = async () => { let f; try { [f] = await window.showOpenFilePicker({ id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }); } catch (e) { return; }
+  if ($("pickExport")) $("pickExport").onclick = async () => { const [f] = await GLW.pick("file", { id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }) || []; if (!f) return;
     exportFile = f; $("pickExport").closest("li").innerHTML = `<span class="okmark">✓</span><b>${esc(W("21 export"))}</b><span><code>${esc(f.name)}</code></span>`; paint(); };
   if (!ready) return;
   REC = (await readJSON(root, "identity", "submissions.json")) || { gradeloop_submissions: 1, takes: [], files: [] };
-  $("choose").classList.remove("hide"); paint(); if (REC.files.length) draw();
+  $("choose").classList.remove("hide"); paint(); if (REC.files.length) { draw(); await typedBeside(); }
+}
+// An assignment taken in before the typed text was kept as a file of its own: written now, from the files kept with the
+// record, so Grade can show it. Nothing else is written, and no answer page changes.
+async function typedBeside() {
+  const there = new Set((await listOf(await dirOr(root, "submissions", "typed"))).map(x => x[0])), todo = REC.files.filter(f => GLU.isIn(f) && f.saved && !there.has(f.number + ".json"));
+  if (!todo.length) return;
+  await GLW.whileWriting(async () => { for (const f of todo) try {
+    const p = f.saved.split("/"), d = await dirOr(root, "submissions", p[0]), h = await d.getFileHandle(p.slice(1).join("/"));
+    const r = await GLU.checkFile({ name: f.file, size: f.bytes, blob: () => h.getFile() }, ASG, { letIn: f.decisions.filter(x => x.what === "let_in").map(x => x.code) }); if (!r.answers) continue;
+    await GLW.writeFile(await sub(root, "submissions", "typed"), f.number + ".json", JSON.stringify(GLU.typedOf(ASG, f.number, r.answers), null, 1) + "\n");
+  } catch (e) { log(`${f.number}: the typed text could not be read again`); } }, root);
 }
 // red until done; grey says what comes first
 function paint() {
@@ -212,8 +223,8 @@ async function fromFolder(dir) {
   const items = [], walk = async d => { for await (const [n, h] of d.entries()) { if (SYSTEM.test(n)) continue; if (h.kind === "directory") await walk(h); else { const f = await h.getFile(); items.push({ name: n, size: f.size, blob: async () => f }); } } };
   await walk(dir); return { name: dir.name, items };
 }
-$("pickZip").onclick = async () => { let h; try { [h] = await window.showOpenFilePicker({ id: "gradeloop-submissions", types: [{ description: "zip", accept: { "application/zip": [".zip"] } }] }); } catch (e) { return; } await start(async () => fromZip(await h.getFile())); };
-$("pickFolder").onclick = async () => { let h; try { h = await window.showDirectoryPicker({ id: "gradeloop-submissions", mode: "read" }); } catch (e) { return; } await start(() => fromFolder(h)); };
+$("pickZip").onclick = async () => { const [h] = await GLW.pick("file", { id: "gradeloop-submissions", types: [{ description: "zip", accept: { "application/zip": [".zip"] } }] }) || []; if (!h) return; await start(async () => fromZip(await h.getFile())); };
+$("pickFolder").onclick = async () => { const h = await GLW.pick("folder", { id: "gradeloop-submissions", mode: "read" }); if (!h) return; await start(() => fromFolder(h)); };
 
 function show(id) { for (const s of ["choose", "work", "result"]) $(s).classList.toggle("hide", s !== id && !(id === "result" && s === "choose")); }
 function progress(f, phase, detail = "") { $("fill").style.width = (100 * f).toFixed(1) + "%"; $("pct").textContent = Math.floor(100 * f) + "%"; $("phase").textContent = phase; $("detail").textContent = detail; }
@@ -286,6 +297,7 @@ async function checkAndPlace(f, blob, added) {
   f.number = had ? had.number : GLU.drawNumber(new Set(REC.files.map(x => x.number).filter(Boolean)), roster.size);
   const b = await DRAW.body(exam, f.number, r.answers); if (b.cut.length) f.cut = b.cut;
   await GLW.writeFile(await sub(root, "output", "bodies"), f.number + ".pdf", b.bytes);
+  await GLW.writeFile(await sub(root, "submissions", "typed"), f.number + ".json", JSON.stringify(GLU.typedOf(ASG, f.number, r.answers), null, 1) + "\n");
   if (before) { before.outcome = "not_used"; before.why = "replaced"; }
   f.outcome = f.decisions.some(d => d.what === "let_in") ? "let_in" : "taken_in"; added.push(f.number);
 }
