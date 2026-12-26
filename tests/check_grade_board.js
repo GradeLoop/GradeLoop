@@ -112,7 +112,7 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
       await p.click("#handBack"); await until(vis, "v2");
 
       // ---- F13: Change the rubric, from the board's own Rubrics and who grades what, after grading
-      await p.click("#toPlan"); await until(vis, "v6"); await p.click('[data-rub="0"]'); await until(vis, "v5"); await p.waitForTimeout(800);
+      await p.click("#toPlan"); await p.waitForTimeout(150); if (await p.isVisible("#toPlanYes")) await p.click("#toPlanYes"); await until(vis, "v6"); await p.click('[data-rub="0"]'); await until(vis, "v5"); await p.waitForTimeout(800);
       const rub = await p.evaluate(() => ({ title: document.getElementById("rTitle").textContent, by: document.getElementById("rBy").value, ans: document.getElementById("rAns").value })); 
       await p.click("#rBack"); await until(vis, "v6"); await toBoard(); await p.click(take(0)); const again = await until(() => document.querySelectorAll("#grid .card").length === 3);
       const g0 = await csv(name, "q00"); pe = clean();

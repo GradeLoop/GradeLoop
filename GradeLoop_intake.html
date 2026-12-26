@@ -570,7 +570,7 @@ function drawCert(res) {
   $("certSay").innerHTML = res.ok ? `<span class="ok">${esc(GLI.CERT_OK)}</span>` : `<span class="bad">GradeLoop found a fault in its own files. Nothing goes to Proof until it is put right.</span>`;
   $("certList").innerHTML = res.checks.map(c => `<li data-code="${esc(c.code)}" data-ok="${c.ok}">${c.ok ? "" : esc(c.text)}</li>`).join("");
   $("certList").querySelectorAll("li[data-ok=true]").forEach(li => li.classList.add("hide"));
-  $("toWho").classList.toggle("hide", !res.ok); $("toWho").textContent = WHO && !WHO.applies ? "Continue: your exam's zip" : "Continue: Who grades";
+  $("toWho").classList.toggle("hide", !res.ok); GLW.need($("toWho"), res.ok ? "need" : ""); $("toWho").textContent = WHO && !WHO.applies ? "Continue: your exam's zip" : "Continue: Who grades";
   approvePrimary();
 }
 // U-1, U-8: once the exam is approved, the one main button is what to do now: the zip when the check passes, Check again

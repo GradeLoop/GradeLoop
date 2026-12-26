@@ -137,8 +137,10 @@
   <p id="pkgView" class="hide"></p>
   <p class="muted" id="boardText"></p>
   <table class="board" id="board"></table>
+  <p id="boardNext"></p>
   <p id="claimMsg"></p>
-  <button id="totBtn" class="quiet">Totals so far</button> <button id="toPlan" class="quiet hide">Rubrics and who grades what</button>
+  <button id="totBtn" class="quiet">Totals so far</button> <button id="toPlan" class="linkish hide">Rubrics and who grades what</button>
+  <p id="toPlanAsk" class="hide"></p>
   <div id="pkgArea"></div>
 </section>
 
@@ -892,7 +894,11 @@ async function exCheck(info) {
   log(`whole exam, check by ${who}: ${agreed.length} agreed, ${settle.length} to settle${missing.length ? ", " + missing.length + " missing" : ""}`);
   await plan();
 }
-$("toPlan").onclick = () => plan("");
+// nothing graded is reopened by a slip (G8): once an answer is graded, the link asks first
+// WORDS: the question and its button are placeholders, the coordinator's to write (E107, G8)
+let anyGraded = false;
+$("toPlan").onclick = () => { if (!anyGraded) return plan("");
+  $("toPlanAsk").innerHTML = 'Some answers are graded already. Changing a rubric can change their scores. <button type="button" class="linkish" id="toPlanYes">Open the rubrics</button>'; $("toPlanAsk").classList.remove("hide"); $("toPlanYes").onclick = () => plan(""); };
 
 const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
 async function filesIn(dir, prefix, out, filter = () => true) {      // every file under dir, as zip entries
@@ -1066,12 +1072,13 @@ async function board(msg) {
   clearInterval(boardTimer);
   if (msg !== undefined) $("claimMsg").innerHTML = msg;
   const list = await claims(), asg = mode === "instructor" ? await planAssign() : {}, nr = await notReady();
-  const rows = [], rowMark = n => n && n === exams.length ? ' class="rowdone"' : n ? ' class="rowpart"' : "";
+  let todoN = 0; const rows = [], rowMark = n => n && n === exams.length ? ' class="rowdone"' : n ? ' class="rowpart"' : "";
+  $("toPlanAsk").classList.add("hide"); anyGraded = false;
   for (const b of Q) {
     if (pkg && !pkg.questions.includes(qid(b.i))) continue;
-    if (asg[qid(b.i)]) { const g0 = await readResults(b.i), r0 = await readRubric(root, b.i), n0 = exams.filter(ex => g0[ex] && rubScore(r0, g0[ex].items) != null).length;
+    if (asg[qid(b.i)]) { const g0 = await readResults(b.i), r0 = await readRubric(root, b.i), n0 = exams.filter(ex => g0[ex] && rubScore(r0, g0[ex].items) != null).length; if (n0 < exams.length) todoN++; if (n0) anyGraded = true;
       rows.push(`<tr${rowMark(n0)}><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n0 === exams.length ? "ok" : n0 ? "partline" : ""}">${n0}/${exams.length} graded</td><td></td><td><span class="busy">given to ${esc(asg[qid(b.i)])} (assistant grader package)</span></td><td></td></tr>`); continue; }
-    const g = await readResults(b.i), r = await readRubric(root, b.i), n = exams.filter(ex => g[ex] && rubScore(r, g[ex].items) != null).length, h = holder(list, b.i);
+    const g = await readResults(b.i), r = await readRubric(root, b.i), n = exams.filter(ex => g[ex] && rubScore(r, g[ex].items) != null).length, h = holder(list, b.i); if (n < exams.length) todoN++; if (n) anyGraded = true;
     const stale = list.find(c => c.q === qid(b.i) && !c.alive);
     // how far AI assistance has got with this question
     let aiTxt = "";
@@ -1093,6 +1100,8 @@ async function board(msg) {
     rows.push(`<tr data-state="${dstate}"${rowMark(n)}><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td><td class="n ${n === exams.length ? "ok" : n ? "partline" : ""}">${n}/${exams.length} graded${n === exams.length && n ? " ✓" : ""}</td><td>${aiTxt}</td><td>${state}</td><td>${act}</td></tr>`);
   }
   $("board").innerHTML = rows.join("");
+  // every answer graded: the red button is Continue: Return (G8)
+  if (mode === "instructor" && examRoot && exams.length && !todoN) { $("gradeNext").innerHTML = ""; await GLW.continueBar($("boardNext"), examRoot); } else $("boardNext").innerHTML = "";
   // one red button: the first question still to grade, one already started before the others (G2, G8)
   { const go = [...$("board").querySelectorAll("tr:not(.rowdone)")].flatMap(tr => [...tr.querySelectorAll("[data-grade],[data-take],[data-open]")].map(b => [tr, b])), first = go.find(([tr]) => tr.classList.contains("rowpart")) || go[0];
     if (first && !$("board").querySelector("button.need")) GLW.need(first[1], "need"); }
@@ -1327,9 +1336,11 @@ function showQ() {
     const g = grades[ex] || {};
     const c = aiShown() ? cat(ex) : null;
     const head = c && c !== prevCat ? `<div class="ghead cat-${c}">AI: ${CATS[c]} (${counts[c]})</div>` : ""; prevCat = c || prevCat;
+    const older = hasTyped(b) && !(ex in typedText) && mode === "instructor" && !!examRoot;      // taken in before the typed text was kept
     const hn = GLW.heldNote(ai[ex]);   // W30: beside the answer itself
     return head + `<div class="card ${c ? "cat-" + c : ""}" id="c${j}" data-j="${j}">
       ${hn ? `<p class="heldnote warn" data-held-note="${esc(ex)}" style="margin:0 0 6px"><b>${esc(hn)}</b></p>` : ""}
+      ${older ? `<p class="warn" data-gl-older style="margin:0 0 6px"><b>This answer was taken in before GradeLoop kept typed text. Open <a href="GradeLoop_submissions.html">Take in student files</a> once, then come back.</b></p>` : ""}
       ${ex in typedText ? typedBlock(ex) : (b.pieces || []).length > 1 ? `<div class="muted" style="font-size:12px" data-piece="1">${pieceName(b, b.pieces[0])}</div>` : ""}
       ${ex in typedText ? "" : readFirst() ? readBlock(ex) + `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}" style="margin-top:8px">` : `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}">` + readBlock(ex)}
       ${trimmed[ex] && !(ex in typedText) ? `<div class="muted" style="font-size:12px">${trimmed[ex] === "blank" ? "Nothing written in the box, as far as GradeLoop can see." : "Blank space below the writing is not shown."} Double-click the answer to see the whole box.</div>` : ""}
@@ -1381,7 +1392,6 @@ let more = {};
 let typedText = {};
 const hasTyped = b => !!(b.pieces && b.pieces.length && b.pieces[0].kind === "typed");
 const typedOfExam = async ex => { try { return JSON.parse(await (await (await (await (mode === "package" ? root.getDirectoryHandle("answers") : examRoot.getDirectoryHandle("submissions").then(d => d.getDirectoryHandle("typed")))).getFileHandle(ex + ".json")).getFile()).text()).text; } catch (e) { return null; } };
-// WORDS: "Nothing typed." is a placeholder, the coordinator's to write (E107, G1)
 const typedBlock = ex => { const own = `<div class="typedans" data-typed="${esc(ex)}" data-piece="1"><span class="lab">Typed answer</span>${typedText[ex].trim() ? GLB.answerHTML(typedText[ex].replace(/\s+$/, "")) : `<span class="muted">Nothing typed.</span>`}</div>`, r = readBlock(ex);
   return `<div class="pair">${readFirst() ? r + own : own + r}</div>`; };
 const morePieces = b => (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).slice(1);

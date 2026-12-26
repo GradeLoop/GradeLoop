@@ -256,7 +256,7 @@
   // back, for whatever reason, the page says so under the button that was pressed. Before 1.5 each page dropped the error
   // (W19): a pick that Chrome refused looked like a button that does nothing. Chrome's own error goes in the console, with no
   // path or name, since Chrome gives the same one for "Cancel" and for a refusal.
-  const PICK_FAILED = { file: "The file was not opened. Try a copy of it in Downloads or on the desktop.", folder: "The folder was not opened. Try a copy of it in Downloads or on the desktop." };   // WORDS: placeholder, the coordinator's to write (E107, G3)
+  const PICK_FAILED = { file: "The file was not opened. Try a copy of it in your Downloads folder or on the desktop.", folder: "The folder was not opened. Try a copy of it in your Downloads folder or on the desktop." };   // the coordinator's words (E107; 26 December, 11:50)
   async function pick(what, opts) {
     const at = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     document.querySelectorAll("[data-gl-pick-failed]").forEach(e => e.remove());
@@ -1257,6 +1257,20 @@
     // brought into view: the first red field still to fill, with the cursor in it; with none, the line that says why (E94)
     const first = pageRed("input.need, select.need, textarea.need"); if (first) { first.scrollIntoView({ block: "center" }); first.focus({ preventScroll: true }); } else whyOf(b).scrollIntoView({ block: "nearest" });
   }, true);
+  // Exactly one red button on a page: the next step (G8, W12, W14, W34). A page's facts can make several buttons possible at
+  // once; the first one on the screen stays red and the others wait, drawn plain (.notnow). Kept true as the page changes.
+  function oneRed() {
+    let red = null;
+    for (const b of document.querySelectorAll("button.need")) {
+      if (b.closest("#glwPanel")) continue;
+      const on = b.getClientRects().length > 0 && !b.disabled, later = on && !!red; if (on && !red) red = b;
+      if (b.classList.contains("notnow") !== later) b.classList.toggle("notnow", later);
+    }
+    for (const b of document.querySelectorAll("button.notnow:not(.need)")) b.classList.remove("notnow");
+  }
+  if (BROWSER && typeof MutationObserver !== "undefined") { let due = false; const soon = () => { if (due) return; due = true; queueMicrotask(() => { due = false; oneRed(); }); };
+    const start = () => { new MutationObserver(soon).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden", "disabled", "open", "style"] }); soon(); };
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start); }
   // The check-in's answers for an exam folder (design phase 2, rule 1: the one reader): format 2, a format 1 file read as
   // the check-in reads it; null when the folder has no checkin.json (an exam made with 1.1: every page works as in 1.1).
   // Read only: no page writes checkin.json but the check-in (rule 4).

@@ -188,7 +188,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
     const n = await p.$$eval(".card", c => c.length); for (let k = 0; k < n; k++) { await p.keyboard.press("1"); if (k % 2) await p.keyboard.press("2"); await p.keyboard.press("Enter"); }
     await p.waitForTimeout(300); await p.click("#handBack"); await p.waitForSelector("#v2:not(.hide)"); };
   for (const q of [0, 1, 2]) { await p.click(`[data-take="${q}"]`); await p.waitForSelector("#v3:not(.hide)", { timeout: 30000 }); await gradeAll(); }
-  await p.click("#toPlan"); await p.waitForSelector("#v6:not(.hide)"); await p.click('[data-mk="Sam"]');
+  await p.click("#toPlan"); await p.waitForTimeout(150); if (await p.isVisible("#toPlanYes")) await p.click("#toPlanYes"); await p.waitForSelector("#v6:not(.hide)"); await p.click('[data-mk="Sam"]');
   await p.waitForFunction(() => /Made|not made/.test(document.getElementById("pkMsg").textContent), null, { timeout: 180000 }); await p.waitForTimeout(500);
 
   step("The other grader: the package, unzipped, graded, handed back");

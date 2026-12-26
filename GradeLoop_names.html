@@ -163,7 +163,7 @@ async function blankPageNow() {
   $("blankList").innerHTML = found.map(f => `<div class="thumb" data-gl-box="${esc(f.id)}"><img src="${f.url}" alt="answer ${esc(f.id)}"><div class="lab"><span>${esc(f.id)}</span>
     <label><input type="checkbox" data-has-writing="${esc(f.id)}"> This box has writing</label></div></div>`).join("");
   const was = BLANKJ; BLANKJ = { ...was, confirmed: { unmarked: [] } }; estimate($("blankEstimate")); BLANKJ = was;
-  blankReady = true; GLW.need($("blankLook"), ""); GLW.need($("blankGo"), "");
+  blankReady = true; GLW.need($("blankLook"), found.length ? "need" : ""); GLW.need($("blankGo"), found.length ? "" : "need");      // one red button (G8): with no blank box there is nothing to look over
 }
 async function blankConfirm(choice) {
   if (!blankReady || !BLANKJ || !Array.isArray(BLANKJ.boxes)) return;   // F6: never without the box list
