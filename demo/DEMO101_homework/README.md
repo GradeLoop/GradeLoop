@@ -104,7 +104,7 @@ Student 2's 1(b) should be under **Answers held back**. You see its number, not 
 ## 7. Grade and return (B14)
 
 1. AI assistance needs the network and a key, so this run leaves it out: press **Go straight to Grade (no AI)**. Press **Go to grading**, and grade the four parts. Hand each part back when it is done. The answer kept out is there too: you grade it yourself.
-2. **Continue** still offers AI assistance here. Press **Return** instead, in the row of steps at the top of the page. Press **Make the returns**: three graded assignments, in the assignment folder's `return`.
+2. When all four parts are handed back, press **Continue: Return**. Press **Make the returns**: three graded assignments, in the assignment folder's `return`.
 3. Under **To your learning system**, press **Choose the export…** and choose the same `Grades-DEMO_101_HW1_SYNTHETIC.csv`. Type `Demo Homework 1` as the assignment's name and press **Make the file for your learning system**. `return\canvas_grades_import.csv` has the grades of students 1, 2 and 4 and of nobody else. Nothing is sent: importing is a step you would take in the learning system yourself.
 
 ## Starting again
