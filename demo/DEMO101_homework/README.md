@@ -37,14 +37,15 @@ The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30
 ## 1. Set up the homework and publish it (B9)
 
 1. On GradeLoop's first screen press **Yes: open it** and choose `Documents\GradeLoop demo`. Press **A new exam**.
-2. **Untick AI help with solutions and rubrics**: this homework comes with both. Leave AI help with grading ticked. You need no key and nothing is sent, but with it off no answer is meant for the AI, and Check for names has nothing to check.
+2. **Untick AI help with solutions and rubrics**: this homework comes with both. Leave **with AI suggestions**, under **Grade**, ticked. You need no key and nothing is sent, but with it off no answer is meant for the AI, and Check for names has nothing to check.
 3. Fill in **About you**; an invented name will do. On **Student privacy** set the level to **Custom** and switch **Check the questions** off. That check needs a reply from a chat assistant, and this run is offline. GradeLoop records that it is off.
 4. On **Your exam** choose **A prepared folder** and **Homework**. Course `DEMO 101`, term `Winter 2027`, title `Demo Homework 1`. Press **Register the exam**. The new folder is `DEMO101_DemoHomework1_WQ2027`: **the assignment folder**.
 5. On **Grading** choose either AI provider. Then **Review and sign**, **I agree**, **Sign and show my board**.
 6. Copy the file `Grades-DEMO_101_HW1_SYNTHETIC.csv` from the copy's `classlist` into the assignment folder's `classlist`.
 7. Press **Continue: Bring in your exam**, then **Choose your prepared folder**, and choose the copy's `prepared`. There is nothing to correct: press **Continue**. Look at the four parts and press **These are right: continue**. Fill in who solved and who drafted, and press **Approve the solutions and rubrics**.
-8. Go on to **Publish** and press **Publish the student file**. It is `publish\DEMO101_Demo_Homework_1_OPEN_IN_APP.json` in the assignment folder.
-9. **Look inside it.** Open it in Notepad or another text editor and search for `transconductance`, `microfarad`, `exponential` and `-200`. Each is in the solutions or the rubric. None is in the student file.
+8. Press **Continue: Who grades**. Press **Me** for each of the four questions, then **Save who grades**. Press **Continue: Publish**.
+9. Press **Publish the student file**. It is `publish\DEMO101_Demo_Homework_1_OPEN_IN_APP.json` in the assignment folder.
+10. **Look inside it.** Open it in Notepad or another text editor and search for `transconductance`, `microfarad`, `exponential` and `-200`. Each is in the solutions or the rubric. None is in the student file.
 
 ## 2. Be two students, in the app (B10)
 
@@ -78,7 +79,7 @@ It prints a line for each student and writes `demo_submissions.zip` in the copy:
 
 ## 5. Take in student files (B11, B12)
 
-On the board, press **Continue** to open **Take in student files**. The first time, press **Make the class list**: it is made from the gradebook export. Then choose `demo_submissions.zip`. What you should see:
+Press **Continue: Take in student files**, on the Publish page or on the board. The first time, press **Make the class list**: it is made from the gradebook export. Then choose `demo_submissions.zip`. What you should see:
 
 | Student | What happens |
 |---|---|
@@ -102,8 +103,8 @@ Student 2's 1(b) should be under **Answers held back**. You see its number, not 
 
 ## 7. Grade and return (B14)
 
-1. Skip AI assistance: it needs the network and a key. Open **Grade**, press **Go to grading**, and grade the four parts. Hand each part back when it is done. The answer kept out is there too: you grade it yourself.
-2. Open **Return** and press **Make the returns**: three graded assignments, in the assignment folder's `return`.
+1. AI assistance needs the network and a key, so this run leaves it out: press **Go straight to Grade (no AI)**. Press **Go to grading**, and grade the four parts. Hand each part back when it is done. The answer kept out is there too: you grade it yourself.
+2. **Continue** still offers AI assistance here. Press **Return** instead, in the row of steps at the top of the page. Press **Make the returns**: three graded assignments, in the assignment folder's `return`.
 3. Under **To your learning system**, press **Choose the export…** and choose the same `Grades-DEMO_101_HW1_SYNTHETIC.csv`. Type `Demo Homework 1` as the assignment's name and press **Make the file for your learning system**. `return\canvas_grades_import.csv` has the grades of students 1, 2 and 4 and of nobody else. Nothing is sent: importing is a step you would take in the learning system yourself.
 
 ## Starting again
