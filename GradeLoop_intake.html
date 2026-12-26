@@ -221,7 +221,7 @@ async function openExam(h) {
 
 // ------------------------------------------------------------------ the folder (B1)
 $("folderPick").onclick = async () => {
-  let h; try { h = await window.showDirectoryPicker({ mode: "read", id: "gradeloop-prepared" }); } catch (e) { return; }
+  const h = await GLW.pick("folder", { mode: "read", id: "gradeloop-prepared" }); if (!h) return;
   await inTurn(async () => { src = h; roles = {}; await take(); }); };
 $("gateAgain").onclick = async () => {
   if (src) return inTurn(take);

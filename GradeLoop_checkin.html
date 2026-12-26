@@ -593,7 +593,7 @@ async function photosToPdf(hs) {
   return new File([await GLC.photosPdf(PDFLib, jpegs)], GLC.PHOTOS_PDF, { type: "application/pdf" });
 }
 async function pickExamFile() {
-  let hs; try { hs = await window.showOpenFilePicker({ id: "gradeloop-exam-file", multiple: true, excludeAcceptAllOption: true, types: [{ description: "Exam (PDF, Word, GradeLoop's author file, or photos)", accept: GLC.EXAM_FILE_TYPES }] }); } catch (e) { return; }
+  const hs = await GLW.pick("file", { id: "gradeloop-exam-file", multiple: true, excludeAcceptAllOption: true, types: [{ description: "Exam (PDF, Word, GradeLoop's author file, or photos)", accept: GLC.EXAM_FILE_TYPES }] }); if (!hs) return;
   if (!hs.every(h => Object.values(GLC.EXAM_FILE_TYPES).flat().some(x => h.name.toLowerCase().endsWith(x)))) { say("Provide a PDF, a Word file (.docx), GradeLoop's author file (.md), or photos of a handwritten draft (JPEG, PNG or HEIC).", true); return; }
   const photos = hs.filter(h => GLC.isPhoto(h.name));
   if (photos.length && photos.length < hs.length) { say("Choose either your exam file, or the photos of your handwritten draft, not both.", true); return; }
@@ -630,7 +630,7 @@ let storedParent = null;
 async function door(make, other) {
   $("refuse").textContent = "";
   const r = await GLW.openExamsFolder({ stored: make || other ? null : storedParent,
-    pick: async () => { try { return await window.showDirectoryPicker({ mode: "readwrite", startIn: "documents" }); } catch (e) { return null; } },
+    pick: () => GLW.pick("folder", { mode: "readwrite", startIn: "documents" }),
     permit: h => GLW.permit(h, "readwrite") });
   if (!r.h) return;
   if (r.msg) { $("refuse").textContent = r.msg; return; }
@@ -649,14 +649,14 @@ async function takeParent(h) {
 // Change: the browser's folder window at once, never the remembered folder (E127); closed without a choice, nothing changes
 $("bChangeParent").onclick = async () => {
   $("changeRefuse").textContent = "";
-  const r = await GLW.openExamsFolder({ pick: async () => { try { return await window.showDirectoryPicker({ mode: "readwrite", startIn: "documents" }); } catch (e) { return null; } },
+  const r = await GLW.openExamsFolder({ pick: () => GLW.pick("folder", { mode: "readwrite", startIn: "documents" }),
     permit: h => GLW.permit(h, "readwrite") });
   if (!r.h) return;
   if (r.msg) { $("changeRefuse").textContent = r.msg; return; }
   await takeParent(r.h); go("which");
 };
 $("bUpload").onclick = async () => {
-  let h; try { h = await window.showDirectoryPicker({ id: "gradeloop-gradescope-upload" }); } catch (e) { return; }
+  const h = await GLW.pick("folder", { id: "gradeloop-gradescope-upload" }); if (!h) return;
   C.grading.gradescope.upload_folder = h.name; $("upName").textContent = h.name; refresh();   // the folder's name only, never a path
 };
 // Select this folder (4a): the chooser opens at this exam's folder; the row turns green only for that very folder
@@ -664,7 +664,7 @@ for (const b of document.querySelectorAll("[data-select]")) b.onclick = async ()
   const which = b.dataset.select, m = document.querySelector(`[data-selmsg="${which}"]`);
   if (!dir) { m.className = "needline"; m.textContent = "Register the exam first (Your exam)."; return; }
   const want = await dir.getDirectoryHandle(which, { create: true });
-  let got; try { got = await window.showDirectoryPicker({ startIn: want, id: "gradeloop-select-" + which }); } catch (e) { return; }
+  const got = await GLW.pick("folder", { startIn: want, id: "gradeloop-select-" + which }); if (!got) return;
   ui[which] = await GLC.folderConfirmed(got, want);
   m.className = ui[which] ? "doneline" : "needline";
   m.textContent = ui[which] ? `Done: you know where the ${which === "scans" ? "scans go" : "class list goes"}.` : `That is ${got.name}, not this exam's ${which} folder. Select this folder again and press Select Folder at ${dir.name} › ${which}.`;

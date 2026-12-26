@@ -252,6 +252,23 @@
     if (has(n, "checkin.json", "file") || (await kind(h)).kind === "exam") return DOOR.exam;
     return "";
   }
+  // The one way a page asks for a file or a folder. Gives what was chosen (a list for files), or null; and when nothing came
+  // back, for whatever reason, the page says so under the button that was pressed. Before 1.5 each page dropped the error
+  // (W19): a pick that Chrome refused looked like a button that does nothing. Chrome's own error goes in the console, with no
+  // path or name, since Chrome gives the same one for "Cancel" and for a refusal.
+  const PICK_FAILED = { file: "The file was not opened. Try a copy of it in Downloads or on the desktop.", folder: "The folder was not opened. Try a copy of it in Downloads or on the desktop." };   // WORDS: placeholder, the coordinator's to write (E107, G3)
+  async function pick(what, opts) {
+    const at = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    document.querySelectorAll("[data-gl-pick-failed]").forEach(e => e.remove());
+    try { return await (what === "folder" ? window.showDirectoryPicker(opts) : window.showOpenFilePicker(opts)); }
+    catch (e) {
+      console.warn(`GradeLoop: the ${what} picker gave ${e && e.name}: ${e && e.message}`);
+      const p = document.createElement("p"); p.className = "err"; p.setAttribute("data-gl-pick-failed", (e && e.name) || "error"); p.setAttribute("role", "alert"); p.textContent = PICK_FAILED[what];
+      const by = at && at.isConnected && (at.closest(".row, li, p, td") || at);
+      if (!by) (document.querySelector("main") || document.body).prepend(p); else if (/^(LI|TD)$/.test(by.tagName)) by.appendChild(p); else by.after(p);
+      return null;
+    }
+  }
   // The door's two buttons. stored: the exams folder the browser still holds from an earlier visit, or null: the door
   // works the same without it (principle 2). pick: the browser's folder window; permit: the browser's Allow.
   // Returns { h } for a folder to hand over, { h, msg } for a refusal, or {} when the person closed the window.
@@ -385,7 +402,7 @@
         <div class="glws-hint">${opts.hint || ""}</div>
         <div class="glws-msg ${cls || ""}">${msg || ""}</div></div>`;
       const o = el.querySelector("[data-open]"); if (o) o.onclick = () => go(remembered, true);
-      el.querySelector("[data-choose]").onclick = async () => { let h; try { h = await window.showDirectoryPicker({ mode, id: "gradeloop-" + key }); } catch (e) { return; } go(h, false); };
+      el.querySelector("[data-choose]").onclick = async () => { const h = await pick("folder", { mode, id: "gradeloop-" + key }); if (!h) return; go(h, false); };
     };
     async function go(h, wasRemembered) {
       if (!(await permit(h, mode))) return render(`Chrome could not open <code>${esc(h.name)}</code> (moved, renamed, or permission not given). Choose it again.`, "glws-err");
@@ -1364,7 +1381,7 @@
 
   // A count and its noun, singular or plural: "1 answer", "3 answers" (F2 of 18 December: no "(s)" in what GradeLoop shows or writes)
   const count = (n, one, many = one + "s") => `${n} ${+n === 1 ? one : many}`;
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { pick, openPdf, closePdf, pdfjs, pdfWorkerFailed, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

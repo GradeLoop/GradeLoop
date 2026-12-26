@@ -334,7 +334,7 @@ function missingPages() {
   return out;
 }
 async function addRescan() {
-  let hs; try { hs = await window.showOpenFilePicker({ multiple: true, types: [{ description: "Scanned booklets (PDF)", accept: { "application/pdf": [".pdf"] } }] }); } catch (e) { return null; }
+  const hs = await GLW.pick("file", { multiple: true, types: [{ description: "Scanned booklets (PDF)", accept: { "application/pdf": [".pdf"] } }] }); if (!hs) return null;
   const dir = await root.getDirectoryHandle("scans_rescan", { create: true }), got = [];
   for (const h of hs) {
     const f = await h.getFile(), buf = new Uint8Array(await f.arrayBuffer());

@@ -56,7 +56,7 @@ let stored = null;
 async function door(make, other) {   // other: another folder than the one remembered (E127)
   $("refuse").textContent = "";
   const r = await GLW.openExamsFolder({ stored: make || other ? null : stored,
-    pick: async () => { try { return await window.showDirectoryPicker({ mode: "readwrite", startIn: "documents" }); } catch (e) { return null; } },
+    pick: () => GLW.pick("folder", { mode: "readwrite", startIn: "documents" }),
     permit: h => GLW.permit(h, "readwrite") });
   if (!r.h) return;
   if (r.msg) { $("refuse").textContent = r.msg; return; }

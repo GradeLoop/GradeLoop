@@ -102,7 +102,7 @@ def _glt_run(path, argv, work):
     })();
     sel.onchange = () => { mine = null; pick(); };
     $(".glt-mine").onclick = async () => {
-      let h; try { [h] = await window.showOpenFilePicker({ id: "gradeloop-transformer", types: [{ description: "transformer", accept: { "text/x-python": [".py"] } }] }); } catch (e) { return; }
+      const [h] = await GLW.pick("file", { id: "gradeloop-transformer", types: [{ description: "transformer", accept: { "text/x-python": [".py"] } }] }) || []; if (!h) return;
       mine = { file: h.name, text: await (await h.getFile()).text() }; pick();
     };
 
@@ -139,7 +139,7 @@ def _glt_run(path, argv, work):
       } else {
         $(".glt-in").innerHTML = `<button type="button" class="glt-pick">Choose the export…</button> <span class="glt-picked"></span>${give}`;
         $(".glt-pick").onclick = async () => {
-          let h; try { [h] = await window.showOpenFilePicker({ id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }); } catch (e) { return; }
+          const [h] = await GLW.pick("file", { id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }) || []; if (!h) return;
           exportFile = { name: h.name, text: await (await h.getFile()).text() }; $(".glt-picked").textContent = h.name; ready();
         };
       }

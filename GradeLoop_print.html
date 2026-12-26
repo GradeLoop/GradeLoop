@@ -866,7 +866,7 @@ let root, srcName, srcBytes, A, boxes = [], formulas = [], formulaNames = [], au
 
 $("choose").onclick = async () => {
   $("err1").textContent = "";
-  try { root = await window.showDirectoryPicker({ mode: "readwrite", id: "gradeloop-print" }); } catch (e) { return; }
+  { const h = await GLW.pick("folder", { mode: "readwrite", id: "gradeloop-print" }); if (!h) return; root = h; }
   authorPassed = false; GLW.DB.set("print-root", root); GLW.DB.set("exam-folder", root); GLW.DB.set("grade-package", null); await check();
 };
 $("recheck").onclick = () => check();
@@ -1420,7 +1420,7 @@ function addPdfNote() {   // the figures are cut from the exam PDF: without one 
   // written for a first-time user (André Knoesen, 16 December 2026, 07:38): what is missing, why, and the one button, red until the PDF is there
   $("aText").insertAdjacentHTML("beforeend", `<p style="margin-top:10px"><b>Add your exam as a PDF.</b> Your exam has figures. GradeLoop cuts them out of a PDF of your exam, and there isn't one here yet. <button id="aAddPdf" style="padding:3px 10px">Add the PDF</button></p>`);
   GLW.need($("aAddPdf"), "need");
-  $("aAddPdf").onclick = async () => { let hs; try { hs = await window.showOpenFilePicker({ multiple: true, id: "gradeloop-exam-file", types: [{ description: "Exam (PDF)", accept: { "application/pdf": [".pdf"] } }] }); } catch (e) { return; }
+  $("aAddPdf").onclick = async () => { const hs = await GLW.pick("file", { multiple: true, id: "gradeloop-exam-file", types: [{ description: "Exam (PDF)", accept: { "application/pdf": [".pdf"] } }] }); if (!hs) return;
     for (const h of hs) { await putFile(AU.adir, h.name, await h.getFile()); log(`author: copied ${h.name} into the author folder`); } await author(AU.adir); };
 }
 // the correction round, said the same way wherever it is used
@@ -1591,7 +1591,7 @@ async function step0(adir) {
   $("s0Box").onclick = () => figureScreen(true);
   if ($("s0None")) $("s0None").onclick = async () => { await putFile(adir, "figures_checked.json", noFigures()); log("author: no figures in this exam"); await step0(adir); };
   $("s0Add").onclick = async e => { if (e) e.preventDefault();
-    let hs; try { hs = await window.showOpenFilePicker({ multiple: true, id: "gradeloop-exam-file", types: [{ description: "Exam (PDF or Word)", accept: { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/msword": [".doc"] } }] }); } catch (e) { return; }
+    const hs = await GLW.pick("file", { multiple: true, id: "gradeloop-exam-file", types: [{ description: "Exam (PDF or Word)", accept: { "application/pdf": [".pdf"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"], "application/msword": [".doc"] } }] }); if (!hs) return;
     for (const h of hs) { await putFile(adir, h.name, await h.getFile()); log(`author: copied ${h.name} into the author folder`); }
     await step0(adir);
   };
