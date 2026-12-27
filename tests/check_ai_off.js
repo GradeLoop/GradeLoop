@@ -54,6 +54,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       if (ai) for (const c of ["Claude", "Gemini"]) await p.evaluate(c => { const e = document.querySelector(`[data-chat="${c}"]`); if (!e.checked) e.click(); }, c);
       await next("persona"); await p.waitForTimeout(200); out.privacy = await words("privacy");
       await p.click('[data-go="protections"]'); await p.waitForTimeout(100); out.protections = await words("protections"); await p.click("#v-protections [data-go]"); await next("privacy"); await p.waitForTimeout(200);
+      await p.evaluate(async () => { ui.prepared = await (await navigator.storage.getDirectory()).getDirectoryHandle("prep99", { create: true }); fill(); });      // chosen first (item 8; check_folder_first.js)
       out.exam = await words("exam");
       await p.fill("#e_course", "ZZ 999"); await p.fill("#e_term", "Winter 2027"); await p.fill("#e_title", name); await p.selectOption("#e_solved", "me"); await p.selectOption("#e_drafted", "me"); await p.click("#bCreate"); await p.waitForTimeout(900);
       await next("exam"); await p.waitForTimeout(300); out.grading = await words("grading"); await next("grading"); await p.waitForTimeout(400);

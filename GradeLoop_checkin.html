@@ -158,8 +158,13 @@
   <div class="box grid2" data-show="sourceAsk">
     <label for="e_source">How does your exam come in?</label><select id="e_source" data-p="exam.source" data-req="exam.source"><option value="" disabled>Choose</option><option value="prepared_folder">A prepared folder (exam, solutions and rubric, ready)</option><option value="author">Author, as before (GradeLoop formats it with you)</option></select>
   </div>
-  <div class="box grid2" data-show="workOnly">
-    <label for="e_due">Due date in Canvas</label><span><input type="date" id="e_due" data-p="exam.due"> <span class="muted">Not set yet? Leave it empty; you can set or change it on the board.</span></span>
+  <!-- Item 8 (coordinator, 27 December 2026, way A): a homework's or a lab's folder is chosen here, once. Its details fill the fields below,
+       which are not shown before; Bring in opens the same folder. -->
+  <div class="box hide" id="prepBox">
+    <button type="button" id="bPrepared" data-req="prepared">Choose your prepared folder</button> <span id="prepName"></span>
+    <p class="muted">Go into the folder, then press <b>Select Folder</b>. GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
+    <p class="muted">No folder yet? <a href="help.html?doc=prompts/stage1/PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>.</p>
+    <p class="err hide" id="prepMsg" role="alert"></p>
   </div>
   <div class="box grid2" data-show="whoAsk">
     <label for="e_solved">Who solved the solutions?</label><select id="e_solved" data-p="exam.solved_by.who" data-req="exam.solved_by.who"></select>
@@ -176,15 +181,20 @@
   <div class="box grid2" data-show="examFile">
     <label for="e_figs">Does your exam have figures?</label><select id="e_figs"><option value="">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select>
   </div>
+  <div id="fromFile">
   <h2>Read from the file. Correct anything wrong.</h2>
   <div class="box grid2">
     <label for="e_course">Course</label><input type="text" id="e_course" data-p="exam.course" data-req="exam.course">
     <label for="e_term">Term</label><input type="text" id="e_term" data-p="exam.term" data-req="exam.term">
     <label for="e_title">Title</label><input type="text" id="e_title" data-p="exam.title" data-req="exam.title">
   </div>
+  <div class="box grid2" data-show="workOnly">
+    <label for="e_due">Due date in Canvas</label><span><input type="date" id="e_due" data-p="exam.due"> <span class="muted">Not set yet? Leave it empty; you can set or change it on the board.</span></span>
+  </div>
   <div class="box grid2">
     <label for="e_folder">Exam folder</label><span><input type="text" id="e_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bCreate" data-req="create">Register the exam</button></span>
     <span></span><span class="err" id="eCreateMsg" role="alert"></span>
+  </div>
   </div>
   <p class="muted" id="createdLine"></p>
   <div data-show="examOnly">
@@ -363,6 +373,7 @@
 <script src="gl_record_of_use.js"></script>
 <script src="gl_checkin.js"></script>
 <script src="gl_steps.js"></script>
+<script src="gl_intake.js"></script>
 <script src="lib/pdf-lib/pdf-lib.min.js"></script>
 <script>
 "use strict";
@@ -499,6 +510,9 @@ function refresh() {
   GLW.sayWork(GLC.isWork(C) && view !== "which");      // a homework or a lab: its own words (G14)
   for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hide", !(GLC.show[el.dataset.show](C) || (el.dataset.show === "aiScope" && ui.scopeHere && C.grading.grade_in === "gradeloop")));      // the question answered None on this visit stays until the page is left, so None can be taken back
   if (view === "grading") GLC.fillDefaults(C);
+  // the prepared folder first (item 8): a new homework or lab; registered, its fields are there as before
+  const asksFolder = !dir && GLC.isWork(C) && !C.services.format_only; ui.folderFirst = asksFolder && !ui.prepared;
+  $("prepBox").classList.toggle("hide", !asksFolder); $("fromFile").classList.toggle("hide", ui.folderFirst); setText($("prepName"), ui.prepared ? ui.prepared.name : "");
   chatOptions($("g_sol"), [[GLC.ME, "I write them"]], C.grading.solutions_by);
   chatOptions($("g_rub"), [[GLC.EARLIER, "From an earlier exam"], [GLC.ME, "I write them"]], C.grading.rubric_items_by);
   const svc = C.grading.ai.service, tested = GLC.MODELS[svc];
@@ -638,6 +652,19 @@ async function pickExamFile() {
   ui.fileChosen = !!examFile;
   fill();
 }
+// Item 8: the prepared folder of a homework or a lab, chosen here once. Only the details of its questions file are read; what the file does
+// not say keeps what is in its field. The check of the folder, and the copy of it, are Bring in's.
+$("bPrepared").onclick = async () => {
+  const me = turn, h = await GLW.pick("folder", { mode: "read", id: "gradeloop-prepared" }); if (!h || me !== turn) return;
+  let r = null; const bad = t => { $("prepMsg").textContent = t; $("prepMsg").classList.toggle("hide", !t); }; bad("");
+  try { const files = {}; for await (const [n, e] of h.entries()) if (e.kind === "file" && !n.startsWith(".") && /\.md$/i.test(n)) files[n] = await (await e.getFile()).text(); r = GLI.detailsOf(files); }
+  catch (e) { if (me === turn) bad(`GradeLoop could not read the folder: ${e.message || e}. Choose it again.`); return; }
+  if (me !== turn) return;
+  if (!r.found) { bad('GradeLoop found no file with an "Assignment details" section. Choose your prepared folder again.'); return; }
+  ui.prepared = h;
+  for (const k of ["course", "term", "title", "due"]) if (r.details[k]) C.exam[k] = r.details[k];
+  fill();
+};
 // Create: GLC.createExam checks the answers first and makes nothing if they are refused
 // The check-in hands its exam folder to the step pages (ruling 11): the browser's remembered exam folder, exactly as
 // gl_workspace.js's folder bar sets it when an exam folder is chosen, so Print and Home offer to continue with it.
@@ -648,9 +675,10 @@ for (const id of ["e_folder", "f_folder"]) $(id).addEventListener("input", () =>
 async function create(nameInput) {
   createSay("");
   if (!parent) { createSay("First choose the folder that holds your exams, on GradeLoop's first screen."); return; }
-  const me = turn; let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
+  const me = turn, given = GLC.isWork(C) && ui.prepared; let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
   catch (e) { $(nameInput === "f_folder" ? "fCreateMsg" : "eCreateMsg").textContent = e.message; return; }
   if (me !== turn) return;
+  if (given) await GLW.DB.set("prepared-folder", { exam: r.dir.name, folder: given }); if (me !== turn) return;      // for Bring in, on this computer only
   dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames(); if (me !== turn) return; await rememberExamFolder(dir);
   GLW.where({ folder: dir });     // Where am I? from now on, on this page too, not only from the next one (Certifier, f12d9a6)
   fill();
@@ -729,7 +757,7 @@ function startNew() {
 };
 async function applyStartFrom() {
   if (!earlier.length || startFromPicked === $("startFrom").value) return;
-  startFromPicked = $("startFrom").value;
+  startFromPicked = $("startFrom").value; ui.prepared = null;      // other answers: the folder's details are read into them again
   const x = startFromPicked === "" ? earlier[0] : earlier[+startFromPicked];
   const me = turn, r = await readCheckin(x.h); if (me !== turn) return;
   if (startFromPicked === "") { C = GLC.startFresh(C.services, C.exam.kind, GLC.load(r.text).persona); examFile = null; ui.fileChosen = false; filledFrom = { name: x.name, all: false }; }

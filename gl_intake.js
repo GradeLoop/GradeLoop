@@ -279,6 +279,27 @@
     return out + escH(t.slice(i));
   }
 
+  // one file's text as GradeLoop reads it: no byte mark, no code block around it, no citation marks
+  function cleaned(text) {
+    let t = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    const fence = t.trim().match(/^```[^\n]*\n([\s\S]*)\n```$/); if (fence) t = fence[1] + "\n";
+    const cites = (t.match(CITE) || []).length; if (cites) t = t.replace(CITE, "");
+    return { t, fence: !!fence, cites };
+  }
+  // "Assignment details" or "Exam details" (spec section 2). Due: YYYY-MM-DD, a homework's or a lab's; a line that is no such date is
+  // not read. Exam date: stays in the file and is not read yet (coordinator, 27 December 2026).
+  function detailsIn(lines) {
+    const det = {};
+    for (const ln of lines) { const m = ln.match(/^\s*(?:[-*]\s*)?\**(title|course|term|instructor|due)\**\s*:\**\s*(.+)$/i); if (m) det[m[1].toLowerCase()] = m[2].trim(); }
+    if ("due" in det) { const d = det.due.match(/^\d{4}-\d{2}-\d{2}$/) ? new Date(det.due + "T00:00:00Z") : null; if (!d || isNaN(d) || d.toISOString().slice(0, 10) !== det.due) delete det.due; }
+    return det;
+  }
+  // For the check-in, before Bring in: the details in the folder's one questions file. files: { name: text }. found: how many there are.
+  function detailsOf(files) {
+    const q = Object.keys(files).filter(n => /\.md$/i.test(n)).map(n => [n, cleaned(files[n]).t]).filter(([n, t]) => role(n, t) === "exam");
+    return { found: q.length, details: q.length === 1 ? detailsIn(parse(q[0][1]).sections.details) : {} };
+  }
+
   // --- the gate (spec section 7; interface section 8) -----------------------------------------------------------
   // files: { name: text or bytes }, the folder's files by their path inside it ("figures/Q1_1.png").
   // opts.kind: the check-in's kind of work, "exam" (when absent), "homework" or "lab" (spec 0.7).
@@ -301,11 +322,9 @@
     // repairs first: what is read is the repaired copy (the folder itself is never changed)
     const texts = {};
     for (const n of md) {
-      let t = files[n].replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
-      const fence = t.trim().match(/^```[^\n]*\n([\s\S]*)\n```$/);
-      if (fence) { t = fence[1] + "\n"; repair("code-block", [n], [], `${n} was wrapped in a code block; GradeLoop read it without the wrapping.`); }
-      const c = (t.match(CITE) || []).length;
-      if (c) { t = t.replace(CITE, ""); repair("citation-marks", [n], [], `${c} citation mark${c === 1 ? "" : "s"} such as [cite: 2], left by a chat assistant, removed from ${n}.`); }
+      const { t, fence, cites: c } = cleaned(files[n]);
+      if (fence) repair("code-block", [n], [], `${n} was wrapped in a code block; GradeLoop read it without the wrapping.`);
+      if (c) { repair("citation-marks", [n], [], `${c} citation mark${c === 1 ? "" : "s"} such as [cite: 2], left by a chat assistant, removed from ${n}.`); }
       texts[n] = t;
     }
 
@@ -336,9 +355,7 @@
     const E = parsed[ex], units = E.leaves;
     const other = f => f ? new Map(parsed[f].leaves.map(u => [u.key, u])) : new Map();
     const S = other(sol), R = other(rub);
-    const det = {};
-    for (const ln of E.sections.details) { const m = ln.match(/^\s*(?:[-*]\s*)?\**(title|course|term|instructor)\**\s*:\s*(.+)$/i); if (m) det[m[1].toLowerCase()] = m[2].trim(); }
-    result.details = det;
+    result.details = detailsIn(E.sections.details);
     result.instructions = E.sections.instructions.join("\n").trim();
     result.reference = E.sections.reference.join("\n").trim();
     const noPts = [];
@@ -883,6 +900,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { FIGLINE, readTag, takesText, takesImage, isElectronic, MAX, rewritePoints, mathHTML, readZip, rubricMd, zipChecks, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { FIGLINE, readTag, takesText, takesImage, isElectronic, MAX, rewritePoints, mathHTML, readZip, rubricMd, zipChecks, detailsOf, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

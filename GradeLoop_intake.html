@@ -227,18 +227,27 @@ async function openExam(h) {
     try { await openVersion(k); drawNext(); } catch (e) { show("gate"); gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not open this exam's record: ${e.message || e}.`); }
     return; }
   drawNext();
-  if (copy && !(await GLW.isEmptyDir(copy))) { const saved = await jsonOf(h, "record", "gate.json"); roles = (saved && saved.choices) || {}; await check(false); }
-  else show("folder");
+  if (copy && !(await GLW.isEmptyDir(copy))) { const saved = await jsonOf(h, "record", "gate.json"); roles = (saved && saved.choices) || {}; await check(false); return; }
+  // chosen at the check-in (item 8): opened here without asking again, or, when the browser wants it, after one press and Allow
+  given = null; if (isWork()) { const g = await GLW.DB.get("prepared-folder"); if (g && g.exam === h.name) given = g.folder; }
+  $("folderPick").textContent = given ? `Open ${given.name}` : CHOOSE; show("folder");
+  let ok = false; try { ok = !!given && (await given.queryPermission({ mode: "read" })) === "granted"; } catch (e) { given = null; $("folderPick").textContent = CHOOSE; }
+  if (ok) await openGiven();
 }
 
 // ------------------------------------------------------------------ the folder (B1)
+let given = null;   // the folder chosen at the check-in, until it is opened here
+const CHOOSE = $("folderPick").textContent;
+async function openGiven() { src = given; given = null; $("folderPick").textContent = CHOOSE; roles = {}; await take();
+  const copy = await dirOf(root, "record", "pre_prepared"); if (copy && !(await GLW.isEmptyDir(copy))) await GLW.DB.set("prepared-folder", null); }      // copied: the browser keeps no reference to it
 $("gateOther").onclick = () => $("folderPick").onclick();      // after a stop: the same choice as on the first screen (W8)
 $("folderPick").onclick = async () => {
+  if (given) { if (await GLW.permit(given, "read")) return inTurn(openGiven); given = null; $("folderPick").textContent = CHOOSE; return; }
   const h = await GLW.pick("folder", { mode: "read", id: "gradeloop-prepared" }); if (!h) return;
   await inTurn(async () => { src = h; roles = {}; await take(); }); };
 $("gateAgain").onclick = async () => {
   if (src) return inTurn(take);
-  // the original folder is not open in this tab: choose it again (GradeLoop never keeps a handle to it)
+  // the original folder is not open in this tab: choose it again
   show("folder"); };
 
 // the folder's Markdown files, images and PDFs (a reference sheet, spec 0.6): at its top, and images in a figures folder

@@ -386,6 +386,7 @@
   function reds(c, page, ui = {}) {
     const out = [...missing(c, page).filter(m => !(m.path === "exam.file" && ui.fileChosen) && !(m.path === "exam.folder_name" && !ui.created))
       .map(m => ({ key: m.path, text: m.label })), ...problems(c, page).map(p => ({ key: p.path, text: p.text })), ...forbiddenOn(c, page, ui.classNames || [])];
+    if (page === "exam" && ui.folderFirst) return [{ key: "prepared", text: "Choose your prepared folder" }, ...out];      // item 8: the folder first; Register comes after it
     if ((page === "exam" || page === "format") && !ui.created) out.push({ key: "create", text: "Register the exam" });
     if (page === "before") {
       if (!ui.scans) out.push({ key: "scans", text: "Select this folder: the scans" });

@@ -29,7 +29,7 @@ File names are your choice: GradeLoop goes by what each file contains, shows you
 
 From the top:
 - **"Changes made"**: a table of every change made to your original wording, kept as the record and never printed. A section "Notes for the instructor" may come before it; it is never printed either.
-- **"Exam details"** (or "Assignment details"): title, course, term, instructor. GradeLoop takes these from its own check-in; this section is a fallback.
+- **"Exam details"** (or "Assignment details"): title, course, term, instructor, one on a line. "Assignment details" may also hold `Due: YYYY-MM-DD`, the due date in Canvas. For a homework or a lab, GradeLoop reads title, course, term and the due date at its check-in, when you choose the folder, and you correct anything wrong there. For an exam, GradeLoop takes them from its own check-in, and this section is a fallback; "Exam details" may hold `Exam date: YYYY-MM-DD`, which is kept in the file but not read yet.
 - **"Instructions"** (optional): printed on page 2 of an exam's booklet, or shown at the top of an assignment.
 - **The questions**, in order.
 - **"Reference material"** (optional), at the end.
