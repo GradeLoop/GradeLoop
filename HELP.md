@@ -120,6 +120,7 @@ Each page shows in red what is still missing. Four points the pages do not make 
 
 - **Chat assistants:** AI help with solutions and rubrics needs **two different** ones, one to solve and one to check.
 - **Exam folder:** give the exam folder a short name, for example `DEMO101_final`. You choose your prepared folder later, at **Bring in your exam**.
+- **Who solved the solutions, and who drafted the rubric:** asked once, for a prepared folder. The approval screen shows your answers, and the exam's record keeps them.
 - **AI provider:** under the AI provider you choose, the check-in says in one line what that AI provider keeps (see **Choosing an AI provider**).
 
 **The agreement:** read every line before signing.
@@ -130,8 +131,8 @@ Four protections keep students' names and work safe. All are on by default; you 
 
 | Protection | Who | What happens |
 |---|---|---|
-| Check the questions | GradeLoop | Before printing, every question is checked for wording that asks for personal information |
-| Look for names in answers | GradeLoop | Before anything goes to an AI provider, every answer is checked on your computer for a name, ID or email |
+| Check the questions | GradeLoop | Before printing, every question is checked for wording that asks for personal information. Always on for a homework or lab |
+| Look for names in answers | GradeLoop | Before anything goes to an AI provider, every answer is checked on your computer for a name, ID or email. Always on for a homework or lab |
 | One copy of the class list | You | The class list lives in the exam folder only; you delete every other copy |
 | Keep full scans safe for grade challenges | You | The full scans stay in the exam folder; at Return, GradeLoop reminds you to delete them |
 
@@ -167,7 +168,7 @@ You can come back to **Who grades** and change your answers at any time, also af
 
 ### Print
 
-**Check the questions** (when that protection is on): GradeLoop's rules flag any question that asks for personal information. Press **Copy the prompt**, give the prompt to a chat assistant, paste the chat assistant's whole reply back, then decide each flagged question and press **Sign off and save**.
+**Check the questions** (when that protection is on): GradeLoop's rules flag any question that asks for personal information. Press **Copy the prompt**, give the prompt to a chat assistant, paste the chat assistant's whole reply back, then decide each flagged question and press **Sign off and save**. In a homework or lab, a question that asks for a name, partner, student ID, email, phone number, address or date of birth cannot be signed off. Reword it, and check again.
 
 **The proof** shows booklet 1 as booklet 1 will print. Read every page, then press **Approve and make the print file**.
 
@@ -200,6 +201,10 @@ An exam kept for the instructor is graded with the others, but not returned unti
 ## Check for names
 
 Check for names looks at every answer, on the instructor's computer, for a name, a student ID or an email address a student wrote, and holds any answer where one is found, so that nothing like that is ever sent to the AI provider. Check for names uses a small AI model on that computer (Ollama); nothing leaves the computer.
+
+**Typed answers of a homework or lab** get two more checks, also on your computer. Each is compared with your class list, and each is searched for labels such as "Partner:" or "Student ID". An answer that matches is held for you to look at. For a homework or lab the check cannot be switched off, and it needs the class list: without one, no typed answer is sent.
+
+**Expect some false alarms in programming work.** An answer that mentions an email address, or a line that starts with "Name", is held. Press **Clear: a false alarm** and it is sent as usual.
 
 Check for names opens on the **blank answer boxes** found. Blank boxes are neither checked nor sent. Press **Look them over** or **Go ahead without looking**; either starts the check, and your choice is recorded with your name and the time.
 
