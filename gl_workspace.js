@@ -1043,7 +1043,7 @@
   // Kept in the exam folder (project.json), so it travels with the folder; until it is set, a name is suggested from the
   // exam (course, title, term). An assistant grader package carries it in package.json. It must never hold student information.
   let projH = null, projKind = null, projEditing = false;
-  const projBase = BROWSER ? document.title : "";
+  const projBase = BROWSER ? document.title : "", titleOf = t => workSeen ? workText(t) : t;
   async function project(h) {
     if (!h) return { name: "", set: false };
     const p = await jsonOf(h, "project.json"); if (p && String(p.name || "").trim()) return { name: String(p.name).trim(), set: true };
@@ -1070,15 +1070,15 @@
     const el = projEl(); if (!el || projEditing) return;
     let h = projH, k = projKind;
     if (!h) { const f = await whereFolder(); if (f && !f.closed) { h = f.h; k = "exam"; } }
-    if (!h) { el.classList.add("hide"); document.title = projBase; return; }
+    if (!h) { el.classList.add("hide"); document.title = titleOf(projBase); return; }
     // after a check-in the exam is named by it: its title and term, nothing to keep or change here (addendum 2, A9)
     const ck = k === "exam" ? await checkin(h) : null;
     if (ck) { let n = h.name; try { n = GLCx().examName(GLCx().load(ck)) || h.name; } catch (e) { /* unreadable: the folder's name */ }
-      if (projEditing) return; el.classList.remove("hide"); el.innerHTML = `<b>${esc(n)}</b>`; document.title = n + " | " + projBase; return; }
+      if (projEditing) return; el.classList.remove("hide"); el.innerHTML = `<b>${esc(n)}</b>`; document.title = titleOf(n + " | " + projBase); return; }
     let P; try { P = await project(h); } catch (e) { return; }
     if (projEditing) return;
     const canEdit = k === "exam" || k === "empty";
-    el.classList.remove("hide"); document.title = P.name ? P.name + " | " + projBase : projBase;
+    el.classList.remove("hide"); document.title = titleOf(P.name ? P.name + " | " + projBase : projBase);
     el.innerHTML = `<em class="glw-pl">Project:</em> <b>${esc(P.name)}</b>${P.set ? "" : ' <em class="glw-sug">suggested</em>'}` +
       (canEdit ? (P.set ? "" : ' <button type="button" class="glw-pkeep">Keep</button>') + ' <button type="button" class="glw-pedit">Change</button>' : "");
     const keep = el.querySelector(".glw-pkeep"); if (keep) keep.onclick = async () => { await setProject(h, P.name); projDraw(); };
@@ -1109,7 +1109,7 @@
     .glw-head b { font-weight:400; color:#4C4C4C; margin-left:6px; }
     .glw-x { background:none; border:0; font-size:26px; line-height:1; cursor:pointer; color:#022851; padding:0 4px; }
     .glw-body { padding:8px 14px 16px; } .glw-body p { margin:8px 0; }
-    .glw-nextline { font-weight:600; color:#C10230; } .glw-nextline .glw-on { font-weight:400; font-size:13.5px; color:#4C4C4C; } .glw-nextline a { color:#C10230; } .glw-alldone { color:#266041; }
+    .glw-nextline { font-weight:700; color:#1d1d1f; } .glw-nextline .glw-on { font-weight:400; font-size:13.5px; color:#4C4C4C; } .glw-nextline a { color:#022851; } .glw-alldone { color:#266041; }
     .glw-list { list-style:none; padding:0; margin:6px 0; } .glw-list > li { display:flex; gap:8px; padding:7px 6px; border-radius:6px; border-left:4px solid transparent; }
     .glw-list > li + li { margin-top:2px; } .glw-i { width:16px; flex:none; text-align:center; font-weight:700; }
     .glw-list a { color:inherit; font-weight:600; text-decoration:none; } .glw-list a:hover { text-decoration:underline; }
@@ -1128,7 +1128,7 @@
     .glw-sub { list-style:none; padding:4px 0 0; margin:0; font-size:13.5px; } .glw-sub li { padding:1px 0; } .glw-sub .done, .glw-sub .done .glw-i { color:#266041 !important; } .glw-sub .later, .glw-sub .later .glw-i { color:#4C4C4C !important; } .glw-sub .glw-i { display:inline-block; width:16px; }
     .glw-foot { font-size:13px; color:#4C4C4C; border-top:1px solid #E5E5E5; padding-top:8px; } .glw-foot a { color:#022851; }
     @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a, .glw-links a { color:#B3C1D1; } .glw-top { border-color:#33363b; }
-      .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a, .glw-nextline, .glw-nextline a { color:#ff8a80; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } }
+      .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a { color:#ff8a80; } .glw-nextline, .glw-nextline a { color:#fff; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } }
     @media print { #glwBtn, #glwPanel { display:none; } html.glw-dock { padding-right:0; } }`;
   if (BROWSER) { const wst = document.createElement("style"); wst.textContent = WCSS; document.head.appendChild(wst); }
   const PCSS = `#glwProj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:15px; color:#022851; }
@@ -1166,7 +1166,7 @@
     [/Nothing written in the box/g, "Nothing in the picture"], [/see the whole box/g, "see the whole picture"], [/\bGraded exams:/g, "Graded assignments:"], [/\bwith no exam\b/g, "with no file"], [/(\d) no exam\b/g, "$1 no file"],
   ];
   const workText = t => WORK_WORDS.reduce((s, [a, b]) => s.replace(a, b), t);
-  const OWN_WORDS = "script, style, textarea, pre, code, .typedans, .reading, [data-gl-own]", WORK_ATTR = ["title", "aria-label", "data-t"];
+  const OWN_WORDS = "script, style, textarea, pre:not(.glt-out), code, .typedans, .reading, [data-gl-own]", WORK_ATTR = ["title", "aria-label", "data-t"];
   let workSeen = null, workOff = [];      // workOff: what was changed, to put an exam's words back when an exam is opened next
   function sayWork(on) {
     if (!BROWSER || !!on === !!workSeen || !document.body) return;
