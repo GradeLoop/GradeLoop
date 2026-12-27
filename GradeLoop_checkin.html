@@ -25,6 +25,7 @@
   input[type=text], input[type=number], select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); }
   textarea { width:100%; min-height:120px; font-size:14px; }
   .tog.plain .tog-t { background:#9aa1a9; }
+  #protSwitches .tog input:checked + .tog-t { background:var(--ok); }      /* N20: a protection that is on is green; off is orange, as in gl_style.css */
   .togs { display:flex; flex-direction:column; gap:8px; }
   /* red, green and grey (.need, .isdone): gl_style.css, set by GLW.need (phase 2b, item 2) */
   /* the booklet: one box per page of this route, done filled, the current page outlined in gold (rule 2) */
