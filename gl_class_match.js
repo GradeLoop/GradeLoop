@@ -9,7 +9,7 @@
 //
 // A name counts as a whole word, in any case, accents aside. A name of two letters, or one that is also an ordinary word
 // (COMMON), counts only when it starts with a capital letter: otherwise a class with a student called Will would have
-// every "will" held. A name followed by 's ("Avery's figure") is a person's, so it counts in any case, these words too. A single letter (an initial) does not count. In the browser: window.GLN; in Node: require.
+// every "will" held. A name followed by 's ("Avery's figure") counts as the name. A single letter (an initial) does not count. In the browser: window.GLN; in Node: require.
 "use strict";
 (function (root) {
   // COMMON: the published list. Names that are also ordinary words, or words of the subjects taught (ruling of 26 December 2026, 18:40)
@@ -52,11 +52,9 @@
   // a run of letters (O'Brien with its own apostrophe), then a straight or curly apostrophe and an s that ends the word
   const OWNER = /(\p{L}[\p{L}\p{M}'\u2018\u2019\u02BC`]*?)['\u2018\u2019\u02BC\u2032\uFF07`]s(?![\p{L}\p{M}])/giu;
   function matches(text, list) {
-    const owners = [];      // "Avery's figure": the name without its 's, read before the apostrophes go
     const t = fold(String(text || "").replace(/\\[a-zA-Z]+/g, m => " ".repeat(m.length))      // \min and \sin are mathematics, not names
-      .replace(OWNER, (m, w) => { owners.push(...wordsOf(w)); return w + " "; }));
+      .replace(OWNER, "$1 "));      // "Avery's figure" names Avery: the 's goes before the apostrophes do
     const all = t.match(/\p{L}+/gu) || [], any = new Set(all.map(x => x.toLowerCase())), capital = new Set(all.filter(x => /^\p{Lu}/u.test(x)).map(x => x.toLowerCase()));
-    for (const x of owners) { any.add(x.toLowerCase()); capital.add(x.toLowerCase()); }
     const run = all.map(x => x.toLowerCase()), glued = new Set(run), low = t.toLowerCase(), digits = low.replace(/(?<=\d)[\s.\-]+(?=\d)/g, "");
     // CamelCase: "PriyaShah" is one run of letters, two names
     for (const x of t.match(/\p{Lu}\p{Ll}+/gu) || []) { any.add(x.toLowerCase()); capital.add(x.toLowerCase()); }
