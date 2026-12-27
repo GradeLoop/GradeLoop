@@ -55,6 +55,13 @@
   }
   // Print booklets follows "What is it?" (coordinator, 24 December 2026, 23:05): off when it becomes homework or a lab, and
   // back as it was when it becomes an exam again. mem holds the tick as it was, on the page only; was: published before the change.
+  // E163: a homework or a lab comes in as a prepared folder, and is not asked how. An exam is asked; what it had said is kept in mem
+  // while the kind is something else. A homework already made with Author stays as it was made. wasWork: before the kind was changed.
+  function kindFollows(c, mem, wasWork) {
+    if (isWork(c) && !wasWork) { mem.sourceWas = c.exam.source; c.exam.source = "prepared_folder"; }
+    else if (!isWork(c) && wasWork && "sourceWas" in mem) { c.exam.source = mem.sourceWas; delete mem.sourceWas; }
+    return c;
+  }
   function printFollows(c, mem, was = false) {
     const now = GLW.isOnline(c), kept = "printWas" in mem;
     if (now && !was && !kept) { mem.printWas = c.services.print; c.services.print = false; }
@@ -159,6 +166,7 @@
   function settle(c) {
     c.format = FORMAT;
     c.exam.printing.booklets = booklets(c);
+    if (isWork(c) && !c.exam.source) c.exam.source = "prepared_folder";      // E163
     c.return = { ...(isObj(c.return) ? c.return : {}), learning_system: c.persona.learning_system };
     // Student privacy skipped by the route (no student work): saved at Maximum (design v2, page 3)
     if (!c.services.format_only && !studentWork(c)) c.privacy.level = "maximum";
@@ -271,6 +279,7 @@
     // the services: Grade's switch "with AI suggestions", shown only when Grade is ticked
     aiSuggestions: c => !!c.services.grade,
     // the prepared-folder route: no exam file and no figures question (André Knoesen, 18:36)
+    sourceAsk: c => !isWork(c) || c.exam.source === "author",      // E163: asked of an exam; a homework made with Author shows what it was
     examFile: c => c.exam.source === "author",      // N21: nothing of the Author route before it is chosen
     kindChosen: c => !!c.exam.kind,                 // N18: the kind of work is asked first; the services follow it
     workOnly: c => isWork(c), examOnly: c => !!c.exam.kind && !isWork(c),
@@ -288,7 +297,7 @@
   const REQUIRED = [
     // [path, page, label, applies(c)]
     ["persona.name", "persona", "Name", () => true],
-    ["exam.source", "exam", "How does your exam come in?", c => !c.services.format_only],
+    ["exam.source", "exam", "How does your exam come in?", c => !c.services.format_only && show.sourceAsk(c)],
     ["exam.kind", "services", "What is it?", c => !c.services.format_only],
     ["exam.solved_by.who", "exam", WHO_WHY, c => show.whoAsk(c)], ["exam.solved_by.name", "exam", WHO_WHY, c => show.solvedOther(c)],
     ["exam.drafted_by.who", "exam", WHO_WHY, c => show.whoAsk(c)], ["exam.drafted_by.name", "exam", WHO_WHY, c => show.draftedOther(c)],
@@ -383,7 +392,7 @@
   }
   // The one line beside a held Next, and in the box that needs the change (N19): the first thing to do. A sentence is said as it is
   // written; the name of a field, or of a button to press, comes after "Still to do".
-  const holdLine = R => !R.length ? "" : /[.?!]$/.test(R[0].text) && !/^(What is it|How does your exam come in|Does your exam)/.test(R[0].text) ? R[0].text : `Still to do: ${R[0].text}`;
+  const holdLine = R => !R.length ? "" : R[0].key === "exam.kind" ? "Choose what it is: an exam, homework or a lab." : /[.?!]$/.test(R[0].text) && !/^(What is it|How does your exam come in|Does your exam)/.test(R[0].text) ? R[0].text : `Still to do: ${R[0].text}`;
   // The booklet (rule 2): one box per page of the route as it is now, so it follows every Services switch at once
   // (the Certifier's T21a, T21d). view: the page shown; 3b counts as Student privacy; the agreement fills every box.
   function booklet(c, view) {
@@ -545,7 +554,8 @@
   function startFrom(prev, services, { folder = "", sha256 = "", kind = "" } = {}) {
     const c = load(prev);
     if (services) c.services = clone(services);
-    if (kind && kind !== c.exam.kind) { if (isWork(c) !== (kind !== "exam")) c.exam.source = ""; c.exam.kind = kind; }
+    if (kind && kind !== c.exam.kind) { if (isWork(c)) c.exam.source = ""; c.exam.kind = kind; }
+    if (isWork(c)) c.exam.source = "prepared_folder";      // E163, also when the earlier homework was made with Author
     c.exam = { ...c.exam, file: "", course: "", term: "", title: "", due: "", folder_name: "", solved_by: null, drafted_by: null,      // asked again: another folder (G16)
       printing: { ...c.exam.printing, students: null, extra_copies: null, booklets: null } };
     c.agreement = null; c.saved_at = ""; c.saved_by = "";
@@ -831,7 +841,7 @@ My change:
   // A choice of "Start from the answers of": "<title>, <term> (<folder name>)"
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
-  const GLC = { holdLine, ticksFor, whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
+  const GLC = { holdLine, kindFollows, ticksFor, whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
     blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,

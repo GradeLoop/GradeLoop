@@ -1,0 +1,28 @@
+# Preparing a homework or lab for GradeLoop: a suggested route
+
+GradeLoop publishes a homework or lab assignment to students, takes in what they hand in through the Student Submission app, and grades it. It does not write the assignment. It needs the assignment as one folder of plain files, the same form as an exam, described in `prompts\stage1\GRADELOOP_INPUT_SPEC_v0.7.md`. How you make the folder is up to you. If you already have your own way, keep it.
+
+The route below is the exam route in [Preparing an exam for GradeLoop](PREPARING_AN_EXAM_FOR_GRADELOOP.md), with the same prompts. Read that guide for the steps; this page says only what is different for a homework or lab.
+
+## What GradeLoop needs from you
+
+One folder holding:
+
+| File | What it is |
+|---|---|
+| `<assignment>.md` | The assignment as Markdown (plain text with simple marks for headings, and LaTeX for mathematics) |
+| `figures\` | One image per figure, named `Q1_1.png` and so on, matching the assignment file |
+| `Solutions.md` | A worked solution and final answer for every part |
+| `<assignment>_rubric.md` | A grading rubric for every part |
+
+## What is different from an exam
+
+1. **Nothing is printed.** There is no booklet, no front page and no answer space on paper. Students open the assignment in the Student Submission app and hand in through your learning system.
+2. **Say it is an assignment when you start.** The prompts are written for an exam. At step 2, type: "Follow the attached instructions. This is a homework assignment, not an exam: read 'exam' as 'assignment' throughout." Do the same in every later step.
+3. **Each answer can say how it arrives.** At the end of a part's heading you may add a tag: `[typed]`, `[typed, at least 50 words]`, `[image]`, `[image, up to 3]`, or `[typed and image]`. With no tag, GradeLoop takes the part as typed and shows you which parts it filled in, so you can change any of them on the answer-unit screen. You do not have to add tags in the chat.
+4. **The limits for an assignment.** A typed answer holds at most about 800 words; a part takes at most 5 images, and the whole assignment at most 8; no code, file uploads or MATLAB Grader answers. GradeLoop's check names any part beyond these and says why.
+5. **"Assignment details"** takes the place of "Exam details" at the top of the file. GradeLoop fills the course, term and instructor from its own check-in, so this section is only a fallback.
+
+## Bring the folder to GradeLoop
+
+At check-in, choose homework or lab. Then, on Bring in your assignment, choose the folder. GradeLoop checks the whole folder before it does anything with it, and gives a plain list of anything to fix. Once you approve the solutions and rubric, the next step is Publish.

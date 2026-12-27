@@ -1189,7 +1189,7 @@
     [/Check each against the handwriting/g, "Check each against the student's answer"], [/graded from the handwriting/g, "graded from the student's answer"],
     [/Read the handwriting \(OCR\)/g, "Read the answers"], [/^ the handwriting \(OCR\)/g, " the answers"], [/each handwritten answer/g, "each answer"], [/ Blank space below the writing is not shown in the list; each answer is sent whole\./g, " Each answer is sent whole."],
     [/Nothing written in the box/g, "Nothing in the picture"], [/see the whole box/g, "see the whole picture"], [/\bGraded exams:/g, "Graded assignments:"], [/\bwith no exam\b/g, "with no file"], [/(\d) no exam\b/g, "$1 not handed in"],
-    [/Because the exam folder holds student records/g, "Because the assignment folder holds student records"],
+    [/\bKeep full scans safe for grade challenges/g, "Keep the files students handed in safe for grade challenges"], [/Because the exam folder holds student records/g, "Because the assignment folder holds student records"],
     // the check-in and the folder brought in (N18, N21, N22, N27, 27 December 2026)
     [/\bHow does your exam come in\?/g, "How does your assignment come in?"], [/^A prepared folder \(exam, solutions/g, "A prepared folder (assignment, solutions"], [/, into this exam's folder, under/g, ", into this assignment's folder, under"],
     [/\bholds your exam, (its )?solutions/g, "holds your assignment, $1solutions"], [/\bA different folder means a new exam\./g, "A different folder means a new assignment."],

@@ -110,8 +110,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       await p.evaluate(() => Object.isFrozen(GLI.last) && Object.isFrozen(GLI.last.gate) && GLI.last.gate.ok === true));
 
     // B2: a fault in the person's own folder, then Check the folder again
-    await p.evaluate(async P => { const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(P)).getDirectoryHandle("figures"); await f.removeEntry("Q2_1.png"); }, PREP);
-    await p.click("#gateAgain"); await gateDone();
+    await p.evaluate(async P => { const f = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(P)).getDirectoryHandle("figures"); await f.removeEntry("Q2_1.png"); window.__pick.push(P); }, PREP);
+    await p.click("#gateOther"); await until(() => document.querySelectorAll("#gateList li[data-kind=stop]").length > 0); await gateDone();
     let L = await list(); g = await readJSON("record/gate.json");
     check("I8 a figure with no image: the stop figure-no-image, its words on screen; Check the folder again is the one main button, Continue is not offered (N6, N14)",
       L.length === 1 && L[0][0] === "stop" && L[0][1] === "figure-no-image" && L[0][4].length > 40 && /Q2_1/.test(L[0][4]) && await marks()

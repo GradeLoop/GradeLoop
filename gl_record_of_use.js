@@ -39,6 +39,8 @@
     ["one_class_list", "One copy of the class list"],
     ["keep_scans", "Keep full scans safe for grade challenges"],
   ];
+  // a homework or a lab has no scans: that protection has its own name there, on the pages (gl_workspace.js, the table of words) and in the record (27 December 2026, 06:40)
+  const nameFor = exam => ([k, l]) => k === "keep_scans" && exam && exam.kind && exam.kind !== "exam" ? "Keep the files students handed in safe for grade challenges" : l;
   const LOCKED = ["check_questions", "names_check"], work = exam => !!exam && (root.GLW || require("./gl_workspace.js")).isOnline({ exam });
   function protectionsOn(privacy, exam) {
     const p = privacy || {}, on = {}, locked = work(exam) ? LOCKED : [];
@@ -59,10 +61,10 @@
   // kept_on, for the record only (the summary's list of fields is closed).
   function checkinFacts(c, file = c) {
     if (!c || typeof c !== "object") return null;
-    const p = c.privacy || {}, on = protectionsOn(p, c.exam), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), off = PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l), said = (file && file.privacy) || {};
+    const p = c.privacy || {}, on = protectionsOn(p, c.exam), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), off = PROTECTIONS.filter(([k]) => !on[k]).map(nameFor(c.exam)), said = (file && file.privacy) || {};
     return { checkin_saved_at: c.saved_at || "", checkin_saved_by: c.saved_by || "",
       privacy_level: fmt || !PROTECTIONS.some(([k]) => k in p) ? "" : off.length ? "custom" : "maximum", protections_off: fmt ? [] : off,
-      kept_on: fmt ? [] : PROTECTIONS.filter(([k]) => on[k] && said[k] === false).map(([, l]) => l),
+      kept_on: fmt ? [] : PROTECTIONS.filter(([k]) => on[k] && said[k] === false).map(nameFor(c.exam)),
       agreement_signed_at: a ? a.signed_at || "" : "", agreement_signed_by: a ? a.signed_by || "" : "" };
   }
 

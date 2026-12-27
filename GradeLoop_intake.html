@@ -34,7 +34,7 @@
   <p><button type="button" class="linkish" data-zip-pick>Or choose a zip GradeLoop gave you</button></p>
   <ol id="zipCheckFolder" class="hide"></ol>
   <p class="muted" data-gl-oneline>GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
-  <p class="muted">No folder yet? <a href="help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>: one suggested route, with its prompts, in the GradeLoop folder under <code>prompts\stage1</code>.</p>
+  <p class="muted">No folder yet? <a id="howTo" href="help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>: one suggested route, with its prompts, in the GradeLoop folder under <code>prompts\stage1</code>.</p>
   <details data-gl-why><summary>What happens and why</summary>
     <p>The folder holds your exam, its solutions and its rubric as Markdown files, and any figures as images (the specification is in the GradeLoop folder, under <code>prompts\stage1</code>). GradeLoop goes by what each file contains, not by its name.</p>
     <p>GradeLoop copies the Markdown files and the images, byte for byte, into this exam's folder, under <code>record\pre_prepared</code>, and works from that copy. It then checks the copy, exactly and the same way every time, and lists anything to fix. Nothing about any student is in this folder.</p>
@@ -208,6 +208,7 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: h => {
 let WHO = null;   // who grades, as the exam folder has it (GLW.whoGrades)
 async function openExam(h) {
   root = h; ci = await GLW.checkin(h); GLW.sayWork(isWork()); WHO = await GLW.whoGrades(h);
+  $("howTo").href = "help.html?doc=prompts/stage1/PREPARING_AN_" + (isWork() ? "ASSIGNMENT" : "EXAM") + "_FOR_GRADELOOP.md";      // G29: each kind its own route
   const source = ci && ci.exam && ci.exam.source;
   $("route").textContent = source === "prepared_folder" || !ci ? "" : "This exam's check-in chose Author. You can still bring in a prepared folder here.";
   // opened from Grade (Choose or Change who grades): this screen, for any exam graded here, one with no intake record too (E106)

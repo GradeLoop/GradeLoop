@@ -43,12 +43,14 @@ li{margin:4px 0}
 // page, and a picture of GradeLoop's own, from docs/, on a line by itself.
 // help.html?doc=GRADESCOPE.md shows another of the documents below instead; only these, read from the GradeLoop folder.
 const DOCS = { "HELP.md": "GradeLoop help", "GRADESCOPE.md": "Grading in Gradescope: good practice", "VERIFYING.md": "Verifying GradeLoop",
-  "prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md": "Preparing an exam for GradeLoop" };
+  "prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md": "Preparing an exam for GradeLoop",
+  "prompts/stage1/PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md": "Preparing a homework or lab for GradeLoop" };
 const isDoc = f => Object.prototype.hasOwnProperty.call(DOCS, f);
 const DOC = isDoc(new URLSearchParams(location.search).get("doc")) ? new URLSearchParams(location.search).get("doc") : "HELP.md";
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // a link to one of DOCS opens it on this page; a web address opens as written; any other target is shown as text only
-const link = (t, u) => { const [f, h] = u.split("#"), hash = h ? "#" + h.replace(/[^a-z0-9-]/gi, "") : "";
+// (a document names one beside it by its file name alone, as GitHub reads it)
+const link = (t, u) => { const [f0, h] = u.split("#"), beside = DOC.replace(/[^/]*$/, "") + f0, f = f0 && !isDoc(f0) && isDoc(beside) ? beside : f0, hash = h ? "#" + h.replace(/[^a-z0-9-]/gi, "") : "";
   if (isDoc(f)) return `<a href="help.html${f === "HELP.md" ? "" : "?doc=" + f}${hash}">${t}</a>`;
   if (!f && h) return `<a href="${hash}">${t}</a>`;
   if (/^https:\/\/[A-Za-z0-9./_#?=&;:%-]+$/.test(u)) return `<a href="${u}">${t}</a>`;
