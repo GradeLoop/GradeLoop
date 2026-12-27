@@ -99,7 +99,7 @@
   <div class="box ticks" id="ticks"></div>
   <h2>Your path</h2>
   <div class="pathrow" id="svcPath" aria-label="Your path"></div>
-  <div class="box grid2" id="startFromRow"><label for="startFrom">Copy the check-in details of</label><span><select id="startFrom"></select><br><span class="muted">Your questions, solutions and rubric come in later, at Bring in.</span></span></div>
+  <div class="box grid2" id="startFromRow"><label for="startFrom">Copy the check-in details of</label><span><select id="startFrom"></select><br><span class="muted" id="startFromSay"></span></span></div>
   </div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="services" role="status"></span></div>
 </section>
@@ -532,6 +532,7 @@ function refresh() {
   // "Start from the answers of": only for a new exam, when the exams folder holds an earlier one (finding 8)
   setText($("svcHead"), !C.exam.kind ? "What are you setting up?" : `How can GradeLoop help with your ${GLC.isWork(C) ? "assignment" : "exam"}?`);
   $("startFromRow").classList.toggle("hide", !(mode === "new" && earlier.length));
+  $("startFromSay").textContent = GLW.isOnline(C) ? "The questions come from your prepared folder; Bring in copies them." : "Your questions, solutions and rubric come in later, at Bring in.";
   const ps = GLC.privacyState(C);
   for (const el of [$("badge"), $("agBadge")]) { el.textContent = ps.badge.text; el.style.background = ps.shade; }
   // the meter counts the protections on: full at Maximum (finding 6)

@@ -119,7 +119,8 @@ Press **A new exam** to start the check-in: a few short pages about the exam, en
 Each page shows in red what is still missing. Four points the pages do not make obvious:
 
 - **Chat assistants:** AI help with solutions and rubrics needs **two different** ones, one to solve and one to check.
-- **Exam folder:** give the exam folder a short name, for example `DEMO101_final`. You choose your prepared folder later, at **Bring in your exam**.
+- **Exam folder:** give the exam folder a short name, for example `DEMO101_final`.
+- **Prepared folder:** for a homework or lab, you choose it here, and GradeLoop reads the course, term, title and due date from it. For an exam, you choose it later, at **Bring in your exam**.
 - **Who solved the solutions, and who drafted the rubric:** asked once, for a prepared folder. The approval screen shows your answers, and the exam's record keeps them.
 - **AI provider:** under the AI provider you choose, the check-in says in one line what that AI provider keeps (see **Choosing an AI provider**).
 
