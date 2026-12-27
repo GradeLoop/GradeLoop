@@ -188,6 +188,8 @@
     else if (c.grading.ai.service !== "bedrock") c.grading.ai.region = "";
     if (c.grading.ai.service === "none") c.grading.ai.model = "";
     aiSettle(c);
+    // "None: I prepared it myself" (kept as ME) answers one question only; where that is not asked it names no chat assistant
+    if (!preparedNoAi(c) && Array.isArray(c.persona.chat_assistants)) c.persona.chat_assistants = c.persona.chat_assistants.filter(x => x !== ME);
     // F1 of 21:50 (reading 4, P5): on the prepared route the scoring comes with the folder's rubrics;
     // the check-in keeps none of the Author route's three answers, so nothing is written from its hidden controls.
     // Root cause: the rows were hidden, but blank()'s defaults (scoring "add") and fillDefaults' names were still saved.
@@ -259,9 +261,20 @@
   // The AI rows: only when AI-assisted grading is wanted and GradeLoop grades; 1.1's AI assistance works on GradeLoop's
   // grading folder only, so Gradescope and paper hide them.
   const aiRows = c => !!c.services.ai_grading && c.grading.grade_in === "gradeloop";
+  // AI off (E167): the check-in then asks and states nothing about AI, and there is no check for names (way B: nothing goes to an AI provider).
+  // The one rule is GLW.aiOff, the path's too.
+  const aiOff = GLW.aiOff;
+  const PREPARED_BY = "Which chat assistant prepared the folder?", BY_HAND = "None: I prepared it myself";      // the coordinator's words of 27 December 2026
+  // a chat assistant has a part in this exam: help with solutions or rubrics, or the reading of the questions
+  const chatPart = c => !!(c.services.ai_solutions || c.services.ai_rubrics || GLR.protectionsOn(c.privacy, c.exam).check_questions);
+  // its answer: a chat assistant's name, or ME; two or more names, from an earlier check-in, are no answer
+  const preparedBy = c => { const a = c.persona.chat_assistants || []; return a.length === 1 && (a[0] === ME || CHATS.includes(a[0])) ? a[0] : ""; };
+  const preparedNoAi = c => c.exam.source === "prepared_folder" && aiOff(c);
   const show = {
     // Chat assistants: only when AI-assisted solutions, AI-assisted rubrics or Check the questions needs one
-    chats: c => !!(c.services.ai_solutions || c.services.ai_rubrics || GLR.protectionsOn(c.privacy, c.exam).check_questions),
+    chats: c => chatPart(c) && !preparedNoAi(c),
+    chatPrepared: c => chatPart(c) && preparedNoAi(c),      // E167: the one useful fact, which chat assistant prepared the folder
+    privacyAll: c => !aiOff(c),                             // E167: with AI off, Student privacy shows only what applies: no level, no count
     learningSystem: c => !!c.services.return,
     learningOther: c => !!c.services.return && c.persona.learning_system === "other",
     printing: c => !!c.services.print && !GLW.isOnline(c),
@@ -290,10 +303,10 @@
     whoAsk: c => c.exam.source === "prepared_folder" && !c.services.format_only,
     solvedOther: c => show.whoAsk(c) && isObj(c.exam.solved_by) && c.exam.solved_by.who === OTHER,
     draftedOther: c => show.whoAsk(c) && isObj(c.exam.drafted_by) && c.exam.drafted_by.who === OTHER,
-    namesAlways: c => GLW.isOnline(c) && studentWork(c),      // E155, E157: said where the work is chosen, after Student privacy
+    namesAlways: c => GLW.isOnline(c) && studentWork(c) && !aiOff(c),      // E155, E157: said where the work is chosen, after Student privacy
     notExam: c => !!c.exam.kind && c.exam.kind !== "exam",
     // the AI choice: its scope whenever GradeLoop grades; its kinds when AI is on (interface section 6.1)
-    aiScope: c => !!c.services.grade && c.grading.grade_in === "gradeloop",
+    aiScope: c => !!c.services.grade && !aiOff(c),          // E167: not asked with AI off
   };
 
   // ------------------------------------------------------------------ red: an action still to take (design v2, rule 6)
@@ -346,8 +359,10 @@
     }
     // AI help with solutions and rubrics needs two different chat assistants: one solves, the other checks (André Knoesen,
     // 16 December 2026, 16:52). About you holds Next until a second is ticked or the service is unticked.
-    if (on("persona") && !c.services.format_only && c.services.ai_solutions && c.services.ai_rubrics && chatsOf(c).length < 2)
+    if (on("persona") && !c.services.format_only && c.services.ai_solutions && c.services.ai_rubrics && !preparedNoAi(c) && chatsOf(c).length < 2)
       out.push({ page: "persona", path: "persona.chat_assistants", text: TWO_CHATS });
+    // E167: one answer, for a homework or a lab. An exam learns on a later page that a folder is coming: what was ticked before stands
+    if (on("persona") && !c.services.format_only && isWork(c) && show.chatPrepared(c) && !preparedBy(c)) out.push({ page: "persona", path: "persona.chat_assistants", text: PREPARED_BY });
     return out;
   }
   // The two-chat rule (1.1, gl_workspace.js chatClash): one chat assistant solves, a different one drafts the items.
@@ -715,7 +730,7 @@ My change:
     will.push({ text: hw ? "Format the assignment." : s.print ? `Format the exam and print ${nB != null ? nB + " booklets" : "one booklet per student"} on Legal paper, with QR codes.` : "Format the exam.", page: "exam" });
     if (ps.on.check_questions) will.push({ text: hw ? "Check every question for personal information before the assignment can be published." : "Check every question for personal information before the exam can be printed.", page: studentWork(c) ? "privacy" : null });
     if (s.scan_in) will.push({ text: hw ? "Check each student file handed in, keep names apart, and lay out the answers by number, on this computer." : "Put every scanned page back in its booklet and match each booklet to its student, on this computer.", page: "services" });
-    if (studentWork(c) && ps.on.names_check) will.push({ text: "Look for names in answers on this computer.", page: "privacy" });
+    if (studentWork(c) && ps.on.names_check && !aiOff(c)) will.push({ text: "Look for names in answers on this computer.", page: "privacy" });
     if (s.grade && g.grade_in === "gradescope") will.push({ text: "Make one PDF per student for Gradescope.", page: "grading" });
     if (s.grade && g.grade_in === "paper") will.push({ text: "Leave the grading to the graders, on the booklets themselves.", page: "grading" });
     if (s.grade && g.grade_in === "gradeloop") {
@@ -727,7 +742,7 @@ My change:
         will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading.`, page: "grading" });
       else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
         will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : SERVICE_NAME[x.service]}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}.`, page: "grading" }); }
-      else will.push({ text: "Use no AI provider: people grade every answer.", page: "grading" });
+      else will.push({ text: "People grade every answer.", page: "grading" });      // E167
       // P6: for each online service the exam uses, what is sent and to whom (the 1.2 walk, 07:00 to 07:05)
       if (aiRows(c) && g.ai.service !== "none") {
         const used = on.length ? on.map(([k]) => u[k]) : [g.ai], seen = new Set();
@@ -739,15 +754,16 @@ My change:
         : `Score with rubrics that ${g.scoring === "subtract" ? "start at full marks, items taking off points" : "start at 0, items adding points"}.`, page: "grading" });
     }
     if (s.return && g.grade_in !== "paper") will.push({ text: `Return one graded PDF per student${c.persona.learning_system !== "paper" ? `, and the grades file for ${LS_NAME(c)}` : ""}.`, page: "persona" });
-    will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI provider.", page: null });
-    will.push({ text: `Keep a record of use: record_of_use.html in the ${hw ? "assignment" : "exam"} folder, listing what was sent, to which AI provider, and when.`, page: null });
+    if (!aiOff(c)) will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI provider.", page: null });
+    if (!aiOff(c)) will.push({ text: `Keep a record of use: record_of_use.html in the ${hw ? "assignment" : "exam"} folder, listing what was sent, to which AI provider, and when.`, page: null });
 
     if (s.scan_in && hw) you.push({ text: `After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder,${ps.on.one_class_list ? "" : " and"} take the submissions in on Take in student files${ps.on.one_class_list ? ", and delete every other copy of the gradebook export" : ""}.`, page: null, step: "scan" });
     else if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
-    if (studentWork(c) && ps.on.names_check) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
+    if (studentWork(c) && ps.on.names_check && !aiOff(c)) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
     const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c);
     if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && show.solutionsAsk(c) && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && show.rubricItemsAsk(c) && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });
-    if (studentWork(c) && ps.count) you.push({ text: `Know that you turned off: ${ps.off.map(o => o.label).join(", ")}. Your record of use notes it.`, page: "privacy" });
+    const off = ps.off.filter(o => o.key !== "names_check" || !aiOff(c));
+    if (studentWork(c) && off.length) you.push({ text: `Know that you turned off: ${off.map(o => o.label).join(", ")}. Your record of use notes it.`, page: "privacy" });
     return { will, you, badge: ps.badge, shade: ps.shade, count: ps.count };
   }
   const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
@@ -764,8 +780,8 @@ My change:
 <style>body{font:15px/1.5 Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d1d1f}h1{font-size:21px;color:#022851}h2{font-size:17px;margin-top:22px}
 .badge{display:inline-block;padding:4px 10px;border-radius:12px;color:#fff;font-weight:700}.m{color:#555}.sig{margin-top:26px;border-top:1px solid #ccc;padding-top:10px}</style></head><body>
 <h1>Your ${GLW.isOnline(c) ? "assignment" : "exam"}'s agreement: ${esc(title)}</h1>
-<p><span class="badge" style="background:${L.shade}">${esc(L.badge.text)}</span></p>
-<h2>GradeLoop will</h2>
+${aiOff(c) ? "" : `<p><span class="badge" style="background:${L.shade}">${esc(L.badge.text)}</span></p>
+`}<h2>GradeLoop will</h2>
 <ul>${L.will.map(li).join("\n")}</ul>
 <h2>You will</h2>
 <ul>${L.you.map(li).join("\n")}</ul>
@@ -801,7 +817,7 @@ My change:
   // agreement is signed; then, with status (GLW.examStatus of the exam folder), the step of the first line still to do
   // (GLW.hereStep, the same answer as Where am I?); signed without status: Typeset. Steps before it are done.
   const isWork = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam");   // homework or a lab: two steps have their own names
-  const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy, c.exam).names_check, GLW.isOnline(c));
+  const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy, c.exam).names_check, GLW.isOnline(c), aiOff(c));
   function board(c0, status = null) {
     const c = load(c0), s = c.services, g = c.grading, path = pathOf(c), W = { work: isWork(c), items: status ? status.items : [] };
     const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement && !s.format_only ? "checkin" : "author";
@@ -852,7 +868,7 @@ My change:
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
   const GLC = { holdLine, saidLetter, kindFollows, ticksFor, whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
-    blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
+    blank, load, upgrade, merge, settle, aiOff, preparedBy, PREPARED_BY, BY_HAND, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, startFresh, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };

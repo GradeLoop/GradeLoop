@@ -267,6 +267,11 @@ function pdfInside(b) {
       if (SHOW) await p.screenshot({ path: path.join(SHOW, `panel_${w}.png`) }); }
     await p.setViewportSize({ width: 1400, height: 900 });
     check("W4 Where am I? is docked beside this page at 1280, 1366 and 1600 px and folded at 1000: nothing under it, one red button at most, this step marked and named, its line \"with names\", and no Sort and match", dock.every(d => d.held && d.on === (d.w !== 1000) && !d.under.length && d.sideways <= 0 && d.reds <= 1 && d.mark === "scan" && (d.line || "").startsWith("You are here: Take in student files") && !d.exam && d.named), dock);
+    // E167 (way B): with AI off the page names the step that follows, and nothing names Check for names; with AI on it is as before
+    const last = async on => { await p.evaluate(async on => { const c = GLC.blank(); c.exam.kind = "homework"; c.exam.source = "prepared_folder"; c.services.ai_grading = on; const w = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("hw99")).getFileHandle("checkin.json", { create: true })).createWritable(); await w.write(JSON.stringify(c)); await w.close(); }, on);
+      await openPage(); await until(() => !document.getElementById("nextBox").classList.contains("hide")); await p.waitForTimeout(300); return p.evaluate(() => [document.querySelector('[data-w="32 done"]').textContent, document.getElementById("subNext").textContent]); };
+    const aiOn = await last(true), aiNo = await last(false);
+    check("W5 the last line names the next step: Check for names with AI on, Grade with AI off", /^Done\. Next: Check for names\. The folder/.test(aiOn[0]) && /^Done\. Next: Grade\. The folder/.test(aiNo[0]) && !/Check for names/.test(aiNo[1]), [aiOn, aiNo]);
     check("N3 after every one of these steps, still nothing in grading or output says who", !leaks(g5).length, leaks(g5));
     check("no page errors, and no request outside this computer", !errs.length && !outside.length, [errs, outside]);
     await p.evaluate(async () => { const t = await navigator.storage.getDirectory(); for (const d of ["hw99", "dl99"]) await t.removeEntry(d, { recursive: true }); });

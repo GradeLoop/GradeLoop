@@ -89,7 +89,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const boardOf = (S, B) => W.loopSVG({ mode: "board", here: B.here, S: { path: B.path, items: S.items, title: [B.title, B.term].filter(Boolean).join(", "), name: S.name } });
   const L1 = boardOf(S1, B1), L0 = boardOf(S0, B0);
   check("A1 the loop is one drawing, GLW.loopSVG in gl_workspace.js, from the step table; the board draws it with its key; no page holds a loop of its own",
-    /function loopSVG\(o = \{\}\)/.test(ws) && /const pts = STEPS\.map\(/.test(ws) && /<ul class="key">/.test(L1) && /<figure class="loop" id="boardPath"/.test(checkin)
+    /function loopSVG\(o = \{\}\)/.test(ws) && /const pts = STEPS\.filter\(drawn\)\.map\(/.test(ws) && /<ul class="key">/.test(L1) && /<figure class="loop" id="boardPath"/.test(checkin)
     && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board"/.test(checkin) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/<svg viewBox="-150 -44 1110 464"/.test(read(f))));
   check("A2 the loop's steps carry the table's names, Check-in first, the same on every page", JSON.stringify(pts(L1).map(x => x.name)) === JSON.stringify(TABLE), pts(L1).map(x => x.name).join(", "));
   check("A3 the Check-in point: on the loop before Typeset, opening the check-in on the board; the next step before signing, done after",

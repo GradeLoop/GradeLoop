@@ -417,6 +417,8 @@ function draw() {
   const list = (key, rows) => rows.length ? `<details class="card" data-list="${key.slice(3)}"><summary>${esc(W(key))} (${rows.length})</summary><ul>${rows.map(r => `<li class="file">${esc(r)}</li>`).join("")}</ul></details>` : "";
   $("notes").innerHTML = list("28 being graded", of("not_used").filter(f => f.why === "being_graded").map(who)) + list("25 late list", inn.filter(f => f.late).map(who)) + list("29 short", inn.flatMap(f => f.short.map(s => W("29 short row", { number: f.number, unit: unit(s.unit), w: s.words, N: s.asked }))))
     + list("25 typed unchecked", inn.filter(f => f.typed_unchecked).map(who)) + list("25 earlier version", inn.filter(f => f.earlier).map(f => `${who(f)}: ${f.version}`)) + list("25 let in list", of("let_in").map(who)) + list("25 dropped", inn.flatMap(f => f.dropped.map(d => `${f.number}: ${d.key || d.entry}`))) + list("25 no file list", gone.map(x => x[1]));
+  if (GLW.aiOff(CK)) { const pt = GLW.stepPath(CK.services || {}, true, true, true), nx = pt[pt.indexOf("scan") + 1];      // E167: with AI off the next step is the path's, not Check for names
+    document.querySelector('[data-w="32 done"]').textContent = W("32 done").replace("Next: Check for names. ", nx ? `Next: ${GLW.stepOf({ work: true }, nx).name}. ` : ""); }
   $("nextBox").classList.toggle("hide", !inn.length); if (inn.length) GLW.continueBar($("subNext"), root).then(() => { if (of("held").length && $("stepNext")) GLW.need($("stepNext"), ""); }); paint();      // not the next step while a file waits for a decision
 }
 </script>

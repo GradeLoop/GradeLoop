@@ -99,7 +99,7 @@
   <div class="box ticks" id="ticks"></div>
   <h2>Your path</h2>
   <div class="pathrow" id="svcPath" aria-label="Your path"></div>
-  <div class="box grid2" id="startFromRow"><label for="startFrom">Start from the answers of</label><select id="startFrom"></select></div>
+  <div class="box grid2" id="startFromRow"><label for="startFrom">Copy the check-in details of</label><span><select id="startFrom"></select><br><span class="muted">Your questions, solutions and rubric come in later, at Bring in.</span></span></div>
   </div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="services" role="status"></span></div>
 </section>
@@ -117,6 +117,9 @@
     <div class="box togs" id="chatSwitches" role="group" aria-label="Chat assistants you can use" data-req="persona.chat_assistants"></div>
     <p class="muted">GradeLoop recommends none over the others.</p>
   </div>
+  <div class="box grid2" data-show="chatPrepared">
+    <label for="p_prep">Which chat assistant prepared the folder?</label><select id="p_prep" data-req="persona.chat_assistants"></select>
+  </div>
   <div data-show="learningSystem">
     <div class="box grid2">
       <label for="p_ls">Students see grades in</label><select id="p_ls" data-p="persona.learning_system"><option value="canvas">Canvas</option><option value="paper">Paper only</option><option value="other">Other (type it)</option></select>
@@ -130,9 +133,11 @@
 <!-- 3 Student privacy -->
 <section id="v-privacy" data-view data-section="privacy">
   <h1 tabindex="-1">Student privacy</h1>
+  <div data-show="privacyAll">
   <div class="badge" id="badge" role="status"></div>
   <meter id="meter" min="0" max="4" low="1" high="3" optimum="4" aria-label="Protections on"></meter> <span class="muted" id="meterText"></span>
   <div class="box grid2"><label for="pr_level">Level</label><select id="pr_level" data-p="privacy.level"><option value="maximum">Maximum</option><option value="custom">Custom</option></select></div>
+  </div>
   <div class="box togs" id="protSwitches" role="group" aria-label="The protections"></div>
   <p><button class="quiet small" data-go="protections">What the protections do</button></p>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="privacy" role="status"></span></div>
@@ -142,8 +147,8 @@
 <section id="v-protections" data-view data-gl-screen="checkin-protections">
   <h1 tabindex="-1">What the protections do</h1>
   <div id="protDetails"></div>
-  <h2>Always, at every level</h2>
-  <div class="box"><ul style="margin:0"><li>Only answer boxes are sent.</li><li>"Never send" answers stay on this computer.</li><li>Assistant graders never see student names.</li></ul></div>
+  <h2 data-show="privacyAll">Always, at every level</h2>
+  <div class="box" data-show="privacyAll"><ul style="margin:0"><li>Only answer boxes are sent.</li><li>"Never send" answers stay on this computer.</li><li>Assistant graders never see student names.</li></ul></div>
   <div class="actions"><button class="quiet" data-go="privacy">Back</button></div>
 </section>
 
@@ -262,14 +267,15 @@
 <!-- 5a The agreement -->
 <section id="v-agreement" data-view data-gl-screen="checkin-agreement">
   <h1 tabindex="-1" id="agHead">Your exam's agreement</h1>
-  <div class="badge" id="agBadge"></div>
+  <div class="badge" id="agBadge" data-show="privacyAll"></div>
   <p class="err" id="agStale"></p>
   <p id="agreementReminder" class="lead"><b>Check every line and change what is wrong.</b></p>
   <h2>GradeLoop will</h2><ul id="agWill"></ul>
   <h2>You will</h2><ul id="agYou"></ul>
-  <!-- Before you sign (addendum 9, ruling of André Knoesen, 17 December 2026): what GradeLoop is and lacks, true whether or not an institution has reviewed it -->
+  <!-- With AI off, the words on the AI provider and Ollama are left out (E167; coordinator, 27 December 2026, 11:37).
+       Before you sign (addendum 9, ruling of André Knoesen, 17 December 2026): what GradeLoop is and lacks, true whether or not an institution has reviewed it -->
   <div class="box beforesign" id="beforeSign"><h2>Before you sign.</h2>
-    <p>GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in <a href="help.html?doc=VERIFYING.md" target="_blank" rel="noopener">VERIFYING.md</a>, which anyone, including your campus security office, can check. <b>Whether your institution has reviewed GradeLoop, and whether the AI provider you use may receive student work, is your institution's decision, not GradeLoop's.</b> It is good to check whether your institution has a policy on which AI providers may receive student work. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.</p>
+    <p>GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in <a href="help.html?doc=VERIFYING.md" target="_blank" rel="noopener">VERIFYING.md</a>, which anyone, including your campus security office, can check. <b>Whether your institution has reviewed GradeLoop<span data-show="privacyAll">, and whether the AI provider you use may receive student work,</span> is your institution's decision, not GradeLoop's.</b> <span data-show="privacyAll">It is good to check whether your institution has a policy on which AI providers may receive student work. </span>Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system<span data-show="privacyAll">, Ollama</span> and your browser kept up to date.</p>
     <p class="muted">More in <a href="help.html#security-reports-and-institutional-approval" target="_blank" rel="noopener">Help: Security reports and institutional approval</a>.</p></div>
   <div class="box grid2">
     <span>Signed by</span><b id="agName"></b>
@@ -370,6 +376,7 @@ let ui = { created: false, scans: false, classlist: false }, exams = [], startFr
 function say(t, err) { $("msg").textContent = t || ""; $("msg").className = err ? "err" : "muted"; }
 const routeNow = () => GLC.route(C);
 function go(v) {
+  if (v !== view) ui.scopeHere = false;
   view = v;
   for (const s of document.querySelectorAll("[data-view]")) s.classList.toggle("hide", s.id !== "v-" + v);
   $("banner").textContent = GLC.filledBanner(filledFrom, v);
@@ -399,10 +406,14 @@ function fill() {
     + (k === "grade" ? `<div class="sw" data-show="aiSuggestions">${tog("s_ai_grading", GLC.AI_SUGGESTIONS, "services.ai_grading")}</div>` : "") + `</div>`).join("");
   $("chatSwitches").innerHTML = GLC.CHATS.map((c, i) => tog("ch" + i, c, "", { data: `data-chat="${esc(c)}"` })).join("");
   for (const el of document.querySelectorAll("[data-chat]")) el.checked = C.persona.chat_assistants.includes(el.dataset.chat);
+  // E167: one answer. Two or more names, from an earlier check-in, are no answer to it: nothing is chosen for the person
+  $("p_prep").innerHTML = `<option value="" disabled>Choose</option>` + [...GLC.CHATS.map(x => [x, x]), [GLC.ME, GLC.BY_HAND]].map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
+  $("p_prep").value = GLC.preparedBy(C);
   // G16: no default; the same names in every exam, since a prepared folder may come from any chat assistant
   for (const id of ["e_solved", "e_drafted"]) $(id).innerHTML = `<option value="" disabled>Choose</option>` + [[GLC.ME, "I did"], ...GLC.WHO_CHATS.map(x => [x, x]), [GLC.OTHER, "Someone else"]].map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
   // E53: the switches are always enabled; Level follows them (GLC.privacySwitch). E155: a homework or a lab has no switch for the names and the questions
-  $("protSwitches").innerHTML = GLC.PROTECTIONS.map(([k, l]) => GLW.isOnline(C) && LOCKED[k] ? `<p id="${LOCKED[k][0]}" style="margin:6px 0">${LOCKED[k][1]}</p>` : tog("pr_" + k, l, "privacy." + k, { plain: false })).join("");
+  const applies = ([k]) => k !== "names_check" || !GLC.aiOff(C);      // E167: with AI off there is no check for names; the others apply
+  $("protSwitches").innerHTML = GLC.PROTECTIONS.filter(applies).map(([k, l]) => GLW.isOnline(C) && LOCKED[k] ? `<p id="${LOCKED[k][0]}" style="margin:6px 0">${LOCKED[k][1]}</p>` : tog("pr_" + k, l, "privacy." + k, { plain: false })).join("");
   if (!C.grading.ai_use) GLC.aiSettle(C);
   const u = C.grading.ai_use || { scope: "none" }, opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(t)}</option>`;
   $("g_scope").value = u.scope || "none";
@@ -413,7 +424,7 @@ function fill() {
       + `<input type="text" data-f="ai_${k}_model" data-req="grading.ai_use.${k}.model" value="${esc(x.model || "")}" aria-label="${esc(label)}: model" size="34" list="ciModels_${esc(x.service)}"${x.on ? "" : " disabled"}></span></div>`; }).join("")
     + modelLists();
   $("page2").innerHTML = tog("e_sig", "Signed statement", "exam.page2.signed_statement") + tog("e_scr", "Scratch page", "exam.page2.scratch_page");
-  $("protDetails").innerHTML = GLC.PROTECTIONS.map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
+  $("protDetails").innerHTML = GLC.PROTECTIONS.filter(applies).map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
   $("e_figs").value = C.exam.figures === true ? "yes" : C.exam.figures === false ? "no" : "";     // asked once here; Print's Author reads it (phase 2b)
   if (!dir) $("e_folder").value = $("f_folder").value = suggestedName(); else $("e_folder").value = $("f_folder").value = dir.name;
@@ -433,7 +444,8 @@ document.addEventListener("input", e => {
   const el = e.target, p = el.dataset && el.dataset.p;
   if (el.dataset && el.dataset.tick) { GLC.tick(C, el.dataset.tick, el.checked); fill(); return; }
   if (el.id === "e_figs") { C.exam.figures = el.value === "" ? null : el.value === "yes"; refresh(); return; }
-  if (el.dataset && el.dataset.f && /^ai_/.test(el.dataset.f)) { GLC.aiChange(C, el.dataset.f, el.type === "checkbox" ? el.checked : el.value); if (el.type !== "text") fill(); else refresh(); return; }
+  if (el.id === "p_prep") { C.persona.chat_assistants = [el.value]; refresh(); return; }
+  if (el.dataset && el.dataset.f && /^ai_/.test(el.dataset.f)) { ui.scopeHere = true; GLC.aiChange(C, el.dataset.f, el.type === "checkbox" ? el.checked : el.value); if (el.type !== "text") fill(); else refresh(); return; }
   if (el.dataset && el.dataset.chat) {
     const s = new Set(C.persona.chat_assistants); el.checked ? s.add(el.dataset.chat) : s.delete(el.dataset.chat);
     C.persona.chat_assistants = GLC.CHATS.filter(x => s.has(x)); refresh(); return;
@@ -449,7 +461,7 @@ document.addEventListener("input", e => {
   if (p === "grading.ai.service") { C.grading.ai.model = GLC.MODELS[v] || ""; if (v === "bedrock" && !C.grading.ai.region) C.grading.ai.region = "us-west-2"; }
   if (p === "grading.grade_in" && v === "gradescope" && !C.grading.gradescope) C.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
   if (/^exam\.(course|term|title)$/.test(p) && !dir) { $("e_folder").value = $("f_folder").value = suggestedName(); createSay(""); }
-  if (/^grading\.ai\./.test(p)) GLC.aiFollow(C);
+  if (/^grading\.ai\./.test(p)) { ui.scopeHere = true; GLC.aiFollow(C); }
   if (p === "services.ai_grading" || p === "grading.grade_in") GLC.settle(C);
   if (/^(privacy|grading\.ai)/.test(p) || /^(services\.ai_grading|grading\.grade_in|exam\.source|exam\.kind)$/.test(p)) { if (/^exam\./.test(p)) GLC.settle(C); fill(); } else refresh();
 });
@@ -458,7 +470,7 @@ document.addEventListener("input", e => {
 // on, and the press was lost (addendum 2, A6: Register the exam needed two presses after typing a number). Only a control
 // whose value is not typed (a tick, a select) takes its value here.
 const TYPED = new Set(["text", "number", "search", "email", "url", "textarea"]);
-document.addEventListener("change", e => { if (TYPED.has(e.target.type)) return; if (e.target.id === "e_figs") return e.target.dispatchEvent(new Event("input", { bubbles: true })); if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat || e.target.dataset.tick || (e.target.dataset.f && /^ai_/.test(e.target.dataset.f)))) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
+document.addEventListener("change", e => { if (TYPED.has(e.target.type)) return; if (["e_figs", "p_prep"].includes(e.target.id)) return e.target.dispatchEvent(new Event("input", { bubbles: true })); if (e.target.dataset && (e.target.dataset.p || e.target.dataset.chat || e.target.dataset.tick || (e.target.dataset.f && /^ai_/.test(e.target.dataset.f)))) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
 const PROT_TEXT = {
   check_questions: ["Before the exam can be printed, every question is checked for a request for personal information, by fixed rules and by your chat assistant, and you sign off on each flag.", "your chat assistant"],
   names_check: ["Before an answer goes to an AI provider, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],
@@ -483,7 +495,7 @@ function chatOptions(sel, extra, current) {
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 function refresh() {
   GLW.sayWork(GLC.isWork(C) && view !== "which");      // a homework or a lab: its own words (G14)
-  for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hide", !GLC.show[el.dataset.show](C));
+  for (const el of document.querySelectorAll("[data-show]")) el.classList.toggle("hide", !(GLC.show[el.dataset.show](C) || (el.dataset.show === "aiScope" && ui.scopeHere && C.grading.grade_in === "gradeloop")));      // the question answered None on this visit stays until the page is left, so None can be taken back
   if (view === "grading") GLC.fillDefaults(C);
   chatOptions($("g_sol"), [[GLC.ME, "I write them"]], C.grading.solutions_by);
   chatOptions($("g_rub"), [[GLC.EARLIER, "From an earlier exam"], [GLC.ME, "I write them"]], C.grading.rubric_items_by);
@@ -525,7 +537,7 @@ function refresh() {
     const btn = sec.querySelector("[data-next]") || (pg === "format" ? $("bFSave") : null);
     if (btn) GLW.hold(btn, GLC.holdLine(st.reds), sec.querySelector(`[data-req="${(st.reds[0] || {}).key}"]`));
   }
-  const chat = C.persona.chat_assistants[0];
+  const chat = C.persona.chat_assistants.find(x => x !== GLC.ME);
   $("chatRoute").classList.toggle("hide", !chat);
   for (const el of document.querySelectorAll(".chatName")) el.textContent = chat || "your chat assistant";
 }
@@ -710,7 +722,7 @@ $("bNew").onclick = () => startNew();
 function startNew() {
   turn++; C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
   earlier = exams.slice();
-  $("startFrom").innerHTML = `<option value="">Start fresh</option>` + earlier.map((x, i) => `<option value="${i}">${esc(GLC.examChoice(x))}</option>`).join("");
+  $("startFrom").innerHTML = `<option value="">None: a new check-in</option>` + earlier.map((x, i) => `<option value="${i}">${esc(GLC.examChoice(x))}</option>`).join("");
   fill(); go("services");
 };
 async function applyStartFrom() {
@@ -731,7 +743,7 @@ $("bFSave").onclick = async () => { if (!(await save())) return; status = null; 
 $("bToChange").onclick = () => go("change");
 $("bOnPages").onclick = () => { mode = "change"; returnTo = null; fill(); go(GLC.route(C)[0]); };
 $("bCopyPrompt").onclick = async () => {
-  try { await navigator.clipboard.writeText(GLC.changePrompt(C, C.persona.chat_assistants[0])); say("Copied: your answers and the prompt."); } catch (e) { say("The browser did not allow copying.", true); }
+  try { await navigator.clipboard.writeText(GLC.changePrompt(C, C.persona.chat_assistants.find(x => x !== GLC.ME))); say("Copied: your answers and the prompt."); } catch (e) { say("The browser did not allow copying.", true); }
 };
 $("bShowChanges").onclick = async () => {
   let o; try { o = GLC.parseReply($("reply").value); } catch (e) { say(e.message, true); return; }
@@ -762,6 +774,9 @@ $("bSaveChanges").onclick = async () => {
 // ------------------------------------------------------------------ the agreement and the board
 // a job done on a step's own page, not in the check-in: its line opens that page (an assignment's Take in student files)
 const stepLink = id => { const t = GLW.stepTarget({ work: true, route: "prepared_folder", items: [] }, id); return ` <a href="${t.page}" data-gl-step="${id}">${esc(t.name)} ›</a>`; };
+// R8: a line's button names what it opens (the coordinator's words of 27 December, 11:05 and 11:12)
+const OPENS = { persona: "Who returns grades", grading: "Grading", privacy: "Privacy", services: "What GradeLoop does", before: "Before scan-in" };
+const opens = pg => pg === "exam" ? (GLC.isWork(C) ? "Your assignment" : "Your exam") : OPENS[pg] || GLC.PAGE[pg];
 async function drawAgreement() {
   $("agHead").textContent = `Your ${GLW.isOnline(C) ? "assignment" : "exam"}'s agreement`;
   const L = GLC.agreementLines(C);
@@ -770,7 +785,7 @@ async function drawAgreement() {
   if (C.agreement && dir) { try { signedHTML = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); } catch (e) { /* none on disk */ } }
   const changed = GLC.changedLines(signedHTML, L);
   let nLine = 0;
-  const li = x => `<li id="agreeLine-${++nLine}"${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}${x.step ? stepLink(x.step) : ""}</li>`;
+  const li = x => `<li id="agreeLine-${++nLine}"${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(opens(x.page))} ›</button>` : ""}${x.step ? stepLink(x.step) : ""}</li>`;
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
   $("agName").textContent = C.persona.name; $("agree").checked = false;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
@@ -814,7 +829,7 @@ function drawBoard() {
   const B = boardB = GLC.board(C, status), L = GLC.agreementLines(C);
   $("boardTitle").textContent = [B.title, B.term].filter(Boolean).join(", ");
   // the one loop (addendum 5, C3): this exam's path and progress, "You are here" the board's answer
-  GLW.drawLoop($("boardPath"), { mode: "board", here: B.here, S: { path: B.path, work: GLC.isWork(C), items: status ? status.items : [], title: $("boardTitle").textContent, name: dir ? dir.name : "" } });
+  GLW.drawLoop($("boardPath"), { mode: "board", here: B.here, S: { path: B.path, noAi: GLC.aiOff(C), work: GLC.isWork(C), items: status ? status.items : [], title: $("boardTitle").textContent, name: dir ? dir.name : "" } });
   $("boardHere").textContent = B.here === "done" ? "Every step is done." : `You are here: ${B.hereName}`;
   drawTasks(); drawDue();
   $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");

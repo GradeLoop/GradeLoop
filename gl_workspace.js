@@ -78,12 +78,16 @@
   // homework or a lab from a prepared folder: published for the Student Submission app, never printed or scanned (E133). One
   // made with Author stays on paper, as in 1.4.2. Before the check-in asks how it comes in, it counts as published.
   const isOnline = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam" && c.exam.source !== "author" && "source" in c.exam);
-  // work: homework or a lab, published: its Hand in step is there whatever Print booklets says
-  function stepPath(services, namesCheck, work = false) {
+  // AI off (E167): no AI provider is used for this exam or assignment, whichever answer of the check-in said so (the switch under Grade,
+  // the AI provider None, the scope None, or grading elsewhere). The one rule, for the check-in, its agreement and the path. No check-in: not off.
+  const aiOff = c => { const s = (c && c.services) || {}, g = (c && c.grading) || {}; return !!c && (!s.ai_grading || (g.grade_in || "gradeloop") !== "gradeloop" || (g.ai || {}).service === "none" || (g.ai_use || {}).scope === "none"); };
+  // work: homework or a lab, published: its Hand in step is there whatever Print booklets says. noAi: aiOff's answer; with AI off nothing goes
+  // to an AI provider, so neither AI assistance nor Check for names is on the path (E167, way B)
+  function stepPath(services, namesCheck, work = false, noAi = false) {
     const s = services || {};
     if (s.format_only) return ["checkin", "author"];
     return STEPS.map(x => x.id).filter(id => id === "checkin" || id === "author" || (id === "examday" && (s.print || work)) || (id === "scan" && s.scan_in)
-      || (id === "names" && s.scan_in && (namesCheck || work)) || (id === "reader" && s.grade && s.ai_grading) || (id === "grade" && s.grade) || (id === "return" && s.return));
+      || (id === "names" && !noAi && s.scan_in && (namesCheck || work)) || (id === "reader" && !noAi && s.grade && s.ai_grading) || (id === "grade" && s.grade) || (id === "return" && s.return));
   }
   // The step each line of Where am I? belongs to (examStatus's ids). The instructor's part between Print and Scan in is
   // Exam day when Print booklets is on the path, else part of Sort and match.
@@ -163,7 +167,8 @@
     const mode = o.mode || "door", S = o.S || null, path = S && S.path ? S.path : null;
     const at = o.here || (S ? hereStep(S, path) : null), idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
     const order = STEPS.map(x => x.id);
-    const pts = STEPS.map(x => stepOf(S, x.id)).map(st => {
+    const drawn = x => !(S && S.noAi && (x.id === "names" || x.id === "reader"));      // E167: with AI off the loop leaves these two out
+    const pts = STEPS.filter(drawn).map(x => stepOf(S, x.id)).map(st => {
       const [x, y, r, lx0, ly0, anchor0, small0] = LOOP_AT[st.id], small = (S && S.work && LOOP_WORK_SMALL[st.id]) || small0, [lx, ly, anchor] = (st.name === BRING && LOOP_BRING_LABEL[mode]) || (mode === "step" && ((S && S.work && LOOP_WORK_LABEL[st.id]) || LOOP_STEP_LABEL[st.id])) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
       // an exam with no check-in has no path: every step on it, in the table's order (as 1.1)
       const j = path ? i : order.indexOf(st.id), k = path ? idx : at === "done" ? order.length : order.indexOf(at);
@@ -182,7 +187,7 @@
       : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
       : mode === "board" ? `<b>${loopName(S)}</b>`   // the board says "You are here" once, in its line under the loop (addendum 17, L2)
       : `<b>${loopName(S)}</b><span>${at === "done" ? doneLine(S) : "You are here: " + esc(stepOf(S, at).name)}</span>`;
-    const title = STEPS.map(x => stepOf(S, x.id).name).join(", then ") + ", and back to the students";
+    const title = STEPS.filter(drawn).map(x => stepOf(S, x.id).name).join(", then ") + ", and back to the students";
     const box = t => mode === "mini" ? t.replace('viewBox="-150 -44 1110 464"', 'viewBox="36 12 790 366"') : t;   // the panel's small copy: no words, so the track fills it
     return box(`<svg viewBox="-150 -44 1110 464" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
   <path class="seg none" d="M200,60 L420,60"/>
@@ -197,7 +202,7 @@
   <text class="mark" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
   ${mode === "step" || mode === "mini" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
-</svg>`) + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>${S && S.work ? "numbers only, no names" : "booklet numbers only"}: what the AI provider and assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
+</svg>`) + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>${S && S.work ? "numbers only, no names" : "booklet numbers only"}: what ${S && S.noAi ? "" : "the AI provider and "}assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
   }
   // The exam's name in the loop's middle is never clipped (addendum 17, L3): it wraps at a word or after an underscore
   // (never inside a word, A4); a name still wider than the box is drawn smaller until it fits.
@@ -786,7 +791,7 @@
     const ck = await jsonOf(ex, "checkin.json");
     if (ck) {
       const pv = ck.privacy || {}, ag = await textOf(ex, "agreement.html");
-      S.path = stepPath(ck.services, pv.level === "maximum" || pv.names_check !== false, isOnline(ck));
+      S.path = stepPath(ck.services, pv.level === "maximum" || pv.names_check !== false, isOnline(ck), aiOff(ck)); S.noAi = aiOff(ck);
       try { S.title = GLCx().examName(GLCx().load(ck)); } catch (e) { S.title = ""; }   // the one exam name (addendum 17, D1)
       const G = typeof window !== "undefined" && window.GLC;
       let signed = false;
@@ -894,7 +899,7 @@
     const N = exams.length, Qn = Qs.length;
     // 3 Check for names: on unless the instructor switched it off (grading\ai\name_check.json)
     const nc = await jsonOf(g, "ai", "name_check.json"), required = checkLocked(exam) || !(nc && nc.required === false);
-    add(namesItem(namesNow || namesCount(boxes, exams, i => answers[i], blank), required));
+    if (!aiOff(ck)) add(namesItem(namesNow || namesCount(boxes, exams, i => answers[i], blank), required));
     // the kinds the check-in turned on (C9): with categorizing and suggesting off, a full reading is the whole step
     const use = ck && ck.grading && ck.grading.ai_use, kOn = k => !use || !use.scope || (use.scope !== "none" && use[k] && use[k].on !== false);
     const readOn = kOn("reading"), suggOn = kOn("categorizing") || kOn("suggesting");
@@ -1437,6 +1442,7 @@
     if (!el) return null;
     let S = null; if (dir) { try { S = await examStatus(dir); } catch (e) { S = null; } }
     const path = (S && S.path) || STEPS.map(x => x.id), k = path.indexOf(id), next = k >= 0 ? path[k + 1] : null;
+    if (k < 0) return continueBar(el, dir);      // a step off the path has none after it: the board's answer, never "is done" (E167)
     const t = next ? stepTarget(S || {}, next) : null, n = t ? { id: next, name: t.name, href: t.page || BOARD, screen: t.screen } : null;
     el.innerHTML = `<button type="button" id="stepNext">${n ? "Continue: " + esc(n.name) : `Your board: this ${S && S.work ? "assignment" : "exam"} is done`}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
     const sn = el.querySelector("#stepNext"); if (n) sn.setAttribute("data-gl-continue", n.screen || n.id);
@@ -1481,7 +1487,7 @@
   function notOnRoute(el, c, step, what) {
     // the same line as the steps at the top give (addendum 3, B3): a page off the exam's path says so, and nothing else on it acts
     if (!el || !c) return false; const G = typeof window !== "undefined" ? window.GLC : null;
-    const p = G ? G.pathOf(c) : stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false), isOnline(c));
+    const p = G ? G.pathOf(c) : stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false), isOnline(c), aiOff(c));
     const off = !p.includes(step); el.classList.add("hide"); offPath(step, off); return off;
   }
   // A pasted reply, kept in the folder as soon as it is read, and shown again on return (addendum A2, André Knoesen's Chrome
@@ -1533,7 +1539,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();
