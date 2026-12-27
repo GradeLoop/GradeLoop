@@ -35,7 +35,7 @@ Every outside library GradeLoop ships is checked against the public security adv
 
 ## What counts
 
-Anything that would let student data leave the instructor's computer other than as described in [VERIFYING.md](VERIFYING.md) and [PRIVACY.md](PRIVACY.md), let a page connect somewhere the page's Content-Security-Policy does not list, keep an API key beyond the page's memory, or let another person or program on the network reach GradeLoop.
+Anything that would let student data leave the instructor's computer other than as described in [VERIFYING.md](VERIFYING.md) and [PRIVACY.md](PRIVACY.md), let a page connect somewhere the page's Content-Security-Policy does not list, keep an API key anywhere but the browser's memory, or keep it after Forget the key or after the last GradeLoop tab has closed, or let another person or program on the network reach GradeLoop.
 
 ## What GradeLoop is, for security purposes
 
