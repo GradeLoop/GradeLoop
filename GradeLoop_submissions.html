@@ -337,6 +337,7 @@ async function writeAll(added, by) {
     late: inn.filter(f => f.late).length, booklets: inn.map(f => f.number) }, null, 2) + "\n");
   // the grading folder: the layout and the questions once, then the answer pages in number order
   if (!(await readJSON(g, "exam", "exam.json")) || !(await gradingBegun())) {
+    // no guard here: this copies the layout already in exam\exam.json, so a guard would compare it with itself. The guard is on the source: GLW.layoutInUse
     const ge = await sub(g, "exam"); await GLW.writeFile(ge, "exam.json", examText);
     const q = await listOf(await dirOr(root, "exam", "questions")), gq = await sub(ge, "questions"); for (const [n, h] of q) if (/\.png$/i.test(n)) await GLW.writeFile(gq, n, await (await h.getFile()).arrayBuffer());
   }

@@ -1126,6 +1126,8 @@ $("approve").onclick = async () => {
   }
   if (INTAKE && !(await intakeCheck())) return;
   const release = await GLW.lockExam(root); if (!release) return;     // another tab is writing this exam: not started (addendum 6, D4)
+  // work already taken in sits in the layout of the last print file: another one is refused before anything is built or written (27 December 2026, 01:45)
+  if (await GLW.layoutInUse(root, cfg.layout)) { release(); $("byStatus").className = "err"; $("byStatus").textContent = GLW.LAYOUT_IN_USE; log("approval refused: student work is in, in another layout"); return; }
   if (INTAKE) await intakeStep("proof", $("f_by").value.trim(), "approved");
   show(5);
   GLW.busy(true); try {     // writing the print file into the exam folder: leaving now asks first (addendum 6, D2)

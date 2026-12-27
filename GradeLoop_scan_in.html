@@ -663,6 +663,7 @@ async function makeGrading() {
   } else g = await root.getDirectoryHandle("grading", { create: true });
   GLW.need($("mkGrading"), "grey", "Making the grading folder: wait a moment.");
   const ge = await g.getDirectoryHandle("exam", { create: true });
+  // no guard here: this copies the layout already in exam\exam.json, so a guard would compare it with itself. The guard is on the source: GLW.layoutInUse
   const w0 = await (await ge.getFileHandle("exam.json", { create: true })).createWritable(); await w0.write(examText); await w0.close();
   msg("Cutting each question from the print file, for the graders");
   try { log(`questions for the graders: ${await writeQuestions(ge)} cut from the print file`); }
