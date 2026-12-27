@@ -65,7 +65,7 @@ const J = JSON.stringify, SIG = "2026-12-21T09:00:00-08:00";
       J(mg0) === J([true, true, true]) && J(mm0.graders) === J({ q00: "", q01: "", q02: "" }) && mm0.saved_by === "A. Tester99" && mm0.assistant_graders_see === null && J(mg1) === J([true, false, true]) && J(mm1.graders) === J({ q00: "", q01: "Sam", q02: "" }), J({ mg0, mm0, mg1, mm1 }));
     await who("wg99_new");
     check("WG1a a new exam: the instructor is chosen for every question (N33, E165); Save can be pressed; nothing is on record before it",
-      n0.screen && n0.me.join() === "true,true,true" && !n0.names.length && !n0.asked && !n0.missing.length && n0.grey === null && !n0.said && none === null, J(n0));
+      (await p.textContent("#sWho .lead")).startsWith("You grade every question unless you change it here.") && n0.screen && n0.me.join() === "true,true,true" && !n0.names.length && !n0.asked && !n0.missing.length && n0.grey === null && !n0.said && none === null, J(n0));
     await p.click('[data-me="q00"]'); await p.click('[data-other="q01"]'); await p.click('[data-other="q02"]'); await p.fill('[data-as="q02"]', "Sam"); const n1 = await see();
     check("WG1b with an assistant grader, what they see is asked: the four choices, none chosen; the lines say what is missing, one each",
       n1.asked && J(n1.views) === J(["both", "reading", "suggestions", "neither"]) && n1.chosen === "" && J(n1.missing) === J(["Type the assistant grader's name for 2(a).", "Choose what assistant graders see of the AI's work."]) && n1.grey === "true", J(n1));

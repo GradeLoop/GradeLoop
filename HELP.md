@@ -160,7 +160,7 @@ Press **Choose your prepared folder** and pick the folder, not a file in the fol
 
 **Approve the solutions and rubrics** once, for the whole exam. GradeLoop records your name and the time.
 
-**Who grades.** Right after the approval, choose who grades each question: **Me**, or **Assistant grader** and a name. When anyone else grades, also choose what assistant graders see of the AI's work: the typed reading and the suggested rubric items, the typed reading only, the suggested rubric items only, or neither. Nothing is chosen for you. Press **Save who grades**; GradeLoop records your choice with your name and the time.
+**Who grades.** Right after the approval, choose who grades each question: **Me**, or **Assistant grader** and a name. When anyone else grades, also choose what assistant graders see of the AI's work: the typed reading and the suggested rubric items, the typed reading only, the suggested rubric items only, or neither. You are chosen for every question; change only the ones someone else grades. What assistant graders see is not chosen for you. Press **Save who grades**; GradeLoop records your choice with your name and the time.
 
 You can come back to **Who grades** and change your answers at any time, also after the print file is made: **Change who grades**, on Grade, brings you here.
 
