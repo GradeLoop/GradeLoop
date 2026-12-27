@@ -229,16 +229,23 @@
   const WORK_ASKS = [/\bwho(m)?\s+(was|were|is|are)\s+(your|the\s+other|in\s+your)\s+(\w+\s+)?(partners?|team\s?mates?|group(\s+members?)?|classmates?|collaborators?|team)\b/i,
     /\b(list|give|state|write|name|identify|include|enter|provide|tell\s+(us|me))\s+(down\s+)?(who\s+)?(your|(all|each|every)(\s+of)?(\s+your)?)\s+((lab|group|team|project|study)\s+)?(partners?|team\s?mates?|(?<=(group|team|project|study|your)\s+)members?|classmates?|collaborators?)\b/i,
     /\bwho(m)?\s+(else\s+)?((did|have|had)\s+)?you\s+(\w+\s+)?(work|collaborat|partner|pair|team)\w*\b/i, /\bwho\s+(else\s+)?(helped|worked\s+with|assisted)\s+you\b/i, /\bnames?\s+of\s+(everyone|anyone|all|the\s+(people|person|students?))\b.*\b(you|your|group|team|lab)\b/i];
-  const mayNotAsk = (rules, asst, text = "") => [...WORK_ASKS, ...WORK_CONTACT].some(r => r.test(plain(text))) || ((rules && rules.rules) || []).some(x => IDENTITY.has(x)) || !!(asst && asst.flag === "firm" && SAYS.test(asst.reason || ""));
+  // "Do not write your name" asks for nothing (ruling of 26 December 2026, 22:15): those words are passed over, and the rest is read
+  const VERBS = String.raw`writ(?:e|ing)|put(?:ting)?|giv(?:e|ing)|includ(?:e|ing)|enter(?:ing)?|stat(?:e|ing)|add(?:ing)?|typ(?:e|ing)|sign(?:ing)?|print(?:ing)?|shar(?:e|ing)|mention(?:ing)?|provid(?:e|ing)`;
+  const notTo = v => new RegExp(String.raw`\b(?:do\s+not|don'?t|never|must\s+not|should\s+not|shouldn'?t|please\s+avoid|avoid|without)\s+(?:ever\s+)?(?:${v})\b(?:(?!\b(?:but|and|then)\s+(?:\w+\s+)?(?:writ|put|giv|includ|enter|stat|add|typ|sign|print|provid|list)).)*`, "gi");
+  const NOT_TO_ASK = notTo(VERBS), NOT_TO = notTo(VERBS + "|us(?:e|ing)");      // "Do not use email" is no request in the instructions; in a question it still mentions email
+  const sentences = text => String(text || "").replace(/\b(e\.g|i\.e|d\.o\.b|i\.d)\./gi, m => m.replace(/\./g, "")).replace(/[\u2018\u2019]/g, "'").split(/(?<=[.?!;\n])/);
+  function mayNotAsk(rules, asst, text = "") {
+    const all = sentences(text), left = all.map(x => x.replace(NOT_TO_ASK, " ")), cut = left.some((x, i) => x !== all[i]), t = cut ? left.join("") : text, hit = cut ? checkQuestion(t).rules : (rules && rules.rules) || [];
+    return [...WORK_ASKS, ...WORK_CONTACT].some(r => r.test(plain(t))) || hit.some(x => IDENTITY.has(x)) || !!(asst && asst.flag === "firm" && SAYS.test(asst.reason || ""));
+  }
 
   // The assignment's general instructions (E160). They are read sentence by sentence. "Do not write your name" asks for nothing, so
-  // those words are passed over. An email or a login counts when it is asked for: "Email the instructor" is an ordinary instruction.
-  const NOT_TO = /\b(?:do\s+not|don'?t|never|must\s+not|should\s+not|shouldn'?t|please\s+avoid|avoid|without)\s+(?:ever\s+)?(?:writ(?:e|ing)|put(?:ting)?|giv(?:e|ing)|includ(?:e|ing)|enter(?:ing)?|stat(?:e|ing)|add(?:ing)?|typ(?:e|ing)|sign(?:ing)?|print(?:ing)?|shar(?:e|ing)|mention(?:ing)?|us(?:e|ing)|provid(?:e|ing))\b(?:(?!\b(?:but|and|then)\s+(?:\w+\s+)?(?:writ|put|giv|includ|enter|stat|add|typ|sign|print|provid|list)).)*/gi;
+  // and passes here too. An email or a login counts when it is asked for: "Email the instructor" is an ordinary instruction.
   const ASK_VERB = String.raw`(?:write|give|state|include|provide|enter|add|list|put|print|type|fill\s+in|tell\s+(?:us|me)|sign)`, HANDLE = String.raw`(?:e-?mails?(?:\s+address(?:es)?)?|logins?|user\s*names?|kerberos(?:\s+id)?)`;
   const ASKS_HANDLE = [new RegExp(String.raw`\b${ASK_VERB}\s+(?:\w+[\s,]+){0,8}?(?:your|an|the|their|each|every|student'?s?)\s+(?:(?:own|uc|ucd|davis|campus|school|university|student|personal|full|partner'?s?)\s+)*${HANDLE}\b`, "i"),
     new RegExp(String.raw`\b${ASK_VERB}\s[^.?!]*(?:\band|\bor|,|/)\s*${HANDLE}\b(?!\s+(?:me|us|the|your|it|them|him|her|a|an|any|with)\b)`, "i"), new RegExp(String.raw`\bwhat(?:\s+is|'s)\s+your\s+(?:\w+\s+)?${HANDLE}\b`, "i"), new RegExp(String.raw`^\W*(?:your\s+)?(?:(?:full|first|last|student)\s+)?(?:${HANDLE}|names?|(?:lab\s+)?partners?|student\s+id|id|phone(?:\s+number)?|address|date\s+of\s+birth)\s*(?::\s*_*\s*$|:?\s*_{2,})`, "i")];      // a line to fill in; "Email: teacher@..." is not one
   function mayNotInstruct(text) {
-    return String(text || "").replace(/\b(e\.g|i\.e|d\.o\.b|i\.d)\./gi, m => m.replace(/\./g, "")).replace(/[\u2018\u2019]/g, "'").split(/[.?!;\n]+/).some(line => { const s = line.replace(NOT_TO, " "), r = checkQuestion(s);
+    return sentences(text).map(x => x.replace(/[.?!;\n]+$/, "")).some(line => { const s = line.replace(NOT_TO, " "), r = checkQuestion(s);
       return mayNotAsk({ rules: r.rules.filter(x => x === "name" || x === "partner" || (x === "student_id" && !/\b(kerberos|login|user\s*name)\b/i.test(s)) || (x === "student_id" && /\b(student|sis|university|campus|uc\s*davis)\s*(id|number|no)\b|\byour\s+id\b|\bid\s+number\b/i.test(s))) }, null, s) || ASKS_HANDLE.some(x => x.test(s)); });
   }
   // the instructions as Bring in writes them into the author input
