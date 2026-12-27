@@ -82,7 +82,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     // opened all the same, by its address: Check for names says it is not in the agreement, and nothing on it acts
     await p.goto(B + "GradeLoop_names.html?noauto=1"); await p.waitForTimeout(700); await p.evaluate(async () => { const o = await (await navigator.storage.getDirectory()).getDirectoryHandle("exams"); await GLW.DB.set("exam-folder", await o.getDirectoryHandle("ZZ999_LabOff_WQ2027")); }); await p.goto(B + "GradeLoop_names.html?noauto=1&v=2"); await p.waitForTimeout(1200);
     const off1 = await p.evaluate(() => [(document.getElementById("offLine") || {}).textContent, document.getElementById("gate").closest("[data-offinert]") !== null]);
-    check("P9 Check for names, opened all the same, says it is not part of the agreement, and nothing on it acts", /^Check for names is not part of this /.test(off1[0] || "") && off1[1], J(off1));
+    check("P9 Check for names, opened all the same, says it is not part of the agreement, and nothing on it acts", /^Check for names is not part of this assignment's agreement\./.test(off1[0] || "") && off1[1], J(off1));
     check("P8 no error on the page", !errs.length, errs.join(" | "));
   } catch (e) { check("the run", false, e.message); }
   await b.close(); srv.close(); console.log(ok === n ? `PASS: ${n} checks` : `FAIL (${n - ok} of ${n} checks failed)`); process.exit(ok === n ? 0 : 1);

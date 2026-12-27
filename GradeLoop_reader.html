@@ -743,7 +743,7 @@ function nameCheck(i, ex) {
 function heldBox() {
   nameBox(); const rows = GLW.heldRows(Q, exams, i => AI[i].answers), C = COUNT();
   // W30: the banner follows this list; with none left in it, the page's own again
-  { const bd = GLW.heldBand(rows.map(r => r.a)); if (bd) GLW.dataBand("names", ...bd); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
+  { const bd = GLW.heldBand(rows.map(r => r.a)), un = GLW.uncheckedLine(CK, exam, GATE ? null : { required: false }, C.done); if (bd) GLW.dataBand("names", ...bd); else if (un) GLW.dataBand("names", "This page may hold names", un); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
   $("heldPart").classList.toggle("hide", !rows.length && !(GATE && C.chk < C.tot));      // nothing held and nothing waiting: nothing to say (E161)
   GLW.heldTable($("held"), rows, { waiting: GATE ? C.tot - C.chk : 0, noun: noun(),
     picture: async (i, ex) => { const v = await answerView(i, ex); return v && Object.assign(new Image(), { src: v.url, alt: `answer ${Q[i].name} ${ex}` }); },

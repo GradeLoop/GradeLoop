@@ -1085,7 +1085,7 @@
     if (mine && at !== "done" && mine !== at) return `<p class="glw-nextline">You are here: <a href="${page}">${esc(PAGE_NAME[page])}</a> <span class="glw-on">(next: ${esc(targetOf(S).name)})</span></p>`;
     if (at === "done") return `<p class="glw-nextline glw-alldone">${S.work ? FINISHED_WORK : FINISHED}</p>`;
     const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), nm = S.work ? stepOf(S, at).name : stageName(at, S), pg = stepTarget(S, at).page;
-    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(nm)}</a>${it && it.title !== nm ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
+    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(nm)}</a>${it && it.title !== nm ? ` <span class="glw-on">(next: ${esc(it.id === "print" && targetOf(S).name === "Proof" ? "Proof" : it.title)})</span>` : ""}</p>`;      // the name the button has
   }
   function whereInit() {
     if ((!here() && !onCheckin()) || document.getElementById("glwBtn")) return;
@@ -1493,7 +1493,7 @@
     // the same line as the steps at the top give (addendum 3, B3): a page off the exam's path says so, and nothing else on it acts
     if (!el || !c) return false; const G = typeof window !== "undefined" ? window.GLC : null;
     const p = G ? G.pathOf(c) : stepPath(c.services, c.privacy && (c.privacy.level === "maximum" || c.privacy.names_check !== false), isOnline(c), aiOff(c));
-    const off = !p.includes(step); el.classList.add("hide"); offPath(step, off); return off;
+    const off = !p.includes(step); el.classList.add("hide"); offPath(step, off, isOnline(c)); return off;
   }
   // A pasted reply, kept in the folder as soon as it is read, and shown again on return (addendum A2, André Knoesen's Chrome
   // run of 16 December): <folder>\pasted\<name>.txt. It holds a chat assistant's reply about the exam: no student work.
@@ -1506,13 +1506,13 @@
   // here", a lit step opening its page; a step not on the exam's path grey, not a link. An exam with no check-in has no
   // path: every step lit, as 1.1. A page whose step is off the path says so, with a link to update the agreement,
   // and nothing else on it acts.
-  const offLine = step => `${esc(STEP[step].name)} is not part of this exam's agreement. <a href="GradeLoop_checkin.html#change">Update the agreement</a>`;
-  function offPath(step, off) {
+  const offLine = (step, work = false) => `${esc(STEP[step].name)} is not part of this ${work ? "assignment" : "exam"}'s agreement. <a href="GradeLoop_checkin.html#change">Update the agreement</a>`;
+  function offPath(step, off, work) {
     if (!BROWSER || !document.body) return;
     let p = document.getElementById("offLine");
     if (!off) { document.body.classList.remove("offpath"); if (p) p.remove(); for (const el of document.querySelectorAll("[data-offinert]")) { el.inert = false; delete el.dataset.offinert; } return; }
     if (!p) { p = document.createElement("p"); p.id = "offLine"; p.className = "offline"; p.setAttribute("role", "alert"); const at = document.getElementById("glStepBar") || document.querySelector(".glsteps"); if (at) at.after(p); else document.body.prepend(p); }
-    p.innerHTML = offLine(step); document.body.classList.add("offpath");
+    p.innerHTML = offLine(step, work); document.body.classList.add("offpath");
     for (const el of document.body.children) if (!["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"].includes(el.tagName) && el.id !== "offLine" && el.id !== "glStepBar" && !el.inert) { el.inert = true; el.dataset.offinert = "1"; }
   }
   function stepBar(S) {
@@ -1520,7 +1520,7 @@
     let bar = document.getElementById("glStepBar");
     if (!bar) { bar = document.createElement("figure"); bar.id = "glStepBar"; bar.setAttribute("aria-label", "The steps of this exam"); nav.after(bar); }
     drawLoop(bar, { mode: "step", S, page: PAGE_STEP[page] });
-    offPath(PAGE_STEP[page], !!(S && S.path && !S.path.includes(PAGE_STEP[page])));
+    offPath(PAGE_STEP[page], !!(S && S.path && !S.path.includes(PAGE_STEP[page])), !!(S && S.work));
   }
   // P9: the approver's name, once, from the check-in: read-only, with the way to change it. A page with no check-in name
   // (an exam made before the check-in, E15) keeps its typed field. Returns whether the name was set.

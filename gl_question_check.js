@@ -68,7 +68,7 @@
     { id: "finances", kind: "soft", re: /\b(your|their)\s+(own\s+)?(income|finances?|financial|debts?|salary|wages?|rent|savings|loans?|bank)\b|\bhow\s+much\s+(money\s+)?(do\s+)?you\s+(earn|make|owe|spend)\b/i,
       reason: "may ask about the student's finances" },
     // Where the student lives or comes from. "Where you are from where you started" is dead reckoning, not a home (R16).
-    { id: "home", kind: "soft", re: /\bwhere\s+(are\s+you|(do\s+|did\s+)?you\s+(are|come))\s+from(?!\s+(where|when|what|how|the|a|an|your|this|that|its?|any|each)\b)|\bwhere\s+(do\s+|did\s+)?you\s+(live|grew\s+up|grow\s+up|were\s+born)\b|\byour\s+(home\s*town|neighbou?rhood|birthplace|place\s+of\s+birth|country\s+of\s+origin|nationality|dorm|residence|apartment)\b/i,
+    { id: "home", kind: "soft", re: /\bwhere\s+(are\s+you|(do\s+|did\s+)?you\s+(are|come))\s+from(?!\s+(where|when|what|how|the|a|an|your|this|that|its?|any|each)\b)|\bwhere\s+(do\s+|did\s+)?you\s+(live|grew\s+up|grow\s+up|were\s+born)\b|\bwhere\s+were\s+you\s+born\b|\byour\s+(home\s*town|neighbou?rhood|birthplace|place\s+of\s+birth|country\s+of\s+origin|nationality|dorm|residence|apartment)\b/i,
       reason: "may ask where the student lives or grew up" },
     // Date of birth identifies a student, with a name or without (lead maintainer, 15 December 2026, 07:09: firm).
     { id: "birth_date", kind: "firm", re: /\b(date\s+of\s+birth|birth\s*day|birth\s*date|d\.?o\.?b\.?|when\s+were\s+you\s+born)\b/i,

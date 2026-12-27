@@ -344,7 +344,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     JSON.stringify(path0) === '["checkin","author"]' && !/href="GradeLoop_grade\.html"/.test(bar) && /<g class="st next" id="lp-author"[^>]*><a href="GradeLoop_print\.html">/.test(bar)
     && W.offLine("grade") === `Grade is not part of this exam's agreement. <a href="GradeLoop_checkin.html#change">Update the agreement</a>`
     && /for \(const el of document\.body\.children\) if \(!\["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"\]\.includes\(el\.tagName\) && el\.id !== "offLine" && el\.id !== "glStepBar" && !el\.inert\) \{ el\.inert = true;/.test(ws)
-    && /body\.offpath > \[data-offinert\] \{ display:none !important; \}/.test(css) && /offPath\(PAGE_STEP\[page\], !!\(S && S\.path && !S\.path\.includes\(PAGE_STEP\[page\]\)\)\);/.test(ws));
+    && /body\.offpath > \[data-offinert\] \{ display:none !important; \}/.test(css) && /offPath\(PAGE_STEP\[page\], !!\(S && S\.path && !S\.path\.includes\(PAGE_STEP\[page\]\)\), !!\(S && S\.work\)\);/.test(ws));
   const all = W.loopSVG({ mode: "step", S: { items: [], name: "x" }, page: "author" });
   check("A19c an exam with no check-in has no path: every step lit, each with a page a link, as 1.1",
     !/class="st off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));

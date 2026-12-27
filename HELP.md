@@ -156,7 +156,7 @@ Typeset turns your prepared folder into the booklets students write in: one book
 
 Press **Choose your prepared folder** and pick the folder, not a file in the folder. GradeLoop copies the folder into the exam folder, never changes your own folder, and checks the copy. If anything stops the exam, each problem is a sentence you can paste to the chat assistant that made the files.
 
-GradeLoop's rules read the questions once, here. A question that asks for a name, partner, student ID, email, phone number, address or date of birth stops the folder. The rules can miss indirect wording. A chat assistant reads the questions while the folder is prepared (the fast route's pre-check does this), and you read them yourself.
+GradeLoop's rules read the questions once, here. A question that asks for a name, partner, student ID, email, phone number, address or date of birth stops the folder. The rules can miss indirect wording. If a chat assistant prepared the folder by the fast route, its pre-check read the questions too; in every case, read them yourself.
 
 **The answer units:** one row per answer box. To keep a box away from AI assistance, untick the **AI** box in that row. That box is then graded by people only. Press **These are right: continue**.
 

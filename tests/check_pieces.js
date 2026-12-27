@@ -78,6 +78,9 @@ const GLPB = require("../gl_publish.js");
     const bOn = await says(true), bEx = await says(false, "exam"), bSw = await says(true, "exam", false), bLook = await says(true, "exam"), bOff = await says(false);
     check("PC19 with AI off Grade says answers were not checked for names, never that there are none; with AI on its line is as before", /^This page may hold names\s*Answers were not checked for names: no AI is used for this assignment\./.test(bOff[0]) && !/No names/i.test(bOff[0]) && /gldata-names/.test(bOff[1]) && bOff[2] === "may hold names" && /^No names on this page/.test(bOn[0]) && bOn[2] === "" && /^This page may hold names\s*Answers were not checked for names: no AI is used for this exam\./.test(bEx[0]) && bEx[2] === "may hold names", J([bOn, bOff, bEx]));
     check("PC20 an exam with AI on whose name check was switched off says so; with the check on, its line is as before", /^This page may hold names\s*Answers were not checked for names: Look for names in answers was switched off for this exam\./.test(bSw[0]) && bSw[2] === "may hold names" && /^No names on this page/.test(bLook[0]) && bLook[2] === "", J([bSw, bLook]));
+    { const rd = async (...a) => { await home(); await says(...a); await back(); await p.goto(B + "GradeLoop_reader.html?noauto=1"); await p.waitForTimeout(900); await p.evaluate(async () => openFolder(await (await navigator.storage.getDirectory()).getDirectoryHandle("pc99_hw"), "exam")); await p.waitForFunction(() => !!document.querySelector("[data-q]")); await p.waitForTimeout(400); return p.textContent(".gldata"); };
+      const rSw = await rd(true, "exam", false), rOn = await rd(true, "exam"); await home(); await says(false);
+      check("PC22 AI assistance on an exam whose name check was switched off says so, as Grade does; with the check on, its line is as before", /^This page may hold names\s*Answers were not checked for names: Look for names in answers was switched off for this exam\.$/.test(rSw) && /^No names on this page/.test(rOn), J([rSw, rOn])); }
 
     // the package
     await back();
@@ -87,7 +90,9 @@ const GLPB = require("../gl_publish.js");
       const s = document.createElement("script"); s.src = "gl_intake.js"; await new Promise(r => { s.onload = r; document.head.append(s); }); const z = await GLI.readZip(new Uint8Array(await f.arrayBuffer()));
       for (const [n, x] of Object.entries(z)) { const ps = n.split("/"); let d = await top.getDirectoryHandle("pc99_pkg", { create: true }); for (const y of ps.slice(0, -1)) d = await d.getDirectoryHandle(y, { create: true }); const w = await (await d.getFileHandle(ps.at(-1), { create: true })).createWritable(); await w.write(x); await w.close(); } return Object.keys(z).filter(n => n.startsWith("crops/")).sort(); });
     check("PC5 the package carries every piece of its question, and nothing of the other question", J(names) === J(["991", "992"].flatMap(k => ["q00.png", "q00_2.png", "q00_3.png"].map(q => `crops/${k}/${q}`)).sort()), J(names));
-    await open("pc99_pkg", "package"); await question(0); const s3 = await cards();
+    await open("pc99_pkg", "package"); const pkSays = await p.evaluate(() => [document.querySelector(".gldata").textContent, pkg.names_not_checked]), NO = "Answers were not checked for names: no AI is used for this assignment.";
+    check("PC21 a package made with AI off carries Grade's sentence and opens with it, never with No names on this page", pkSays[0].startsWith("This page may hold names") && pkSays[0].includes(NO) && !/No names/.test(pkSays[0]) && pkSays[1] === NO, J(pkSays));
+    await question(0); const s3 = await cards();
     check("PC6 the assistant grader's page shows the same pieces under one score", right(s3), J(s3));
     // what the students typed, as text (W30): with it, the card shows the text and not the first picture; the package takes it for
     // this grader's question only, and not an answer in doubt

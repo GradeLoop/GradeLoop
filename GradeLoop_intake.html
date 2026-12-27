@@ -192,12 +192,16 @@ document.addEventListener("click", e => {
 
 function show(which) {
   for (const [k, id] of Object.entries(SCREENS)) $(id).classList.toggle("hide", k !== which);
-  // the task now and the strip, from gl_steps.js (E5): this route's tasks, the Author route's left out (interface section 1)
-  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(WHO && !WHO.applies ? ["who"] : []), ...(isWork() ? ["proof", "printfile"] : [])];      // graded elsewhere (Gradescope): no Who grades
-  GLS.tasks("intake", $(SCREENS[which]).dataset.glScreen, { skip, work: isWork() });
+  drawTasks($(SCREENS[which]).dataset.glScreen);
   if (which === "folder") GLW.need($("folderPick"), "need");      // the one red button (N22)
   // one main button per screen (U-1): on the gate screen, Continue when nothing stops, otherwise Check the folder again
   paintNext();
+}
+// the task now and the strip, from gl_steps.js (E5): this route's tasks, the Author route's left out (interface section 1).
+// over: nothing is left to do on this page, and the line names what comes after it
+function drawTasks(screen, over = false) {
+  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(WHO && !WHO.applies ? ["who"] : []), ...(isWork() ? ["proof", "printfile"] : [])];      // graded elsewhere (Gradescope): no Who grades
+  GLS.tasks("intake", screen, { skip, work: isWork(), over });
 }
 const busy = (sec, on) => { if (on) $(sec).setAttribute("data-gl-busy", ""); else $(sec).removeAttribute("data-gl-busy"); };
 const freeze = o => { if (o && typeof o === "object") { Object.values(o).forEach(freeze); Object.freeze(o); } return o; };
@@ -637,6 +641,8 @@ function nextHere() {
 function paintNext() {
   const id = nextHere(), way = $("intakeNext"), home = onScreen("zip") ? $("zipNextHome") : $("route"); if (way.previousElementSibling !== home) home.after(way);
   for (const x of ["toWho", "toZip", "zipSave", "stepNext"]) { const b = $(x); if (!b) continue; const red = x === id; GLW.need(b, red ? "need" : ""); b.classList.toggle("quiet", !red && x !== "zipSave"); b.toggleAttribute("data-gl-primary", red); }
+  // Who grades, once saved, is done: the line names the next step, as the red button does (R13)
+  if (onScreen("who")) drawTasks(id === "toZip" ? "intake-zip" : "intake-who", id === "stepNext" && !frozen);
   if (onScreen("zip")) $("zipDo").textContent = `Press ${(id === "zipSave" ? $("zipSave") : $("stepNext") || { textContent: "Continue" }).textContent}.`;
 }
 const openZip = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); return zipState().then(paintNext); };
