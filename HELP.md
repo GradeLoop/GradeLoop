@@ -131,7 +131,7 @@ Four protections keep students' names and work safe. All are on by default; you 
 
 | Protection | Who | What happens |
 |---|---|---|
-| Check the questions | GradeLoop | Before printing, every question is checked for wording that asks for personal information. Always on for a homework or lab |
+| Check the questions | GradeLoop | Every question is checked for wording that asks for personal information: at Bring in for a prepared folder, before printing for an exam made in Author. Always on for a homework or lab |
 | Look for names in answers | GradeLoop | Before anything goes to an AI provider, every answer is checked on your computer for a name, ID or email. Always on for a homework or lab |
 | One copy of the class list | You | The class list lives in the exam folder only; you delete every other copy |
 | Keep full scans safe for grade challenges | You | The full scans stay in the exam folder; at Return, GradeLoop reminds you to delete them |
@@ -156,6 +156,8 @@ Typeset turns your prepared folder into the booklets students write in: one book
 
 Press **Choose your prepared folder** and pick the folder, not a file in the folder. GradeLoop copies the folder into the exam folder, never changes your own folder, and checks the copy. If anything stops the exam, each problem is a sentence you can paste to the chat assistant that made the files.
 
+GradeLoop's rules read the questions once, here. A question that asks for a name, partner, student ID, email, phone number, address or date of birth stops the folder. The rules can miss indirect wording. A chat assistant reads the questions while the folder is prepared (the fast route's pre-check does this), and you read them yourself.
+
 **The answer units:** one row per answer box. To keep a box away from AI assistance, untick the **AI** box in that row. That box is then graded by people only. Press **These are right: continue**.
 
 **Approve the solutions and rubrics** once, for the whole exam. GradeLoop records your name and the time.
@@ -168,7 +170,7 @@ You can come back to **Who grades** and change your answers at any time, also af
 
 ### Print
 
-**Check the questions** (when that protection is on): GradeLoop's rules flag any question that asks for personal information. Press **Copy the prompt**, give the prompt to a chat assistant, paste the chat assistant's whole reply back, then decide each flagged question and press **Sign off and save**. In a homework or lab, a question that asks for a name, partner, student ID, email, phone number, address or date of birth cannot be signed off. Reword it, and check again.
+**Check the questions** (an exam made in Author, when that protection is on): GradeLoop's rules flag any question that asks for personal information. Press **Copy the prompt**, give the prompt to a chat assistant, paste the chat assistant's whole reply back, then decide each flagged question and press **Sign off and save**.
 
 **The proof** shows booklet 1 as booklet 1 will print. Read every page, then press **Approve and make the print file**.
 
