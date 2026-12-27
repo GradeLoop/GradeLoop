@@ -13,6 +13,7 @@
   const FORMAT = "gradeloop-submission-1.0";
   const LIMIT = { bytes: 200 * 1024 * 1024, entries: 200 };        // one submission, unpacked
   const MAX_CHARACTERS = 4000;                                     // E140, when the exam record does not say
+  const TYPED_FP = /\.answer$/;                 // a typed answer's name in the list of fingerprints
   const IMAGE = /^(.+)_image_([1-9]\d*)\.jpg$/;                      // an image's entry: its unit and its number
   // The checks, in order. Step 5 holds nothing: it drops and records.
   const STEPS = [["0", "student"], ["1a", "ending"], ["1b", "payload"], ["2", "format"], ["3", "assignment"], ["4", "files"], ["6a", "unit"], ["6b", "piece"], ["6c", "length"]];
@@ -163,7 +164,14 @@
       if (!has(listed, e.name)) bad.push({ entry: e.name, what: "extra" });
       else if (!b || await sha256Hex(b) !== listed[e.name]) bad.push({ entry: e.name, what: "changed" });
     }
-    for (const n of Object.keys(listed || {})) if (!others.some(e => e.name === n)) bad.push({ entry: n, what: "missing" });
+    for (const n of Object.keys(listed || {})) if (!TYPED_FP.test(n) && !others.some(e => e.name === n)) bad.push({ entry: n, what: "missing" });
+    // each typed answer against its own entry, "<unit>.answer": the SHA-256 of the answer's exact text in UTF-8 (E159, G24). This
+    // finds a file altered outside the app, unless its fingerprints were made again on purpose; it is not a signature.
+    const said = isObj(payload.submission_data) ? Object.entries(payload.submission_data).filter(([, d]) => isObj(d) && typeof d.answer === "string") : [], typedFp = Object.keys(listed || {}).filter(n => TYPED_FP.test(n));
+    if (typedFp.length) {
+      for (const [q, d] of said) { const n = q + ".answer"; if (!has(listed, n)) bad.push({ entry: n, what: "extra", unit: q }); else if (await sha256Hex(new TextEncoder().encode(d.answer)) !== listed[n]) bad.push({ entry: n, what: "changed", unit: q }); }
+      for (const n of typedFp) if (!said.some(([q]) => q + ".answer" === n)) bad.push({ entry: n, what: "missing", unit: n.replace(TYPED_FP, "") });
+    } else if (listed && said.length) r.typed_unchecked = true;      // made before the app wrote them: taken in, and marked
     for (const x of bad) { const m = String(x.entry || "").match(IMAGE); if (m && asg.units.some(u => u.id === m[1])) x.unit = m[1]; }   // an image's unit, beside its entry (interface 3.5)
     if (fault("files", bad)) return r;
 

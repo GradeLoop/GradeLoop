@@ -134,11 +134,13 @@ The first check that fails holds the file, and its code is recorded.
 | 1b | `payload` | it cannot be opened; it does not hold exactly one payload in plain JSON; or an entry name appears twice |
 | 2 | `format` | `format` is not `gradeloop-submission-1.0`; what it carries is recorded |
 | 3 | `assignment` | the fingerprint is not in `exam\publish.json`. An earlier version's is taken in, and marked with which |
-| 4 | `files` | `files` is missing; a hash differs; an entry is not in `files`; or a listed entry is absent |
+| 4 | `files` | `files` is missing; a hash differs; an entry is not in `files`; or a listed entry is absent. The same for each typed answer, below |
 | 5 | (none) | nothing is held. Identity-shaped keys, and entries that are in `files` but unknown, are dropped and recorded |
 | 6a | `unit` | a key in `submission_data` is not a unit of this assignment |
 | 6b | `piece` | too many images; a piece the unit's type does not take; `images_submitted` differs from the images present; an image that cannot be read |
 | 6c | `length` | text is over `max_characters`, or does not fit its page at 8 pt |
+
+**Typed answers (E159).** `files` also holds `"<unit>.answer"` for each answer that is a string: the SHA-256 of its exact text in UTF-8; `null` has no entry. An answer that differs from its entry, that has none while others do, or that is gone while its entry stays, is held under step 4. A file with typed answers and no such entry was made before this check: it is taken in, and marked. **This finds a file altered outside the app, unless someone made its fingerprints again on purpose, or took the entries of all typed answers off the list: such a file is only marked. It is not a signature.**
 
 - **Late** is read from Canvas's mark, recorded, and never holds a file.
 - **Two files from one student in one download:** the higher upload number is used and the other recorded. If the one used is held, the intake does not fall back to the other; the instructor sees both.

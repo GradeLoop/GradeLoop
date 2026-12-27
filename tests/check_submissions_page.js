@@ -88,7 +88,7 @@ function pdfInside(b) {
       ["strangertest_777_5010_x.bsz", F.bsz(photo)], ["ENG99_no_canvas_name.bsz", F.bsz(photo)],
     ];
     const anon = F.zip([["anon_Ab3dE_5001_x.bsz", F.bsz(photo)]]);
-    await put("dl99", { "submissions.zip": F.zip(files.map(([n, x]) => [n, x, { store: true }])), "anon.zip": anon, "newer.zip": F.zip([[`${CN(1)}_${CID(1)}_5101_x.bsz`, F.bsz({ ...photo, answers: { q00: "a newer answer" } })], [`${CN(9)}_${CID(9)}_5109_x.bsz`, F.bsz(photo)]]) });
+    await put("dl99", { "submissions.zip": F.zip(files.map(([n, x]) => [n, x, { store: true }])), "anon.zip": anon, "newer.zip": F.zip([[`${CN(1)}_${CID(1)}_5101_x.bsz`, F.bsz({ ...photo, answers: { q00: "a newer answer" } })], [`${CN(9)}_${CID(9)}_5109_x.bsz`, F.bsz({ ...photo, typedList: true })], [`${CN(8)}_${CID(8)}_5108_x.bsz`, F.bsz({ ...photo, typedList: true, after: x => { x.submission_data.q00.answer += " edited"; } })]]) });
 
     const until = (fn, arg, ms = 180000) => p.waitForFunction(fn, arg, { timeout: ms }), idle = async () => { await p.waitForTimeout(100); await until(() => !document.body.hasAttribute("data-gl-busy")); };
     const openPage = async () => { await p.goto(B + "GradeLoop_submissions.html" + V()); await p.evaluate(async () => { await openAssignment(await (await navigator.storage.getDirectory()).getDirectoryHandle("hw99")); }); await p.fill("#by", "A. Tester99"); };
@@ -177,6 +177,11 @@ function pdfInside(b) {
     // ---- once that has begun: a newer file from a student who is in is recorded and not used; a new student is added and is still to check
     await openPage(); await takeZip("newer.zip"); const s3 = await tree(), R3 = JSON.parse(s3["identity/submissions.json"].toString()), n1 = one(R3, 1, "5101"), n9 = one(R3, 9);
     check("S2 after that, a newer file is recorded and the first one stays; the page shows it", n1.outcome === "not_used" && n1.why === "being_graded" && F.sha(s3[`grading/bodies/${one(R3, 1, "5001").number}.pdf`]) === b1(one(R3, 1, "5001").number) && (await p.$$eval('[data-list="being graded"] li', x => x.length)) === 1, n1);
+    // a typed answer edited by hand (E159, G24)
+    const e8 = one(R3, 8, "5108"), card8 = await p.$$eval('[data-code="files"]', x => x.map(c => [c.querySelector("p").textContent, ...[...c.querySelectorAll("li")].map(e => e.textContent)])), old = await p.$eval('[data-list="typed unchecked"]', d => [d.querySelector("summary").textContent, d.querySelectorAll("li").length, d.textContent]);
+    check("S4 a typed answer edited by hand is held, and the page names its question; files made before the check are listed as such, and one with the fingerprints is not", e8.outcome === "held" && e8.faults.at(-1).what === "changed" && e8.faults.at(-1).unit === "q00" && card8.length === 1 && J(card8[0].slice(1)) === J(["1(a)"])
+      && old[0] === `Made before GradeLoop checked typed answers. (${old[1]})` && old[1] > 0 && old[1] === R3.files.filter(f => /^(taken_in|let_in)$/.test(f.outcome) && f.typed_unchecked).length && !old[2].includes(NAME(9)) && !n9.typed_unchecked, [e8, card8, old]);
+    const k8 = await act(R => one(R, 8, "5108"), "kept_out", null, "damaged"); check("S5 it is kept out as Damaged or changed, and that alone does not put it on the Hand in again list", k8.outcome === "kept_out" && k8.decisions.at(-1).reason === "Damaged or changed" && !k8.ask_again, k8);
     asked.length = 0; await inFolder("GradeLoop_names.html"); await idle(); const line = await p.textContent("#sumLine");
     check("S3 a student added after the blank boxes were confirmed is still to be checked for names", n9.outcome === "taken_in" && /18 of 21 answers checked/.test(line), [n9.outcome, line]);
 

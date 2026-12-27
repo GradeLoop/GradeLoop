@@ -31,6 +31,21 @@ async function validFiles() {
   check("V7 the ending is taken in capital letters", !(await run(F.bsz(), [], { name: "X.BSZ" })).held);
 }
 
+// G24 (E159): each typed answer against its own fingerprint in the file's list
+async function typedFingerprints() {
+  const N = (o = {}) => F.bsz({ typedList: true, ...o }), T = "5\u2220 30\u00B0\n", code = r => r.faults.map(f => f.code).join(), data = r => J(r.faults[0] && r.faults[0]);
+  const good = await run(N({ answers: { q00: T, q01: "" } })), p0 = {}; N({ answers: { q00: T }, after: p => Object.assign(p0, p) });
+  check("G24a a file with typed answers and pictures untouched passes, with no mark; the entry is the SHA-256 of the exact text", !good.held && !good.typed_unchecked && good.answers.q00.text === T && p0.files["q00.answer"] === "0d61c7a7b67ef5d6cdec17efa182b7fc87327e5686c815fd34540d17a3b6773b" && !("q03.answer" in p0.files), [good.faults, p0.files]);
+  const edited = await run(N({ after: p => { p.submission_data.q00.answer += " and more"; } })), space = await run(N({ after: p => { p.submission_data.q00.answer += " "; } }));
+  check("G24b a typed answer edited by hand is held as changed, one space too, and the record names the unit", [edited, space].every(r => r.held && code(r) === "files" && data(r).includes('"changed"') && data(r).includes('"q00"')), [edited.faults, space.faults]);
+  const gone = await run(N({ after: p => { p.submission_data.q00.answer = null; } })), more = await run(N({ after: p => { p.submission_data.q03.answer = "typed later"; } })), cut = await run(N({ after: p => { delete p.files["q01.answer"]; } }));
+  check("G24c an answer taken out, one put in, and one entry taken off the list are held", gone.held && data(gone).includes('"missing"') && more.held && data(more).includes('"extra"') && cut.held && data(cut).includes('"extra"'), [gone.faults, more.faults, cut.faults]);
+  const old = await run(F.bsz()), oldBad = await run(F.bsz({ after: (p, e) => { e.find(x => x[0] === "q02_image_1.jpg")[1] = Buffer.from([0xff, 0xd8, 1, 0xff, 0xd9]); } })), none = await run(F.bsz({ answers: { q00: null, q01: null, q02: null } }));
+  check("G24d a file made before the check is taken in and marked; its pictures are still checked; one with no typed answer has no mark", !old.held && old.typed_unchecked === true && oldBad.held && !none.held && !none.typed_unchecked, [old.faults, oldBad.faults, none]);
+  const let1 = await run(N({ after: p => { p.submission_data.q00.answer = "changed"; } }), ["files"]);
+  check("G24e the instructor can still let a changed file in, as with a changed picture", !let1.held && let1.answers.q00.text === "changed", let1.faults);
+}
+
 async function plantedFaults() {
   const jpg = "q02_image_1.jpg", at = (e, n) => e.find(x => x[0] === n), B = Buffer.from, EMPTY_JPG = B([0xff, 0xd8, 0xff, 0xd9]);
   const pay = (bytes, o) => F.bsz({ after: (p, e) => { if (bytes) e[0][1] = B(bytes); if (o) e[0][2] = o; } }), change = f => F.bsz({ change: f });
@@ -152,6 +167,6 @@ function pageWords() {
 }
 
 (async () => {
-  await validFiles(); await plantedFaults(); await dropped(); canvasNames(); whichFile(); numbersAndMap(); pageWords();
+  await validFiles(); await typedFingerprints(); await plantedFaults(); await dropped(); canvasNames(); whichFile(); numbersAndMap(); pageWords();
   const bad = results.filter(x => !x).length; console.log(bad ? `FAIL: ${bad} of ${results.length}` : `PASS: ${results.length} checks`); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log("FAIL  " + (e.stack || e)); process.exit(1); });

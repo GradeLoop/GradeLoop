@@ -33,7 +33,8 @@ const STEM = "ENG99_Homework_1_submission_20270104-2015";
 
 // One valid file, and every way to spoil it. answers and images: by unit; jpg(name): an image's bytes, instead of a stand-in;
 // change(payload) is made before the fingerprints, after(payload, entries) after them.
-function bsz({ answers = {}, images = {}, extra = {}, jpg = () => null, change = () => {}, after = () => {} } = {}) {
+// typedList: a file from the app since E159, with each typed answer in the list of fingerprints
+function bsz({ typedList = false, answers = {}, images = {}, extra = {}, jpg = () => null, change = () => {}, after = () => {} } = {}) {
   const A = { q00: "The gain is $A_v = -g_m R_C$.", q01: "one two three four five six", q02: "See my drawing.", q03: null, ...answers };
   const I = { q02: 1, q03: 1, ...images }, files = [[STEM + ".pdf", Buffer.from("%PDF-1.4 invented")]];
   for (const [q, n] of Object.entries(I)) for (let k = 1; k <= n; k++) {
@@ -44,7 +45,7 @@ function bsz({ answers = {}, images = {}, extra = {}, jpg = () => null, change =
   const p = { format: "gradeloop-submission-1.0", assignment_fingerprint: FP, course_code: "ENG99", assignment_id: "ENG99_Homework_1", pdf_filename: STEM + ".pdf", ai_feedback: false,
     submission_data: Object.fromEntries(Object.keys(A).map(q => [q, { answer: A[q], images_submitted: I[q] || 0 }])), last_saved: "2027-01-04T20:15:00.000Z",
     personal_info_confirmed: true, personal_info_wording: "pi-1", app_version: "0ac10db" };
-  change(p); p.files = Object.fromEntries(files.map(([n, b]) => [n, sha(b)]));
+  change(p); p.files = Object.fromEntries(files.map(([n, b]) => [n, sha(b)])); if (typedList) for (const [q, d] of Object.entries(p.submission_data)) if (typeof d.answer === "string") p.files[q + ".answer"] = sha(Buffer.from(d.answer, "utf8"));
   const entries = [[STEM + ".json", null], ...files]; after(p, entries);
   for (const e of entries) if (e[1] === null) e[1] = Buffer.from(JSON.stringify(p, null, 2));
   return zip(entries);
