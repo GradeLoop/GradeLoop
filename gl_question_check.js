@@ -214,16 +214,37 @@
   // A question needs a decision when either check flagged it, or when it has no text (checked by sight).
   const needsDecision = (q, rules, asst) => !!q.noText || rules.flag !== "none" || (asst && asst.flag !== "none");
 
-  // E157 (26 December 2026): a homework or a lab may not ask students for a name, a partner, a student ID or an email. Such a
-  // question cannot be confirmed; it is reworded. By GradeLoop's own rules, or by the chat assistant's firm flag when its
-  // reason names one of the four (it flags a phone number and an address as firm too, and those are decided as before).
-  const IDENTITY = new Set(["name", "partner", "student_id", "email"]), SAYS = /\b(names?|partners?|team\s?mates?|classmates?|group\s+members?|(student\s+)?ids?|student\s+numbers?|logins?|user\s?names?|e-?mails?)\b/i;
-  const MAY_NOT = "This question asks students for a name, partner, student ID or email. A homework or lab cannot ask for these. Reword the question, then check again.";
-  // more ways to ask for one of the four, for a homework or a lab only: the rules above are an exam's too, and stay as they are
+  // E157, E160 (26 December 2026): a homework or a lab may not ask students for a name, a partner, a student ID, an email, a phone
+  // number, an address or a date of birth. Such a question cannot be confirmed; it is reworded. By GradeLoop's own rules, or by
+  // the chat assistant's firm flag when its reason names one of these.
+  const IDENTITY = new Set(["name", "partner", "student_id", "email"]), SAYS = /\b(names?|partners?|team\s?mates?|classmates?|group\s+members?|(student\s+)?ids?|student\s+numbers?|logins?|user\s?names?|e-?mails?|phones?|address(es)?|births?|birth\s*(days?|dates?))\b/i;
+  const MAY_NOT = "This homework or lab asks students for a name, partner, student ID, email, phone number, address or date of birth. It cannot ask for these. Reword it, then check again.";
+  // A phone number, an address, a date of birth, for a homework or a lab only. The exam's rules above flag every "phone", "local address"
+  // and "birthday"; a refusal with no way past needs the request itself, so that a phone's sensor, a local address in a program and
+  // the birthday problem stay the instructor's decision, as on an exam.
+  const WORK_CONTACT = [/\b(tele)?phone\s*(numbers?|nos?\b)|\b(cell|mobile)\s+numbers?\b/i, /\b(write|give|state|enter|list|provide|include|what\s+is|what's)\s+(\w+\s+){0,3}your\s+((cell|mobile|home)\s+)?((tele|cell)?phone|cell|mobile)\b(?!\s+(photo|picture|data|sensor|screen|camera|model|app|record)\w*)/i,
+    /\b(your|home|mailing|street|postal|campus)\s+address(es)?\b/i, /\byour\s+((full|current|permanent|local|home|street|mailing|postal|campus|billing|own)\s+){1,3}address\b/i,
+    /\b(date\s+of\s+birth|birth\s*date|d\.o\.b\b|dob\b|when\s+were\s+you\s+born)|\b(your|partner'?s|student'?s)\s+birth\s*day\b|\bwhen\s+is\s+your\s+birth\s*day\b/i];
+  // more ways to ask for a name or a partner, for a homework or a lab only: the rules above are an exam's too, and stay as they are
   const WORK_ASKS = [/\bwho(m)?\s+(was|were|is|are)\s+(your|the\s+other|in\s+your)\s+(\w+\s+)?(partners?|team\s?mates?|group(\s+members?)?|classmates?|collaborators?|team)\b/i,
     /\b(list|give|state|write|name|identify|include|enter|provide|tell\s+(us|me))\s+(down\s+)?(who\s+)?(your|(all|each|every)(\s+of)?(\s+your)?)\s+((lab|group|team|project|study)\s+)?(partners?|team\s?mates?|(?<=(group|team|project|study|your)\s+)members?|classmates?|collaborators?)\b/i,
     /\bwho(m)?\s+(else\s+)?((did|have|had)\s+)?you\s+(\w+\s+)?(work|collaborat|partner|pair|team)\w*\b/i, /\bwho\s+(else\s+)?(helped|worked\s+with|assisted)\s+you\b/i, /\bnames?\s+of\s+(everyone|anyone|all|the\s+(people|person|students?))\b.*\b(you|your|group|team|lab)\b/i];
-  const mayNotAsk = (rules, asst, text = "") => WORK_ASKS.some(r => r.test(plain(text))) || ((rules && rules.rules) || []).some(x => IDENTITY.has(x)) || !!(asst && asst.flag === "firm" && SAYS.test(asst.reason || ""));
+  const mayNotAsk = (rules, asst, text = "") => [...WORK_ASKS, ...WORK_CONTACT].some(r => r.test(plain(text))) || ((rules && rules.rules) || []).some(x => IDENTITY.has(x)) || !!(asst && asst.flag === "firm" && SAYS.test(asst.reason || ""));
+
+  // The assignment's general instructions (E160). They are read sentence by sentence. "Do not write your name" asks for nothing, so
+  // those words are passed over. An email or a login counts when it is asked for: "Email the instructor" is an ordinary instruction.
+  const NOT_TO = /\b(?:do\s+not|don'?t|never|must\s+not|should\s+not|shouldn'?t|please\s+avoid|avoid|without)\s+(?:ever\s+)?(?:writ(?:e|ing)|put(?:ting)?|giv(?:e|ing)|includ(?:e|ing)|enter(?:ing)?|stat(?:e|ing)|add(?:ing)?|typ(?:e|ing)|sign(?:ing)?|print(?:ing)?|shar(?:e|ing)|mention(?:ing)?|us(?:e|ing)|provid(?:e|ing))\b(?:(?!\b(?:but|and|then)\s+(?:\w+\s+)?(?:writ|put|giv|includ|enter|stat|add|typ|sign|print|provid|list)).)*/gi;
+  const ASK_VERB = String.raw`(?:write|give|state|include|provide|enter|add|list|put|print|type|fill\s+in|tell\s+(?:us|me)|sign)`, HANDLE = String.raw`(?:e-?mails?(?:\s+address(?:es)?)?|logins?|user\s*names?|kerberos(?:\s+id)?)`;
+  const ASKS_HANDLE = [new RegExp(String.raw`\b${ASK_VERB}\s+(?:\w+[\s,]+){0,8}?(?:your|an|the|their|each|every|student'?s?)\s+(?:(?:own|uc|ucd|davis|campus|school|university|student|personal|full|partner'?s?)\s+)*${HANDLE}\b`, "i"),
+    new RegExp(String.raw`\b${ASK_VERB}\s[^.?!]*(?:\band|\bor|,|/)\s*${HANDLE}\b(?!\s+(?:me|us|the|your|it|them|him|her|a|an|any|with)\b)`, "i"), new RegExp(String.raw`\bwhat(?:\s+is|'s)\s+your\s+(?:\w+\s+)?${HANDLE}\b`, "i"), new RegExp(String.raw`^\W*(?:your\s+)?(?:(?:full|first|last|student)\s+)?(?:${HANDLE}|names?|(?:lab\s+)?partners?|student\s+id|id|phone(?:\s+number)?|address|date\s+of\s+birth)\s*(?::\s*_*\s*$|:?\s*_{2,})`, "i")];      // a line to fill in; "Email: teacher@..." is not one
+  function mayNotInstruct(text) {
+    return String(text || "").replace(/\b(e\.g|i\.e|d\.o\.b|i\.d)\./gi, m => m.replace(/\./g, "")).replace(/[\u2018\u2019]/g, "'").split(/[.?!;\n]+/).some(line => { const s = line.replace(NOT_TO, " "), r = checkQuestion(s);
+      return mayNotAsk({ rules: r.rules.filter(x => x === "name" || x === "partner" || (x === "student_id" && !/\b(kerberos|login|user\s*name)\b/i.test(s)) || (x === "student_id" && /\b(student|sis|university|campus|uc\s*davis)\s*(id|number|no)\b|\byour\s+id\b|\bid\s+number\b/i.test(s))) }, null, s) || ASKS_HANDLE.some(x => x.test(s)); });
+  }
+  // the instructions as Bring in writes them into the author input
+  function instructionsFromAuthor(md) {
+    const m = String(md || "").replace(/\r\n?/g, "\n").match(/^##\s+Instructions for students[^\n]*\n([\s\S]*?)(?=^##\s|^---\s*$|(?![\s\S]))/im); return m ? m[1].trim() : "";
+  }
 
   // The record written to exam\question_check.json at sign-off. decisions: { item: "confirmed" | "changed" | "never send" };
   // neverBoxes: { item: [box names] } for each "never send" question.
@@ -246,12 +267,13 @@
   // Refuses on a missing record, a record from the other source, a question added, removed or changed since
   // sign-off, a missing assistant reply, a decision that is neither "confirmed" nor "never send", or a "never send"
   // question whose boxes are not all graded by people only.
-  // work (E157): a homework or a lab, with questions, their words now. A question that asks for a name, partner, student ID or
-  // email stops it whatever the record says, so neither a sign-off nor an edit of the record lets one through.
-  function gate(rec, current, source, boxes = [], { work = false, questions = [] } = {}) {
+  // work (E157, E160): a homework or a lab, with questions and instructions, their words now. One that asks for a name or another
+  // detail of MAY_NOT stops it whatever the record says, so neither a sign-off nor an edit of the record lets one through.
+  function gate(rec, current, source, boxes = [], { work = false, questions = [], instructions = "" } = {}) {
     const p = [];
+    if (work && mayNotInstruct(instructions)) p.push(`Instructions: ${MAY_NOT}`);
     if (!rec || rec.format !== FORMAT || !Array.isArray(rec.questions))
-      return { ok: false, problems: ["The questions have not been checked. Run the question check (Questions) and sign off first."] };
+      return { ok: false, problems: [...p, "The questions have not been checked. Run the question check (Questions) and sign off first."] };
     if (rec.source !== source) p.push(`The questions were checked from ${rec.source === "author" ? "the author input" : "the PDF's text"}, but the exam now comes from ${source === "author" ? "the author input" : "the PDF"}. Run the question check again.`);
     if (!String(rec.assistant_reply || "").trim()) p.push("The chat assistant's reply is missing from the record. Run the question check again and paste the reply.");
     if (rec.questions.length !== current.length) p.push(`The exam now has ${current.length} questions; the check covered ${rec.questions.length}. Run the question check again.`);
@@ -271,6 +293,6 @@
     return { ok: p.length === 0, problems: p };
   }
 
-  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, mayNotAsk, MAY_NOT, record, gate };
+  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, mayNotAsk, mayNotInstruct, instructionsFromAuthor, MAY_NOT, record, gate };
   if (typeof module !== "undefined" && module.exports) module.exports = QC; else root.QC = QC;
 })(typeof window !== "undefined" ? window : globalThis);

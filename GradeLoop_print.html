@@ -1224,7 +1224,7 @@ const shaText = s => sha(new TextEncoder().encode(s));
 async function currentQuestions() {
   let md = null;
   try { md = await (await (await (await root.getDirectoryHandle("author")).getFileHandle("author_input.md")).getFile()).text(); } catch (e) { /* no Author */ }
-  if (md !== null) { const qs = QC.questionsFromAuthor(md); if (qs.length) return { source: "author", questions: qs }; }
+  if (md !== null) { const qs = QC.questionsFromAuthor(md); if (qs.length) return { source: "author", questions: qs, instructions: QC.instructionsFromAuthor(md) }; }
   const doc = await GLW.openPdf({ data: srcBytes.slice() }), pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const tc = await (await doc.getPage(i)).getTextContent();
@@ -1241,7 +1241,7 @@ const boxState = () => boxes.map(b => ({ name: b.name, page: b.page, people: !!b
 async function questionGate() {
   if (!PF.checkOn && !isWork()) return { ok: true, problems: [] };
   const cur = await currentQuestions();
-  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState(), { work: isWork(), questions: cur.questions });
+  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState(), { work: isWork(), questions: cur.questions, instructions: cur.instructions });
 }
 const FLAG = { firm: '<b class="err">firm</b>', soft: '<b style="color:#B35C00">soft</b>', none: '<span class="ok">none</span>' };
 async function questionCheck() {
@@ -1297,7 +1297,7 @@ async function questionCheck() {
     await paintGate();
   };
   const paintGate = async () => {
-    const g = QC.gate(await readCheck(), prints, cur.source, boxState(), { work: isWork(), questions: qs });
+    const g = QC.gate(await readCheck(), prints, cur.source, boxState(), { work: isWork(), questions: qs, instructions: cur.instructions });
     $("qStatus").className = g.ok ? "ok" : "err";
     $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue." : "<b>Before you continue:</b> " + g.problems.map(esc).join(" ");
     PF.qGateOk = g.ok; paintReq();
@@ -1349,7 +1349,8 @@ async function publish() {
     await walk(await (await root.getDirectoryHandle("record")).getDirectoryHandle("pre_prepared"), "");
     for (const [p, h] of Object.entries(INTAKE.rec.pre_prepared.files)) { const b = files[p]; if (b === undefined || await GLI.sha256Hex(b) !== h) return stop("The assignment changed after the approval. Approve again, then publish. " + p, "content-changed"); }
     const g = GLI.gate(files, { roles: ((await jsonAt("record/gate.json")) || {}).choices || {}, kind: INTAKE.rec.kind });
-    if (!g.ok) return stop("The assignment changed after the approval. Approve again, then publish. " + g.findings.filter(f => f.kind === "stop").map(f => f.text).join(" "), "gate");
+    if (!g.ok) { const st = g.findings.filter(f => f.kind === "stop"), asks = st.every(f => f.code === "asks-name");      // asks for a name (E157, E160): the ruled words alone, since nothing changed
+      return stop((asks ? "" : "The assignment changed after the approval. Approve again, then publish. ") + st.map(f => f.text).join(" "), asks ? "asks-name" : "gate"); }
     const figures = Object.fromEntries(g.figures.map(f => [f.name, AU.figs[f.file.split("/").pop()]])), meta = metaOf(), rec = INTAKE.rec, fingerprint = INTAKE.fp;
     const pkg = GLPB.studentPackage({ rec, gate: g, meta, fingerprint, figures }), stray = GLPB.strayKeys(pkg), text = GLPB.packageText(pkg), bytes = new TextEncoder().encode(text);
     if (stray.length) return stop("The student file could not be written. " + stray.join(", "), "stray-keys");
