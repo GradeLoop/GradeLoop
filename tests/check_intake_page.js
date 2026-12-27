@@ -320,7 +320,9 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.fill('tr[data-unit="2"] [data-f="space_cm"]', "10"); await p.press('tr[data-unit="2"] [data-f="space_cm"]', "Tab");
     await until(() => !!(GLI.last && GLI.last.certification && GLI.last.certification.version === 5 && GLI.last.certification.ok), null, 20000);
     await p.click("#unitsContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && !document.querySelector("#toWho.hide"));
+    await until(() => document.querySelector("#toWho[data-gl-primary]"));      // the page picks its one button once it has read the record
     check("N14c once approved, with the last check passing, the one main button is what to do now, Continue: Who grades (U-1, U-8)", await marks() && await primaryIs("toWho"));
+    await p.evaluate(() => drawNext()); check("N14d a redraw that comes late leaves that button as it is", await marks() && await primaryIs("toWho"));
     await zipScreen(); const z5 = await saveZip(); await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.version === 5));
     codes = await pick(z4.bytes);
     check("S4c the zip of version 4, after version 5's was given: zip-not-last, This is not the last version GradeLoop gave you for this exam: it is version 4; the last is version 5.",

@@ -620,7 +620,7 @@ async function openVersion(k) {
   const made = await rubricsFromGrade(v); if (made) { v = made; k = v.version; draft = { labels: v.labels, units: v.units, changes: [] }; }
   await openApprove(); show("approve");
   const c = await jsonOf(root, "record", "certifications.json"), run = c && c.runs && c.runs.filter(r => r.version === k).at(-1);
-  if (run) { drawCert({ ok: run.ok, checks: run.checks.map(c => ({ ...c, text: GLI.CERT_WORDS[c.code] || "" })) }); $("certBox").classList.remove("hide"); $("certList").setAttribute("data-gl-done", ""); }
+  if (run) { setLast({ certification: run }); drawCert({ ok: run.ok, checks: run.checks.map(c => ({ ...c, text: GLI.CERT_WORDS[c.code] || "" })) }); $("certBox").classList.remove("hide"); $("certList").setAttribute("data-gl-done", ""); }
   else drawUnchecked(k);
 }
 // F15: the page was closed or reloaded after the version was written and before it was checked. Said plainly, with both ways on.
