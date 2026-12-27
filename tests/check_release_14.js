@@ -94,7 +94,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   check("P3a GLI.mathHTML typesets $...$ and $$...$$ with KaTeX, escapes the rest, and leaves no raw $", (h.match(/class="katex"/g) || []).length === 2 && /&amp; &lt;b&gt;/.test(h) && !/\$/.test(h.replace(/<[^>]*>/g, "")));
   const ip = read("GradeLoop_intake.html");
   check("P3b the intake page links KaTeX's stylesheet and typesets the approval table, the units' labels and the gate's findings", /<link rel="stylesheet" href="lib\/katex\/katex\.min\.css">/.test(ip)
-    && /<td>\$\{M\(fa\)\}\$\{other\}<\/td>/.test(ip) && /\$\{M\(i\.text\)\}/.test(ip) && /\$\{M\(f\.text\)\}<\/li>/.test(ip) && /\$\{M\(u\.label_generic\)\}/.test(ip));
+    && /<td>\$\{M\(fa\)\}\$\{other\}<\/td>/.test(ip) && /\$\{M\(i\.text\)\}/.test(ip) && /\$\{M\(gateText\(f\)\)\}<\/li>/.test(ip) && /\$\{M\(u\.label_generic\)\}/.test(ip));
 
   // ------------------------------------------------------------------ P5: who solved and drafted
   const gate = { kind: "A", units: [], stated_total: null, figures: [] };
