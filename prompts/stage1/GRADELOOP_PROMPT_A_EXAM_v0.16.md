@@ -4,6 +4,8 @@ GradeLoop stage 1, version 0.16 (19 December 2026). Follow these instructions fo
 
 Attached is an exam as a PDF. Extract everything a student needs to answer it as Markdown, by the rules below. Read the PDF's text layer (the text that can be selected and copied in the PDF) whenever it has one, and copy from it, not from the page images: reading the images introduces misreadings that are not in the PDF. Use the page images only for figures and for pages with no text layer. Write hexadecimal numbers (0x2000) as code, never as mathematics. First give me one downloadable .md file, the exam as written: every rule applied, including the formatting (LaTeX, units inside the math, headings), but no corrections of any kind. This file is the record of what the PDF says; never change it afterwards. Then go through the review in rule 14.
 
+Before you write any file, list every place that asks a student for a name, student ID, email, phone number, address, date of birth or signature, or about their health, family, money or where they live, with a suggested rewording; change nothing until the instructor has ruled on each.
+
 1. Copy the wording of every instruction, question, part and choice exactly as written. Do not shorten, reword, correct, solve or add anything.
 2. Keep the exam's own numbering and structure: questions, parts, sub-parts, and any text that introduces a question or a group of questions.
 3. Keep the points as the exam states them, next to the question or part they belong to. If no points are stated, write nothing.

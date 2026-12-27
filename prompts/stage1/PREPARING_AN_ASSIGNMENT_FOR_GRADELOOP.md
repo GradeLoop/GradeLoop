@@ -25,7 +25,8 @@ One folder holding:
 6. **Say the rubric's kind in the file.** At step 6 (prompt E), make sure the rubric file has the line "Kind: A" (add points for each step reached) or "Kind: B" (start from full points and subtract). GradeLoop stops a rubric without it.
 7. **If a part asks for a photo or a sketch, add an image tag** (`[image]`, or `[typed and image]`), or set it on the answer-unit screen. Without one, the part is taken as typed and the student cannot add the image.
 8. **Take out lines about handing in on paper,** such as "write your name on each page", "staple", "scan and upload" or "submit to Gradescope". Students hand in through the Student Submission app, and GradeLoop stops a folder that asks for a name.
-9. **"Assignment details"** takes the place of "Exam details" at the top of the file. GradeLoop fills the course, term and instructor from its own check-in, so this section is only a fallback.
+9. **Questions that ask for something personal come first.** At step 2 the prompt tells the assistant: "Before you write any file, list every place that asks a student for a name, student ID, email, phone number, address, date of birth or signature, or about their health, family, money or where they live, with a suggested rewording; change nothing until the instructor has ruled on each."
+10. **"Assignment details"** takes the place of "Exam details" at the top of the file. GradeLoop fills the course, term and instructor from its own check-in, so this section is only a fallback.
 
 ## Bring the folder to GradeLoop
 

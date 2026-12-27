@@ -15,6 +15,8 @@ const Q = Object.keys(FILES).find(f => /questions\.md$/.test(f)), withLine = l =
   check("D3 no questions file, or two, gives no details", I.detailsOf({ "s.md": "Solution: x\n" }).found === 0 && I.detailsOf({ a: "", "a.md": withLine(""), "b.md": withLine("") }).found === 2 && J(I.detailsOf({ "a.md": withLine(""), "b.md": withLine("") }).details) === "{}");
   const g = I.gate(Object.fromEntries(Object.entries(FILES).map(([k, v]) => [k, /\.md$/.test(k) ? (k === Q ? withLine("Due: 2027-01-12\n") : v.toString("utf8")) : new Uint8Array(v)])), { kind: "homework" }), h = I.gate(Object.fromEntries(Object.entries(FILES).map(([k, v]) => [k, /\.md$/.test(k) ? v.toString("utf8") : new Uint8Array(v)])), { kind: "homework" });
   check("D4 Bring in's check is the same with the line and without it", J(g.findings) === J(h.findings) && J(g.units) === J(h.units) && g.units.length > 0, J(g.findings));
+  const W = "Before you write any file, list every place that asks a student for a name, student ID, email, phone number, address, date of birth or signature, or about their health, family, money or where they live, with a suggested rewording; change nothing until the instructor has ruled on each.", rd = f => fs.readFileSync(path.join(ROOT, "prompts", "stage1", f), "utf8");
+  check("D5 the prompt that writes the questions file, and the assignment guide, ask for the list of what is personal before any file is written (1105, item 1b)", rd("GRADELOOP_PROMPT_A_EXAM_v0.16.md").includes("\n" + W) && rd("PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md").includes(W));
 }
 (async () => {
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json" };
