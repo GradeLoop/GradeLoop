@@ -61,7 +61,7 @@
       || (p.id.length >= 5 && digits.includes(p.id)));
   }
   // LABELS: the published list (order 1842 and the ruling of 19:05, 26 December 2026). Any case, as whole words.
-  // WHEREVER: Partner(s), Student ID, SID and ID number point to a person wherever they stand. The others are also ordinary words of
+  // WHEREVER: Partner, Partners, Student ID, SID and ID number point to a person wherever they stand. The others are also ordinary words of
   // a homework ("the name of the function", "worked with matrices"), so they count as a label with a colon or a dash after them,
   // at the start of a line, or before a word with a capital letter; "Name" also after "my", "his" and the like, and not before
   // an equals sign (code) or when it goes on "of", "for", "each"... An email address itself counts too.

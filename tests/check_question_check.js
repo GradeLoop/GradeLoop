@@ -150,7 +150,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail }
   check("5b Print's approval asks the gate first and returns when it refuses, before anything is built or written",
         start >= 0 && gateAt >= 0 && gateAt < firstWork, `gate at ${gateAt}, first work at ${firstWork}`);
   const qg = html.slice(html.indexOf("async function questionGate()"), html.indexOf("async function questionGate()") + 300);
-  check("5c questionGate() decides with QC.gate on the exam's current questions and boxes", /QC\.gate\(await readCheck\(\), await QC\.fingerprints\(cur\.questions, shaText\), cur\.source, boxState\(\)\)/.test(qg));
+  check("5c questionGate() decides with QC.gate on the exam's current questions and boxes", /QC\.gate\(await readCheck\(\), await QC\.fingerprints\(cur\.questions, shaText\), cur\.source, boxState\(\), \{ work: isWork\(\), questions: cur\.questions \}\)/.test(qg));
   check("5d one gate: approval.json is written only in Print's approval", (html.match(/"approval\.json"/g) || []).length === 1 && body.includes('"approval.json"'));
 
   // 6. AI assistance: planWork, as written in GradeLoop_reader.html, run with an invented exam.

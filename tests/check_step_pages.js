@@ -163,7 +163,7 @@ const LATER = new Set();
     /ckFile \? `<b>Your exam:<\/b> \$\{esc\(ckFile\)\}\. <span class="ok">Ready\.<\/span> <a href="#" id="s0Add">Replace<\/a>/.test(p) && /CKV\.exam_figures === false && !\(await boxedFigures\(adir\)\)/.test(p)
     && p.includes('${chk ? "" : `<button id="s0None" class="quiet" style="padding:3px 10px">${ckFigures() ? "My exam has no figures after all" : "My exam has no figures"}</button>`}') && C.blank().exam.figures === null && /id="e_figs"/.test(read("GradeLoop_checkin.html")));
   check("P11 Print: with the question check off at the check-in, Print says so, skips it, and the approval records it",
-    /if \(!PF\.checkOn\) \{ await drawProof\(\);/.test(p) && /PF\.checkOn \? \{\} : \{ question_check: "turned off at the check-in" \}/.test(p) && /async function questionGate\(\) \{\n  if \(!PF\.checkOn\) return \{ ok: true, problems: \[\] \};/.test(p));
+    /if \(!PF\.checkOn\) \{ await drawProof\(\);/.test(p) && /PF\.checkOn \? \{\} : \{ question_check: "turned off at the check-in" \}/.test(p) && /async function questionGate\(\) \{\n  if \(!PF\.checkOn && !isWork\(\)\) return \{ ok: true, problems: \[\] \};/.test(p));
   // the drafting list (ruling 16:49), the key (never saved), the name check's switch, Return's advice
   const g = pages.grade;
   check("P12 the drafting chat assistant is offered only from those the solver did not take, on the check-in and on Grade",
