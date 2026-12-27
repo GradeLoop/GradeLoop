@@ -120,8 +120,9 @@
 
 <section id="sZip" data-gl-screen="intake-zip" class="hide">
   <h2>Your exam's zip</h2>
-  <p class="lead">Keep this zip in place of your prepared folder: it holds your exam as it now stands, with the print record, so you can pick it up again without going through the steps again. <b>Press Save your exam's zip.</b></p>
-  <div class="row"><button type="button" id="zipSave" data-gl-primary>Save your exam's zip</button> <span id="zipSaid"></span> <a id="toPrint" href="GradeLoop_print.html">Go on to Proof</a></div>
+  <p class="lead">Keep this zip in place of your prepared folder: it holds your exam as it now stands, with the print record, so you can pick it up again without going through the steps again. <b id="zipDo">Press Save your exam's zip.</b></p>
+  <div class="row"><button type="button" id="zipSave" data-gl-primary>Save your exam's zip</button> <span id="zipSaid"></span></div>
+  <div id="zipNextHome"></div>
   <p class="muted" data-gl-oneline>It holds your files, GradeLoop's records about this exam and booklet codes; never anything about a student.</p>
   <ol id="zipCheck"></ol>
   <div class="row"><button type="button" class="quiet hide" id="zipAsNew">Take it in as a new prepared folder</button></div>
@@ -192,11 +193,11 @@ document.addEventListener("click", e => {
 function show(which) {
   for (const [k, id] of Object.entries(SCREENS)) $(id).classList.toggle("hide", k !== which);
   // the task now and the strip, from gl_steps.js (E5): this route's tasks, the Author route's left out (interface section 1)
-  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : []), ...(WHO && !WHO.applies ? ["who"] : []), ...(isWork() ? ["proof", "printfile"] : [])];
-  // graded elsewhere (Gradescope): no Who grades, so the zip stays with the task before it
-  GLS.tasks("intake", which === "zip" && WHO && !WHO.applies ? "intake-approve" : $(SCREENS[which]).dataset.glScreen, { skip, work: isWork() });
+  const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(WHO && !WHO.applies ? ["who"] : []), ...(isWork() ? ["proof", "printfile"] : [])];      // graded elsewhere (Gradescope): no Who grades
+  GLS.tasks("intake", $(SCREENS[which]).dataset.glScreen, { skip, work: isWork() });
   if (which === "folder") GLW.need($("folderPick"), "need");      // the one red button (N22)
   // one main button per screen (U-1): on the gate screen, Continue when nothing stops, otherwise Check the folder again
+  paintNext();
 }
 const busy = (sec, on) => { if (on) $(sec).setAttribute("data-gl-busy", ""); else $(sec).removeAttribute("data-gl-busy"); };
 const freeze = o => { if (o && typeof o === "object") { Object.values(o).forEach(freeze); Object.freeze(o); } return o; };
@@ -299,14 +300,16 @@ async function check(fresh) {
   busy("sGate", true); show("gate"); $("gateList").removeAttribute("data-gl-done"); $("gateError").classList.add("hide");
   $("gateLead").textContent = "Checking your folder: GradeLoop copies it, then reads every file.";   // U-9: running is visibly running
   let files, r;
-  try { files = await copyFiles(); r = GLI.gate(files, { roles, kind: workKind() }); }
+  const asks = isWork() || !(ci && ci.privacy && ci.privacy.check_questions === false);      // E166: the one check of the questions; only an exam can have it off
+  try { files = await copyFiles(); r = GLI.gate(files, { roles, kind: workKind(), questions: asks }); }
   catch (e) { busy("sGate", false); return gateError(e && e.name === "GLITypesetterMissing" ? e.message : `GradeLoop could not check your folder: ${e.message || e}.`); }
   const sha = {}; for (const [p, b] of Object.entries(files)) sha[p] = await GLI.sha256Hex(typeof b === "string" ? new TextEncoder().encode(b) : b);
   const made_by = await GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
   const at = new Date().toISOString(), by = (ci && ci.persona && ci.persona.name) || "";
   const record = { gradeloop_gate: 1, at, made_by, files: sha, choices: roles, roles: r.roles, chosen: r.chosen, ok: r.ok,
     findings: r.findings.map(f => ({ kind: f.kind, code: f.code, files: f.files, units: f.units, text: f.text })),
-    units: r.units.map(u => ({ n: u.n, name: u.name, label_as_written: u.label_as_written, question: u.question, part: u.part, sub: u.sub, level4: u.level4, points: u.points, form: u.form })) };
+    units: r.units.map(u => ({ n: u.n, name: u.name, label_as_written: u.label_as_written, question: u.question, part: u.part, sub: u.sub, level4: u.level4, points: u.points, form: u.form })),
+    ...(asks && r.asked ? { questions: { checked_at: at, checked_by: by, with: "GradeLoop's rules", ok: !r.stops.includes("asks-name") } } : {}) };
   const rec = await root.getDirectoryHandle("record", { create: true });
   await GLW.writeFile(rec, "gate.json", JSON.stringify(record, null, 2) + "\n");
   if (fresh || !(await fileOf(root, "record", "steps.json"))) await step({ step: "gate", at, by, version: null, made_by, result: r.ok ? "pass" : "stop" });
@@ -329,7 +332,7 @@ function draw(r) {
     <td><select data-f="role" aria-label="What ${esc(n)} is">${opt("exam", "The exam", r.roles[n])}${opt("solutions", "The solutions", r.roles[n])}${opt("rubric", "The rubric", r.roles[n])}${opt("unused", "Not used", r.roles[n])}</select></td></tr>`).join("");
   // the same reading in one line, when the table is folded (N26)
   const ROLE = { exam: "The exam", solutions: "The solutions", rubric: "The rubric", unused: "Not used" };
-  $("rolesLine").innerHTML = Object.keys(r.roles).map(n => `<code>${esc(n)}</code>: <span>${ROLE[r.roles[n]] || ROLE.unused}</span>`).join("; ");
+  $("rolesLine").innerHTML = Object.keys(r.roles).map(n => `<code>${esc(n)}</code>: <span>${/(^|\/)unsure\.md$/i.test(n) && r.roles[n] === "unused" ? "the Unsure list (kept, not used)" : ROLE[r.roles[n]] || ROLE.unused}</span>`).join("; ");
   $("rolesBody").querySelectorAll("select[data-f=role]").forEach(s => s.onchange = () => { const f = s.closest("tr").dataset.file, v = s.value; rolesByHand = true; inTurn(async () => { roles = { ...roles, [f]: v }; await check(true); }); });
   primary(r.ok);
 }
@@ -618,8 +621,25 @@ async function drawNext() {
   if (!root) return; const el = $("intakeNext"); let n = null;
   try { n = await GLW.continueBar(el, root); } catch (e) { n = null; }
   el.classList.toggle("hide", !n || n.href === "GradeLoop_intake.html");
+  await zipState(); paintNext();
 }
-const openZip = () => { if (isWork()) $("toPrint").textContent = "Go on to Publish"; $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); };
+// The one next step of this page (R11, R13; rule 8): what is red, what the zip screen's text says and where the way on stands are
+// all drawn from nextHere, never each for itself. The page's own Continue (#stepNext, whose name is Where am I?'s) is red only
+// when nothing is left to do here; until then it is there, quietly: the zip may be saved later (E59).
+let zipDue = true;      // the version as it stands has not been given as a zip, or picked up from one
+async function zipState() { const k = root ? await lastVersion() : null, gb = root ? await jsonOf(root, "record", "given_back.json") : null; zipDue = !!k && !((gb && gb.zips) || []).some(z => z.version === k); }
+function nextHere() {
+  if (onScreen("approve")) return !(last && last.certification && last.certification.ok) ? null : frozen || (WHO && (!WHO.applies || WHO.saved) && !zipDue) ? "stepNext" : "toWho";
+  if (onScreen("who")) return !WHO || whoLacks().out.length || !whoSame() ? "whoSave" : last && last.version && zipDue && !frozen ? "toZip" : "stepNext";
+  if (onScreen("zip")) return zipDue && !frozen ? "zipSave" : "stepNext";
+  return null;      // the folder, the gate and the answer units paint their own one button
+}
+function paintNext() {
+  const id = nextHere(), way = $("intakeNext"), home = onScreen("zip") ? $("zipNextHome") : $("route"); if (way.previousElementSibling !== home) home.after(way);
+  for (const x of ["toWho", "toZip", "zipSave", "stepNext"]) { const b = $(x); if (!b) continue; const red = x === id; GLW.need(b, red ? "need" : ""); b.classList.toggle("quiet", !red && x !== "zipSave"); b.toggleAttribute("data-gl-primary", red); }
+  if (onScreen("zip")) $("zipDo").textContent = `Press ${(id === "zipSave" ? $("zipSave") : $("stepNext") || { textContent: "Continue" }).textContent}.`;
+}
+const openZip = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); return zipState().then(paintNext); };
 $("toZip").onclick = openZip;
 $("toWho").onclick = () => inTurn(async () => { WHO = await GLW.whoGrades(root); return WHO.applies ? openWho() : openZip(); });
 
@@ -667,8 +687,7 @@ function paintWho() {
   GLW.need($("whoSave"), out.length ? "grey" : done ? "isdone" : "need", out.join(" "));
   $("whoSaid").innerHTML = done ? `<span class="ok">Saved by ${esc(WHO.saved_by)} on ${esc(when(WHO.saved_at))}.</span>` : "";
   $("toZip").classList.toggle("hide", !(done && last && last.version));     // an exam with no intake record has no zip: the page's own Continue leads on
-  for (const b of [$("whoSave"), $("toZip")]) b.removeAttribute("data-gl-primary");
-  (done && !$("toZip").classList.contains("hide") ? $("toZip") : $("whoSave")).setAttribute("data-gl-primary", "");
+  $("whoSave").toggleAttribute("data-gl-primary", !done); paintNext();
 }
 $("whoSave").onclick = () => { if (whoLacks().out.length || whoSame()) return;
   return inTurn(async () => { const hit = GLW.packagesAffected(await jsonOf(root, "handoff", "packages.json"), WHO, { ...WD.g }, whoLacks().any && WHO.ai ? WD.view : null);
@@ -758,7 +777,7 @@ async function saveZip() { let given = "";
     zips.push({ name, version: k, version_fingerprint: vfp, fingerprint: await GLI.sha256Hex(bytes), at });
     await GLW.writeFile(await root.getDirectoryHandle("record", { create: true }), "given_back.json", JSON.stringify({ gradeloop_given_back: 1, zips }, null, 2) + "\n");
     await step({ step: "zip_given", at, by: byName(), version: k, made_by, result: name });
-    $("zipSaid").innerHTML = `<span class="ok">Saved: ${esc(name)}.</span>`; setLast({ zip: { name, version: k } });
+    $("zipSaid").innerHTML = `<span class="ok">Saved: ${esc(name)}.</span>`; setLast({ zip: { name, version: k } }); await zipState(); paintNext();
   } catch (e) {
     // I14: an error here was uncaught: the page cleared "Writing the zip" and said nothing, so a zip given but not recorded
     // looked like a zip given and recorded. It is said now, with what to do.

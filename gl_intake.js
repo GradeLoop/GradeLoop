@@ -182,8 +182,11 @@
   }
 
   // --- roles: what each file looks like (spec section 1: files are named as the instructor likes) ----------------
+  const QG = () => typeof module !== "undefined" && module.exports ? require("./gl_question_check.js") : root.QC;
+  const isUnsure = name => /(^|\/)unsure\.md$/i.test(name);
   function role(name, text) {
     const low = text.toLowerCase(), n = name.toLowerCase();
+    if (isUnsure(name)) return "unused";      // the fast route's list of what its assistant guessed: its rows name every part, so it reads like solutions (R9)
     const rub = /rubric kind|grading rubric|kind:\s*[ab]\b|deductions:/.test(low) || (/deductions:|kind:\s*[ab]\b|rubric kind|kind [ab]\b|subtract|start at \*\*/.test(low) && n.includes("rubric"));
     const sol = /worked solution|^\s*\**solution:?\**/m.test(low);
     const exam = /^#+\s*(?:exam|assignment) details/m.test(low);
@@ -450,12 +453,12 @@
     for (const f of [ex, sol, rub]) if (f) { const bad = mathErrors(content(texts[f]), K); if (bad.length) stop("math-error", [f], [], `In ${f}, the mathematics ${list(bad.slice(0, 3).map(b => `"${b}"`))} cannot be typeset. Write it in standard LaTeX between dollar signs.`); }
 
     // what is pointed out without stopping (spec section 7)
-    const ask = !exam ? [] : units.filter(u => /write your name|student (?:number|id)\b|signature|sign your name/i.test(u.body.join("\n"))).map(u => u.label_as_written);      // a homework or a lab: asks-name, a stop (E157)
+    const ask = !exam ? [] : units.filter(u => /write your name|student (?:number|id)\b|signature|sign your name/i.test(u.body.join("\n")) && !(opts.questions && QG().mayNotAsk(QG().checkQuestion(u.body.join("\n")), null, u.body.join("\n")))).map(u => u.label_as_written);      // a question the check below stops is said once, there (E157, E166)
     const askTop = exam && /write your name|student (?:number|id)\b|signature|sign your name/i.test(E.sections.instructions.join("\n"));
     if (ask.length || askTop) report("asks-identity", [ex], ask, `The exam asks for a name, a student ID or a signature${ask.length ? ` (${list(ask)})` : " (in the instructions)"}. GradeLoop makes its own front page; consider taking this out.`);
     if (/\bon page \d+|\bsee page \d+|\bpage \d+ of\b/i.test(exC)) report("page-reference", [ex], [], `The exam refers to a page of the original paper (such as "see page 9"). The printed pages will differ; consider naming the question or figure instead.`);
     for (const f of [ex, sol, rub]) if (f && !/END OF FILE\s*$/.test(texts[f])) report("no-end-of-file", [f], [], `${f} does not end with the line END OF FILE, so it may have been cut off. Check its end against your original.`);
-    for (const n of md) if (roles[n] === "unused") report("file-unused", [n], [], `${n} is not used as the exam, the solutions or the rubric. It is left in the folder and never printed.`);
+    for (const n of md) if (roles[n] === "unused") report("file-unused", [n], [], isUnsure(n) ? `${n}: the Unsure list (kept, not used).` : `${n} is not used as the exam, the solutions or the rubric. It is left in the folder and never printed.`);
     // what the students' app would show otherwise than on paper (the coordinator's 0620): two dollar amounts on one line are
     // read as mathematics, and a table is shown as typed
     if (!exam) {
@@ -484,11 +487,14 @@
         solution: so ? workedOf(so) : "", final_solutions: so ? finalOf(so) : null, final_rubric: r ? finalOf(r) : null,
         items: r ? itemsOf(r).map(i => ({ pts: i.pts / 1000, text: i.text })) : [], common_errors: r ? commonErrors(r) : "" };
     });
+    // E166: the one check of a prepared folder's questions, by GradeLoop's rules. An exam's questions, when its check-in has the
+    // question check on (opts.questions); its instructions may ask for the name on the front page.
     // E157, E160: a homework or a lab whose question, its opening lines, or the instructions (and any words above the first problem) ask for a name or another detail of QC.MAY_NOT stops here, before the
-    // approval (ruling of 26 December 2026, 19:05); Publish asks again (QC.gate)
-    if (!exam) { const Q = typeof module !== "undefined" && module.exports ? require("./gl_question_check.js") : root.QC, words = u => [u.question_heading, u.title, u.text, u.stem_sub].filter(Boolean).join("\n"), bad = result.units.filter(u => Q.mayNotAsk(Q.checkQuestion(words(u)), null, words(u))).map(u => u.label_as_written);
-      if (bad.length) stop("asks-name", [ex], bad, `${list(bad)}: ${Q.MAY_NOT}`);
-      if (Q.mayNotInstruct([result.instructions, ...E.preamble].join("\n"))) stop("asks-name", [ex], [], `Instructions: ${Q.MAY_NOT}`); }
+    // approval (ruling of 26 December 2026, 19:05); Publish reads the folder again with this same function
+    if (!exam || opts.questions) { const Q = QG(), words = u => [u.question_heading, u.title, u.text, u.stem_sub].filter(Boolean).join("\n"), bad = result.units.filter(u => Q.mayNotAsk(Q.checkQuestion(words(u)), null, words(u))).map(u => u.label_as_written);
+      if (bad.length) stop("asks-name", [ex], bad, `${list(bad)}: ${exam ? Q.MAY_NOT_EXAM : Q.MAY_NOT}`);
+      result.asked = bad;
+      if (!exam && Q.mayNotInstruct([result.instructions, ...E.preamble].join("\n"))) stop("asks-name", [ex], [], `Instructions: ${Q.MAY_NOT}`); }
     return finish();
 
     function finish() {

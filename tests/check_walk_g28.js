@@ -1,7 +1,7 @@
 // G28 (27 December 2026): André Knoesen's walk of the check-in and Bring in, findings N17 to N19, N21 to N23 and N25 to N28. Invented work only.
 "use strict";
 const { chromium } = require("playwright");
-const fs = require("fs"), path = require("path"), http = require("http"), GLI = require("../gl_intake.js"), { signOff } = require("./question_reply.js");
+const fs = require("fs"), path = require("path"), http = require("http"), GLI = require("../gl_intake.js");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8841, B = `http://127.0.0.1:${PORT}/`, J = JSON.stringify;
 let ok = 0, n = 0;
 const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL  ") + t + (c || !d ? "" : "  (" + d + ")")); };

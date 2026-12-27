@@ -1,4 +1,6 @@
-// GradeLoop: the question check, run in Typeset before the print file is approved.
+// GradeLoop: the question check. A prepared folder's questions are read by these rules once, at Bring in (E166, 27 December 2026;
+// gl_intake.js, GLI.gate). What follows, the chat assistant's reading and the sign-off, is for an exam written in Author or made
+// from the instructor's own PDF: it runs in Typeset before the print file is approved.
 //
 // Step: 1 Typeset. Invariants: 1 and 2 (names and IDs never leave the instructor's computer; the online
 // AI provider gets nothing identifying). A question that asks students for personal information puts that
@@ -50,7 +52,8 @@
     { id: "email", kind: "firm", re: /\be-?mail\b/i,
       reason: "asks for an email address" },
     // A phone number. "Cell" alone is not enough: solar cells and battery cells are ordinary exam words.
-    { id: "phone", kind: "firm", re: /\b(tele)?phone\b|\b(cell|mobile)\s+(phone|number)\b/i,
+    // "Phone" alone is not either: a lab about a phone's sensors names one in every question (R14, 27 December 2026).
+    { id: "phone", kind: "firm", re: /\b(tele)?phone\s*(numbers?\b|nos?\.|#)|\bmobile\s+numbers?\b|(?<!\b(solar|battery|fuel|memory|storage|unit|photovoltaic|voltaic|array|table)\s+)\bcell\s+numbers?\b(?!\s*(\d|of\b|in\b|[a-z]\b))|\byour\s+(\w+\s+)?(tele)?phone\b(\W+\w+){0,2}?\W*(\bnumbers?\b|\bnos?\.|#)|\bwhat('s|\s+is)\s+your\s+(\w+\s+)?(tele)?phone\s*($|[?.!,;:)])/i,
       reason: "asks for a phone number" },
     // A postal address. "IP address" and "memory address" are ordinary exam words, so the rule needs a kind of address.
     { id: "address", kind: "firm", re: /\b(your|home|mailing|street|postal|campus|local|permanent)\s+address\b/i,
@@ -64,8 +67,8 @@
     // Money: income, debt, rent, what the student earns or owes.
     { id: "finances", kind: "soft", re: /\b(your|their)\s+(own\s+)?(income|finances?|financial|debts?|salary|wages?|rent|savings|loans?|bank)\b|\bhow\s+much\s+(money\s+)?(do\s+)?you\s+(earn|make|owe|spend)\b/i,
       reason: "may ask about the student's finances" },
-    // Where the student lives or comes from.
-    { id: "home", kind: "soft", re: /\bwhere\s+(do\s+|did\s+)?you\s+(live|grew\s+up|grow\s+up|are\s+from|come\s+from|were\s+born)\b|\byour\s+(home\s*town|neighbou?rhood|birthplace|place\s+of\s+birth|country\s+of\s+origin|nationality|dorm|residence|apartment)\b/i,
+    // Where the student lives or comes from. "Where you are from where you started" is dead reckoning, not a home (R16).
+    { id: "home", kind: "soft", re: /\bwhere\s+(do\s+|did\s+)?you\s+(live|grew\s+up|grow\s+up|were\s+born|(are|come)\s+from(?!\s+(where|when|what|how|the|a|an|your|this|that|its?|any|each)\b))\b|\byour\s+(home\s*town|neighbou?rhood|birthplace|place\s+of\s+birth|country\s+of\s+origin|nationality|dorm|residence|apartment)\b/i,
       reason: "may ask where the student lives or grew up" },
     // Date of birth identifies a student, with a name or without (lead maintainer, 15 December 2026, 07:09: firm).
     { id: "birth_date", kind: "firm", re: /\b(date\s+of\s+birth|birth\s*day|birth\s*date|d\.?o\.?b\.?|when\s+were\s+you\s+born)\b/i,
@@ -144,6 +147,13 @@
   // The first words of a question, as given to the chat assistant and checked in its reply.
   const FIRST_WORDS = 6;
   function firstWords(text) { return plain(text).split(" ").filter(Boolean).slice(0, FIRST_WORDS).join(" "); }
+  // A question as a person reads it on the screen: its own label, then its opening words (R15). The author input Bring in writes has
+  // "label:" lines and the parts' letters on lines of their own; they are for Typeset. The fingerprint and the prompt keep the text whole.
+  function shownAs(q) {
+    const L = String(q.text).split("\n"), labels = L.map(l => (l.match(/^\s*label:\s*(.+?)\s*$/i) || [])[1]).filter(Boolean);
+    const words = firstWords(L.filter(l => !/^\s*label:/i.test(l) && !/^\s*\([a-z0-9]+\)\s*$/i.test(l)).join("\n"));
+    return { label: labels.find((l, i) => /\(/.test(l) || i === labels.length - 1) || q.label, words };
+  }
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
   // The fingerprint: SHA-256 of the question's text as printed, whitespace joined, so that a reflowed line does not
@@ -217,12 +227,12 @@
   // E157, E160 (26 December 2026): a homework or a lab may not ask students for a name, a partner, a student ID, an email, a phone
   // number, an address or a date of birth. Such a question cannot be confirmed; it is reworded. By GradeLoop's own rules, or by
   // the chat assistant's firm flag when its reason names one of these.
-  const IDENTITY = new Set(["name", "partner", "student_id", "email"]), SAYS = /\b(names?|partners?|team\s?mates?|classmates?|group\s+members?|(student\s+)?ids?|student\s+numbers?|logins?|user\s?names?|e-?mails?|phones?|address(es)?|births?|birth\s*(days?|dates?))\b/i;
-  const MAY_NOT = "This homework or lab asks students for a name, partner, student ID, email, phone number, address or date of birth. It cannot ask for these. Reword it, then check again.";
-  // A phone number, an address, a date of birth, for a homework or a lab only. The exam's rules above flag every "phone", "local address"
-  // and "birthday"; a refusal with no way past needs the request itself, so that a phone's sensor, a local address in a program and
+  const IDENTITY = new Set(["name", "partner", "student_id", "email", "phone"]), SAYS = /\b(names?|partners?|team\s?mates?|classmates?|group\s+members?|(student\s+)?ids?|student\s+numbers?|logins?|user\s?names?|e-?mails?|phones?|address(es)?|births?|birth\s*(days?|dates?))\b/i;
+  const MAY_NOT = "This homework or lab asks students for a name, partner, student ID, email, phone number, address or date of birth. It cannot ask for these. Reword it, then check again.", MAY_NOT_EXAM = MAY_NOT.replace("This homework or lab", "This exam");      // Bring in, on an exam (E166)
+  // A phone number, an address, a date of birth, for a homework or a lab only. The exam's rules above flag every "local address"
+  // and "birthday"; a refusal with no way past needs the request itself, so that a local address in a program and
   // the birthday problem stay the instructor's decision, as on an exam.
-  const WORK_CONTACT = [/\b(tele)?phone\s*(numbers?|nos?\b)|\b(cell|mobile)\s+numbers?\b/i, /\b(write|give|state|enter|list|provide|include|what\s+is|what's)\s+(\w+\s+){0,3}your\s+((cell|mobile|home)\s+)?((tele|cell)?phone|cell|mobile)\b(?!\s+(photo|picture|data|sensor|screen|camera|model|app|record)\w*)/i,
+  const WORK_CONTACT = [/\b(write|give|state|enter|list|provide|include|what\s+is|what's)\s+(\w+\s+){0,3}your\s+((cell|mobile|home)\s+)?((tele|cell)?phone|cell|mobile)\s*(?=$|[.?!,;:)]|(and|or|so|below|here|above)\b)/i,
     /\b(your|home|mailing|street|postal|campus)\s+address(es)?\b/i, /\byour\s+((full|current|permanent|local|home|street|mailing|postal|campus|billing|own)\s+){1,3}address\b/i,
     /\b(date\s+of\s+birth|birth\s*date|d\.o\.b\b|dob\b|when\s+were\s+you\s+born)|\b(your|partner'?s|student'?s)\s+birth\s*day\b|\bwhen\s+is\s+your\s+birth\s*day\b/i];
   // more ways to ask for a name or a partner, for a homework or a lab only: the rules above are an exam's too, and stay as they are
@@ -246,13 +256,8 @@
     new RegExp(String.raw`\b${ASK_VERB}\s[^.?!]*(?:\band|\bor|,|/)\s*${HANDLE}\b(?!\s+(?:me|us|the|your|it|them|him|her|a|an|any|with)\b)`, "i"), new RegExp(String.raw`\bwhat(?:\s+is|'s)\s+your\s+(?:\w+\s+)?${HANDLE}\b`, "i"), new RegExp(String.raw`^\W*(?:your\s+)?(?:(?:full|first|last|student)\s+)?(?:${HANDLE}|names?|(?:lab\s+)?partners?|student\s+id|id|phone(?:\s+number)?|address|date\s+of\s+birth)\s*(?::\s*_*\s*$|:?\s*_{2,})`, "i")];      // a line to fill in; "Email: teacher@..." is not one
   function mayNotInstruct(text) {
     return sentences(text).map(x => x.replace(/[.?!;\n]+$/, "")).some(line => { const s = line.replace(NOT_TO, " "), r = checkQuestion(s);
-      return mayNotAsk({ rules: r.rules.filter(x => x === "name" || x === "partner" || (x === "student_id" && !/\b(kerberos|login|user\s*name)\b/i.test(s)) || (x === "student_id" && /\b(student|sis|university|campus|uc\s*davis)\s*(id|number|no)\b|\byour\s+id\b|\bid\s+number\b/i.test(s))) }, null, s) || ASKS_HANDLE.some(x => x.test(s)); });
+      return mayNotAsk({ rules: r.rules.filter(x => x === "name" || x === "partner" || x === "phone" || (x === "student_id" && !/\b(kerberos|login|user\s*name)\b/i.test(s)) || (x === "student_id" && /\b(student|sis|university|campus|uc\s*davis)\s*(id|number|no)\b|\byour\s+id\b|\bid\s+number\b/i.test(s))) }, null, s) || ASKS_HANDLE.some(x => x.test(s)); });
   }
-  // the instructions as Bring in writes them into the author input
-  function instructionsFromAuthor(md) {
-    const m = String(md || "").replace(/\r\n?/g, "\n").match(/^##\s+Instructions for students[^\n]*\n([\s\S]*?)(?=^##\s|^---\s*$|(?![\s\S]))/im); return m ? m[1].trim() : "";
-  }
-
   // The record written to exam\question_check.json at sign-off. decisions: { item: "confirmed" | "changed" | "never send" };
   // neverBoxes: { item: [box names] } for each "never send" question.
   function record({ source, questions, prints, rulesFlags, reply, parsed, decisions, by, at, neverBoxes = {} }) {
@@ -274,19 +279,16 @@
   // Refuses on a missing record, a record from the other source, a question added, removed or changed since
   // sign-off, a missing assistant reply, a decision that is neither "confirmed" nor "never send", or a "never send"
   // question whose boxes are not all graded by people only.
-  // work (E157, E160): a homework or a lab, with questions and instructions, their words now. One that asks for a name or another
-  // detail of MAY_NOT stops it whatever the record says, so neither a sign-off nor an edit of the record lets one through.
-  function gate(rec, current, source, boxes = [], { work = false, questions = [], instructions = "" } = {}) {
+  // A prepared folder's questions never come here (E166): Bring in reads them, and Publish reads them again (gl_intake.js, GLI.gate).
+  function gate(rec, current, source, boxes = []) {
     const p = [];
-    if (work && mayNotInstruct(instructions)) p.push(`Instructions: ${MAY_NOT}`);
     if (!rec || rec.format !== FORMAT || !Array.isArray(rec.questions))
-      return { ok: false, problems: [...p, "The questions have not been checked. Run the question check (Questions) and sign off first."] };
+      return { ok: false, problems: ["The questions have not been checked. Run the question check (Questions) and sign off first."] };
     if (rec.source !== source) p.push(`The questions were checked from ${rec.source === "author" ? "the author input" : "the PDF's text"}, but the exam now comes from ${source === "author" ? "the author input" : "the PDF"}. Run the question check again.`);
     if (!String(rec.assistant_reply || "").trim()) p.push("The chat assistant's reply is missing from the record. Run the question check again and paste the reply.");
     if (rec.questions.length !== current.length) p.push(`The exam now has ${current.length} questions; the check covered ${rec.questions.length}. Run the question check again.`);
     for (const c of current) {
       const r = rec.questions.find(x => x.item === c.item);
-      if (work) { const q = questions.find(x => x.item === c.item); if (!q || q.noText || mayNotAsk(checkQuestion(q.text), r && r.assistant, q.text)) { p.push(`${c.label}: ${MAY_NOT}`); continue; } }
       if (!r) continue;
       if (r.fingerprint !== c.fingerprint) p.push(`${c.label} has changed since the check. Run the question check again.`);
       else if (r.decision === DECISIONS.never) {
@@ -300,6 +302,6 @@
     return { ok: p.length === 0, problems: p };
   }
 
-  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, mayNotAsk, mayNotInstruct, instructionsFromAuthor, MAY_NOT, record, gate };
+  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, mayNotAsk, mayNotInstruct, MAY_NOT, MAY_NOT_EXAM, shownAs, record, gate };
   if (typeof module !== "undefined" && module.exports) module.exports = QC; else root.QC = QC;
 })(typeof window !== "undefined" ? window : globalThis);

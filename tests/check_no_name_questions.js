@@ -1,12 +1,12 @@
 // A homework or a lab that asks students for a name, a partner, a student ID, an email, a phone number, an address or a date of
 // birth, in a question or in its general instructions, cannot be published (E157, E160, 26 December 2026; orders 1843 and 2010): the question check has no switch; Bring in stops at
-// such a question; it has no confirm button; and Publish refuses it.
+// such a question; and Publish reads the folder again and refuses it. That is the one check of a prepared folder (E166): no chat assistant is asked, for an
+// exam or a homework. An exam brought in with 1.4.2 keeps the check before its print file.
 //   node tests/check_no_name_questions.js       (Playwright, one worker; GL_CHROME=<path> runs it with that Chrome)
-// The folders live in the browser's private storage; the homework is invented and there is no student. The chat assistant is a
-// stand-in (tests/question_reply.js). Serves this folder on http://127.0.0.1:8835, GET only. Ends with PASS or FAIL.
+// The folders live in the browser's private storage; the homework is invented and there is no student. Serves this folder on http://127.0.0.1:8835, GET only. Ends with PASS or FAIL.
 "use strict";
 const { chromium } = require("playwright");
-const fs = require("fs"), path = require("path"), http = require("http"), crypto = require("crypto"), QC = require("../gl_question_check.js"), GLI = require("../gl_intake.js"), { replyFor, signOff } = require("./question_reply.js");
+const fs = require("fs"), path = require("path"), http = require("http"), crypto = require("crypto"), QC = require("../gl_question_check.js"), GLI = require("../gl_intake.js");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8835, B = `http://127.0.0.1:${PORT}/`, J = JSON.stringify;
 const WORDS = "This homework or lab asks students for a name, partner, student ID, email, phone number, address or date of birth. It cannot ask for these. Reword it, then check again.";
 let ok = 0, n = 0;
@@ -26,7 +26,15 @@ const H = "(a) (5 points)", kit = (ask, instr = "") => ({
     no = ["Answer in the app. Use $g_m$ where you can.", "Do not write your name, student ID or email in your answers.", "Don\u2019t put your name in an answer.", "Never include your phone number or address.", "Email the instructor if you have questions.", "Give your answers in volts and email me with questions.", "Log in to Canvas and download the file.", "Use your campus login to open the app.", "You may work with a partner.", "Show your work. Name each variable.", "You may use your phone to photograph a drawing.", "No cell phones are allowed.", "Instructor: A. Tester99\nEmail: a.tester99@example.com", "Check your email for the grade.", ""];
   const y = yes.filter(t => !QC.mayNotInstruct(t)), z = no.filter(t => QC.mayNotInstruct(t));
   check(`R3 the general instructions: a request for a name, a partner, an email, a phone number and the others is found (${yes.length} samples); ordinary instructions pass, and so does "Do not write your name" (${no.length})`, !y.length && !z.length, J([y, z]));
-  const md = "# T\n\n## Instructions for students (optional)\n\nWrite your name.\n\n---\n\n## Questions (required)\n\n## Question 1\n\nx\n"; check("R4 the instructions are read from the author input, up to its next section", QC.instructionsFromAuthor(md) === "Write your name." && QC.instructionsFromAuthor("# T\n\n## Questions (required)\n") === ""); }
+  // R14, R16 (27 December 2026): a lab about a phone's sensors, in the words of a real one, and dead reckoning
+  const mp1 = ["In the lab you recorded your phone with logging.m while moving it, to find which way each of its three axes points.", "Upload a photo of your sketch of your phone, held upright with the screen facing you, with a note saying which way is positive.",
+    "You planned an experiment to find the direction and sign of each axis using only your phone and a 10-second recording. Did it work as you expected?", "In the at-home test you placed your phone flat on a table, screen up, and ran logging.m. Upload that flat-phone plot.", "Give the readings on the two largest axes for the tilted phone.",
+    "Before the lab you predicted the readings for a phone lying flat and not moving. Say what the sensor detects when the phone is not moving.", "Dead reckoning means working out where you are from where you started, how fast you moved and in which direction. How could a phone use accelerometer data to do dead reckoning?",
+    "Crop the screenshot so it shows only the MATLAB Grader result.", "What is your phone's sampling rate?", "State your phone's mass.", "Give your phone a gentle push and record it.", "Solar cell number 3 is shaded. Find its current."];
+  const num = ["Write your phone number.", "Enter your cell phone number so we can text you.", "Give your cell number.", "Give your mobile number.", "Your phone no. is needed.", "Your phone (number):", "What is your phone?", "What is your phone #?", "Give your telephone number."], home = ["Say where you live.", "State where you are from.", "Where did you grow up?"];
+  check(`R5 a lab about a phone's sensors, and dead reckoning, raise no flag (${mp1.length} samples); a request for a number does (${num.length}), and where the student lives still does (${home.length})`, mp1.every(t => QC.checkQuestion(t).flag === "none" && !QC.mayNotAsk(QC.checkQuestion(t), null, t)) && num.every(t => QC.checkQuestion(t).rules.includes("phone") && QC.mayNotAsk(QC.checkQuestion(t), null, t)) && home.every(t => QC.checkQuestion(t).rules.includes("home")),
+    J([mp1.filter(t => QC.checkQuestion(t).flag !== "none" || QC.mayNotAsk(QC.checkQuestion(t), null, t)), num.filter(t => !QC.mayNotAsk(QC.checkQuestion(t), null, t)), home.filter(t => !QC.checkQuestion(t).rules.includes("home"))]));
+  const sh = QC.shownAs({ label: "Question 1", text: "label: 1\n\n(a)\nlabel: 1(a)\nIn the lab you recorded your phone with it." }); check("R6 a question is shown by its label and opening words, with no field names", sh.label === "1(a)" && sh.words === "In the lab you recorded your", J(sh)); }
 
 (async () => {
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".md": "text/markdown" };
@@ -42,12 +50,13 @@ const H = "(a) (5 points)", kit = (ask, instr = "") => ({
     const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
     await p.route(u => !u.href.startsWith(B) && !/^blob:/.test(u.href), r => r.abort());
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(800);
-    const make = (kind, FILES) => p.evaluate(async ([FILES, kind]) => { const o = await navigator.storage.getDirectory();
+    const make = (kind, FILES) => p.evaluate(async ([FILES, kind, KIND]) => { const o = await navigator.storage.getDirectory();
       const put = async (d, nm, t) => { const w = await (await d.getFileHandle(nm, { create: true })).createWritable(); await w.write(t); await w.close(); };
       const ex = await o.getDirectoryHandle(kind, { create: true }); for (const s of ["author", "classlist"]) await ex.getDirectoryHandle(s, { create: true });
       const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "homework"; c.privacy.level = "custom"; c.privacy.check_questions = false;      // off, as a hand edit leaves it
-      c.exam.course = "ZZ 999"; c.exam.title = "Homework 1"; c.exam.term = "Winter 2027"; c.services.ai_grading = true;
-      await put(ex, "checkin.json", JSON.stringify(c, null, 2)); const pr = await o.getDirectoryHandle("hw99_prepared", { create: true }); for (const [k, v] of Object.entries(FILES)) await put(pr, k, v); }, [FILES, kind]);
+      if (KIND) { c.exam.kind = KIND.kind; c.privacy.check_questions = KIND.check; } c.exam.course = "ZZ 999"; c.exam.title = "Homework 1"; c.exam.term = "Winter 2027"; c.services.ai_grading = true;
+      await put(ex, "checkin.json", JSON.stringify(c, null, 2)); const pr = await o.getDirectoryHandle("hw99_prepared", { create: true }); for (const [k, v] of Object.entries(FILES)) await put(pr, k, v); }, [FILES, kind, KIND]);
+    let KIND = null;      // null: a homework
     const until = async (fn, arg, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(120); } return false; };
     const json = (f, rel) => p.evaluate(async ([f, rel]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(f); const q = rel.split("/"); try { for (const x of q.slice(0, -1)) d = await d.getDirectoryHandle(x); return JSON.parse(await (await (await d.getFileHandle(q.at(-1))).getFile()).text()); } catch (e) { return null; } }, [f, rel]);
     const gateDone = () => until(() => document.querySelector("#gateList[data-gl-done]") && !document.querySelector("#sGate[data-gl-busy]"));
@@ -59,7 +68,7 @@ const H = "(a) (5 points)", kit = (ask, instr = "") => ({
 
     const vis = s => p.evaluate(s => { const e = document.querySelector(s); return !!e && !e.classList.contains("hide"); }, s);
     const approve = async (f, FILES, old) => { await bring(f, FILES, old); await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)')); await p.click("#unitsContinue"); await until(() => document.querySelector("#sApprove:not(.hide)")); await p.click("#intakeApprove"); await until(() => /everything is in place/.test(document.getElementById("certSay").textContent)); };
-    const typeset = async f => { await p.goto(B + "GradeLoop_print.html?noauto=1&t=" + Math.random()); await p.waitForTimeout(900); await p.evaluate(f => window.__pick.push(f), f); await p.click("#choose"); await until(() => ["#vP", "#vQ", "#v3"].some(s => !document.querySelector(s).classList.contains("hide")), null, 40000); await until(() => document.querySelector("#qPrompt").textContent.includes("ITEM 1")); await p.waitForTimeout(300); };
+    const typeset = async f => { await p.goto(B + "GradeLoop_print.html?noauto=1&t=" + Math.random()); await p.waitForTimeout(900); await p.evaluate(f => window.__pick.push(f), f); await p.click("#choose"); await until(() => ["#vP", "#vQ", "#v3"].some(s => !document.querySelector(s).classList.contains("hide")), null, 40000); await p.waitForTimeout(400); };
     const write = (f, rel, o) => p.evaluate(async ([f, rel, t]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(f); const q = rel.split("/"); for (const x of q.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); const w = await (await d.getFileHandle(q.at(-1), { create: true })).createWritable(); await w.write(t); await w.close(); }, [f, rel, J(o)]);
     // Publish pressed from its own screen, however the person got there
     const press = async f => { await p.evaluate(async () => { await openPublish(); }); await until(() => document.querySelectorAll("#pubPages canvas").length === 2); await p.evaluate(() => document.getElementById("publish").click()); await until(() => document.querySelector("#pubNext").innerHTML || !document.querySelector("#pubStop").classList.contains("hide"), null, 40000); return { stop: await p.textContent("#pubStop"), made: await json(f, "exam/publish.json") }; };
@@ -85,40 +94,35 @@ const H = "(a) (5 points)", kit = (ask, instr = "") => ({
     check("N0d a part's title is read too", !ti.go && ti.stops.length === 1 && ti.stops[0][0] === "asks-name", J(ti));
     for (const [f, ask] of [["nn99_name", "Write your name."], ["nn99_partner", "Who was your lab partner?"], ...CONTACT.map(([f, a]) => ["nn99_" + f, a])]) {
       await approve(f, kit(ask), true); await typeset(f);
-      const t0 = await vis("#vQ"), reply = replyFor(await p.textContent("#qPrompt")); await p.fill("#qReply", reply); await p.click("#qRead"); await p.waitForTimeout(300);
-      const s = await p.evaluate(() => ({ radios: document.querySelectorAll("#qRows input").length, said: [...document.querySelectorAll("[data-may-not]")].map(e => e.textContent), sign: document.getElementById("qSign").getAttribute("aria-disabled"), go: document.getElementById("qProof").getAttribute("aria-disabled") }));
-      await p.evaluate(() => { document.getElementById("qSign").click(); document.getElementById("qProof").click(); }); await p.waitForTimeout(400); const out = await press(f);
-      check(`N1 "${ask}": the check opens although the check-in was edited to off; the question has the ruled words and no button to confirm it; Sign off, Continue and Publish are all refused`, t0 && s.radios === 0 && J(s.said) === J([WORDS]) && s.sign === "true" && s.go === "true" && out.made === null && /not been checked/.test(out.stop), J({ t0, s, out }));
+      const seen = await p.evaluate(() => ({ q: document.getElementById("vQ").checkVisibility(), copy: [...document.querySelectorAll("button")].some(x => x.checkVisibility() && /Copy the prompt/.test(x.textContent)) })), out = await press(f);
+      check(`N1 "${ask}", in a folder approved before Bring in asked: no chat assistant is asked, and Publish reads the words again and refuses with the ruled words`, !seen.q && !seen.copy && out.made === null && out.stop.includes(WORDS), J({ seen, out }));
     }
-    await typeset("nn99_partner");
-    // a record made by hand: signed, nothing flagged, the right fingerprints
-    const rec = await p.evaluate(async r => { const cur = await currentQuestions(), prints = await QC.fingerprints(cur.questions, shaText), rows = cur.questions.map(() => ({ flag: "none", reason: "" })); return QC.record({ source: cur.source, questions: cur.questions, prints, rulesFlags: cur.questions.map(() => ({ flag: "none", reasons: [] })), reply: r, parsed: { rows }, decisions: {}, by: "A. Tester99", at: "2026-12-26T19:00:00Z" }); }, "BEGIN");
-    await write("nn99_partner", "exam/question_check.json", rec); const forged = await press("nn99_partner");
-    check("N2 a record written by hand that says the question was not flagged does not let Publish go ahead", forged.made === null && forged.stop.includes(WORDS), J(forged));
+    { const g = await json("nn99_partner", "record/gate.json"); await write("nn99_partner", "record/gate.json", { ...g, questions: { checked_at: "2026-12-27T00:00:00.000Z", checked_by: "A. Tester99", with: "GradeLoop's rules", ok: true } }); await typeset("nn99_partner"); }
+    const forged = await press("nn99_partner"); check("N2 a record edited by hand to say the questions passed does not let Publish go ahead", forged.made === null && forged.stop.includes(WORDS), J(forged));
     // the instructions, on a folder approved with an older GradeLoop: Publish reads them again
-    bad.length = 0; for (const [f, t] of INSTR) { const x = "np99_" + f; await approve(x, kit("State the gain.", t), true); await typeset(x); await p.fill("#qReply", replyFor(await p.textContent("#qPrompt"))); await p.click("#qRead"); await p.waitForTimeout(300); await p.click("#qSign"); await p.waitForFunction(w => document.querySelector("#qStatus").textContent.includes(w), WORDS, { timeout: 8000 }).catch(() => {});
-      const said = await p.textContent("#qStatus"), out = await press(x); if (!said.includes("Instructions: " + WORDS) || out.made !== null || !out.stop.includes("Instructions: " + WORDS)) bad.push([t, said, out]); }
-    check("N2b Publish reads the general instructions again: a name, a partner, an email and a phone number are each refused, with the ruled words, on the question check and on Publish", !bad.length, J(bad));
-    // Publish's own last refusal, shown alone (ruling of 21:50): approved without the questions being read, a record signed by hand, and
-    // the question check's gate taken out of the page. What is left is Publish reading the approved words itself
-    bad.length = 0; for (const [f, k] of [["ask", kit("Write your name first.")], ["phone", kit("Write your phone number.")], ["instr", kit("State the gain.", "Write your name at the top.")]]) { const x = "nz99_" + f; await approve(x, k, true); await typeset(x);
-      await write(x, "exam/question_check.json", rec); await p.evaluate(() => { QC.gate = () => ({ ok: true, problems: [] }); }); const out = await press(x); if (out.made !== null || !out.stop.includes(WORDS) || /changed after/.test(out.stop)) bad.push([f, out]); }
-    check("N2c with every stop before it taken away, Publish itself still refuses, with the ruled words: a question and the instructions", !bad.length, J(bad));
+    bad.length = 0; for (const [f, t] of INSTR) { const x = "np99_" + f; await approve(x, kit("State the gain.", t), true); await typeset(x);
+      const out = await press(x); if (out.made !== null || !out.stop.includes("Instructions: " + WORDS)) bad.push([t, out]); }
+    check("N2b Publish reads the general instructions again: a name, a partner, an email and a phone number are each refused, with the ruled words", !bad.length, J(bad));
     const ck = await json("nn99_partner", "checkin.json"); check("N3 the check-in on disk still says off, and that opened nothing", ck.privacy.check_questions === false);
 
-    await approve("nn99_good", kit("State the gain you measured.")); await typeset("nn99_good"); await signOff(p); await until(() => !document.querySelector("#vP").classList.contains("hide")); const good = await press("nn99_good");
-    check("N4 the question reworded, checked again and signed off: Publish goes ahead", good.made && good.made.length === 1 && !(await vis("#pubStop")), J(good));
+    await approve("nn99_good", kit("State the gain you measured.")); await typeset("nn99_good"); const g4 = await json("nn99_good", "record/gate.json"), line = await p.textContent("#vP [data-gl-checked]"); const good = await press("nn99_good");
+    check("N4 the question reworded: Publish opens at once, says when the questions were checked, and goes ahead; the gate's record has the one check", g4.questions.ok === true && g4.questions.checked_by === "A. Tester99" && g4.questions.checked_at === g4.at && /^Questions checked at Bring in on .*2\d{3}/.test(line) && good.made && good.made.length === 1 && !(await vis("#pubStop")), J(good));
 
     await p.goto(B + "GradeLoop_checkin.html?noauto=1"); await p.waitForTimeout(600); await p.evaluate(async () => { await openExam({ h: await (await navigator.storage.getDirectory()).getDirectoryHandle("nn99_good"), name: "nn99_good" }); go("privacy"); }); await p.waitForTimeout(300);
     const c = await p.evaluate(() => ({ sw: !!document.getElementById("pr_check_questions"), line: (document.getElementById("questionsLocked") || {}).textContent, saved: JSON.parse(GLC.serialize(C)).privacy.check_questions, others: document.querySelectorAll("#protSwitches input").length }));
     check("N5 the check-in of a homework has no switch for the question check, and saves it as on; the other two switches stay", !c.sw && /always on/.test(c.line || "") && c.saved === true && c.others === 2, J(c));
     const e = await p.evaluate(() => { startNew(); C.persona.name = "A. Tester99"; Object.assign(C.exam, { source: "prepared_folder", kind: "exam" }); GLC.settle(C); fill(); go("privacy"); document.getElementById("pr_check_questions").click(); return { off: C.privacy.check_questions === false, line: !!document.getElementById("questionsLocked") }; });
     check("E1 an exam keeps the switch", e.off && !e.line, J(e));
+    // an exam from a prepared folder (E166): the same check at Bring in, in an exam's words, unless its protection is off
+    const exam = ask => Object.fromEntries(Object.entries(kit(ask, "Write your name on the front page.")).map(([k, v]) => [k, v.replace("# Assignment details", "# Exam details").replace(/ \[typed\]/g, "")]));
+    const asExam = async (f, FILES, on, old) => { KIND = { kind: "exam", check: on }; try { await bring(f, FILES, old); } finally { KIND = null; } };
+    await asExam("ex99_ask", exam("Write your phone number."), true); const x1 = await stopsNow(); await asExam("ex99_off", exam("Write your phone number."), false); const x2 = await stopsNow(), r2 = await json("ex99_off", "record/gate.json");
+    check("E3 an exam's question that asks for a phone number stops at Bring in, in an exam's words; its instructions may ask for the name; with the protection off nothing stops, and no check is on record", !x1.go && x1.stops.length === 1 && x1.stops[0][1].includes(WORDS.replace("This homework or lab", "This exam")) && x2.go && !x2.stops.length && !r2.questions, J([x1, x2, r2.questions]));
+    await asExam("ex99_id", exam("Write your student ID number."), true); const idl = await p.evaluate(() => [...document.querySelectorAll("#gateList li")].map(l => l.textContent).filter(t => /student ID/.test(t) && /2\(a\)/.test(t)));
+    check("E3b a question that asks for a student ID is said once, as the stop, and not a second time as a note", idl.length === 1 && idl[0].includes("This exam"), J(idl));
+    await asExam("ex99_soft", exam("Describe your family."), true); const x3 = await stopsNow(); await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)')); const adv = await p.textContent("#sUnits");
+    check("E4 a softer flag does not stop; the answer-unit screen advises", x3.go && !x3.stops.length && /Consider making this part non-AI/.test(adv), J(x3));
     check("N6 no page error", !errs.length, J(errs));
   } catch (e) { check("the test ran to its end", false, e.message.slice(0, 600)); } finally { await b.close(); srv.close(); }
-  // an exam with the same question: confirmed by the instructor, as before
-  { let all = true, off = []; for (const text of ["Write your name.", "Write your phone number.", "What is your home address?", "Give your date of birth."]) { const qs = [{ item: 1, label: "Question 1", text, noText: false }], sha = async t => crypto.createHash("sha256").update(t).digest("hex"), prints = await QC.fingerprints(qs, sha), rec = QC.record({ source: "author", questions: qs, prints, rulesFlags: [QC.checkQuestion(qs[0].text)], reply: "x", parsed: { rows: [{ flag: "none", reason: "" }] }, decisions: { 1: "confirmed" }, by: "A. Tester99", at: "x" });
-    if (!(QC.gate(rec, prints, "author", [], { instructions: "Write your name at the top." }).ok && !QC.gate(rec, prints, "author", [], { work: true, questions: qs }).ok)) { all = false; off.push(text); } }
-    check("E2 on an exam the same question, confirmed, passes the gate as before; on a homework the same record does not", all, J(off)); }
   console.log(`\n${ok === n ? "PASS" : "FAIL"}: ${ok} of ${n} checks`); process.exit(ok === n ? 0 : 1);
 })();

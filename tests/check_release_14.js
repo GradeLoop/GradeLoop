@@ -66,7 +66,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   const au = examFolder("DEMO101_Author", filled()), SA = await W.examStatus(au), tA = W.stepTarget(SA, W.hereStep(SA, SA.path));
   check("P1d the Author route is unchanged: Typeset, on Print", SA.route === "author" && tA.page === "GradeLoop_print.html" && tA.name === "Typeset", JSON.stringify(tA));
   const zipScreen = read("GradeLoop_intake.html");
-  check("P1e the zip screen has the way on: Go on to Proof (#toPrint), and the intake page has its own Continue", /<a id="toPrint" href="GradeLoop_print\.html">Go on to Proof<\/a>/.test(zipScreen) && /id="intakeNext"/.test(zipScreen) && /GLW\.continueBar\(el, root\)/.test(zipScreen));
+  check("P1e the zip screen has one way on, the page's own Continue, and no second link to Proof or Publish", !/toPrint/.test(zipScreen) && /id="zipNextHome"/.test(zipScreen) && /id="intakeNext"/.test(zipScreen) && /GLW\.continueBar\(el, root\)/.test(zipScreen));
   check("P1f the board's Continue and #stepNext carry data-gl-continue", /setAttribute\("data-gl-continue", B\.continueScreen\)/.test(read("GradeLoop_checkin.html")) && /sn\.setAttribute\("data-gl-continue"/.test(read("gl_workspace.js")));
 
   // ------------------------------------------------------------------ P4, E58: Where am I?

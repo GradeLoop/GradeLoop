@@ -88,8 +88,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
         return !!a && a.getAttribute("href") === "help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" && a.target === "_blank"; }));
     const strip = () => p.evaluate(() => [document.getElementById("taskNow").textContent, [...document.querySelectorAll("#taskStrip [data-task]")].map(e => e.dataset.task + ":" + e.className).join(" ")]);
     let st = await strip();
-    check("I1b the task now and the strip, from gl_steps.js: Now: Bringing in your exam; the strip names the intake's four tasks and none of Author's (E5, interface section 1)",
-      st[0] === "Now: Bringing in your exam" && st[1] === "bring:now units:next approve:later who:later" && !/format|figures|content/.test(st[1]), st.join(" | "));
+    check("I1b the task now and the strip, from gl_steps.js: Now: Bringing in your exam; the strip names the intake's five tasks, the zip among them (R13), and none of Author's (E5, interface section 1)",
+      st[0] === "Now: Bringing in your exam" && st[1] === "bring:now units:next approve:later who:later zip:later" && !/format|figures|content/.test(st[1]), st.join(" | "));
     const before = {}; for (const k of Object.keys(files)) before[k] = await readFile(PREP, k);
     await p.evaluate(e => { window.__pick.push(e); }, PREP);
     await p.click("#folderPick"); await gateDone();
@@ -395,7 +395,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       da ? Object.keys(za).filter(k => !k.startsWith("gradeloop/")).join(" ") : await p.textContent("#zipCheck"));
     await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); window.__removing = true; for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EXA, PRA]);
 
-    // B4c, the question check after the AI selection (E41; E45 (R7)): a part that asks for a student ID
+    // B4c, the question check after the AI selection (E41; E45 (R7)): a part that asks about
+    // the student's family. (A question that asks for a name, an ID or a phone number stops at Bring in since E166: check_no_name_questions.js E3.)
     const EXQ = "in99_examq", PRQ = "in99_prepq";
     await p.evaluate(async ([EXQ, PRQ, B64]) => {
       const o = await navigator.storage.getDirectory();
@@ -407,7 +408,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       const c = GLC.blank(); c.persona.name = "A. Tester99"; c.exam.source = "prepared_folder"; c.exam.solved_by = { who: "me" }; c.exam.drafted_by = { who: "Claude" }; c.exam.kind = "exam";
       await put(ex, "checkin.json", JSON.stringify(c, null, 2));
       const pr = await o.getDirectoryHandle(PRQ, { create: true }), dec = v => Uint8Array.from(atob(v), ch => ch.charCodeAt(0));
-      for (const [k, v] of Object.entries(B64)) await put(pr, k, k === "ZZ999_exam.md" ? new TextEncoder().encode(new TextDecoder().decode(dec(v)).replace("Find its resistance.", "Write your student ID number, then find its resistance.")) : dec(v));
+      for (const [k, v] of Object.entries(B64)) await put(pr, k, k === "ZZ999_exam.md" ? new TextEncoder().encode(new TextDecoder().decode(dec(v)).replace("Find its resistance.", "Describe your family, then find its resistance.")) : dec(v));
     }, [EXQ, PRQ, B64]);
     await p.reload(); await p.waitForTimeout(600);
     await p.evaluate(e => { window.__pick.push(e); }, EXQ); await p.click("[data-choose]");
@@ -417,8 +418,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     const flagged = () => p.evaluate(() => [...document.querySelectorAll('#unitsBody tr')].filter(t => t.querySelector('[data-flag="asks-identity"]')).map(t => t.dataset.name + ":" + t.querySelector('[data-flag]').textContent).join(" | "));
     let fl = await flagged();
-    check("Q1 a part that asks for a student ID: the gate reports asks-identity; on the answer units, that unit alone carries \"Consider making this part non-AI (people only).\" (data-flag, N9), kept in its flags",
-      gq.some(x => x[1] === "asks-identity" && x[0] === "report") && fl === "1(b):Consider making this part non-AI (people only)." && JSON.stringify((await (async () => { const a = await readFile(EXQ, "record/units_draft.json"); return JSON.parse(Buffer.from(a).toString()); })()).units.map(u => u.flags)) === '[[],["asks-identity"],[]]', fl);
+    check("Q1 a part that asks about the student's family: the gate says nothing; on the answer units, that unit alone carries \"Consider making this part non-AI (people only).\" (data-flag, N9), kept in its flags",
+      !gq.some(x => /^asks-/.test(x[1])) && fl === "1(b):Consider making this part non-AI (people only)." && JSON.stringify((await (async () => { const a = await readFile(EXQ, "record/units_draft.json"); return JSON.parse(Buffer.from(a).toString()); })()).units.map(u => u.flags)) === '[[],["asks-identity"],[]]', fl);
     await p.uncheck('tr[data-unit="0"] [data-f="ai"]'); await p.waitForTimeout(400);
     fl = await flagged();
     check("Q2 after another unit is made non-AI, the check runs again and 1(b) still carries the advice; unticking 1(b) itself clears it (advice only, A6)",

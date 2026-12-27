@@ -43,8 +43,8 @@ The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30
 5. On **Grading** choose either AI provider. Then **Review and sign**, **I agree**, **Sign and show my board**.
 6. Copy the file `Grades-DEMO_101_HW1_SYNTHETIC.csv` from the copy's `classlist` into the assignment folder's `classlist`.
 7. Press **Continue: Bring in your exam**, then **Choose your prepared folder**, and choose the copy's `prepared`. There is nothing to correct: press **Continue**. Look at the four parts and press **These are right: continue**. The next screen shows who solved and who drafted, as you said at Check-in: press **Approve the solutions and rubrics**.
-8. Press **Continue: Who grades**. Press **Me** for each of the four questions, then **Save who grades**. Press **Continue: Publish**.
-9. GradeLoop first checks that no question asks a student for a name, partner, student ID, email, phone number, address or date of birth. A homework cannot skip this. The check needs a reply from a chat assistant, and this run is offline, so a reply is ready: open the copy's `question_check_reply.txt`, copy all of it into the reply box, and press **Read the reply**, **Sign off and save**, then **Continue**.
+8. Press **Continue: Who grades**. Press **Me** for each of the four questions, then **Save who grades**. Press **Continue: Your assignment's zip**, **Save your assignment's zip**, then **Continue: Publish**.
+9. Publish opens and says when the questions were checked. GradeLoop did that when you brought the assignment in: no question may ask a student for a name, partner, student ID, email, phone number, address or date of birth. A homework cannot skip this.
 10. Press **Publish the student file**. It is `publish\DEMO101_Demo_Homework_1_OPEN_IN_APP.json` in the assignment folder.
 11. **Look inside it.** Open it in Notepad or another text editor and search for `transconductance`, `microfarad`, `exponential` and `-200`. Each is in the solutions or the rubric. None is in the student file.
 

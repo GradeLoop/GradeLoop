@@ -80,7 +80,7 @@
   }
 
   // Everything the record knows, as facts. logs: [{ name, text }]; the approvals as parsed JSON (or null).
-  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, solutionsApproval = null, checkin = null, checkinFile = checkin, bedrockChecklist = null, whoGrades = null, examCode = "", version = "", browser = "", madeAt = "" }) {
+  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, bringIn = null, solutionsApproval = null, checkin = null, checkinFile = checkin, bedrockChecklist = null, whoGrades = null, examCode = "", version = "", browser = "", madeAt = "" }) {
     const runs = logs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(log => {
       const lines = parseLines(log.text), head = lines.find(l => l.type === "run") || null;
       const calls = lines.filter(l => !l.type), errors = lines.filter(l => l.type === "error");
@@ -107,6 +107,7 @@
     });
     const signoffs = [];
     if (contentApproval) signoffs.push({ what: "Author: content approved", by: contentApproval.approved_by, at: contentApproval.approved_at, detail: `${contentApproval.pages || "?"} pages, ${contentApproval.answer_boxes || "?"} answer boxes` });
+    if (bringIn && bringIn.questions && bringIn.questions.ok) signoffs.push({ what: "Questions checked at Bring in", by: bringIn.questions.checked_by, at: bringIn.questions.checked_at, detail: "by GradeLoop's rules; no question asks for personal information" });      // E166
     if (questionCheck) signoffs.push({ what: "Questions checked and signed off", by: questionCheck.signed_by, at: questionCheck.signed_at,
       detail: (questionCheck.questions || []).filter(q => q.decision !== "no flag").map(q => `${q.label}: ${q.decision || "no decision"}`).join("; ") || "no question flagged" });
     if (approval) signoffs.push({ what: "Print: print file approved", by: approval.approved_by, at: approval.approved_at, detail: `${approval.booklets || "?"} booklets, ${approval.print_file || ""}` });
@@ -182,7 +183,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     // the check-in through GLW.checkin, the one reader (design phase 2, rule 1; addendum 13, L4), never the file itself
     return { logs, checkin: await root.GLW.checkin(examFolder), checkinFile: await root.GLW.checkin(examFolder, true), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
       questionCheck: exam && await json(exam, "question_check.json"), solutionsApproval: await json(examFolder, "solutions_approval.json"), examCode: ex && ex.code || "",
-      whoGrades: await root.GLW.whoGrades(examFolder),
+      whoGrades: await root.GLW.whoGrades(examFolder), bringIn: await (async () => { const r = await sub(examFolder, "record"); return r && await json(r, "gate.json"); })(),
       bedrockChecklist: await (async () => { const d = await sub(examFolder, "grading", "ai"); return d && await json(d, "bedrock_checklist.json"); })(),
       intake: !!(await sub(examFolder, "record", "pre_prepared")), givenBack: await (async () => { const r = await sub(examFolder, "record"); return r && await json(r, "given_back.json"); })() };
   }

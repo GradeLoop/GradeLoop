@@ -118,6 +118,7 @@
   <h2>Proof: booklet 1, exactly as it will print</h2>
   <p class="lead">Booklet 1, exactly as it will print. <b>Read every page, type your name, then press Approve and make the print file.</b></p>
   <p class="muted">Read every page. At the bottom, type your name and approve. The coloured labels show each box's wording, points and who grades it; they are on this proof only, not on the print file.</p>
+  <p class="muted hide" data-gl-checked></p>
   <div class="pages" id="proof"></div>
   <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Print file approved by (your name):</b> every page above read, exactly as it will print.</label><input id="f_by" autocomplete="name"></div></div>
   <p id="byStatus" class="err">Type your name above to approve.</p>
@@ -135,10 +136,11 @@
 <section id="vP" data-gl-screen="publish" class="hide">
   <h2>Publish</h2>
   <p class="lead">Make the student file that students open in the Student Submission app. Your solutions and rubric stay on this computer.</p>
+  <p class="muted hide" data-gl-checked></p>
   <p id="pubBefore" class="hide" role="status"></p>
   <div class="pages" id="pubPages"></div>
   <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Your name, as the record of who published:</b></label><input id="p_by" autocomplete="name"></div></div>
-  <button id="publish">Publish the student file</button> <button id="pubBack" class="quiet">Back to the questions</button>
+  <button id="publish">Publish the student file</button> <button id="pubBack" class="quiet">Back to choosing the folder</button>
   <p class="err hide" id="pubStop" role="alert"></p>
   <div id="pubDone" class="hide" role="status"><p id="pubSaid"></p><p id="pubNext"></p></div>
 </section>
@@ -821,7 +823,7 @@ const VIEWS = [1, 2, "Q", 3, 4, 5, "P"];   // in the order the instructor meets 
 // An exam from the instructor's own pages (no author folder) has no Author tasks; the question check may be off at the check-in.
 // An Author screen is an Author exam's by itself: its tasks are never left out there, even while the author folder is
 // still being read (T3: the strip left Formatting out while AU was not yet set).
-const taskOpts = (id, o = {}) => ({ skip: [...(INTAKE || GLS.routeOf(CK) === "prepared_folder" ? GLS.ROUTE_SKIP.prepared_folder : !root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"]), ...(isWork() ? ["proof", "printfile"] : [])], work: isWork(), ...o });
+const taskOpts = (id, o = {}) => ({ skip: [...(INTAKE || GLS.routeOf(CK) === "prepared_folder" ? GLS.ROUTE_SKIP.prepared_folder.filter(t => t !== "personal" || !PF.oldCheck) : !root || (AU && AU.adir) || /^author-/.test(id) ? [] : ["format", "figures", "content"]), ...(PF.checkOn ? [] : ["personal"]), ...(isWork() ? ["proof", "printfile"] : [])], work: isWork(), ...o });
 // A task is ticked only when its own record says it is done, never by its place before the task now (T2): the author
 // input present, figures_checked.json, the content approved, the question check signed off in exam\question_check.json,
 // the proof made, the print file. The strip is drawn once these are read, so no strip from a half-known state appears.
@@ -940,7 +942,12 @@ async function check() {
   // it is fixed (the one dependency, reported to André Knoesen)
   if (!A.ok) return show(2);
   await prepare();
-  if (PF.checkOn || isWork()) { PF.checkOn = true; show("Q"); await questionCheck(); } else show(2);
+  // E166: a prepared folder's questions were checked once, at Bring in. PF.oldCheck: an exam brought in with 1.4.2, which did not
+  // check them there, keeps the check it had. An exam written in Author is as before.
+  const bi = INTAKE ? await jsonAt("record/gate.json") : null; PF.bringIn = INTAKE && (isWork() || (bi && bi.questions)) ? (bi && (bi.questions || { checked_at: bi.at })) || {} : null;
+  PF.oldCheck = !!INTAKE && !PF.bringIn && PF.checkOn;
+  document.querySelectorAll("[data-gl-checked]").forEach(e => { e.textContent = PF.bringIn && PF.bringIn.checked_at ? `Questions checked at Bring in on ${GLR.humanDate(PF.bringIn.checked_at)}.` : ""; e.classList.toggle("hide", !e.textContent); });
+  if (PF.bringIn) { if (isWork()) await openPublish(); else show(2); } else if (PF.checkOn) { show("Q"); await questionCheck(); } else show(2);
 }
 
 async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFilter = null) {
@@ -1226,7 +1233,7 @@ const shaText = s => sha(new TextEncoder().encode(s));
 async function currentQuestions() {
   let md = null;
   try { md = await (await (await (await root.getDirectoryHandle("author")).getFileHandle("author_input.md")).getFile()).text(); } catch (e) { /* no Author */ }
-  if (md !== null) { const qs = QC.questionsFromAuthor(md); if (qs.length) return { source: "author", questions: qs, instructions: QC.instructionsFromAuthor(md) }; }
+  if (md !== null) { const qs = QC.questionsFromAuthor(md); if (qs.length) return { source: "author", questions: qs }; }
   const doc = await GLW.openPdf({ data: srcBytes.slice() }), pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const tc = await (await doc.getPage(i)).getTextContent();
@@ -1241,9 +1248,9 @@ async function readCheck() {
 const boxState = () => boxes.map(b => ({ name: b.name, page: b.page, people: !!b.people }));   // Print's answer boxes now, for the gate
 // The question check off at the check-in: the gate lets the approval through, and approval.json records it (design phase 2, Print row)
 async function questionGate() {
-  if (!PF.checkOn && !isWork()) return { ok: true, problems: [] };
+  if (PF.bringIn || !PF.checkOn) return { ok: true, problems: [] };      // Publish reads the folder's questions again itself, with Bring in's own function
   const cur = await currentQuestions();
-  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState(), { work: isWork(), questions: cur.questions, instructions: cur.instructions });
+  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState());
 }
 const FLAG = { firm: '<b class="err">firm</b>', soft: '<b style="color:#B35C00">soft</b>', none: '<span class="ok">none</span>' };
 async function questionCheck() {
@@ -1255,10 +1262,10 @@ async function questionCheck() {
   const prints = await QC.fingerprints(qs, shaText), rules = qs.map(q => q.noText ? { flag: "none", reasons: [], rules: [] } : QC.checkQuestion(q.text));
   const noText = qs.filter(q => q.noText).length;
   $("qSource").textContent = cur.source === "author"
-    ? `The ${qs.length} questions are read from your author input (author\\author_input.md).`
+    ? `The ${qs.length} questions are read from ${INTAKE ? "your questions file" : "your author input (author\\author_input.md)"}.`
     : `The ${qs.length} items are read from the PDF's text layer.` + (noText ? ` ${GLW.count(noText, "page")} have no text layer: GradeLoop cannot read them, so you check them by sight and sign off on each.` : "");
   $("qRules").innerHTML = `<table><thead><tr><th>Item</th><th>Question</th><th>Flag</th><th>Reason</th></tr></thead><tbody>${qs.map((q, i) =>
-    `<tr><td>${q.item}</td><td>${esc(q.label)}${q.noText ? "" : `: <span class="muted">${esc(QC.firstWords(q.text))} ...</span>`}</td><td>${q.noText ? '<b class="err">no text</b>' : FLAG[rules[i].flag]}</td><td>${q.noText ? "no text layer: check this page by sight" : esc(rules[i].reasons.join("; ")) || '<span class="muted">nothing found</span>'}</td></tr>`).join("")}</tbody></table>`;
+    `<tr><td>${q.item}</td><td>${q.noText ? esc(q.label) : `${esc(QC.shownAs(q).label)} <span class="muted">${esc(QC.shownAs(q).words)} ...</span>`}</td><td>${q.noText ? '<b class="err">no text</b>' : FLAG[rules[i].flag]}</td><td>${q.noText ? "no text layer: check this page by sight" : esc(rules[i].reasons.join("; ")) || '<span class="muted">nothing found</span>'}</td></tr>`).join("")}</tbody></table>`;
   const prompt = QC.fillPrompt(PROMPTS.questions, qs);
   $("qPrompt").textContent = prompt; $("qCopied").textContent = "";
   $("qCopy").onclick = () => { copyText(prompt, $("qCopied")); PF.qCopied = true; paintReq(); };
@@ -1268,7 +1275,7 @@ async function questionCheck() {
   const decisions = {}, owned = qs.map(q => QC.boxesFor(q, boxState()));   // the answer boxes each question owns
   const paintSign = () => {
     const need = qs.filter((q, i) => QC.needsDecision(q, rules[i], parsed.rows[i]));
-    PF.qDecided = need.every(q => decisions[q.item]) && !(isWork() && qs.some((q, i) => QC.mayNotAsk(rules[i], parsed.rows[i], q.text))); PF.qSigned = false; paintReq();
+    PF.qDecided = need.every(q => decisions[q.item]); PF.qSigned = false; paintReq();
   };
   $("qRead").onclick = () => {
     parsed = QC.parseReply($("qReply").value, qs);
@@ -1276,11 +1283,11 @@ async function questionCheck() {
     PF.qReplyRead = true; GLW.keepPasted(root, "question_check_reply", $("qReply").value);     // kept as soon as it is read (A2)
     $("qReplyMsg").className = "ok"; $("qReplyMsg").textContent = `Reply read: ${qs.length} items answered.`;
     $("qRows").innerHTML = qs.map((q, i) => {
-      const r = rules[i], a = parsed.rows[i], need = QC.needsDecision(q, r, a), stop = isWork() && QC.mayNotAsk(r, a, q.text), differ = !q.noText && r.flag !== a.flag;
-      return `<tr${differ ? ' style="background:rgba(241,138,0,.12)"' : ""}><td>${q.item}</td><td>${q.noText ? esc(q.label) : esc(QC.firstWords(q.text))}</td>
+      const r = rules[i], a = parsed.rows[i], need = QC.needsDecision(q, r, a), differ = !q.noText && r.flag !== a.flag;
+      return `<tr${differ ? ' style="background:rgba(241,138,0,.12)"' : ""}><td>${q.item}</td><td>${q.noText ? esc(q.label) : esc(`${QC.shownAs(q).label} ${QC.shownAs(q).words}`)}</td>
         <td>${q.noText ? '<b class="err">no text</b>' : FLAG[r.flag]}${r.reasons.length ? "<br>" + esc(r.reasons.join("; ")) : ""}</td>
         <td>${FLAG[a.flag]}<br>${esc(a.reason)}</td>
-        <td>${stop ? `<b class="err" data-may-not="${q.item}">${esc(QC.MAY_NOT)}</b>` : need ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.confirmed}" style="width:auto"> confirmed: asks for no personal information</label><br><label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.changed}" style="width:auto"> changed</label><br>` +
+        <td>${need ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.confirmed}" style="width:auto"> confirmed: asks for no personal information</label><br><label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.changed}" style="width:auto"> changed</label><br>` +
           (owned[i].length ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.never}" style="width:auto"> keep the question, but never send its answers</label> <span class="muted">(marks ${owned[i].map(esc).join(", ")} people only)</span>`
                            : '<span class="muted">keep, but never send its answers: no answer box found for this question</span>') : '<span class="muted">no flag</span>'}</td></tr>`; }).join("");
     document.querySelectorAll("#qRows input[type=radio]").forEach(x => x.onchange = () => { decisions[+x.name.slice(2)] = x.value; paintSign(); });
@@ -1299,7 +1306,7 @@ async function questionCheck() {
     await paintGate();
   };
   const paintGate = async () => {
-    const g = QC.gate(await readCheck(), prints, cur.source, boxState(), { work: isWork(), questions: qs, instructions: cur.instructions });
+    const g = QC.gate(await readCheck(), prints, cur.source, boxState());
     $("qStatus").className = g.ok ? "ok" : "err";
     $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue." : "<b>Before you continue:</b> " + g.problems.map(esc).join(" ");
     PF.qGateOk = g.ok; paintReq();
@@ -1309,7 +1316,7 @@ async function questionCheck() {
   if (!$("qReply").value.trim()) { const kept = await GLW.pastedOf(root, "question_check_reply"); if (kept) $("qReply").value = kept; }
   if ($("qReply").value.trim()) $("qRead").onclick();
 }
-$("qProof").onclick = () => { PF.qContinued = true; if (isWork()) openPublish(); else show(2); paintReq(); };   // on to Proof: the page check, Confirm, the proof (E11)
+$("qProof").onclick = () => { PF.qContinued = true; show(2); paintReq(); };   // on to Proof: the page check, Confirm, the proof (E11)
 $("qAgain").onclick = () => questionCheck();
 $("qBack").onclick = () => (AU && AU.adir) ? $("toAuthor").onclick() : show(1);   // the screen before it: Author's content check, or choosing the folder
 // ---------------------------------------------------------------- Publish: an assignment's last screen of Typeset
@@ -1375,7 +1382,7 @@ async function publish() {
   finally { $("vP").removeAttribute("data-gl-busy"); GLW.busy(false); release(); }
 }
 $("publish").onclick = publish; $("p_by").oninput = () => paintReq();
-$("pubBack").onclick = async () => { if (PF.checkOn) { show("Q"); await questionCheck(); } else show(1); };
+$("pubBack").onclick = () => show(1);
 // ---------------------------------------------------------------- Author: the screen (step 0 of Print)
 // Used when the exam folder holds an author folder with author_input.md (the chat assistant's file), the exam file it was made from,
 // and, optionally, figures\ with the figures as pictures. Without an author folder, Print works as before from source\.

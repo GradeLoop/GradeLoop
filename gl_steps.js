@@ -263,7 +263,8 @@
     { id: "bring", name: "Bringing in your exam", workName: "Bringing in your assignment", page: "intake", screens: ["intake-folder", "intake-gate"] },
     { id: "units", name: "Checking the answer units", page: "intake", screens: ["intake-units"] },
     { id: "approve", name: "Approving the solutions and rubrics", page: "intake", screens: ["intake-approve"] },
-    { id: "who", name: "Who grades", page: "intake", screens: ["intake-who", "intake-zip"] },
+    { id: "who", name: "Who grades", page: "intake", screens: ["intake-who"] },
+    { id: "zip", name: "Your exam's zip", workName: "Your assignment's zip", page: "intake", screens: ["intake-zip"] },      // a screen of its own, so the line never says Who grades there (R13)
     { id: "format", name: "Formatting your exam", page: "print", screens: ["author-format"] },
     { id: "figures", name: "Marking the figures", page: "print", screens: ["author-figures"] },
     { id: "content", name: "Checking every question", page: "print", screens: ["author-content"] },
@@ -281,7 +282,7 @@
   ];
   // The tasks each route leaves out (checkin.json exam.source: "prepared_folder", or "author", which a check-in from before
   // this release is read as, E15)
-  const ROUTE_SKIP = { author: ["bring", "units", "approve", "who"], prepared_folder: ["format", "figures", "content", "solutions"] };   // solutions: approved in the intake (interface section 1 item 4)
+  const ROUTE_SKIP = { author: ["bring", "units", "approve", "who", "zip"], prepared_folder: ["format", "figures", "content", "personal", "solutions"] };   // solutions: approved in the intake (interface section 1 item 4); personal: checked at Bring in (E166)
   const routeOf = c => c && c.exam && c.exam.source === "prepared_folder" ? "prepared_folder" : "author";
   const routeTasks = route => TASKS.filter(t => !t.work && !(ROUTE_SKIP[route] || []).includes(t.id));
   // Screens that open a page and belong to no task (E11: choosing the folder)
