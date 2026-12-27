@@ -1173,7 +1173,7 @@
     [/Check each against the handwriting/g, "Check each against the student's answer"], [/graded from the handwriting/g, "graded from the student's answer"],
     [/Read the handwriting \(OCR\)/g, "Read the answers"], [/^ the handwriting \(OCR\)/g, " the answers"], [/each handwritten answer/g, "each answer"], [/ Blank space below the writing is not shown in the list; each answer is sent whole\./g, " Each answer is sent whole."],
     [/Nothing written in the box/g, "Nothing in the picture"], [/see the whole box/g, "see the whole picture"], [/\bGraded exams:/g, "Graded assignments:"], [/\bwith no exam\b/g, "with no file"], [/(\d) no exam\b/g, "$1 not handed in"],
-    [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/\bReading the exam folder/g, "Reading the assignment folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
+    [/^The exam$/g, "The assignment"], [/^Your exam$/g, "Your assignment"], [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/\bReading the exam folder/g, "Reading the assignment folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
     [/\bRequired unless you switch it off there\./g, "Always on for a homework or lab."], [/\(required unless you switch it off there\)/g, "(always on for a homework or lab)"], [/it holds this exam's questions/g, "it holds this assignment's questions"],
   ];
   const workText = t => WORK_WORDS.reduce((s, [a, b]) => s.replace(a, b), t);

@@ -221,7 +221,7 @@ async function lastAgain(ret) {
 function drawAgain() {
   const L = $("againLine"), box = $("againBox"), wait = SUBS && exam ? GLU.handAgain(SUBS).filter(a => !a.again) : [];
   L.classList.toggle("hide", !ONLY);
-  if (ONLY) { L.innerHTML = RETALL ? "Make the returns makes everyone's again." : `${GLW.count(ONLY.size, "student")} handed in again. Make the returns makes only ${ONLY.size === 1 ? "that student's" : "those students'"}; nobody else's changes. <button type="button" class="linkish" id="againAll">Make everyone's instead</button>`;
+  if (ONLY) { L.innerHTML = RETALL ? "Make the returns makes everyone's again." : `${GLW.count(ONLY.size, "student")} handed in again. <b>Make the returns</b> now makes returns for ${ONLY.size === 1 ? "this student" : "these students"} only. <button type="button" class="linkish" id="againAll">Make the returns for everyone instead</button>`;
     if ($("againAll")) $("againAll").onclick = () => { RETALL = true; checkFolder(); }; }
   box.classList.toggle("hide", !wait.length); if (!wait.length) { box.innerHTML = ""; return; }
   const nm = s => (roster.find(r => r.sid === s) || {}).name || s, by = ($("againBy") || {}).value || "", ta = ($("againTa") || {}).value || "";
