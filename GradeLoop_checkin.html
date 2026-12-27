@@ -562,33 +562,39 @@ async function listExams() {
 $("examList").addEventListener("click", async e => { const b = e.target.dataset.before; if (b != null) return openLegacy(before[+b]); const i = e.target.dataset.exam; if (i == null) return; await openExam(exams[+i]); });
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
+// N34: which check-in this page is on. Every change to another one takes the next number. Work that waited for a file (a save, a signature,
+// an exam being opened) looks at it before it touches C, dir or the screen: when the person has gone on to another check-in, what it
+// was writing is finished in its own folder, and the new check-in is left alone.
+let turn = 0;
 async function openExam(x) {
-  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; ui.letterWas = GLC.saidLetter(r.text); ui.classNames = await classNames(); await rememberExamFolder(dir);
+  const me = ++turn, r = await readCheckin(x.h); if (me !== turn) return; C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; ui.letterWas = GLC.saidLetter(r.text); ui.classNames = await classNames(); if (me !== turn) return; await rememberExamFolder(dir); if (me !== turn) return;
   GLW.where({ folder: dir });
-  status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
+  let st = null; try { st = await GLW.examStatus(dir); } catch (e) {} if (me !== turn) return; status = st;
   // G16: an exam approved before the check-in asked who solved and who drafted has the two in its record: not asked again
-  if (GLC.show.whoAsk(C)) try { const v1 = JSON.parse(await (await (await (await (await dir.getDirectoryHandle("record")).getDirectoryHandle("v1")).getFileHandle("exam_record.json")).getFile()).text());
-    for (const k of ["solved_by", "drafted_by"]) if (!C.exam[k].who && v1.approval && v1.approval[k]) C.exam[k] = { who: GLC.OTHER, name: v1.approval[k] }; } catch (e) { /* not approved yet */ }
+  if (GLC.show.whoAsk(C)) try { const at = C, v1 = JSON.parse(await (await (await (await (await dir.getDirectoryHandle("record")).getDirectoryHandle("v1")).getFileHandle("exam_record.json")).getFile()).text());
+    for (const k of ["solved_by", "drafted_by"]) if (!at.exam[k].who && v1.approval && v1.approval[k]) at.exam[k] = { who: GLC.OTHER, name: v1.approval[k] }; } catch (e) { /* not approved yet */ }
+  if (me !== turn) return;
   fill(); drawBoard(); go("board");
 }
 // an exam made before the check-in (no checkin.json): its board, from the exam folder's own state; no agreement
 async function openLegacy(x) {
-  C = GLC.blank(); dir = x.h; mode = "legacy"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; await rememberExamFolder(dir);
-  status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
+  const me = ++turn; C = GLC.blank(); dir = x.h; mode = "legacy"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; await rememberExamFolder(dir); if (me !== turn) return;
+  let st = null; try { st = await GLW.examStatus(dir); } catch (e) {} if (me !== turn) return; status = st;
   drawBoard(); go("board"); GLW.where({ folder: dir });
 }
-async function classNames() {
-  if (!dir) return [];
+async function classNames(at = dir) {
+  if (!at) return [];
   const out = [];
-  try { const cl = await dir.getDirectoryHandle("classlist"); for await (const [n, h] of cl.entries()) if (h.kind === "file" && /\.csv$/i.test(n)) out.push(...GLC.classListNames(await (await h.getFile()).text())); } catch (e) {}
+  try { const cl = await at.getDirectoryHandle("classlist"); for await (const [n, h] of cl.entries()) if (h.kind === "file" && /\.csv$/i.test(n)) out.push(...GLC.classListNames(await (await h.getFile()).text())); } catch (e) {}
   return out;
 }
 async function save() {
   if (!dir) return true;    // nothing is written before the exam folder exists
-  let text;
+  const me = turn, at = dir; let text;      // written in the folder of the check-in it was asked for
   try { text = GLC.serialize(C, { classNames: await classNames() }); } catch (e) { say(e.message, true); return false; }
   // one writer per exam (addendum 6, D4): another tab writing this exam, nothing is saved here
-  if ((await GLW.whileWriting(() => GLW.writeFile(dir, "checkin.json", text), dir)) === GLW.REFUSED) return false;
+  if ((await GLW.whileWriting(() => GLW.writeFile(at, "checkin.json", text), at)) === GLW.REFUSED) return false;
+  if (me !== turn) return false;      // saved, and the page is on another check-in now (N34)
   C = GLC.load(text);
   return true;
 }
@@ -605,15 +611,15 @@ async function photosToPdf(hs) {
   return new File([await GLC.photosPdf(PDFLib, jpegs)], GLC.PHOTOS_PDF, { type: "application/pdf" });
 }
 async function pickExamFile() {
-  const hs = await GLW.pick("file", { id: "gradeloop-exam-file", multiple: true, excludeAcceptAllOption: true, types: [{ description: "Exam (PDF, Word, GradeLoop's author file, or photos)", accept: GLC.EXAM_FILE_TYPES }] }); if (!hs) return;
+  const me = turn, hs = await GLW.pick("file", { id: "gradeloop-exam-file", multiple: true, excludeAcceptAllOption: true, types: [{ description: "Exam (PDF, Word, GradeLoop's author file, or photos)", accept: GLC.EXAM_FILE_TYPES }] }); if (!hs) return;
   if (!hs.every(h => Object.values(GLC.EXAM_FILE_TYPES).flat().some(x => h.name.toLowerCase().endsWith(x)))) { say("Provide a PDF, a Word file (.docx), GradeLoop's author file (.md), or photos of a handwritten draft (JPEG, PNG or HEIC).", true); return; }
   const photos = hs.filter(h => GLC.isPhoto(h.name));
   if (photos.length && photos.length < hs.length) { say("Choose either your exam file, or the photos of your handwritten draft, not both.", true); return; }
   if (!photos.length && hs.length > 1) { say("Only one exam file at a time. Photos of a handwritten draft may be several.", true); return; }
-  if (photos.length) { say(`Combining ${photos.length} photo${photos.length === 1 ? "" : "s"} into one PDF…`); try { examFile = await photosToPdf(photos); } catch (e) { say(e.message, true); return; } say(`${photos.length} photo${photos.length === 1 ? "" : "s"} combined into ${GLC.PHOTOS_PDF}, one page each.`); }
-  else examFile = await hs[0].getFile();
-  if (/\.md$/i.test(examFile.name)) { const d = GLC.examDetails(await examFile.text()); if (d) for (const k of ["course", "term", "title"]) if (d[k]) C.exam[k] = d[k]; }
-  if (dir) { const au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(examFile.name), examFile); C.exam.file = GLC.authorPath(examFile.name); examFile = null; await save(); }
+  if (photos.length) { say(`Combining ${photos.length} photo${photos.length === 1 ? "" : "s"} into one PDF…`); let made; try { made = await photosToPdf(photos); } catch (e) { say(e.message, true); return; } if (me !== turn) return; examFile = made; say(`${photos.length} photo${photos.length === 1 ? "" : "s"} combined into ${GLC.PHOTOS_PDF}, one page each.`); }
+  else { const f = await hs[0].getFile(); if (me !== turn) return; examFile = f; }
+  if (/\.md$/i.test(examFile.name)) { const d = GLC.examDetails(await examFile.text()); if (me !== turn) return; if (d) for (const k of ["course", "term", "title"]) if (d[k]) C.exam[k] = d[k]; }
+  if (dir) { const f = examFile, au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(f.name), f); if (me !== turn) return; C.exam.file = GLC.authorPath(examFile.name); examFile = null; await save(); }
   else C.exam.file = "";
   ui.fileChosen = !!examFile;
   fill();
@@ -628,9 +634,10 @@ for (const id of ["e_folder", "f_folder"]) $(id).addEventListener("input", () =>
 async function create(nameInput) {
   createSay("");
   if (!parent) { createSay("First choose the folder that holds your exams, on GradeLoop's first screen."); return; }
-  let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
+  const me = turn; let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
   catch (e) { $(nameInput === "f_folder" ? "fCreateMsg" : "eCreateMsg").textContent = e.message; return; }
-  dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames(); await rememberExamFolder(dir);
+  if (me !== turn) return;
+  dir = r.dir; C = r.checkin; examFile = null; ui.created = true; ui.fileChosen = false; ui.classNames = await classNames(); if (me !== turn) return; await rememberExamFolder(dir);
   GLW.where({ folder: dir });     // Where am I? from now on, on this page too, not only from the next one (Certifier, f12d9a6)
   fill();
 }
@@ -655,7 +662,7 @@ $("bNo").onclick = () => door(true);
 // as the browser forgets it (GLW.setExamsFolder), so Where am I? no longer shows it.
 async function takeParent(h) {
   const other = await GLW.setExamsFolder(h); parent = h;
-  if (other && dir && !(await GLW.insideFolder(h, dir))) { C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null; fill(); }
+  if (other && dir && !(await GLW.insideFolder(h, dir))) { turn++; C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null; fill(); }
   await readTaken();
 }
 // Change: the browser's folder window at once, never the remembered folder (E127); closed without a choice, nothing changes
@@ -689,7 +696,8 @@ document.addEventListener("click", async e => {
   if (t.dataset.go) { returnTo = null; go(t.dataset.go); }
   if (t.hasAttribute("data-back")) { const v = view === "agreement" ? routeNow().at(-1) : prevOf(view); go(v); }
   if (t.hasAttribute("data-next")) {
-    if (view === "services" && mode === "new") await applyStartFrom();
+    const me = turn; if (view === "services" && mode === "new") await applyStartFrom();
+    if (me !== turn) return;
     if (!(await save())) return;
     if (returnTo) { const r = returnTo; returnTo = null; go(r); return; }
     go(nextOf(view));
@@ -700,7 +708,7 @@ document.addEventListener("click", async e => {
 // exam when None is chosen, as the design's Persona says); the exam's own file, folder and printing numbers start empty.
 $("bNew").onclick = () => startNew();
 function startNew() {
-  C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
+  turn++; C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
   earlier = exams.slice();
   $("startFrom").innerHTML = `<option value="">Start fresh</option>` + earlier.map((x, i) => `<option value="${i}">${esc(GLC.examChoice(x))}</option>`).join("");
   fill(); go("services");
@@ -709,14 +717,14 @@ async function applyStartFrom() {
   if (!earlier.length || startFromPicked === $("startFrom").value) return;
   startFromPicked = $("startFrom").value;
   const x = startFromPicked === "" ? earlier[0] : earlier[+startFromPicked];
-  const r = await readCheckin(x.h);
+  const me = turn, r = await readCheckin(x.h); if (me !== turn) return;
   if (startFromPicked === "") { C.persona = GLC.load(r.text).persona; filledFrom = { name: x.name, all: false }; }
   else { C = GLC.startFrom(r.text, C.services, { folder: x.name, sha256: r.sha, kind: C.exam.kind }); filledFrom = { name: x.name, all: true }; GLC.printFollows(C, ui); }
   fill();
 }
 $("bFormat").onclick = () => {
-  C = GLC.blank(); C.services = { format_only: true, print: false, ai_solutions: false, ai_rubrics: false, scan_in: false, grade: false, ai_grading: false, return: false };
-  if (exams[0]) readCheckin(exams[0].h).then(r => { C.persona = GLC.load(r.text).persona; fill(); }).catch(() => {});
+  const me = ++turn; C = GLC.blank(); C.services = { format_only: true, print: false, ai_solutions: false, ai_rubrics: false, scan_in: false, grade: false, ai_grading: false, return: false };
+  if (exams[0]) readCheckin(exams[0].h).then(r => { if (me !== turn) return; C.persona = GLC.load(r.text).persona; fill(); }).catch(() => {});
   dir = null; examFile = null; filledFrom = null; mode = "format"; ui = { created: false, scans: false, classlist: false }; fill(); go("format");
 };
 $("bFSave").onclick = async () => { if (!(await save())) return; status = null; drawBoard(); go("board"); };
@@ -773,23 +781,25 @@ const signHold = () => { const miss = $("agMissing").textContent || (dir ? "" : 
 $("agree").onchange = signHold;
 $("bSign").onclick = async () => {
   if (!dir) { say("Register the exam first (Your exam).", true); return; }
-  const release = await GLW.lockExam(dir); if (!release) return;     // another tab is writing this exam: nothing signed (addendum 6, D4)
+  const me = turn, at = dir, c = C, release = await GLW.lockExam(at); if (!release) return;     // another tab is writing this exam: nothing signed (addendum 6, D4)
   try {
-  const sig = { signed_by: C.persona.name, signed_at: GLC.stamp() };
-  const html = GLC.agreementHTML(C, sig);
+  if (me !== turn) return;      // gone on to another check-in before anything was written: nothing is signed (N34)
+  const sig = { signed_by: c.persona.name, signed_at: GLC.stamp() };
+  const html = GLC.agreementHTML(c, sig);
   // a change after signing: the old agreement is kept, under the time it was signed, never overwritten
   let oldText = null, oldFile = null;
-  try { oldFile = await (await dir.getFileHandle("agreement.html")).getFile(); oldText = await oldFile.text(); } catch (e) { /* no earlier agreement */ }
+  try { oldFile = await (await at.getFileHandle("agreement.html")).getFile(); oldText = await oldFile.text(); } catch (e) { /* no earlier agreement */ }
   if (oldText !== null && oldText !== html) {
-    const when = String(C.agreement && C.agreement.signed_at || new Date(oldFile.lastModified).toISOString()).replace(/[:+]/g, "-");
-    await GLW.writeFile(dir, `agreement_${when}.html`, oldText);
+    const when = String(c.agreement && c.agreement.signed_at || new Date(oldFile.lastModified).toISOString()).replace(/[:+]/g, "-");
+    await GLW.writeFile(at, `agreement_${when}.html`, oldText);
   }
-  C.agreement = { ...sig, sha256: await GLC.sha256(html) };
-  let text; try { text = GLC.serialize(C, { classNames: await classNames() }); } catch (e) { say(e.message, true); C.agreement = null; return; }
-  await GLW.writeFile(dir, "agreement.html", html);
-  await GLW.writeFile(dir, "checkin.json", text); C = GLC.load(text);
+  c.agreement = { ...sig, sha256: await GLC.sha256(html) };
+  let text; try { text = GLC.serialize(c, { classNames: await classNames(at) }); } catch (e) { say(e.message, true); c.agreement = null; return; }
+  await GLW.writeFile(at, "agreement.html", html);
+  await GLW.writeFile(at, "checkin.json", text); if (me !== turn) return;      // signed, in its own folder
+  C = GLC.load(text);
   const b = $("booklet"); b.classList.add("stapled", "staple-now"); setTimeout(() => b.classList.remove("staple-now"), 600);
-  status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
+  let st = null; try { st = await GLW.examStatus(at); } catch (e) {} if (me !== turn) return; status = st;
   drawBoard(); go("board"); say("Signed. Your agreement is saved with this exam.");
   } finally { release(); }
 };
@@ -825,7 +835,7 @@ function drawDue() {
   $("boardDue").classList.toggle("hide", !work || !dir); $("b_due").value = C.exam.due || ""; $("dueNow").textContent = GLW.dueText(C.exam.due) || "not set yet";
   const on = work && !!it("print").done && !it("scan").done; $("boardPublished").classList.toggle("hide", !on); $("boardPublished").textContent = on ? GLW.publishedLine(C.exam.due) : "";
 }
-$("b_due").onchange = async () => { const v = $("b_due").value; if (v && !GLW.dueText(v)) return; const was = C.exam.due; C.exam.due = v; if (!(await save())) C.exam.due = was; drawDue(); };
+$("b_due").onchange = async () => { const v = $("b_due").value; if (v && !GLW.dueText(v)) return; const me = turn, was = C.exam.due; C.exam.due = v; const ok = await save(); if (me !== turn) return; if (!ok) C.exam.due = was; drawDue(); };
 // the tasks still open beside the path (an exam to name, addendum 7, E5): each its own red line
 function drawTasks() { $("boardTasks").innerHTML = GLW.gradeProgress(status) + GLW.tasksOf(status).map(it => `<p class="needline">${GLW.taskLine(it)}</p>`).join(""); }
 // the board of an exam made before the check-in: the loop with every step lit, "You are here" from the folder (as 1.1)
