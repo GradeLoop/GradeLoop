@@ -8,6 +8,8 @@ This guide is all you need to know to grade with GradeLoop. You do not need Grad
 
 **What you get.** The instructor puts a zip file, the package, in a folder shared with you by name in the institution's secure storage (such as Box). The package holds the answers to the questions you grade, each a cut-out image from a student's exam, by booklet number, with no student names. The package also holds the approved rubric for each question: a list of items, each worth some points, that an answer earns or does not. If the instructor chose, the package also holds the AI's typed reading of each answer and the rubric items the AI suggests. The AI only suggests: you decide every score.
 
+If the answers were not checked for names, a student may have written a name in an answer; the package says so when it opens.
+
 This guide is also in every package, as `START_HERE.txt`.
 
 ## Once: install GradeLoop

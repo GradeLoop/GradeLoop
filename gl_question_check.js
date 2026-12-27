@@ -244,9 +244,10 @@
   const notTo = v => new RegExp(String.raw`\b(?:do\s+not|don'?t|never|must\s+not|should\s+not|shouldn'?t|please\s+avoid|avoid|without)\s+(?:ever\s+)?(?:${v})\b(?:(?!\b(?:but|and|then)\s+(?:\w+\s+)?(?:writ|put|giv|includ|enter|stat|add|typ|sign|print|provid|list)).)*`, "gi");
   const NOT_TO_ASK = notTo(VERBS), NOT_TO = notTo(VERBS + "|us(?:e|ing)");      // "Do not use email" is no request in the instructions; in a question it still mentions email
   const sentences = text => String(text || "").replace(/\b(e\.g|i\.e|d\.o\.b|i\.d)\./gi, m => m.replace(/\./g, "")).replace(/[\u2018\u2019]/g, "'").split(/(?<=[.?!;\n])/);
-  function mayNotAsk(rules, asst, text = "") {
+  // mention: a question that only mentions email counts too; false on an exam at Bring in (E169, askedAtBringIn)
+  function mayNotAsk(rules, asst, text = "", mention = true) {
     const all = sentences(text), left = all.map(x => x.replace(NOT_TO_ASK, " ")), cut = left.some((x, i) => x !== all[i]), t = cut ? left.join("") : text, hit = cut ? checkQuestion(t).rules : (rules && rules.rules) || [];
-    return [...WORK_ASKS, ...WORK_CONTACT].some(r => r.test(plain(t))) || hit.some(x => IDENTITY.has(x)) || !!(asst && asst.flag === "firm" && SAYS.test(asst.reason || ""));
+    return [...WORK_ASKS, ...WORK_CONTACT].some(r => r.test(plain(t))) || hit.some(x => IDENTITY.has(x) && (mention || x !== "email")) || !!(asst && asst.flag === "firm" && SAYS.test(asst.reason || ""));
   }
 
   // The assignment's general instructions (E160). They are read sentence by sentence. "Do not write your name" asks for nothing, so
@@ -257,6 +258,19 @@
   function mayNotInstruct(text) {
     return sentences(text).map(x => x.replace(/[.?!;\n]+$/, "")).some(line => { const s = line.replace(NOT_TO, " "), r = checkQuestion(s);
       return mayNotAsk({ rules: r.rules.filter(x => x === "name" || x === "partner" || x === "phone" || (x === "student_id" && !/\b(kerberos|login|user\s*name)\b/i.test(s)) || (x === "student_id" && /\b(student|sis|university|campus|uc\s*davis)\s*(id|number|no)\b|\byour\s+id\b|\bid\s+number\b/i.test(s))) }, null, s) || ASKS_HANDLE.some(x => x.test(s)); });
+  }
+  // E169 (27 December 2026), an exam at Bring in: a question that asks students for their own email address stops; one that only
+  // mentions email (an email server) brings MENTIONS_EMAIL. A homework or a lab stops at either, as before (E160).
+  const EMAIL = String.raw`e-?mails?(?:\s+address(?:es)?)?(?!\s+(?:clients?|servers?|programs?|apps?|messages?|headers?|systems?|providers?|software|filters?|functions?|code|scripts?|services?|protocols?|traffic|attachments?)\b)`,
+    NEEDS = String.raw`(?:writ(?:e|ing)|giv(?:e|ing)|state|includ(?:e|ing)|provid(?:e|ing)|enter|add|list|put|print|type|fill\s+in|tell\s+(?:us|me)|sign|submit|leave|shar(?:e|ing)|supply|confirm|specify|record|note|need|requires?|want)`, CLOSES = String.raw`\s*(?=$|[.?!,;:)]|(?:and|or|so|at|on|in|below|here|above)\b)`;
+  const ASKS_EMAIL = [new RegExp(String.raw`\b${NEEDS}\s[^.?!]*?\b(?:your|student'?s?|partner'?s?|teammates?'?s?)\s+(?:(?:own|uc|ucd|davis|campus|school|university|student|personal|full|current|preferred)\s+)*${EMAIL}`, "i"),
+    new RegExp(String.raw`\b${NEEDS}\s+[^.?!]*\byour\b[^.?!]*(?:\band|\bor|,|/)\s*${EMAIL}${CLOSES}`, "i"), new RegExp(String.raw`\b${NEEDS}\s+(?:(?:an|the)\s+)?e-?mail\s+address${CLOSES}`, "i"),
+    new RegExp(String.raw`\bwhat(?:\s+is|'s)\s+your\s+(?:\w+\s+){0,2}${EMAIL}`, "i"), new RegExp(String.raw`^\W*(?:your\s+)?(?:\w+\s+)?e-?mail(?:\s+address)?\s*(?::\s*_*\s*$|:?\s*_{2,})`, "i"),
+    /\byour\s+(?:\w+\s+)?e-?mail\s+address\b(?=[^.?!]*\b(?:needed|required|here|below)\b)/i, /\be-?mail\b[^.?!]*\b(?:reach|contact)\s+you\b/i];
+  const MENTIONS_EMAIL = "This question mentions email. If it asks students for their own email address, reword it.";
+  function askedAtBringIn(exam, text) {      // "stop", "note" or ""
+    if (!mayNotAsk(checkQuestion(text), null, text)) return ""; if (!exam || mayNotAsk(checkQuestion(text), null, text, false)) return "stop";
+    return sentences(text).map(x => plain(x.replace(NOT_TO_ASK, " ")).replace(/[.?!;\s]+$/, "")).some(s => ASKS_EMAIL.some(r => r.test(s))) ? "stop" : "note";
   }
   // The record written to exam\question_check.json at sign-off. decisions: { item: "confirmed" | "changed" | "never send" };
   // neverBoxes: { item: [box names] } for each "never send" question.
@@ -302,6 +316,6 @@
     return { ok: p.length === 0, problems: p };
   }
 
-  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, mayNotAsk, mayNotInstruct, MAY_NOT, MAY_NOT_EXAM, shownAs, record, gate };
+  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, mayNotAsk, mayNotInstruct, askedAtBringIn, MENTIONS_EMAIL, MAY_NOT, MAY_NOT_EXAM, shownAs, record, gate };
   if (typeof module !== "undefined" && module.exports) module.exports = QC; else root.QC = QC;
 })(typeof window !== "undefined" ? window : globalThis);

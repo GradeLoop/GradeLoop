@@ -42,7 +42,7 @@ const H = "(a) (5 points)", kit = (ask, instr = "") => ({
     const json = (f, rel) => p.evaluate(async ([f, rel]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(f); const q = rel.split("/"); try { for (const x of q.slice(0, -1)) d = await d.getDirectoryHandle(x); return JSON.parse(await (await (await d.getFileHandle(q.at(-1))).getFile()).text()); } catch (e) { return null; } }, [f, rel]);
     const gateDone = () => until(() => document.querySelector("#gateList[data-gl-done]") && !document.querySelector("#sGate[data-gl-busy]"));
     const bring = async (kind, FILES, old = false) =>      // old: brought in and approved with a GradeLoop that did not ask this on Bring in
-      { await p.goto(B + "GradeLoop_intake.html?noauto=1&k=" + kind); await p.waitForTimeout(600); await make(kind, FILES); if (old) await p.evaluate(() => { QC.mayNotAsk = () => false; QC.mayNotInstruct = () => false; }); await p.evaluate(k => window.__pick.push(k, "hw99_prepared"), kind);
+      { await p.goto(B + "GradeLoop_intake.html?noauto=1&k=" + kind); await p.waitForTimeout(600); await make(kind, FILES); if (old) await p.evaluate(() => { QC.askedAtBringIn = () => ""; QC.mayNotInstruct = () => false; }); await p.evaluate(k => window.__pick.push(k, "hw99_prepared"), kind);
       await p.click("[data-choose]"); await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)')); await p.click("#folderPick"); await gateDone(); };
     const codes = () => p.evaluate(() => [...document.querySelectorAll("#gateList li[data-kind=stop]")].map(li => li.dataset.code).join());
     // what a person sees now: the red buttons, the text's instruction, the steps line

@@ -265,6 +265,8 @@ Grade is where every answer gets a score, from the approved rubrics, by the inst
 
 **Assistant graders** never get the exam folder. For each one, press **Make <name>'s package** in that assistant grader's row: a zip in the `handoff` folder with that assistant grader's answers by booklet number, the approved rubrics and the AI's work the instructor chose; no names. **Where packages go.** A package holds students' answers, so a package does not go by email. In your institution's secure storage (such as Box), keep one folder for the exam, and inside that folder one folder for each assistant grader, shared by name with that assistant grader only. Put each package in that assistant grader's folder; the assistant grader puts the hand-back file back in the same folder. GradeLoop does not check where a package goes.
 
+If the answers were not checked for names, a student may have written a name in an answer; the package says so when it opens.
+
 **Each assistant grader** installs GradeLoop, grades from the package and sends back a hand-back file. Each package holds `START_HERE.txt`, the assistant grader's guide to every step, from installing GradeLoop to the hand-back file. Add each hand-back file with **Add a hand-back file**.
 
 **What assistant graders see of the AI's work** is the instructor's choice, made at Typeset under **Who grades**: the typed reading and the suggested rubric items, the typed reading only, the suggested rubric items only, or neither. The choice is stated in each package and in the record of use. The instructor always sees both.
