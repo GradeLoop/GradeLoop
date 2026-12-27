@@ -159,13 +159,13 @@
     c.return = { ...(isObj(c.return) ? c.return : {}), learning_system: c.persona.learning_system };
     // Student privacy skipped by the route (no student work): saved at Maximum (design v2, page 3)
     if (!c.services.format_only && !studentWork(c)) c.privacy.level = "maximum";
-    // E155: for a homework or a lab the check for names cannot be switched off, here or by an edit of the file
-    if (GLW.isOnline(c)) c.privacy.names_check = c.privacy.check_questions = true;      // and the question check (E157)
     // Level and the four protections, both ways (E53, E34): Maximum is exactly every protection on. Maximum turns every
     // protection on; every protection on shows Maximum. Switching one off is privacySwitch's (it moves Level to Custom).
     // Root cause of P2 in 1.3: the rule was one way only, and the page disabled the switches under Maximum.
-    if (c.privacy.level === "maximum") for (const [k] of PROTECTIONS) c.privacy[k] = true;
-    else if (PROTECTIONS.every(([k]) => c.privacy[k] === true)) c.privacy.level = "maximum";
+    // For a homework or a lab, Check for names and the question check cannot be switched off, here or by an edit of the file (E155,
+    // E157). The rule for what is on is GLR.protectionsOn, for this page and for the record of use.
+    const on = GLR.protectionsOn(c.privacy, c.exam); for (const [k] of PROTECTIONS) if (on[k]) c.privacy[k] = true;
+    if (PROTECTIONS.every(([k]) => c.privacy[k] === true)) c.privacy.level = "maximum";
     delete c.privacy.hold_unsure;                     // gone (André Knoesen, 20:47): an older check-in's key is read and not kept
     if (c.grading.grade_in !== "gradescope") c.grading.gradescope = null;
     else if (!isObj(c.grading.gradescope)) c.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
@@ -246,7 +246,7 @@
   const aiRows = c => !!c.services.ai_grading && c.grading.grade_in === "gradeloop";
   const show = {
     // Chat assistants: only when AI-assisted solutions, AI-assisted rubrics or Check the questions needs one
-    chats: c => !!(c.services.ai_solutions || c.services.ai_rubrics || GLR.protectionsOn(c.privacy).check_questions),
+    chats: c => !!(c.services.ai_solutions || c.services.ai_rubrics || GLR.protectionsOn(c.privacy, c.exam).check_questions),
     learningSystem: c => !!c.services.return,
     learningOther: c => !!c.services.return && c.persona.learning_system === "other",
     printing: c => !!c.services.print && !GLW.isOnline(c),
@@ -398,7 +398,7 @@
   // ------------------------------------------------------------------ Student privacy: level, badge, meter
   // The badge follows the switches only: the check-in does not know whether the local model is installed.
   function privacyState(c) {
-    const on = GLR.protectionsOn(c.privacy);
+    const on = GLR.protectionsOn(c.privacy, c.exam);
     const off = PROTECTIONS.filter(([k]) => !on[k]).map(([k, label]) => ({ key: k, label }));
     const n = off.length;
     const badge = n === 0 ? { kind: "maximum", text: "Maximum student privacy, every protection is on" }
@@ -765,14 +765,14 @@ My change:
   }
 
   // ------------------------------------------------------------------ the record of use: its four check-in fields
-  const recordFields = c0 => GLR.checkinFacts(c0 ? load(c0) : null);
+  const recordFields = c0 => GLR.checkinFacts(c0 ? load(c0) : null, typeof c0 === "string" ? JSON.parse(c0) : c0);
 
   // ------------------------------------------------------------------ the board (design 2a, section 4)
   // The path: the step names on this exam's route (GLW.stepPath, the one table). "You are here": Check-in until the
   // agreement is signed; then, with status (GLW.examStatus of the exam folder), the step of the first line still to do
   // (GLW.hereStep, the same answer as Where am I?); signed without status: Typeset. Steps before it are done.
   const isWork = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam");   // homework or a lab: two steps have their own names
-  const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy).names_check, GLW.isOnline(c));
+  const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy, c.exam).names_check, GLW.isOnline(c));
   function board(c0, status = null) {
     const c = load(c0), s = c.services, g = c.grading, path = pathOf(c);
     const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement && !s.format_only ? "checkin" : "author";

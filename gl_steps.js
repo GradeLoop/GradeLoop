@@ -209,7 +209,7 @@
   function prefill(page, c) {
     if (!c) return {};
     const p = c.persona || {}, e = c.exam || {}, g = c.grading || {}, s = c.services || {}, pr = e.printing || {}, p2 = e.page2 || {};
-    const on = GLR ? GLR.protectionsOn(c.privacy) : (c.privacy || {});
+    const on = GLR ? GLR.protectionsOn(c.privacy, c.exam) : (c.privacy || {});
     const name = String(p.name || "").trim() || undefined;
     if (page === "print") return {
       s0Add: e.file ? String(e.file).split(/[\\/]/).pop() : undefined,

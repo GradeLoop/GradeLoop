@@ -31,7 +31,7 @@
   };
 
   // The check-in's four protections (checkin.json, privacy), and the one rule for which are on: Maximum turns every
-  // protection on. gl_checkin.js uses the same rule, from here. The protection for pages the local model was unsure of
+  // protection on, and a homework or lab keeps the question check and Check for names on. gl_checkin.js uses the same rule, from here. The protection for pages the local model was unsure of
   // (hold_unsure) is gone: no code carried it out (André Knoesen, 20:47); a check-in that still carries it is read and the key ignored.
   // So is ai_keeps_nothing (E110): GradeLoop tells what an AI provider keeps and polices nothing; a stored value is read by nothing.
   const PROTECTIONS = [
@@ -39,9 +39,10 @@
     ["one_class_list", "One copy of the class list"],
     ["keep_scans", "Keep full scans safe for grade challenges"],
   ];
-  function protectionsOn(privacy) {
-    const p = privacy || {}, on = {};
-    for (const [k] of PROTECTIONS) on[k] = p.level === "maximum" ? true : p[k] !== false;
+  const LOCKED = ["check_questions", "names_check"], work = exam => !!exam && (root.GLW || require("./gl_workspace.js")).isOnline({ exam });
+  function protectionsOn(privacy, exam) {
+    const p = privacy || {}, on = {}, locked = work(exam) ? LOCKED : [];
+    for (const [k] of PROTECTIONS) on[k] = p.level === "maximum" || locked.includes(k) || p[k] !== false;
     return on;
   }
   // A time GradeLoop keeps as "2026-12-15T19:02:31-08:00", written for people: "Tuesday 15 December 2026, 7:02 PM", in
@@ -51,14 +52,17 @@
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), h = +m[4];
     return `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getUTCDay()]} ${+m[3]} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][+m[2] - 1]} ${m[1]}, ${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
   }
-  // The record's four check-in fields, from checkin.json (null when the exam has no check-in). The level is worked out from the
-  // four protections as they are stored, and the stored level is not read at all (E110): a check-in at Custom for a protection now
-  // gone has every protection on, and one that says Maximum with a protection off is Custom.
-  function checkinFacts(c) {
+  // The record's check-in fields, from the check-in as the pages read it (GLW.checkin; null when the exam has none). What was on is
+  // protectionsOn's answer, the one the pages use: a check-in that says Maximum has all four on, and a homework or lab has the
+  // question check and Check for names on, whatever is stored for them (E121, E155, E157). The level is Maximum when all four are on,
+  // and Custom when one is off. file: checkin.json as it stands on disk; a protection switched off there and on here is named in
+  // kept_on, for the record only (the summary's list of fields is closed).
+  function checkinFacts(c, file = c) {
     if (!c || typeof c !== "object") return null;
-    const { level: _, ...p } = c.privacy || {}, on = protectionsOn(p), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), off = PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l);
+    const p = c.privacy || {}, on = protectionsOn(p, c.exam), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), off = PROTECTIONS.filter(([k]) => !on[k]).map(([, l]) => l), said = (file && file.privacy) || {};
     return { checkin_saved_at: c.saved_at || "", checkin_saved_by: c.saved_by || "",
       privacy_level: fmt || !PROTECTIONS.some(([k]) => k in p) ? "" : off.length ? "custom" : "maximum", protections_off: fmt ? [] : off,
+      kept_on: fmt ? [] : PROTECTIONS.filter(([k]) => on[k] && said[k] === false).map(([, l]) => l),
       agreement_signed_at: a ? a.signed_at || "" : "", agreement_signed_by: a ? a.signed_by || "" : "" };
   }
 
@@ -74,7 +78,7 @@
   }
 
   // Everything the record knows, as facts. logs: [{ name, text }]; the approvals as parsed JSON (or null).
-  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, solutionsApproval = null, checkin = null, bedrockChecklist = null, whoGrades = null, examCode = "", version = "", browser = "", madeAt = "" }) {
+  function facts({ logs = [], contentApproval = null, approval = null, questionCheck = null, solutionsApproval = null, checkin = null, checkinFile = checkin, bedrockChecklist = null, whoGrades = null, examCode = "", version = "", browser = "", madeAt = "" }) {
     const runs = logs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(log => {
       const lines = parseLines(log.text), head = lines.find(l => l.type === "run") || null;
       const calls = lines.filter(l => !l.type), errors = lines.filter(l => l.type === "error");
@@ -115,7 +119,7 @@
     // what assistant graders see, as chosen under Who grades (E106); nothing when no plan is on record, or nobody was asked
     const w = whoGrades, V = w && w.saved && w.applies ? root.GLW || require("./gl_workspace.js") : null;
     const graderView = !V ? "" : !V.assistants(w).length ? "Assistant graders: none." : w.view ? `What assistant graders see: ${V.VIEWS[w.view]}, chosen by ${w.chosen_by} on ${humanDate(w.chosen_at)}.` : "";
-    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, bedrock, graderView, checkin: checkinFacts(checkin) };
+    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, bedrock, graderView, checkin: checkinFacts(checkin, checkinFile) };
   }
 
   // The bug-report summary: only SUMMARY_FIELDS, in order, one "field: value" per line.
@@ -154,7 +158,7 @@ ${f.graderView ? `<p id="graderViewLine">${esc(f.graderView)}</p>` : ""}
 ${f.checkin ? `<h2>Check-in</h2>
 <table><tbody><tr><td>Check-in saved</td><td>${esc(humanDate(f.checkin.checkin_saved_at))}${f.checkin.checkin_saved_by ? ", by " + esc(f.checkin.checkin_saved_by) : ""}</td></tr>
 <tr><td>Privacy level</td><td>${esc(f.checkin.privacy_level || "not set (format only)")}</td></tr>
-<tr><td>Protections off</td><td>${f.checkin.protections_off.length ? f.checkin.protections_off.map(esc).join("; ") : "none: every protection is on"}</td></tr>
+<tr><td>Protections off</td><td>${f.checkin.protections_off.length ? f.checkin.protections_off.map(esc).join("; ") : "None. Every protection is on."}${f.checkin.kept_on.length ? `<br>The check-in's file had these switched off; GradeLoop kept them on: ${f.checkin.kept_on.map(esc).join("; ")}.` : ""}</td></tr>
 <tr><td>Agreement signed</td><td>${f.checkin.agreement_signed_at ? esc(humanDate(f.checkin.agreement_signed_at)) + (f.checkin.agreement_signed_by ? ", by " + esc(f.checkin.agreement_signed_by) : "") : "not signed"}</td></tr></tbody></table>` : ""}
 <h2>Sign-offs</h2>
 ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><th>Detail</th></tr></thead><tbody>${signRows}</tbody></table>` : "<p>None recorded yet.</p>"}
@@ -174,7 +178,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     const author = await sub(examFolder, "author"), exam = await sub(examFolder, "exam");
     const ex = exam && await json(exam, "exam.json");
     // the check-in through GLW.checkin, the one reader (design phase 2, rule 1; addendum 13, L4), never the file itself
-    return { logs, checkin: await root.GLW.checkin(examFolder), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
+    return { logs, checkin: await root.GLW.checkin(examFolder), checkinFile: await root.GLW.checkin(examFolder, true), contentApproval: author && await json(author, "content_approval.json"), approval: exam && await json(exam, "approval.json"),
       questionCheck: exam && await json(exam, "question_check.json"), solutionsApproval: await json(examFolder, "solutions_approval.json"), examCode: ex && ex.code || "",
       whoGrades: await root.GLW.whoGrades(examFolder),
       bedrockChecklist: await (async () => { const d = await sub(examFolder, "grading", "ai"); return d && await json(d, "bedrock_checklist.json"); })(),

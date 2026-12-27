@@ -141,7 +141,7 @@ const LATER = new Set();
   const directJs = fs.readdirSync(ROOT).filter(f => /^gl_.*\.js$/.test(f) && !["gl_workspace.js", "gl_checkin.js"].includes(f))
     .filter(f => read(f).split("\n").some(l => /["'`]checkin\.json["'`]/.test(l.replace(/\/\/.*$/, ""))));
   check("P4b no gl_*.js file but the one reader (gl_workspace.js) and the check-in (gl_checkin.js) names checkin.json in its code", !directJs.length, directJs.join(", "));
-  const ws = read("gl_workspace.js"), reader = (ws.match(/async function checkin\(dir\) \{[\s\S]*?\n  \}/) || [""])[0];
+  const ws = read("gl_workspace.js"), reader = (ws.match(/async function checkin\(dir[^)]*\) \{[\s\S]*?\n  \}/) || [""])[0];
   check("P5 nothing is written back into checkin.json: GLW.checkin only reads, and no step page writes a file of that name",
     reader.length > 50 && !/createWritable|create: true|removeEntry/.test(reader) && Object.values(pages).every(h => !/checkin\.json["'`]\s*,\s*\{\s*create/.test(h)));
   const fills = ws.slice(ws.indexOf("function fill(vals, ids, opts = {})"), ws.indexOf("function notOnRoute("));

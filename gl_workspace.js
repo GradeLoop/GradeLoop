@@ -1317,9 +1317,11 @@
   // The check-in's answers for an exam folder (design phase 2, rule 1: the one reader): format 2, a format 1 file read as
   // the check-in reads it; null when the folder has no checkin.json (an exam made with 1.1: every page works as in 1.1).
   // Read only: no page writes checkin.json but the check-in (rule 4).
-  async function checkin(dir) {
+  // asWritten: the file as it stands on disk, for the record of use alone, which says what stood in it (E121).
+  async function checkin(dir, asWritten = false) {
     if (!dir || !dir.getFileHandle) return null;
     let t; try { t = await (await (await dir.getFileHandle("checkin.json")).getFile()).text(); } catch (e) { return null; }
+    if (asWritten) try { return JSON.parse(t); } catch (e) { return null; }
     try { const G = typeof window !== "undefined" ? window.GLC : null; return G ? G.load(t) : JSON.parse(t); } catch (e) { return null; }
   }
   // Continue: <next step>, with Your board beside it, at the end of every finished step (work order of 22:00; addendum A4).
