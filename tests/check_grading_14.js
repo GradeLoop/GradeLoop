@@ -158,10 +158,10 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     await p.waitForTimeout(2500);
     const cont0 = await p.evaluate(() => { const s = document.getElementById("stepNext"); return s ? [s.textContent, s.getAttribute("data-gl-continue"), !!s.offsetParent] : null; });
     check("F3 (G12) when the check ends, the page's Continue is shown at once and names AI assistance", cont0 && cont0[0] === "Continue: AI assistance" && cont0[1] === "reader" && cont0[2], JSON.stringify(cont0));
-    const g2w = await p.evaluate(() => ({ why: document.getElementById("namesWhy").textContent, prog: document.getElementById("namesProgress").textContent, again: document.getElementById("checkAgain").textContent,
+    const g2w = await p.evaluate(() => ({ why: document.getElementById("namesWhy").textContent, prog: document.getElementById("namesProgress").textContent, est: document.getElementById("namesEstimate").textContent, again: document.getElementById("checkAgain").textContent,
       inDetails: !!document.getElementById("checkAgain").closest("details[data-gl-why]"), ollama: !document.getElementById("ollamaNeed").classList.contains("hide") }));
-    check("G2c the words: the precaution line, the progress line, Check every answer again (rarely needed) under Details; the Ollama line not shown",
-      g2w.why === "It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus." && /^Checked 10 of 10; about .+ left$/.test(g2w.prog)
+    check("G2c the words: the precaution line, the finished line in place of the progress line (N7), Check every answer again (rarely needed) under Details; the Ollama line not shown",
+      g2w.why === "It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus." && g2w.prog === "" && /^\d+ answers checked; 2 blank boxes skipped\.$/.test(g2w.est)
       && g2w.again === "Check every answer again (rarely needed)" && g2w.inDetails && !g2w.ollama, JSON.stringify(g2w));
     // ---------------------------------------------------------------- AI assistance before any rubric: G14, G7 (A2), G3a
     await open("GradeLoop_reader.html"); await openCase();

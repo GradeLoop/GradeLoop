@@ -130,7 +130,7 @@ async function checkFolder() {
   try {
     exam = JSON.parse(await readText(await root.getDirectoryHandle("exam"), "exam.json"));
     workWords(); GLW.sayWork(isWork());
-    item("okmark", isWork() ? "Assignment" : "Exam", `${exam.title || exam.code}: ${exam.boxes.length} questions, ${exam.boxes.reduce((s, b) => s + b.points, 0)} points`);
+    item("okmark", isWork() ? "Assignment" : "Exam", `${exam.title || exam.code}: ${GLW.count(exam.boxes.length, "question")}, ${GLW.count(exam.boxes.reduce((s, b) => s + b.points, 0), "point")}`);
   } catch (e) { ready = false; item("badmark", "Exam", "no exam\\exam.json"); }
   try {
     const m = parseCSV(await readText(await root.getDirectoryHandle("identity"), "matches.csv"));
@@ -148,8 +148,8 @@ async function checkFolder() {
     SUBS = null; if (isWork()) try { SUBS = JSON.parse(await readText(await root.getDirectoryHandle("identity"), "submissions.json")).files || null; } catch (e) { /* no intake record */ }
     if (haveIds && SUBS) {      // item 13: the class list has no mark; the marks are on the counts, below the grades
       item("", "Class list", GLW.count(roster.length, "student")); }
-    else if (!haveIds) item("okmark", "Class list", `${roster.length} students (who has an exam is known once Sort and match has written identity\\matches.csv)`);
-    else item(absent ? "warnmark" : "okmark", "Class list", `${roster.length} students; ${absent} ${isWork() ? "with no file handed in" : "with no exam"} (marked no_exam in grades.csv)`);
+    else if (!haveIds) item("okmark", "Class list", `${GLW.count(roster.length, "student")} (who has an exam is known once Sort and match has written identity\\matches.csv)`);
+    else item(absent ? "warnmark" : "okmark", "Class list", `${GLW.count(roster.length, "student")}; ${absent} ${isWork() ? "with no file handed in" : "with no exam"} (marked no_exam in grades.csv)`);
   } catch (e) { ready = false; item("badmark", "Class list", "no <code>classlist\\classlist.csv</code> (student_id, name): Sort and match makes it"); }
   try {
     // the graders' results: results\qNN.csv in the grading folder, one file per question; the last line for an answer is its grade
@@ -184,7 +184,7 @@ async function checkFolder() {
       if (out.size) item("warnmark", "", `${out.size} kept out${onList ? " (see the Hand in again list)" : ""}`);
       if (gone) item("warnmark", "", `${gone} handed in nothing`); }
     const full = toReturn.filter(x => exam.boxes.every((b, i) => grades[x.ex + "|" + i] && grades[x.ex + "|" + i].score != null)).length;
-    item(missing ? "warnmark" : "okmark", "Grades", `${full} of ${toReturn.length} ${isWork() ? "assignments" : "exams"} fully graded` + (missing ? `; ${missing} answers not graded yet (shown as "not graded" on the return)` : ""));
+    item(missing ? "warnmark" : "okmark", "Grades", `${full} of ${toReturn.length} ${isWork() ? "assignments" : "exams"} fully graded` + (missing ? `; ${GLW.count(missing, "answer")} not graded yet (shown as "not graded" on the return)` : ""));
   } catch (e) { ready = false; if (e !== "shown") item("badmark", "Grades", "the <code>grading</code> folder is incomplete (no exam\\exam.json or results)"); }
   try { const made = JSON.parse(await readText(await root.getDirectoryHandle("handoff"), "packages.json")), wait = made.filter(m => !m.handed_back && !m.replaced_by);
     if (wait.length) item("warnmark", "Assistant grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
@@ -272,7 +272,7 @@ $("makeAnyway").onclick = async () => {
   const c = await GLW.checkin(root).catch(() => null), by = (c && c.persona && c.persona.name) || "";
   PARTLY = { partly: true, ungraded, by, at: new Date().toISOString() }; PARTLY_OK = true;
   const rd = await root.getDirectoryHandle("return", { create: true }); await GLW.writeFile(rd, "return_record.json", JSON.stringify(PARTLY, null, 1));
-  log(`returns made with ${ungraded} answers not graded, by ${by}`); $("retStop").classList.add("hide"); $("make").classList.remove("hide"); $("make").onclick();
+  log(`returns made with ${GLW.count(ungraded, "answer")} not graded, by ${by}`); $("retStop").classList.add("hide"); $("make").classList.remove("hide"); $("make").onclick();
 };
 $("make").onclick = async () => {
   GLW.need($("make"), "grey", "Making the returns: wait a moment."); $("err").textContent = "";

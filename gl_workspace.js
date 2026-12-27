@@ -636,16 +636,16 @@
   // ------------------------------------------------------------------ a held or kept-out answer (W30; E95; walk findings 30 and 21)
   // What is known about one answer, from its record in grading\ai: null when it was never held or kept out. The one reading
   // of it for Grade's note, the page banners and Where am I?. what: "name", "id", "email", "marked" (Read put its own mark,
-  // which does not say which of the three), "unread" (the check's reply could not be used) or "you" (kept out by the instructor, nothing found); state: "held" (waiting for the instructor), "out"
+  // which does not say which of the three), "label" (a label such as "Partner:"), "unread" (the check's reply could not be used) or "you" (kept out by the instructor, nothing found); state: "held" (waiting for the instructor), "out"
   // (kept out) or "cleared" (a false alarm, by the instructor); sent: it went to the AI provider before it was held (Read's
   // typed reading is checked after Read). Root cause of 30 and 21: the banner was fixed for each page, and Where am I? looked
   // only at answers still waiting, so an answer kept out for a name counted as "no names found".
   const FOUND_WORDS = { name: "A name was found here", id: "A number shaped like a student ID was found here", email: "An email address was found here", marked: "The AI marked a name, ID or email here",
-    unread: "Check for names could not tell what is in this answer", you: "You kept this answer out" };
+    label: "A label for a name was found here", unread: "Check for names could not tell what is in this answer", you: "You kept this answer out" };
   function heldInfo(a) {
     if (!a || !(a.held || a.kept_out || (a.cleared && (a.held_reason || (a.local && (a.local.found || []).length))))) return null;
     const why = [...((a.local && a.local.found) || []), a.held_reason || "", a.kept_out_reason || ""].join("; "), MARKED = /the (?:AI|reader) marked a name, ID or email/g, rest = why.replace(MARKED, "");
-    const what = /\ba name\b|class list/.test(rest) ? "name" : /student ID/.test(rest) ? "id" : /email/.test(rest) ? "email" : rest !== why ? "marked" : /no usable reply/.test(why) ? "unread" : "you";
+    const what = /\ba name\b|class list/.test(rest.replace(/has a label for a name/g, "")) ? "name" : /student ID/.test(rest) ? "id" : /email/.test(rest) ? "email" : rest !== why ? "marked" : /has a label/.test(rest) ? "label" : /no usable reply/.test(why) ? "unread" : "you";
     return { what, state: a.kept_out ? "out" : a.cleared ? "cleared" : "held", sent: typeof a.reading === "string" };
   }
   // E155 (26 December 2026): for a homework or a lab the check for names cannot be switched off: no screen offers it, and a
@@ -669,16 +669,50 @@
     return ["This page may hold names", names.length ? `a student wrote a name inside an answer; that answer was ${sent ? "held back once it was found" : "never sent"}`
       : `${count(L.length, "answer")} held back or kept out: a student may have written a name, ID or email inside`];
   }
-  // Where am I?'s words for Check for names once any answer was held; "" when none was. nChecked: the answers checked and not kept out
+  // Where am I?'s words for Check for names once any answer was held; "" when none was. nChecked: the answers checked
   function heldWords(nChecked, infos) {
-    const L = infos.filter(Boolean); if (!L.length) return "";
-    const n = (w, s) => L.filter(h => (h.what === "name") === w && h.state === s).length, out = [`${nChecked} checked`];
-    for (const [s, words] of [["out", "kept out"], ["held", "held, waiting for you"]]) {
-      if (n(true, s)) out.push(`${count(n(true, s), "name")} found and ${words}`);
-      if (n(false, s)) out.push(`${count(n(false, s), "other answer")} ${words}`); }
-    if (n(true, "cleared")) out.push(`${count(n(true, "cleared"), "possible name")} cleared by you`);
-    if (n(false, "cleared")) out.push(`${count(n(false, "cleared"), "other answer")} cleared by you`);
-    return out.join("; ");
+    const L = infos.filter(Boolean), c = L.filter(h => h.state === "cleared").length, k = L.length - c; if (!L.length) return "";
+    return [`${nChecked} checked`, ...(k ? [`${k} held back`] : []), ...(c ? [`${c} cleared by you`] : [])].join("; ");
+  }
+  // E162 (27 December 2026): a held answer is kept out of the AI from the start, and nothing is left undecided. The instructor may switch
+  // it to Clear when what was seen is not a person, and back; who and when are kept with the answer (decisions).
+  const keptOut = a => !!a && !!(a.kept_out || (a.held && !a.cleared));
+  // How far Check for names is: the one count, for its page, its bar, AI assistance and Where am I? (N5). boxes: the questions; answersOf(i): the
+  // answers of question i; blank: the boxes confirmed blank; again: the answers being checked once more, not counted until they are. An answer the instructor kept out counts as checked.
+  function namesCount(boxes, exams, answersOf, blank, again) {
+    const C = { tot: 0, chk: 0, held: 0, cleared: 0, by: [] };
+    boxes.forEach((b, i) => { const q = { name: b.name || qidOf(i), tot: 0, chk: 0, held: 0 }, A = answersOf(i) || {}; C.by.push(q); if (b.people_only) return;
+      for (const e of exams) { const id = `${e}/${b.name}`, a = A[e]; if (blank && blank.has(id)) continue; q.tot++;
+        if ((checkedForNames(b, a) || (a && a.kept_out)) && !(again && again.has(id))) q.chk++;
+        if (keptOut(a)) q.held++; else if ((heldInfo(a) || {}).state === "cleared") C.cleared++; } });
+    for (const q of C.by) for (const k of ["tot", "chk", "held"]) C[k] += q[k];
+    C.done = C.tot > 0 && C.chk === C.tot; return C;
+  }
+  // The table of held answers, on Check for names and on AI assistance. rows: [{ i, b, ex, a }]; o: { waiting: answers not yet checked; noun; picture(i, ex): a canvas or image; onSwitch(i, ex, clear) }
+  const HELD_LINE = "Each of these is kept out of the AI and graded by you. Switch one to Clear only if what was seen is not a person, for example a variable called name.", CLEARED_LINE = "Cleared: this answer will go to the AI.";
+  const waitingLine = n => `Not checked yet: ${count(n, "answer")} ${+n === 1 ? "waits" : "wait"} for Check for names.`;
+  function heldTable(el, rows, o) {
+    const wait = o.waiting ? `<p class="warn" data-gl-waiting style="margin:0 0 8px">${waitingLine(o.waiting)}</p>` : "";
+    if (!rows.length) { el.innerHTML = wait || '<span class="muted">No answer is held back.</span>'; return; }
+    el.innerHTML = `${wait}<p data-gl-heldline style="margin:0 0 8px">${HELD_LINE}</p><table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ i, b, ex, a }) => { const out = keptOut(a), id = `${i}|${ex}`;
+      return `<tr data-gl-held="${out ? "out" : "cleared"}"><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
+      <td>${esc(a.held_reason || a.kept_out_reason || "kept out")}<br><button type="button" class="linkish" data-show="${id}" aria-expanded="false">Show the answer</button><div class="heldshown hide"></div></td>
+      <td><div class="heldact"><button type="button" class="small ${out ? "isdone" : "quiet"}" data-out="${id}" aria-pressed="${out}">${out ? "Kept out" : "Keep it out"}</button><span class="muted">The answer never goes to the AI; you grade it yourself on the Grade page.</span></div>
+        <div class="heldact"><button type="button" class="small ${out ? "quiet" : "partly"}" data-clear="${id}" aria-pressed="${!out}">${out ? "Clear: a false alarm" : "Cleared"}</button><span class="${out ? "muted" : "partline"}">${out ? "The answer goes to the AI and is graded as usual." : CLEARED_LINE}</span></div></td></tr>`; }).join("")}</tbody></table>
+      <p class="muted" style="font-size:14px;margin:8px 0 0">A held answer is not sent, to read or to suggest; it is graded from ${o.noun === "exam" ? "the handwriting" : "the student's answer"}. Anything known about it stays on this computer.</p>`;
+    // the answer itself, only when asked for (ruling of 26 December 2026, item 7); it never leaves this page
+    el.querySelectorAll("[data-show]").forEach(btn => btn.onclick = async () => { const box = btn.nextElementSibling, open = btn.getAttribute("aria-expanded") === "true"; btn.setAttribute("aria-expanded", String(!open)); box.classList.toggle("hide", open); box.innerHTML = ""; if (open) return;
+      const [i, ex] = btn.dataset.show.split("|"), c = await o.picture(+i, ex); if (btn.getAttribute("aria-expanded") !== "true") return; if (c) { c.style.cssText = "max-width:100%;height:auto;border:1px solid var(--line)"; box.replaceChildren(c); } else box.textContent = "The picture of this answer could not be opened."; });
+    const on = (sel, key, clear) => el.querySelectorAll(sel).forEach(btn => btn.onclick = () => { if (btn.getAttribute("aria-pressed") === "true") return; const [i, ex] = btn.dataset[key].split("|"); return o.onSwitch(+i, ex, clear); });
+    on("[data-out]", "out", false); on("[data-clear]", "clear", true);
+  }
+  // the rows of that table: every answer ever held or kept out
+  const heldRows = (boxes, exams, answersOf) => boxes.flatMap((b, i) => exams.filter(ex => heldInfo((answersOf(i) || {})[ex])).map(ex => ({ i, b, ex, a: answersOf(i)[ex] })));
+  // one answer switched. why(): GradeLoop's rules read again; an answer switched to Keep it out is kept out whatever they say
+  function decideHeld(a, clear, by, why) {
+    a.decisions = [...(a.decisions || []), { what: clear ? "cleared" : "kept_out", by: by || "", at: localISO() }];
+    if (clear) { const r = String(a.kept_out_reason || "").replace(/^kept out by the instructor: /, ""); if (!a.held_reason && r) a.held_reason = r; delete a.kept_out; delete a.kept_out_reason; delete a.held; a.cleared = true; return; }
+    delete a.cleared; if (why) why(); if (!a.held) { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); }
   }
   // ------------------------------------------------------------------ who grades (E105, E106): one plan, one reader and one writer
   // <exam folder>\record\who_grades.json: who grades each question ("" is the instructor), what assistant graders see of the AI's
@@ -736,6 +770,15 @@
       || (!m.handed_back && was.ai && view && F(view) !== JSON.stringify(viewFlags(m.grader_view ? viewName(m.grader_view) : "both"))))).map(m => m.grader))];
   }
 
+  // Check for names' line in Where am I?, from the one count. namesNow: that count from the page itself while the check runs, ahead of the files
+  let namesNow = null;
+  function namesItem(C, required) {
+    const all = required && C.done, clean = all && !C.held && !C.cleared;      // may hold names until every answer is checked and none was held back
+    return { id: "names", step: "3", title: "Check for names", href: PAGES.names, done: !required || C.done, dtag: clean ? "checked: no names found" : "may hold names",
+      detail: !required ? "switched off by the instructor: answers may go to the AI provider without it"
+        : all && !clean ? [`${C.chk} checked`, ...(C.held ? [`${C.held} held back`] : []), ...(C.cleared ? [`${C.cleared} cleared by you`] : [])].join("; ") : `${C.chk} of ${count(C.tot, "answer")} checked on this computer${C.held ? `, ${C.held} held back` : ""}`,
+      sub: required ? C.by.map(q => ({ name: q.name, done: q.chk === q.tot, detail: `${q.chk}/${q.tot} checked${q.held ? `, ${q.held} held back` : ""}` })) : null };
+  }
   async function examStatus(ex) {
     const top = await names(ex), hasDir = n => has(top, n, "directory");
     const S = { name: ex.name, items: [] }, add = it => { S.items.push(it); return it; };
@@ -785,8 +828,8 @@
       // Rubrics and final answers approved, comes before them); once scanned in it is drawn at Grade (E16)
       add({ id: "solutions", step: "1c", href: PAGES.grade, done: SL.approved, optional: off, atGrade: scanned,
         title: GLSx().taskName("solutions"),
-        detail: SL.approved ? `approved for all ${SL.questions.length} questions`
-          : off ? `put off by ${esc(SL.deferred.by)} on ${String(SL.deferred.at || "").slice(0, 10)}, ; needed before the AI's suggested scores and grading${scanned ? " (the exam is scanned in)" : ""}`
+        detail: SL.approved ? (SL.questions.length === 1 ? "approved for the 1 question" : `approved for all ${count(SL.questions.length, "question")}`)
+          : off ? `put off by ${esc(SL.deferred.by)} on ${String(SL.deferred.at || "").slice(0, 10)}; needed before the AI's suggested scores and grading${scanned ? " (the exam is scanned in)" : ""}`
           : SL.questions.length ? `for the whole exam, before the exam is given; not yet approved: ${SL.missing.map(esc).join(", ")}` : "for the whole exam, before the exam is given" });
     }
     // between the steps: the instructor's own part
@@ -814,7 +857,7 @@
       add({ id: "scan", step: "2", title: SUBS_NAME, href: PAGES.subs, done: gl && n > 0, detail: n || held ? `${n} taken in, ${held} held` : SUBS_LINE });
       if (held) add({ id: "held", step: "2b", task: true, title: SUBS_NAME, href: PAGES.subs, done: false, detail: `${held} held for you` });
     } else add({ id: "scan", step: "2", title: "Sort and match", href: PAGES.scan, done: !!rec && (gl || gs),
-      detail: !rec ? "every page back in its booklet, each booklet matched to its student" : !(gl || gs) ? "at the end of Sort and match, choose: in GradeLoop, or the files for Gradescope" : `${nMatched + nReview} exams; grading ${gl ? "in GradeLoop" : "in Gradescope"}` });
+      detail: !rec ? "every page back in its booklet, each booklet matched to its student" : !(gl || gs) ? "at the end of Sort and match, choose: in GradeLoop, or the files for Gradescope" : `${count(nMatched + nReview, "exam")}; grading ${gl ? "in GradeLoop" : "in Gradescope"}` });
     if (nReview || (rec && rec.decisions && Object.values(rec.decisions).includes("keep")))
       // a task, not a step (addendum 7, E5): Continue goes on to the next step; the exam to name stays a red line of its own
       add({ id: "match", step: "2b", task: true, title: "Name kept exams", href: PAGES.match, done: !nReview, detail: nReview ? `${nReview} exam${nReview === 1 ? "" : "s"} still to name` : "every kept exam is named" });
@@ -827,19 +870,18 @@
     let exams = [];
     if (g) { const b = await dirOf(g, exam && exam.crops ? exam.crops : "bodies"); if (b) exams = (await names(b)).filter(([n, k]) => exam && exam.crops ? k === "directory" : /\.pdf$/i.test(n)).map(([n]) => n.replace(/\.pdf$/i, "")); }
     const plan = await whoGrades(ex), asg = plan.graders, made = (await jsonOf(ex, "handoff", "packages.json")) || [];
-    let lastResult = 0; const Qs = [], heldAll = [];   // heldAll: every answer ever held or kept out (heldInfo)
+    let lastResult = 0; const Qs = [], answers = [], heldAll = [];   // heldAll: every answer ever held or kept out (heldInfo)
     // G1, G13: Check for names covers neither a unit graded by people only nor a box confirmed blank
     const bj = g ? await jsonOf(g, "ai", "blank.json") : null, blank = new Set(bj && bj.confirmed && Array.isArray(bj.boxes) ? bj.boxes.filter(b => !(bj.confirmed.unmarked || []).includes(b)) : []);
     for (let i = 0; i < boxes.length; i++) {
       const q = qidOf(i), rub = await jsonOf(g, "rubric", q + ".json"), clash = chatClash(rub), ok = rubricReady(rub);
       const ai = await jsonOf(g, "ai", q + ".json"), A = (ai && ai.answers) || {};
       heldAll.push(...exams.map(e => heldInfo(A[e])).filter(Boolean));
-      const live = boxes[i].people_only ? [] : exams.filter(e => !(A[e] && A[e].kept_out) && !blank.has(`${e}/${boxes[i].name}`)), nChk = live.filter(e => checkedForNames(boxes[i], A[e])).length, nLive = live.length,
-        nHeld = live.filter(e => A[e] && A[e].held && !A[e].cleared).length;
+      answers.push(A);
       // F11 (23:00): the AI assistance step's counts are of the answers it may send: not people only, not blank, not kept out, not held.
       // Root cause of F11: they were counted against every exam, so a question with any blank, held or people-only answer
       // could never be read in full, AI assistance was never done, and every Continue named it again after a full reading.
-      const send = live.filter(e => !(A[e] && A[e].held && !A[e].cleared)), nSend = send.length,
+      const send = boxes[i].people_only ? [] : exams.filter(e => !keptOut(A[e]) && !blank.has(`${e}/${boxes[i].name}`)), nSend = send.length,
         nRead = send.filter(e => A[e] && typeof A[e].reading === "string").length, nSugg = send.filter(e => A[e] && Array.isArray(A[e].met)).length;
       const rf = await fileOf(g, "results", q + ".csv"); let nGraded = 0;
       if (rf) { lastResult = Math.max(lastResult, rf.lastModified); const last = {};
@@ -849,18 +891,12 @@
       const who = asg[q] || "", pk = who ? made.filter(m => m.grader === who && m.questions.includes(q) && !m.replaced_by).pop() : null;
       const hasAns = !!(rub && String(rub.answer || "").trim()), hasItems = !!(rub && rub.items && rub.items.some(it => it.id !== "none" && String(it.text || "").trim()));
       const state = clash ? "draft the items again, in a different chat assistant" : !rub || !hasAns ? "no final answer yet" : rub.solved && !rub.solved.checked_by ? `final answer from ${rub.solved.chat || "a chat assistant"}: not yet checked` : !hasItems ? "final answer in; items to write or draft" : "items in: check and approve";
-      Qs.push({ q, name: boxes[i].name || q, ok, draft: !!rub && !ok, approvedNoAns: !!(rub && rub.status === "approved" && !ok && !clash), state, nChk, nLive, nHeld, nSend, nRead, nSugg, nGraded, who, pk });
+      Qs.push({ q, name: boxes[i].name || q, ok, draft: !!rub && !ok, approvedNoAns: !!(rub && rub.status === "approved" && !ok && !clash), state, nSend, nRead, nSugg, nGraded, who, pk });
     }
     const N = exams.length, Qn = Qs.length;
     // 3 Check for names: on unless the instructor switched it off (grading\ai\name_check.json)
     const nc = await jsonOf(g, "ai", "name_check.json"), required = checkLocked(exam) || !(nc && nc.required === false);
-    const cTot = Qs.reduce((s, x) => s + x.nLive, 0), cChk = Qs.reduce((s, x) => s + x.nChk, 0), cHeld = Qs.reduce((s, x) => s + x.nHeld, 0);
-    // an in-between state: may hold names until every answer is checked and none is held back
-    const clean = required && cTot > 0 && cChk === cTot && !cHeld && !heldAll.length, hw = required && cTot > 0 && cChk === cTot ? heldWords(cChk, heldAll) : "";
-    add({ id: "names", step: "3", title: "Check for names", href: PAGES.names, done: !required || (cTot > 0 && cChk === cTot), dtag: clean ? "checked: no names found" : "may hold names",
-      detail: !required ? "switched off by the instructor: answers may go to the AI provider without it"
-        : hw || `${cChk} of ${cTot} answers checked on this computer${cHeld ? `, ${cHeld} held back` : ""}`,
-      sub: required ? Qs.map(x => ({ name: x.name, done: x.nChk === x.nLive, detail: `${x.nChk}/${x.nLive} checked${x.nHeld ? `, ${x.nHeld} held back` : ""}` })) : null });
+    add(namesItem(namesNow || namesCount(boxes, exams, i => answers[i], blank), required));
     // the kinds the check-in turned on (C9): with categorizing and suggesting off, a full reading is the whole step
     const use = ck && ck.grading && ck.grading.ai_use, kOn = k => !use || !use.scope || (use.scope !== "none" && use[k] && use[k].on !== false);
     const readOn = kOn("reading"), suggOn = kOn("categorizing") || kOn("suggesting");
@@ -869,17 +905,19 @@
     const qDone = x => readOn ? x.nRead === x.nSend : (!suggOn || x.nSugg === x.nSend);
     const allRead = Qn && Qs.every(qDone);
     add({ id: "reader", step: "4", title: "AI assistance", optional: true, href: PAGES.reader, done: !!allRead,
-      detail: !Qn ? "reads every answer, then suggests rubric items" : `${Qs.filter(x => x.nRead === x.nSend).length} of ${Qn} questions read, ${Qs.filter(x => x.nSugg === x.nSend).length} suggested`,
+      detail: !Qn ? "reads every answer, then suggests rubric items" : `${Qs.filter(x => x.nRead === x.nSend).length} of ${count(Qn, "question")} read, ${Qs.filter(x => x.nSugg === x.nSend).length} suggested`,
       sub: Qs.map(x => ({ name: x.name, done: qDone(x), detail: `${x.nRead}/${x.nSend} read, ${x.nSugg}/${x.nSend} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
     const noRub = Qs.filter(x => !x.ok);
     add({ id: "rubric", step: "5a", title: "Rubrics and final answers approved", href: PAGES.grade, done: Qn > 0 && !noRub.length,
-      detail: !Qn ? "one for each question" : noRub.length ? `${Qn - noRub.length} of ${Qn} approved; still to do: ${noRub.map(x => esc(x.name)).join(", ")}` : `all ${Qn} approved`,
+      detail: !Qn ? "one for each question" : noRub.length ? `${Qn - noRub.length} of ${Qn} approved; still to do: ${noRub.map(x => esc(x.name)).join(", ")}` : Qn === 1 ? "approved" : `all ${Qn} approved`,
       sub: Qs.map(x => ({ name: x.name, done: x.ok, detail: x.ok ? "approved ✓" : x.approvedNoAns ? "approved, but no final answer" : x.state })) });
+    // one approval, one line (N4): before the scans, the line at the solutions step; at Grade, the one with each question
+    { const so = S.items.find(x => x.id === "solutions"), ru = S.items.find(x => x.id === "rubric"); if (so) { (so.atGrade ? so : ru).same = true; ru.title = so.title; } }
     const total = N * Qn, graded = Qs.reduce((s, x) => s + x.nGraded, 0);
     const graders = [...new Set(Qs.filter(x => x.who).map(x => x.who))];
     const out = graders.map(w => { const m = made.filter(m => m.grader === w && !m.replaced_by).pop(); return !m ? `${esc(w)}'s package to make` : !m.handed_back ? `${esc(w)}'s hand-back to add` : ""; }).filter(Boolean);
     add({ id: "grade", step: "5b", title: "Grading", href: PAGES.grade, done: total > 0 && graded === total,
-      detail: !total ? "you, or assistant graders by package" : `${graded} of ${total} answers graded${out.length ? "; " + out.join("; ") : ""}`,
+      detail: !total ? "you, or assistant graders by package" : `${graded} of ${count(total, "answer")} graded${out.length ? "; " + out.join("; ") : ""}`,
       sub: Qs.map(x => ({ name: x.name, done: x.nGraded === N, n: x.nGraded, of: N,
         detail: `${x.nGraded}/${N} graded` + (x.who ? `, by ${esc(x.who)}${!x.pk ? " (package not made)" : x.pk.handed_back ? "" : " (package out, not back)"}` : ", by you") + (!x.ok ? "; rubric first" : "") })) });
     // 6 Return
@@ -894,7 +932,7 @@
         : sent && rc ? "the returns were made again after you ticked Done: send the new grades, then tick Done again (Return page)"
         : "make the file for your learning system and import it there, give each student their PDF, then tick Done (Return page)" });
     // W30: every line that opens Grade or AI assistance carries the page's own tag, so it follows what those pages show
-    if (heldAll.some(h => h.state !== "cleared")) for (const it of S.items) if (it.href === PAGES.grade || it.href === PAGES.reader) it.dtag = "may hold names";
+    if (heldAll.some(h => h.state !== "cleared")) for (const it of S.items) if ((it.href === PAGES.grade && it.id !== "solutions" && it.id !== "rubric") || it.href === PAGES.reader) it.dtag = "may hold names";
     return finish(S);
   }
   async function sha256Text(t) {
@@ -942,7 +980,7 @@
         <div class="glw-d">${it.detail}</div>${sub}</div></li>`; };
     const has = st => S.items.some(it => panelStage(it, path) === st);     // on an assignment the solutions stage's heading stands only over its line
     return `<ol class="glw-list">${stages.filter(st => !(S.work && st === "solutions") || has(st)).map(st => `<li class="glw-steph" data-gl-stage="${st}"${st === at ? ' data-gl-here="true"' : ""}>${esc(stageName(st, S))}</li>`
-      + S.items.filter(it => panelStage(it, path) === st).map(line).join("")).join("")}</ol>`;
+      + S.items.filter(it => !it.same && panelStage(it, path) === st).map(line).join("")).join("")}</ol>`;
   }
   // The header's line, in one place (rulings of 20 December 2026, W2 and (b)): with no exam open (the door, Help, the
   // check-in before an exam exists) the page's own line, HEADER_LINE; with an exam open, when the header also carries
@@ -990,7 +1028,14 @@
       if (open) put(body, `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`);
       return; }
     let S; try { S = await examStatus(f.h); } catch (e) { return; }
-    if (S.work) sayWork(true);
+    whereDraw(S, open);
+  }
+  let whereS = null;      // the last list read, drawn again when the page's own count moves on
+  // the page's count of Check for names, while the check runs (null: read it from the files again)
+  function namesLive(C) { namesNow = C; if (!C || !whereS) return; const it = whereS.items.find(x => x.id === "names"); if (!it) return; Object.assign(it, namesItem(C, true)); finish(whereS); whereDraw(whereS, document.getElementById("glwPanel").classList.contains("open")); }
+  function whereDraw(S, open) {
+    const btn = document.getElementById("glwBtn"), pan = document.getElementById("glwPanel"), body = pan.querySelector(".glw-body"), put = (el, html) => { if (el.dataset.drawn !== html) { el.dataset.drawn = html; el.innerHTML = html; } };
+    whereS = S; if (S.work) sayWork(true);
     if (S.work) { const b = document.querySelector(".gldata-s"); if (b && b.textContent === "the exam only") b.textContent = "the assignment only"; }
     { const a = pan.querySelector('.glw-links a[href$="#board"]'), t = S.work ? "This assignment's board" : "This exam's board"; if (a.textContent !== t) a.textContent = t;
       for (const b of document.querySelectorAll('.glsteps a[href$="#board"]')) if (b.title !== t) b.title = t; }     // the Your board button's tooltip
@@ -1031,14 +1076,14 @@
     const at = hereStep(S, S.path || null), mine = page && PAGE_STEP[page];
     if (mine && at !== "done" && mine !== at) return `<p class="glw-nextline">You are here: <a href="${page}">${esc(PAGE_NAME[page])}</a> <span class="glw-on">(next: ${esc(targetOf(S).name)})</span></p>`;
     if (at === "done") return `<p class="glw-nextline glw-alldone">${S.work ? FINISHED_WORK : FINISHED}</p>`;
-    const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), pg = stepTarget(S, at).page;
-    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(stageName(at, S))}</a>${it && it.title !== stageName(at, S) ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
+    const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), nm = S.work ? stepOf(S, at).name : stageName(at, S), pg = stepTarget(S, at).page;
+    return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(nm)}</a>${it && it.title !== nm ? ` <span class="glw-on">(next: ${esc(it.title)})</span>` : ""}</p>`;
   }
   function whereInit() {
     if ((!here() && !onCheckin()) || document.getElementById("glwBtn")) return;
     const btn = document.createElement("button"); btn.id = "glwBtn"; btn.className = "hide"; btn.type = "button"; btn.textContent = "Where am I?"; btn.setAttribute("aria-controls", "glwPanel");
     const pan = document.createElement("aside"); pan.id = "glwPanel"; pan.setAttribute("aria-label", "Where am I: this exam's steps");
-    pan.innerHTML = `<div class="glw-top"><div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><div class="glw-loop loop"></div><p class="glw-act"><button type="button" id="glwGo" class="hide"></button></p><p class="glw-links"><a href="GradeLoop_checkin.html#exams">Your exams</a> <a href="GradeLoop_checkin.html#board">This exam's board</a></p></div><div class="glw-body">Reading the exam folder…</div>`;
+    pan.innerHTML = `<div class="glw-top"><div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><p class="glw-links"><a href="GradeLoop_checkin.html#exams">Your exams</a> <a href="GradeLoop_checkin.html#board">This exam's board</a></p><div class="glw-loop loop"></div><p class="glw-act"><button type="button" id="glwGo" class="hide"></button></p></div><div class="glw-body">Reading the exam folder…</div>`;
     document.body.append(pan, btn);
     const set = open => { whereSet(open); whereRefresh().then(() => { const t = open ? pan.querySelector(".glw-x") : btn; if (inView(t)) t.focus({ preventScroll: true }); }); };
     btn.onclick = () => set(true); pan.querySelector(".glw-x").onclick = () => set(false); pan.querySelector("#glwGo").onclick = whereGoNow;
@@ -1124,19 +1169,19 @@
     #glwBtn { position:fixed; right:0; top:120px; z-index:900; writing-mode:vertical-rl; background:#022851; color:#fff; border:2px solid #fff; border-right:0; border-radius:10px 0 0 10px; padding:14px 7px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:-2px 2px 8px rgba(0,0,0,.2); cursor:pointer; }
     #glwBtn.hide { display:none; } #glwBtn:hover { background:#ffd24d; }
     #glwBtn.glw-dot::after { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:#C10230; margin-top:8px; }
-    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(340px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid #022851; box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-y:auto; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
+    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(340px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid #022851; box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-x:hidden; overflow-y:auto; overflow-wrap:anywhere; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
     #glwPanel.open { transform:none; } html.glw-dock #glwPanel { box-shadow:none; transition:none; }
     html.glw-dock { padding-right:340px; } html.glw-dock #zoom { right:340px; }
     .glw-top { position:sticky; top:0; z-index:1; background:var(--bg, #fff); border-bottom:1px solid #E5E5E5; padding:0 14px 8px; } .glw-top p { margin:6px 0 0; }
     .glw-loop svg { max-width:250px; margin:0 auto; } .loop-mini .seg { stroke-width:20; } .loop-mini .st .t, .loop-mini .st .d, .loop-mini .st .you { display:none; } .loop-mini .st.mine circle { stroke:var(--accent); stroke-width:18; }
-    #glwGo { width:100%; padding:8px 12px; } .glw-links { display:flex; gap:18px; font-size:14px; } .glw-links a { color:#022851; font-weight:600; }
+    #glwGo { width:100%; padding:8px 12px; } .glw-links { display:flex; flex-wrap:wrap; gap:6px; } .glw-links a { flex:1 1 40%; box-sizing:border-box; padding:7px 8px; border:1px solid #022851; border-radius:8px; color:#022851; font-size:14px; font-weight:600; text-align:center; text-decoration:none; } .glw-links a:hover { background:#ffd24d; color:#022851; }
     .glw-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0 4px; font-size:16px; font-weight:600; color:#022851; }
     .glw-head b { font-weight:400; color:#4C4C4C; margin-left:6px; }
     .glw-x { background:none; border:0; font-size:26px; line-height:1; cursor:pointer; color:#022851; padding:0 4px; }
     .glw-body { padding:8px 14px 16px; } .glw-body p { margin:8px 0; }
     .glw-nextline { font-weight:700; color:#1d1d1f; } .glw-nextline .glw-on { font-weight:400; font-size:13.5px; color:#4C4C4C; } .glw-nextline a { color:#022851; } .glw-alldone { color:#266041; }
     .glw-list { list-style:none; padding:0; margin:6px 0; } .glw-list > li { display:flex; gap:8px; padding:7px 6px; border-radius:6px; border-left:4px solid transparent; }
-    .glw-list > li + li { margin-top:2px; } .glw-i { width:16px; flex:none; text-align:center; font-weight:700; }
+    .glw-list > li > div { min-width:0; flex:1; } .glw-list > li + li { margin-top:2px; } .glw-i { width:16px; flex:none; text-align:center; font-weight:700; }
     .glw-list a { color:inherit; font-weight:600; text-decoration:none; } .glw-list a:hover { text-decoration:underline; }
     .glw-steph { display:block !important; padding:8px 6px 2px !important; font-size:12.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#022851; }
     .glw-step { display:inline-block; min-width:20px; padding:0 5px; border-radius:9px; background:#022851; color:#fff; font-size:12px; text-align:center; }
@@ -1146,13 +1191,13 @@
     .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#6b6b6b; } .glw-later .glw-step, .glw-opt .glw-step { background:#8a8a8a; }
     .glw-info .glw-i { color:#022851; }
     .glw-here { box-shadow:inset 0 0 0 2px #1d1d1f; }
-    .glw-tag { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#4C4C4C; border:1px solid #bbb; border-radius:8px; padding:0 5px; vertical-align:1px; }
+    .glw-tag { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#4C4C4C; border:1px solid #bbb; border-radius:8px; padding:0 5px; vertical-align:1px; display:inline-block; white-space:nowrap; }
     .glw-tag-next { color:#fff; background:#C10230; border-color:#C10230; }
     .glw-tag-data { text-transform:none; font-weight:600; letter-spacing:0; }
     .glw-tag-names { color:#4a2370; border-color:#7B1FA2; background:#f3eefa; } .glw-tag-nonames { color:#2f4a63; border-color:#A9C1D6; background:#eef2f6; }
     .glw-sub { list-style:none; padding:4px 0 0; margin:0; font-size:13.5px; } .glw-sub li { padding:1px 0; } .glw-sub .done, .glw-sub .done .glw-i { color:#266041 !important; } .glw-sub .later, .glw-sub .later .glw-i { color:#4C4C4C !important; } .glw-sub .glw-i { display:inline-block; width:16px; }
     .glw-foot { font-size:13px; color:#4C4C4C; border-top:1px solid #E5E5E5; padding-top:8px; } .glw-foot a { color:#022851; }
-    @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a, .glw-links a { color:#B3C1D1; } .glw-top { border-color:#33363b; }
+    @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a, .glw-links a { color:#B3C1D1; border-color:#B3C1D1; } .glw-top { border-color:#33363b; }
       .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a { color:#ff8a80; } .glw-nextline, .glw-nextline a { color:#fff; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } }
     @media print { #glwBtn, #glwPanel { display:none; } html.glw-dock { padding-right:0; } }`;
   if (BROWSER) { const wst = document.createElement("style"); wst.textContent = WCSS; document.head.appendChild(wst); }
@@ -1490,7 +1535,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

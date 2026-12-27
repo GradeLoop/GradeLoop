@@ -26,12 +26,20 @@
 <div id="wsBar"></div> <p id="err1" class="err"></p>
 <p class="muted hide" id="routeLine"></p>
 
+<!-- the switch, or for a homework or a lab the line that there is none: in view from the first screen (N12) -->
+<div class="box gatebox hide" id="gateBox">
+  <div class="gaterow"><b style="font-size:18px">Check for names before anything is sent</b>
+    <label class="tog" id="gateTog"><input type="checkbox" id="gate" role="switch" aria-describedby="gateText"><span class="tog-t" aria-hidden="true"></span><span class="tog-w" id="gateWord"></span></label></div>
+  <div id="gateText" style="margin:8px 0 0"></div>
+  <p class="hide" id="gateCk" style="margin:8px 0 0"><button id="gateConfirm">Confirm: Off, as your check-in says</button> <span class="fromci">From your check-in: the check stays on until you confirm.</span></p>
+</div>
+
 <!-- G1 (E35): the blank boxes, confirmed once, before the check; a blank box is neither checked nor sent -->
 <section id="vBlank" class="hide" data-gl-screen="names-blank">
   <h2 id="blankHead"></h2>
   <p id="blankLine">GradeLoop skips these: they are not checked for names and never sent to an AI provider. When in doubt, it counts a box as written.</p>
   <p class="muted" id="blankEstimate"></p>
-  <div class="row" style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" id="blankLook" data-gl-primary>Look them over</button> <button type="button" class="quiet" id="blankGo">Go ahead without looking</button></div>
+  <div class="row" id="blankAsk" style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" id="blankLook" data-gl-primary>Look them over</button> <button type="button" class="quiet" id="blankGo">Go ahead without looking</button></div>
   <div class="thumbs hide" id="blankList"></div>
 </section>
 
@@ -42,12 +50,6 @@
   <p id="namesProgress" class="muted"></p>
   <p class="err hide" id="ollamaNeed">Install Ollama, then run: ollama pull qwen2.5vl:7b</p>
   <p id="examLine"></p>
-  <div class="box gatebox" id="gateBox">
-    <div class="gaterow"><b style="font-size:18px">Check for names before anything is sent</b>
-      <label class="tog" id="gateTog"><input type="checkbox" id="gate" role="switch" aria-describedby="gateText"><span class="tog-t" aria-hidden="true"></span><span class="tog-w" id="gateWord"></span></label></div>
-    <div id="gateText" style="margin:8px 0 0"></div>
-    <p class="hide" id="gateCk" style="margin:8px 0 0"><button id="gateConfirm">Confirm: Off, as your check-in says</button> <span class="fromci">From your check-in: the check stays on until you confirm.</span></p>
-  </div>
 
   <h2>Check every answer</h2>
   <div class="box" id="localBox">
@@ -120,8 +122,8 @@ async function openFolderNow(h, kind) {
   if (exam.kind && exam.kind !== "exam") $("worksOn").innerHTML = "It works on the <code>grading</code> folder that Take in student files made inside the assignment folder: the answers by number only.";
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
-  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} ${noun()}s, ${Q.length} questions, ${exams.length * Q.length} answers.`;
-  log(`grading folder: ${exam.code}, ${exams.length} ${noun()}s, ${Q.length} questions`);
+  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${GLW.count(exams.length, noun())}, ${GLW.count(Q.length, "question")}, ${GLW.count(exams.length * Q.length, "answer")}.`;
+  log(`grading folder: ${exam.code}, ${GLW.count(exams.length, noun())}, ${GLW.count(Q.length, "question")}`);
   await classLoad(); await gateLoad(); BLANKJ = await readJSON(await aiDir(), "blank.json"); heldBox(); summary();
   CK = examFolder ? await GLW.checkin(examFolder) : null;
   if ($("gate").checked && !(BLANKJ && BLANKJ.confirmed)) await blankPage(); else { $("v2").classList.remove("hide"); estimate(); }
@@ -135,15 +137,19 @@ const blankSet = () => new Set(BLANKJ && BLANKJ.confirmed && Array.isArray(BLANK
 const aiUnits = () => Q.filter(b => !b.people_only);
 // the answers the check covers: every answer of a unit the AI may see, not kept out, not confirmed blank
 function inScope(i, ex) { const a = AI[i].answers[ex] || {}; return !Q[i].people_only && !a.kept_out && !blankSet().has(boxId(i, ex)); }
-const dur = sec => sec < 90 ? `${Math.max(1, Math.round(sec))} seconds` : sec < 5400 ? `${Math.round(sec / 60)} minutes` : `${Math.round(sec / 360) / 10} hours`;
+const dur = sec => sec < 90 ? GLW.count(Math.max(1, Math.round(sec)), "second") : sec < 5400 ? GLW.count(Math.round(sec / 60), "minute") : `${Math.round(sec / 360) / 10} hours`;
 // before anything is measured on this computer: the test set's published time on a laptop with no graphics card
 const PER_ANSWER = () => nMeasured >= 2 && t1 ? (Date.now() - t1) / 1000 / (nMeasured - 1) : 45;
 function estimate(el = $("namesEstimate")) {
   const todo = []; for (const b of aiUnits()) for (const ex of exams) if (inScope(b.i, ex)) { const a = AI[b.i].answers[ex] || {}; if (!(a.local && a.local.model === LOCAL_MODEL && okd(b.i, ex)) && !a.cleared) todo.push(1); }
-  const N = todo.length, M = blankSet().size;
+  const N = todo.length, M = blankSet().size, C = counts();
+  if (!N && C.done && el.id === "namesEstimate") { el.textContent = `${GLW.count(C.tot, "answer")} checked${M ? `; ${GLW.count(M, "blank box", "blank boxes")} skipped` : ""}.`; return N; }      // finished: nothing left to estimate (N7)
   el.textContent = `Answers to check: ${N} (${GLW.count(exams.length, noun())}, ${GLW.count(aiUnits().length, "answer")} each), ${M} blank box${M === 1 ? "" : "es"} skipped; about ${dur(N * PER_ANSWER())} on this computer`;
   return N;
 }
+// the one count of the page, its bar, its lines and Where am I? (N5). AGAIN: the answers a second check has not come to yet
+let AGAIN = null;
+const counts = () => GLW.namesCount(Q, exams, i => AI[i].answers, blankSet(), AGAIN);
 async function blankPage() { return GLW.whileBusy(blankPageNow); }   // busy until the blank boxes are listed
 // F6 (18:26, 19:35): neither choice can be acted on until the search has finished. Root cause: the two buttons were live
 // from the moment the screen showed, and a press during the search confirmed a list not yet made (BLANKJ null), so
@@ -153,7 +159,7 @@ const BLANK_WAIT = "Wait: GradeLoop is still looking for blank answer boxes.";
 let blankReady = false;
 async function blankPageNow() {
   blankReady = false; for (const id of ["blankLook", "blankGo"]) GLW.need($(id), "grey", BLANK_WAIT);
-  $("v2").classList.add("hide"); $("vBlank").classList.remove("hide"); $("blankHead").textContent = "Looking for blank answer boxes…";
+  $("v2").classList.add("hide"); $("vBlank").classList.remove("hide"); $("blankAsk").classList.remove("hide"); $("gateBox").classList.toggle("hide", !GLW.checkLocked(exam)); $("blankHead").textContent = "Looking for blank answer boxes…";
   const found = [];
   for (const b of aiUnits()) for (const ex of exams) {
     const a = AI[b.i].answers[ex] || {}; if (a.kept_out) continue;
@@ -178,7 +184,8 @@ async function blankConfirm(choice) {
   nc.skipped = { people_only: Q.filter(b => b.people_only).map(b => b.name), blank: blankSet().size };
   await writeFile(await aiDir(), "name_check.json", JSON.stringify(nc, null, 1)); GATEJ = nc;
   log(`blank boxes confirmed (${choice}): ${blankSet().size} skipped`);
-  $("v2").classList.remove("hide"); summary(); estimate();
+  for (const id of ["blankLook", "blankGo"]) GLW.need($(id), ""); $("blankAsk").classList.add("hide");      // answered: the two buttons go, here and in Where am I? (N8)
+  $("v2").classList.remove("hide"); $("gateBox").classList.remove("hide"); summary(); estimate();
   setTimeout(() => runCheck(false), 0);   // Check for names starts at once (E35 (4))
 }
 $("blankLook").onclick = async () => { $("blankList").classList.remove("hide"); await blankConfirm("looked"); };
@@ -193,7 +200,9 @@ document.addEventListener("change", async e => { const t = e.target; if (!t || !
 // grading\ai\name_check.json: { required, changed_at, history }. AI assistance reads it: while it is on, Read and Suggest send only
 // answers checked here. history keeps every change, with its time and the page that made it, so the record shows when it was on.
 let GATEJ = null;
-async function gateLoad() { GATEJ = await readJSON(await aiDir(), "name_check.json"); $("gate").checked = !(GATEJ && GATEJ.required === false);
+let fileOff = false;      // the check-in's file has the check switched off, and GradeLoop keeps it on (N12)
+async function gateLoad() { $("gateBox").classList.remove("hide"); { const f = examFolder ? await GLW.checkin(examFolder, true) : null; fileOff = GLW.checkLocked(exam) && !!f && !!f.privacy && f.privacy.names_check === false; }
+  GATEJ = await readJSON(await aiDir(), "name_check.json"); $("gate").checked = !(GATEJ && GATEJ.required === false);
   // E155: for a homework or a lab there is no switch, and one found off changes nothing (AI assistance has the same rule)
   const locked = GLW.checkLocked(exam); $("gateTog").classList.toggle("hide", locked); if (locked) { $("gate").checked = true; $("gateCk").classList.add("hide"); return gateDraw(); }
   // the check-in's answer (design phase 2, Check for names row): the switch starts on it; Off is saved only when you confirm it
@@ -204,7 +213,7 @@ $("gateConfirm").onclick = () => { $("gate").checked = false; $("gate").onchange
 function gateDraw() {
   const on = $("gate").checked, when = GATEJ && GATEJ.changed_at ? new Date(GATEJ.changed_at).toLocaleString() : "";
   $("gateWord").textContent = on ? "On" : "Off"; $("gateWord").className = "tog-w " + (on ? "" : "warn"); $("gateWord").style.color = on ? "var(--accent)" : ""; $("gateBox").classList.toggle("off", !on);
-  $("gateText").innerHTML = GLW.checkLocked(exam) ? `<p style="margin:0">For a homework or lab this check cannot be switched off. Each typed answer is also compared with your class list, on this computer.</p>`
+  $("gateText").innerHTML = GLW.checkLocked(exam) ? `<p style="margin:0">For a homework or lab this check cannot be switched off. Each typed answer is also compared with your class list, on this computer.</p>${fileOff ? `<p class="warn" data-gl-fileoff style="margin:6px 0 0">The check-in's file had this switched off; GradeLoop kept it on.</p>` : ""}`
     : on
     ? `<p style="margin:0"><b>On (recommended):</b> every answer is checked on this computer before AI assistance sends it.</p>
        <p class="muted" style="margin:6px 0 0;font-size:14px"><b>To skip this check, switch it Off.</b> Do this only if you decide that answers may go to the AI provider without it, for example when your institution allows that, or this computer cannot run the check. Your choice is recorded in the exam folder.</p>`
@@ -221,18 +230,18 @@ $("gate").onchange = async () => {
 
 // ---------------------------------------------------------------- where this step stands
 function summary() {
-  let tot = 0, chk = 0, held = 0;
-  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (!inScope(b.i, ex)) continue; tot++; if (okd(b.i, ex)) chk++; if (a.held && !a.cleared) held++; }
+  const C = counts(), { tot, chk, held } = C; if (localRun) GLW.namesLive(C);
   const done = !$("gate").checked || chk === tot;
   // red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "names")
   Object.assign(NF, { gateOn: $("gate").checked, allChecked: tot > 0 && chk === tot, namesDone: done, gateSaved: !!GATEJ }); if (!localRun) GLS.paint("names", NF);
   const ever = Q.flatMap(b => exams.map(ex => GLW.heldInfo(AI[b.i].answers[ex])).filter(Boolean));   // W30: once an answer was held, never "no names found"
   // the band follows the check: may hold names until every answer is checked and none is held back
   if ($("gate").checked && tot && chk === tot && !held && !ever.length) GLW.dataBand("nonames", "Checked: no names found", "every answer checked on this computer; none held back");
-  else if ($("gate").checked && tot && chk === tot && !held) GLW.dataBand("names", "This page may hold names", GLW.heldWords(chk, ever));
+  else if (held && chk === tot) GLW.dataBand("names", ...GLW.heldBand(Q.flatMap(b => exams.map(ex => AI[b.i].answers[ex]))));
+  else if ($("gate").checked && tot && chk === tot) GLW.dataBand("names", "This page may hold names", GLW.heldWords(chk, ever));
   else GLW.dataBand("names", "This page may hold names", !$("gate").checked ? "the check is switched off: answers have not been checked for a name a student wrote inside one"
-    : held ? `${GLW.count(held, "answer")} held back for a possible name: student records until you decide` : "answers by booklet number, not yet all checked for a name, ID or email a student wrote inside one: student records until checked");
-  $("sumLine").innerHTML = `<span class="${chk === tot ? "ok" : ""}">${chk} of ${tot} answers checked</span>${held ? `, <span class="warn">${held} held back</span> (below)` : ""}.`;
+    : "answers by booklet number, not yet all checked for a name, ID or email a student wrote inside one: student records until checked");
+  $("sumLine").innerHTML = `<span class="${chk === tot ? "ok" : ""}">${chk} of ${GLW.count(tot, "answer")} checked</span>${held ? `, <span class="warn">${held} held back</span> (below)` : ""}.`;
   $("nextLine").innerHTML = (done
     ? `<span class="ok">${!$("gate").checked ? "The check is off." : "Every answer is checked."}</span>${held ? " A held answer is not sent until you clear it." : ""}`
     : `Next: check the ${GLW.count(tot - chk, "answer")} not yet checked, above. Until then AI assistance does not send them.`);
@@ -299,20 +308,9 @@ function nameCheck(i, ex) {
   else if (!why.length) { delete a.held; delete a.held_reason; }
 }
 function heldBox() {
-  const rows = [];
-  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex]; if (a && (a.held || a.kept_out)) rows.push({ b, ex, a }); }
-  if (!rows.length) { $("held").innerHTML = '<span class="muted">No answer is held back.</span>'; return; }
-  $("held").innerHTML = `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
-    <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}<br><button type="button" class="linkish" data-show="${b.i}|${ex}" aria-expanded="false">Show the answer</button><div class="heldshown hide"></div></td>
-    <td>${a.kept_out ? `<button class="small quiet" data-un="${b.i}|${ex}">Let it be sent</button>` : a.cleared ? "" : `<div class="heldact"><button class="small quiet" data-clear="${b.i}|${ex}">Clear: a false alarm</button><span class="muted">The answer goes to the AI and is graded as usual.</span></div><div class="heldact"><button class="small quiet" data-out="${b.i}|${ex}">Keep it out</button><span class="muted">The answer never goes to the AI; you grade it yourself on the Grade page.</span></div>`}</td></tr>`).join("")}</tbody></table>
-    <p class="muted" style="font-size:14px;margin:8px 0 0">A held answer is not sent, to read or to suggest; it is graded from ${noun() === "exam" ? "the handwriting" : "the student's answer"}. Anything known about it stays on this computer.</p>`;
-  // the answer itself, only when asked for (ruling of 26 December 2026, item 7); it never leaves this page
-  document.querySelectorAll("#held [data-show]").forEach(btn => btn.onclick = async () => { const box = btn.nextElementSibling, open = btn.getAttribute("aria-expanded") === "true"; btn.setAttribute("aria-expanded", String(!open)); box.classList.toggle("hide", open); box.innerHTML = ""; if (open) return;
-    const [i, ex] = btn.dataset.show.split("|"), c = await answerCanvas(+i, ex); if (btn.getAttribute("aria-expanded") !== "true") return; if (c) { c.style.cssText = "max-width:100%;height:auto;border:1px solid var(--line)"; box.replaceChildren(c); } else box.textContent = "The picture of this answer could not be opened."; });
-  const act = (sel, f) => document.querySelectorAll(sel).forEach(btn => btn.onclick = async () => { const [i, ex] = btn.dataset[Object.keys(btn.dataset)[0]].split("|"); f(AI[+i].answers[ex]); await saveAI(+i); heldBox(); summary(); });
-  act("[data-clear]", a => { a.cleared = true; delete a.held; });
-  act("[data-out]", a => { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); delete a.held; });
-  act("[data-un]", a => { delete a.kept_out; delete a.kept_out_reason; });
+  const C = counts();
+  GLW.heldTable($("held"), GLW.heldRows(Q, exams, i => AI[i].answers), { waiting: $("gate").checked ? C.tot - C.chk : 0, noun: noun(), picture: answerCanvas,
+    onSwitch: async (i, ex, clear) => { GLW.decideHeld(AI[i].answers[ex], clear, (CK && CK.persona && CK.persona.name) || "", () => nameCheck(i, ex)); await saveAI(i); heldBox(); summary(); GLW.where({}); } });
 }
 
 // ---------------------------------------------------------------- the class list, for typed answers (E155, G20)
@@ -441,17 +439,19 @@ async function runCheck(again) {
   const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; $("ollamaNeed").classList.toggle("hide", otherBuild); if (otherBuild) log(why); return; }
   const release = await GLW.lockExam(examFolder || root); if (!release) { $("localMsg").textContent = ""; return; }     // another tab is writing this exam (addendum 6, D4)
   try {
+  AGAIN = again ? new Set(work.map(({ i, ex }) => boxId(i, ex))) : null;
   localRun = true; localStop = false; let done = 0, held = 0, failed = 0; t1 = 0; nMeasured = 0; const dirty = new Set();   // t1: when the first answer, which also loads the model, finished
   GLW.need($("goLocal"), "grey", "Checking: press Stop after this answer to stop."); $("gate").disabled = true; $("stopLocal").classList.remove("hide");
-  $("localFill").style.width = "0%"; $("localBar").classList.remove("hide");
-  log(`check on this computer: ${work.length} answers, ${LOCAL_MODEL}, digest ${LOCAL_DIGEST}`);
+  const bar = () => { const C = counts(); $("localFill").style.width = (100 * C.chk / C.tot) + "%"; $("namesProgress").setAttribute("data-done", C.chk); $("namesProgress").setAttribute("data-total", C.tot);
+    $("namesProgress").textContent = `Checked ${C.chk} of ${C.tot}; about ${dur((work.length - done) * PER_ANSWER())} left`; return C; };
+  bar(); summary(); $("localBar").classList.remove("hide");
+  log(`check on this computer: ${GLW.count(work.length, "answer")}, ${LOCAL_MODEL}, digest ${LOCAL_DIGEST}`);
   for (const { i, ex } of work) {
     if (localStop) break;
     // time left from the answers after the first, so that loading the model does not skew the rate
     const left = done >= 2 ? Math.ceil((Date.now() - t1) / (done - 1) * (work.length - done) / 60000) : null;
-    $("localMsg").textContent = `Checking on this computer: ${done + 1} of ${work.length}${left !== null ? `, about ${left} min left` : done ? " (timing the answers, to say how long is left)" : " (the first answer also loads the model)"}. Nothing is sent.`;
-    $("namesProgress").setAttribute("data-done", done); $("namesProgress").setAttribute("data-total", work.length);
-    $("namesProgress").textContent = `Checked ${done} of ${work.length}; about ${dur((work.length - done) * PER_ANSWER())} left`;
+    const now = bar();
+    $("localMsg").textContent = `Checking on this computer: ${now.chk} of ${now.tot}${left !== null ? `, about ${left} min left` : done ? " (timing the answers, to say how long is left)" : " (the first answer also loads the model)"}. Nothing is sent.`;
     try {
       const img = await localImage(i, ex); if (!img) throw new Error("no answer image");
       $("namesProgress").setAttribute("data-gl-checking", boxId(i, ex));     // the stub's key (E57): which box this call is for
@@ -465,14 +465,14 @@ async function runCheck(again) {
       if (found.length) log(`${Q[i].name} ${ex}: held, the check on this computer saw ${found.join(" and ")}`);
       dirty.add(i);
     } catch (e) { failed++; log(`${Q[i].name} ${ex}: not checked on this computer (${e.message})`); }
-    done++; nMeasured = done; if (done === 1) t1 = Date.now();
-    $("namesProgress").setAttribute("data-done", done); $("namesProgress").textContent = `Checked ${done} of ${work.length}; about ${dur((work.length - done) * PER_ANSWER())} left`; $("localFill").style.width = (100 * done / work.length) + "%"; summary();   // the count below follows each answer
+    done++; nMeasured = done; if (done === 1) t1 = Date.now(); if (AGAIN) AGAIN.delete(boxId(i, ex));
+    { const C = bar(); $("localMsg").textContent = `Checking on this computer: ${C.chk} of ${C.tot}. Nothing is sent.`; } summary();   // every count on the page, and Where am I?, follows each answer
     if (done % 5 === 0) for (const k of [...dirty]) { dirty.delete(k); await saveAI(k); }
   }
   for (const k of dirty) await saveAI(k);
-  localRun = false; $("gate").disabled = false; summary(); $("stopLocal").classList.add("hide"); $("localBar").classList.add("hide");
-  const msg = `Checked ${done - failed} of ${work.length} answers on this computer${localStop ? " (stopped by you)" : ""}: ${held} held back${failed ? `; ${failed} could not be checked (see the log)` : ""}. Nothing was sent.`;
-  $("localMsg").className = failed ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary(); estimate();
+  localRun = false; AGAIN = null; GLW.namesLive(null); $("namesProgress").textContent = ""; $("gate").disabled = false; summary(); $("stopLocal").classList.add("hide"); $("localBar").classList.add("hide");
+  const msg = `Checked ${done - failed} of ${GLW.count(work.length, "answer")} on this computer${localStop ? " (stopped by you)" : ""}: ${held} held back${failed ? `; ${failed} could not be checked (see the log)` : ""}. Nothing was sent.`;
+  $("localMsg").className = failed ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary(); estimate(); GLW.where({});
   } finally { release(); }
 }
 $("stopLocal").onclick = () => { localStop = true; };

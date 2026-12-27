@@ -59,8 +59,8 @@ const anthropic = c => { c.grading.ai = { service: "anthropic", region: "", mode
     && !/never sent/.test(W.heldNote(marked)) && !/never sent/.test(W.heldNote({ ...nm, reading: "typed" })) && [id, em, un, own].every(a => /this answer was never sent\.$/.test(W.heldNote(a))), () => JSON.stringify([id, em, un, marked, own].map(W.heldNote)));
   const cleared = { local: nm.local, held_reason: nm.held_reason, cleared: true };
   check("W30b no note and no banner for an answer never held, or cleared as a false alarm; Where am I? still says one was cleared",
-    () => W.heldNote({ local: { found: [] } }) === "" && W.heldNote(cleared) === "" && W.heldBand([cleared, { local: { found: [] } }, undefined]) === null && W.heldWords(4, [W.heldInfo(cleared)]) === "4 checked; 1 possible name cleared by you");
-  check("W30c an answer held for something else is not counted as a name", () => W.heldWords(9, [nm, out(nm), out(nm), id].map(W.heldInfo)) === "9 checked; 2 names found and kept out; 1 name found and held, waiting for you; 1 other answer held, waiting for you", () => W.heldWords(9, [nm, out(nm), out(nm), id].map(W.heldInfo)));
+    () => W.heldNote({ local: { found: [] } }) === "" && W.heldNote(cleared) === "" && W.heldBand([cleared, { local: { found: [] } }, undefined]) === null && W.heldWords(4, [W.heldInfo(cleared)]) === "4 checked; 1 cleared by you");
+  check("W30c every answer held back or kept out is one count, and none is called a name found (changed on purpose, 27 December 2026, N9)", () => W.heldWords(9, [nm, out(nm), out(nm), id].map(W.heldInfo)) === "9 checked; 4 held back", () => W.heldWords(9, [nm, out(nm), out(nm), id].map(W.heldInfo)));
 
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".md": "text/markdown", ".png": "image/png", ".pdf": "application/pdf", ".svg": "image/svg+xml" };
   const srv = http.createServer((req, res) => {
@@ -140,11 +140,11 @@ const anthropic = c => { c.grading.ai = { service: "anthropic", region: "", mode
     await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, 120000); await p.click("#blankGo");
     await until(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, 300000);
     const n = asked.length, h1 = await status(), rows = await p.$$eval("[data-clear]", x => x.length);
-    check("W30e held, waiting: Where am I? says so and never \"no names found\"", asked.includes("005/Q3") && rows === 1 && h1.items.names.detail === `${n} checked; 1 name found and held, waiting for you` && !/no names found/.test(h1.panel), JSON.stringify(h1.items.names));
-    await p.click("[data-out]"); await p.waitForTimeout(800);
+    check("W30e held: Where am I? says so and never \"no names found\"", asked.includes("005/Q3") && rows === 1 && h1.items.names.detail === `${n} checked; 1 held back` && !/no names found/.test(h1.panel), JSON.stringify(h1.items.names));
+    { const s = await p.$eval("[data-gl-held]", e => [e.dataset.glHeld, e.querySelector("[data-out]").className, e.querySelector("[data-out]").textContent]); check("W30e2 it starts as kept out, in green, with nothing to press (E162)", JSON.stringify(s) === JSON.stringify(["out", "small isdone", "Kept out"]), JSON.stringify(s)); } await p.waitForTimeout(300);
     const h2 = await status();
-    check("W30f kept out: Where am I? says \"checked; 1 name found and kept out\", never \"no names found\", and Check for names' own banner no longer does",
-      h2.items.names.done && h2.items.names.detail === `${n - 1} checked; 1 name found and kept out` && !/no names/.test(h2.panel) && (await text(".gldata-t")) === "This page may hold names", JSON.stringify([h2.items.names, await text(".gldata")]));
+    check("W30f kept out: Where am I? says \"checked; 1 held back\", never \"no names found\", and Check for names' own banner no longer does",
+      h2.items.names.done && h2.items.names.detail === `${n} checked; 1 held back` && !/no names found/.test(h2.panel) && (await text(".gldata-t")) === "This page may hold names", JSON.stringify([h2.items.names, await text(".gldata")]));
     const nx = { red: await text("#stepNext"), second: await text("#toGradeNoAI") }; if (await p.$("#toGradeNoAI")) { await p.click("#toGradeNoAI"); await p.waitForURL(/GradeLoop_grade\.html/); }
     check("W24d Check for names, finished: \"Go straight to Grade (no AI)\" beside the red Continue, and it opens Grade", nx.red === "Continue: AI assistance" && nx.second === "Go straight to Grade (no AI)", JSON.stringify(nx));
 

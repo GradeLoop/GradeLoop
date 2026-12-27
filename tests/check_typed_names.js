@@ -81,7 +81,7 @@ const TEXT = { 1: "It was testgiv2 and I together.", 2: "As Testfam3 said, the g
     }
 
     // ---------------------------------------------------------------- G19: no switch, and one found off opens nothing
-    await open("GradeLoop_names.html"); const sw = () => p.evaluate(() => ({ seen: document.getElementById("gateTog").offsetParent !== null || document.getElementById("gateConfirm").offsetParent !== null, on: document.getElementById("gate").checked, text: document.getElementById("gateText").textContent, band: /(is|was) (switched|turned) off/.test(document.body.innerText) }));
+    await open("GradeLoop_names.html"); const sw = () => p.evaluate(() => ({ seen: document.getElementById("gateTog").offsetParent !== null || document.getElementById("gateConfirm").offsetParent !== null, on: document.getElementById("gate").checked, text: document.getElementById("gateText").textContent, band: (document.body.innerText.match(/.{0,60}\b(is|was) (switched|turned) off.{0,30}/) || [false])[0] }));
     const s1 = await sw(); check("L1 a homework: Check for names shows no switch and no way to confirm Off, with name_check.json and the check-in both edited to off", !s1.seen && s1.on && /cannot be switched off/.test(s1.text) && !s1.band, J(s1));
     await p.evaluate(() => { const g = document.getElementById("gate"); g.checked = false; g.dispatchEvent(new Event("change")); }); await p.waitForTimeout(300);
     check("L2 the hidden switch, set off from outside, turns itself back on and writes nothing", (await sw()).on && (await read(HW, "grading/ai/name_check.json")).changed_at === "2026-12-26T09:00:00Z");

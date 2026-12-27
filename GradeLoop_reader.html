@@ -81,7 +81,7 @@
 
   <h2>Names written inside answers</h2>
   <div class="box" id="held"></div>
-  <p class="muted" style="font-size:14px">Answers held back by Check for names are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the AI's own [NAME], [ID] or [EMAIL] mark. A flagged answer is held back: nothing about it is sent, to read or to suggest, until you clear it.</p>
+  <p class="muted" style="font-size:14px">Answers held back by Check for names are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the AI's own [NAME], [ID] or [EMAIL] mark. A flagged answer is held back: nothing about it is sent, to read or to suggest, unless you clear it.</p>
 </section>
 
 <!-- 3 before sending: the prompt in full, what is sent, a look at the answers -->
@@ -200,10 +200,10 @@ async function openFolderNow(h, kind) {
     const t = await (await fetch(`prompts/${k}.md`, { cache: "no-store" })).text();
     PROMPT[k] = { text: t, sha: await sha256(t) };
   }
-  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} ${noun()}s, ${Q.length} questions.`;
+  $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${GLW.count(exams.length, noun())}, ${GLW.count(Q.length, "question")}.`;
   // the gate (S4, narrowed by S6): reading the handwriting runs at once; Suggest (AI assistance) waits for the approved solutions and rubrics
   { const G = await GLW.solutionsGate(examFolder); SOL_OK = G.ok; if (!G.ok) { $("err1").innerHTML = `<span class="muted"><b>Read</b> runs now. <b>Suggest</b> waits: ${esc(G.line)}</span>`; log("Suggest waits: " + G.line); } }
-  log(`grading folder: ${exam.code}, ${exams.length} ${noun()}s, ${Q.length} questions`);
+  log(`grading folder: ${exam.code}, ${GLW.count(exams.length, noun())}, ${GLW.count(Q.length, "question")}`);
   await gateLoad(); settings(); await keyFill(); table(); heldBox(); show(2);
 }
 
@@ -371,13 +371,12 @@ const rubWord = i => { const r = RUB[i]; if (!r) return '<span class="muted">non
 const rubStamp = r => r ? (r.edited_at || r.approved_at || "") : "";
 // what this question needs next, in words: red while something is to do, green when done
 function nextStep(i, nr, ns, old) {
-  const A = AI[i].answers, live = exams.filter(ex => !(A[ex] && A[ex].kept_out)), n = live.length;   // an answer kept out is not counted
-  nr = live.filter(ex => isRead(A[ex])).length; ns = live.filter(ex => isSugg(A[ex]) || (A[ex] && A[ex].held && !A[ex].cleared)).length;
-  const held = live.filter(ex => { const a = A[ex]; return a && a.held && !a.cleared; }).length;
+  const A = AI[i].answers, live = exams.filter(ex => !GLW.keptOut(A[ex]) && !BLANK.has(`${ex}/${Q[i].name}`)), n = live.length;   // an answer kept out, or a blank box, is not counted
+  nr = live.filter(ex => isRead(A[ex])).length; ns = live.filter(ex => isSugg(A[ex])).length;
   const todo = t => `<span class="nexttodo">${t}</span>`;
+  if (GATE && !COUNT().done) return todo(`<a href="GradeLoop_names.html">Check for names first</a>`);      // nothing is read before every answer is checked (N13)
   if (nr < n) return todo(nr ? "Read the rest" : "Read it");
   if (!rubOk(i)) return todo(RUB[i] && RUB[i].status === "approved" ? `Add the final answer first (<a href="GradeLoop_grade.html">Grade</a>)` : `Write the rubric first (<a href="GradeLoop_grade.html">Grade</a>)`);
-  if (held) return todo(`Clear the ${GLW.count(held, "answer")} held back, below`);
   if (ns < n || old) return todo(old ? "Suggest again" : "Suggest");
   return '<span class="nextdone">Done ✓</span>';
 }
@@ -585,7 +584,7 @@ $("lookBox").ontoggle = async () => {
       $("th" + i).appendChild(d);
     }
   }
-  st.textContent = `All ${total} answers shown. Click any that shows a name, ID or email to keep it out.`;
+  st.textContent = `${total === 1 ? "The 1 answer" : `All ${total} answers`} shown. Click any that shows a name, ID or email to keep it out.`;
   delete $("send").dataset.wait; paintReader(); sendWhy();
 };
 // F9: the line says what holds Send at this moment: the list still loading, or the box
@@ -639,7 +638,7 @@ $("send").onclick = async () => {
   paintReader({ sent: true });
   // answers clicked out in the look grid stay on this computer
   document.querySelectorAll(".thumb.out").forEach(d => { const i = +d.dataset.q, ex = d.dataset.ex;
-    AI[i].answers[ex] = { ...(AI[i].answers[ex] || {}), kept_out: true, kept_out_reason: "kept out by the instructor before sending" }; });
+    AI[i].answers[ex] = { ...(AI[i].answers[ex] || {}), kept_out: true, kept_out_reason: "kept out by the instructor before sending", decisions: [...((AI[i].answers[ex] || {}).decisions || []), { what: "kept_out", by: (CK && CK.persona && CK.persona.name) || "", at: new Date().toISOString() }] }; });
   for (const i of plan.qs) await saveAI(i);
   const work = plan.work.filter(w => !(AI[w.i].answers[w.ex] || {}).kept_out), { step, svc, runs } = plan;
   logName = new Date().toISOString().replace(/[:.]/g, "-") + "_" + step + ".jsonl"; logLines = [];
@@ -647,7 +646,7 @@ $("send").onclick = async () => {
   await callLog({ type: "run", time: new Date().toISOString(), step, kind: step === "read" ? "reading" : "categorize_suggest", service: svc.prov, endpoint: svc.url, model: svc.model, answers: work.length, runs, calls: work.length * runs,
     held_back: plan.held, kept_out: plan.ticked.reduce((n, i) => n + exams.filter(ex => (AI[i].answers[ex] || {}).kept_out).length, 0), name_check: GATE ? "on" : "off" });
   show(4); stopping = false; $("rDone").classList.add("hide"); $("readerNext").innerHTML = ""; $("stop").classList.remove("hide"); GLW.need($("stop"), ""); $("rErr").textContent = "";
-  $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${work.length} answers, ${svc.label}`;
+  $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${GLW.count(work.length, "answer")}, ${svc.label}`;
   const run0 = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
     name_check: GATE ? "required (Check for names, on this computer)" : "turned off by the instructor", name_check_set_at: GATESET };
   let done = 0, failed = 0, tin = 0, tout = 0, next = 0, fatal = null, doubtful = 0, addressed = 0, unsureN = 0;
@@ -698,11 +697,11 @@ $("send").onclick = async () => {
       done++; tick(); if (done % 5 === 0) save();
     }
   }
-  tick(); log(`${step}: ${work.length} answers, ${work.length * runs} calls, ${svc.label}, prompt SHA-256 ${[...new Set(work.map(w => PROMPT[promptOf(step, Q[w.i])].sha.slice(0, 12)))].join(" and ")}`);
+  tick(); log(`${step}: ${GLW.count(work.length, "answer")}, ${GLW.count(work.length * runs, "call")}, ${svc.label}, prompt SHA-256 ${[...new Set(work.map(w => PROMPT[promptOf(step, Q[w.i])].sha.slice(0, 12)))].join(" and ")}`);
   await Promise.all(Array.from({ length: Math.min(PARALLEL, work.length) }, worker));
   await save();
   if (fatal) $("rErr").textContent = `Stopped: ${fatal.message}`;
-  const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${work.length} answers${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
+  const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${GLW.count(work.length, "answer")}${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
   $("rText").textContent = msg; log(msg);
   // G10 (E60): the cost in plain terms, at the dated published price GradeLoop carries; never a count of tokens
   { const pr = GLP.price(svc.prov, svc.model);
@@ -731,22 +730,12 @@ function nameCheck(i, ex) {
   else if (!why.length) { delete a.held; delete a.held_reason; }
 }
 function heldBox() {
-  nameBox(); const rows = [];
-  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex]; if (a && (a.held || a.kept_out)) rows.push({ b, ex, a }); }
+  nameBox(); const rows = GLW.heldRows(Q, exams, i => AI[i].answers), C = COUNT();
   // W30: the banner follows this list; with none left in it, the page's own again
   { const bd = GLW.heldBand(rows.map(r => r.a)); if (bd) GLW.dataBand("names", ...bd); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
-  if (!rows.length) { $("held").innerHTML = '<span class="muted">No answer is held back.</span>'; return; }
-  $("held").innerHTML = `<table><thead><tr><th>Answer</th><th>Why</th><th></th></tr></thead><tbody>${rows.map(({ b, ex, a }) => `<tr><td><b>${esc(b.name)}</b> ${esc(ex)}</td>
-    <td>${a.kept_out ? esc(a.kept_out_reason || "kept out") : esc(a.held_reason)}${a.cleared ? ' <span class="ok">(cleared)</span>' : ""}<br><button type="button" class="linkish" data-show="${b.i}|${ex}" aria-expanded="false">Show the answer</button><div class="heldshown hide"></div></td>
-    <td>${a.kept_out ? `<button class="small quiet" data-un="${b.i}|${ex}">Let it be sent</button>` : a.cleared ? "" : `<div class="heldact"><button class="small quiet" data-clear="${b.i}|${ex}">Clear: a false alarm</button><span class="muted">The answer goes to the AI and is graded as usual.</span></div><div class="heldact"><button class="small quiet" data-out="${b.i}|${ex}">Keep it out</button><span class="muted">The answer never goes to the AI; you grade it yourself on the Grade page.</span></div>`}</td></tr>`).join("")}</tbody></table>
-    <p class="muted" style="font-size:14px;margin:8px 0 0">A held answer is not sent, to read or to suggest; it is graded from ${isWork() ? "the student's answer" : "the handwriting"}. Anything known about it stays on this computer.</p>`;
-  // the answer itself, only when asked for (ruling of 26 December 2026, item 7); it never leaves this page
-  document.querySelectorAll("#held [data-show]").forEach(btn => btn.onclick = async () => { const box = btn.nextElementSibling, open = btn.getAttribute("aria-expanded") === "true"; btn.setAttribute("aria-expanded", String(!open)); box.classList.toggle("hide", open); box.innerHTML = ""; if (open) return;
-    const [i, ex] = btn.dataset.show.split("|"), v = await answerView(+i, ex), c = v && Object.assign(new Image(), { src: v.url, alt: `answer ${Q[+i].name} ${ex}` }); if (btn.getAttribute("aria-expanded") !== "true") return; if (c) { c.style.cssText = "max-width:100%;height:auto;border:1px solid var(--line)"; box.replaceChildren(c); } else box.textContent = "The picture of this answer could not be opened."; });
-  const act = (sel, f) => document.querySelectorAll(sel).forEach(btn => btn.onclick = async () => { const [i, ex] = btn.dataset[Object.keys(btn.dataset)[0]].split("|"); f(AI[+i].answers[ex]); await saveAI(+i); heldBox(); table(); });
-  act("[data-clear]", a => { a.cleared = true; delete a.held; });
-  act("[data-out]", a => { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); delete a.held; });
-  act("[data-un]", a => { delete a.kept_out; delete a.kept_out_reason; });
+  GLW.heldTable($("held"), rows, { waiting: GATE ? C.tot - C.chk : 0, noun: noun(),
+    picture: async (i, ex) => { const v = await answerView(i, ex); return v && Object.assign(new Image(), { src: v.url, alt: `answer ${Q[i].name} ${ex}` }); },
+    onSwitch: async (i, ex, clear) => { GLW.decideHeld(AI[i].answers[ex], clear, (CK && CK.persona && CK.persona.name) || "", () => nameCheck(i, ex)); await saveAI(i); heldBox(); table(); GLW.where({}); } });
 }
 
 // ---------------------------------------------------------------- Check for names: its switch and where it stands
@@ -754,11 +743,11 @@ function heldBox() {
 let GATE = true, GATESET = null;
 async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.json"); GATE = GLW.checkLocked(exam) || !(j && j.required === false);      // E155: a homework or a lab has no switch
   GATESET = j && j.changed_at || null; nameBox(); }
+const COUNT = () => GLW.namesCount(Q, exams, i => AI[i].answers, BLANK);      // the one count (N5)
 function nameBox() {
-  let tot = 0, chk = 0, held = 0;
-  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out || b.people_only || BLANK.has(`${ex}/${b.name}`)) continue; tot++; if (GLW.checkedForNames(b, a)) chk++; if (a.held && !a.cleared) held++; }
+  const { tot, chk, held } = COUNT();
   $("nameBox").innerHTML = `<b><a href="GradeLoop_names.html">Check for names</a></b>: ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. ` +
-    `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${tot} answers checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
+    `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${GLW.count(tot, "answer")} checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
     (GATE && chk < tot ? ` Read and Suggest send only checked answers: <a href="GradeLoop_names.html">check the rest in Check for names</a>.` : "");
 }
 window.addEventListener("beforeunload", e => { if ((!$("v4").classList.contains("hide") && $("rDone").classList.contains("hide"))) { e.preventDefault(); e.returnValue = ""; return; } $("key").value = ""; });   // calls in flight: ask before leaving
