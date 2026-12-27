@@ -133,7 +133,7 @@ const anthropic = c => { c.grading.ai = { service: "anthropic", region: "", mode
     check("W24b sorted, but where to grade not yet chosen: Sort and match is not done, though the rubrics are already in the grading folder", !s1.items.scan.done && /at the end of Sort and match, choose/.test(s1.items.scan.detail), JSON.stringify(s1.items.scan));
     await p.click("#routeGL"); await p.click("#mkGrading"); await until(() => /grading folder is ready/.test(document.getElementById("nextBox").textContent), null, 180000);
     const s2 = await status(); check("W24c Sort and match keeps the five rubrics: all approved, before Check for names", s2.items.scan.done && s2.items.rubric.done && s2.items.rubric.detail === "all 5 approved", JSON.stringify(s2.items.rubric));
-    await open("GradeLoop_grade.html"); check("W30d with no held answer, Grade says \"No names on this page\"", (await text(".gldata-t")) === "No names on this page", await text(".gldata"));
+    await open("GradeLoop_grade.html"); check("W30d before Check for names, Grade says that the answers are not checked yet", /^This page may hold names\s*Answers are not checked for names yet\.$/.test(await text(".gldata")), await text(".gldata"));
 
     // Check for names: the planted name is held, then kept out
     await p.goto(B + "GradeLoop_names.html" + V()); await p.waitForTimeout(600); await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("DEMO101_exam"); await openFolder(d, "exam"); });

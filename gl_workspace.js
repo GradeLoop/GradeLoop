@@ -82,9 +82,11 @@
   // the AI provider None, the scope None, or grading elsewhere). The one rule, for the check-in, its agreement and the path. No check-in: not off.
   const aiOff = c => { const s = (c && c.services) || {}, g = (c && c.grading) || {}; return !!c && (!s.ai_grading || (g.grade_in || "gradeloop") !== "gradeloop" || (g.ai || {}).service === "none" || (g.ai_use || {}).scope === "none"); };
   // Answers no check for names was made of: the line for a page that would otherwise say "No names on this page", or "" (coordinator, 27 December
-  // 2026, 13:05 and 13:25). exam: the grading folder's exam.json; nc: its ai\name_check.json; done: every answer was checked before the switch went off.
+  // 2026, 13:05, 13:25 and 14:32). exam: the grading folder's exam.json; nc: its ai\name_check.json; done: every answer is checked (namesCount).
   const uncheckedLine = (ck, exam, nc, done) => { const p = (ck && ck.privacy) || {}; if (aiOff(ck)) return `Answers were not checked for names: no AI is used for this ${isOnline(ck) ? "assignment" : "exam"}.`;
-    return !done && !isOnline(ck) && !checkLocked(exam) && ((p.level !== "maximum" && p.names_check === false) || (nc && nc.required === false)) ? "Answers were not checked for names: Look for names in answers was switched off for this exam." : ""; };
+    if (done) return ""; return !isOnline(ck) && !checkLocked(exam) && ((p.level !== "maximum" && p.names_check === false) || (nc && nc.required === false)) ? "Answers were not checked for names: Look for names in answers was switched off for this exam." : "Answers are not checked for names yet."; };
+  // the boxes confirmed blank, from ai\blank.json (or null): no answer of theirs waits for a check
+  const blankOf = bj => new Set(bj && bj.confirmed && Array.isArray(bj.boxes) ? bj.boxes.filter(b => !(bj.confirmed.unmarked || []).includes(b)) : []);
   // work: homework or a lab, published: its Hand in step is there whatever Print booklets says. noAi: aiOff's answer; with AI off nothing goes
   // to an AI provider, so neither AI assistance nor Check for names is on the path (E167, way B)
   function stepPath(services, namesCheck, work = false, noAi = false) {
@@ -879,7 +881,7 @@
     const plan = await whoGrades(ex), asg = plan.graders, made = (await jsonOf(ex, "handoff", "packages.json")) || [];
     let lastResult = 0; const Qs = [], answers = [], heldAll = [];   // heldAll: every answer ever held or kept out (heldInfo)
     // G1, G13: Check for names covers neither a unit graded by people only nor a box confirmed blank
-    const bj = g ? await jsonOf(g, "ai", "blank.json") : null, blank = new Set(bj && bj.confirmed && Array.isArray(bj.boxes) ? bj.boxes.filter(b => !(bj.confirmed.unmarked || []).includes(b)) : []);
+    const bj = g ? await jsonOf(g, "ai", "blank.json") : null, blank = blankOf(bj);
     for (let i = 0; i < boxes.length; i++) {
       const q = qidOf(i), rub = await jsonOf(g, "rubric", q + ".json"), clash = chatClash(rub), ok = rubricReady(rub);
       const ai = await jsonOf(g, "ai", q + ".json"), A = (ai && ai.answers) || {};
@@ -1544,7 +1546,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

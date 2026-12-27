@@ -448,7 +448,7 @@ async function openFolderNow(h, kind) {
   { const inAi = async f => { try { return JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(f)).getFile()).text()); } catch (e) { return null; } };      // none: no AI file
     const by = []; for (const b of Q) by[b.i] = ((await inAi(qid(b.i) + ".json")) || {}).answers || {}; const all = by.flatMap(a => Object.values(a));
     // answers no check for names was made of may hold one (GLW.uncheckedLine); a package has no check-in and carries the line itself
-    const ck = mode === "instructor" && examRoot ? await GLW.checkin(examRoot) : null, unread = pkg ? String(pkg.names_not_checked || "") : GLW.uncheckedLine(ck, exam, await inAi("name_check.json"), GLW.namesCount(Q, exams, i => by[i]).done);
+    const ck = mode === "instructor" && examRoot ? await GLW.checkin(examRoot) : null, unread = pkg ? String(pkg.names_not_checked || "") : GLW.uncheckedLine(ck, exam, await inAi("name_check.json"), GLW.namesCount(Q, exams, i => by[i], GLW.blankOf(await inAi("blank.json"))).done);
     const bd = GLW.heldBand(all); if (bd) GLW.dataBand("names", ...bd); else if (unread) GLW.dataBand("names", "This page may hold names", unread); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
   await root.getDirectoryHandle("checkout", { create: true }); if (!PRE) await root.getDirectoryHandle("results", { create: true });
   log(`grading folder: ${exam.code}, ${GLW.count(exams.length, noun())}, ${GLW.count(Q.length, "question")}; you are ${me}` + (pkg ? `; assistant grader package for ${GLW.count(pkg.questions.length, "question")}` : ""));
@@ -931,8 +931,8 @@ async function makePackage(who, qs, btn) {
     const region = i => (Q[i].region_id || qid(i)).toLowerCase();
     // the choice as it was made: the words, who and when (E106); with no AI-assisted grading nothing was asked and there is nothing to carry
     const sees = { reading: VIEW.reading, suggestions: VIEW.suggestions, ...(WHO.view && WHO.ai ? { choice: WHO.view, chosen_by: WHO.chosen_by, chosen_at: WHO.chosen_at } : {}) };
-    let nc = null; try { nc = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle("name_check.json")).getFile()).text()); } catch (e) { /* never switched */ }
-    const unread = GLW.uncheckedLine(await GLW.checkin(examRoot), exam, nc, GLW.namesCount(Q, exams, i => (AIQ[qid(i)] || {}).answers || {}).done);
+    const inAi = async f => { try { return JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(f)).getFile()).text()); } catch (e) { return null; } }, nc = await inAi("name_check.json");      // null: never switched
+    const unread = GLW.uncheckedLine(await GLW.checkin(examRoot), exam, nc, GLW.namesCount(Q, exams, i => (AIQ[qid(i)] || {}).answers || {}, GLW.blankOf(await inAi("blank.json"))).done);
     const entries = [{ name: "package.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_package: 1, id, project: (await GLW.project(examRoot)).name, exam: exam.code, course: exam.course || "", grader: who, questions: qs, withheld, ...(unread ? { names_not_checked: unread } : {}), grader_view: { ...sees, ...(sees.choice ? { note: `The instructor chose what you see of the AI's work: ${GLW.VIEWS[sees.choice]}.` } : {}) }, made_by: me, made_at: new Date().toISOString() }, null, 1)) }];
     // START_HERE.txt (E112): the assistant graders' guide, ASSISTANT_GRADERS.md as it is in this GradeLoop, without its logo line
     // and the empty line under it. No guide, no package: it is read here, never kept as a copy in the code.
