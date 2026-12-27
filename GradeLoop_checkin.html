@@ -718,7 +718,7 @@ async function applyStartFrom() {
   startFromPicked = $("startFrom").value;
   const x = startFromPicked === "" ? earlier[0] : earlier[+startFromPicked];
   const me = turn, r = await readCheckin(x.h); if (me !== turn) return;
-  if (startFromPicked === "") { C.persona = GLC.load(r.text).persona; filledFrom = { name: x.name, all: false }; }
+  if (startFromPicked === "") { C = GLC.startFresh(C.services, C.exam.kind, GLC.load(r.text).persona); examFile = null; ui.fileChosen = false; filledFrom = { name: x.name, all: false }; }
   else { C = GLC.startFrom(r.text, C.services, { folder: x.name, sha256: r.sha, kind: C.exam.kind }); filledFrom = { name: x.name, all: true }; GLC.printFollows(C, ui); }
   fill();
 }

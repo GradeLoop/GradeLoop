@@ -564,6 +564,16 @@
     return settle(c);
   }
 
+  // Start fresh (N17, N35): blank answers, with only what this check-in's own first page asks (the services and the kind). Chosen after an
+  // earlier exam, it is the same as if that exam had never been chosen. The persona is filled in from the newest exam, as in every new check-in.
+  function startFresh(services, kind = "", persona = null) {
+    const c = blank();
+    if (services) c.services = clone(services);
+    if (kind) c.exam.kind = kind;
+    if (persona) c.persona = clone(persona);
+    return settle(c);
+  }
+
   // Suggested exam folder: course, title, term, for example EEC1_Final_WQ2027. When the title already begins with the
   // course ("Engineering 6" and "Engineering 6 Final Examination"), the course is not written twice (finding 11).
   function termCode(term) {
@@ -843,7 +853,7 @@ My change:
 
   const GLC = { holdLine, saidLetter, kindFollows, ticksFor, whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
     blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
-    folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
+    folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, startFresh, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;

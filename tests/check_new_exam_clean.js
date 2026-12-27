@@ -41,6 +41,24 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     r = await run("sign"); check("C3 the same while the other agreement is still being signed; it is signed in its own folder", clean(r) && r.disk[2] === true, J(r));
     r = await run("open"); check("C4 the same while another exam is still being opened", clean(r), J(r));
     r = await run("other"); check("C5 another exam opened during a save: each folder keeps its own answers, and the page shows the one opened", J(r) === J(["Second Final", "Winter 2027", "zz99_second", "First Final", "Fall 2027", "Second Final", "Winter 2027"]), J(r));
+    // N35: an earlier exam with "One copy of the class list" off is chosen, then Start fresh, with the page's own Next
+    await p.goto(B + "GradeLoop_checkin.html?v=" + Math.random() + "#exams"); await p.waitForTimeout(500);
+    r = await p.evaluate(async () => {
+      const o = await (await navigator.storage.getDirectory()).getDirectoryHandle("exams"), wait = t => new Promise(r => setTimeout(r, t)), $ = i => document.getElementById(i), c = GLC.blank();
+      Object.assign(c.exam, { kind: "exam", source: "author", course: "ZZ 999", title: "Third Final", term: "Winter 2027", folder_name: "zz99_third" }); c.persona.name = "A. Tester99"; c.persona.chat_assistants = ["Claude"];
+      c.privacy.level = "custom"; c.privacy.one_class_list = false; c.privacy.keep_scans = false; Object.assign(c.exam.page2, { scratch_page: false });
+      const h = await o.getDirectoryHandle("zz99_third", { create: true }), w = await (await h.getFileHandle("checkin.json", { create: true })).createWritable(); await w.write(GLC.serialize(c)); await w.close();
+      const set = (i, v) => { $(i).value = v; $(i).dispatchEvent(new Event("input", { bubbles: true })); $(i).dispatchEvent(new Event("change", { bubbles: true })); };
+      const next = async () => { document.querySelector("#v-services [data-next]").click(); await wait(500); return { view, text: JSON.stringify(C), level: C.privacy.level, all: GLC.blank().privacy && Object.values(C.privacy).every(x => x === "maximum" || x === true), from: C.started_from && C.started_from.exam_folder, file: !!examFile }; };
+      const begin = async () => { await listExams(); startNew(); set("e_kind", "exam"); await wait(100); };
+      await begin(); const never = await next();
+      await begin(); set("startFrom", String(earlier.findIndex(x => x.name === "zz99_third"))); const took = await next();
+      examFile = new File(["x"], "old.pdf"); ui.fileChosen = true;
+      go("services"); set("startFrom", ""); const fresh = await next();
+      return { never, took, fresh, same: never.text === fresh.text }; });
+    check("N35a the earlier exam's answers are taken when it is chosen (so the next check means something)", r.took.view !== "services" && r.took.level === "custom" && r.took.from === "zz99_third", J([r.took.view, r.took.level, r.took.from]));
+    check("N35b then Start fresh: student privacy at Maximum, every protection on, no started_from, no exam file", r.fresh.view !== "services" && r.fresh.level === "maximum" && r.fresh.all && r.fresh.from === null && !r.fresh.file, J([r.fresh.view, r.fresh.level, r.fresh.all, r.fresh.from, r.fresh.file]));
+    check("N35c every answer is the same as in a check-in that never chose an earlier exam", r.same, r.never.text + " | " + r.fresh.text);
     check("C6 no error on the page", !errs.length, errs.join(" | "));
   } catch (e) { check("the run", false, e.message.slice(0, 600)); }
   await b.close(); srv.close(); console.log(ok === n ? `PASS: ${n} checks` : `FAIL (${n - ok} of ${n} checks failed)`); process.exit(ok === n ? 0 : 1);
