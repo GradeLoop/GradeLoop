@@ -454,7 +454,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     "GradeLoop_match.html": [/return \(await GLW\.whileWriting\(\(\) => writeMatchNow\(j, sid, name, how, outcome\), root\)\) !== GLW\.REFUSED;/],
     "GradeLoop_names.html": [/const release = await GLW\.lockExam\(examFolder \|\| root\); if \(!release\)/],
     "GradeLoop_reader.html": [/const release = await GLW\.lockExam\(examFolder \|\| root\); if \(!release\) return;/],
-    "GradeLoop_checkin.html": [/if \(\(await GLW\.whileWriting\(\(\) => GLW\.writeFile\(dir, "checkin\.json", text\), dir\)\) === GLW\.REFUSED\) return false;/, /const release = await GLW\.lockExam\(dir\); if \(!release\) return;/] };
+    "GradeLoop_checkin.html": [/if \(\(await GLW\.whileWriting\(\(\) => GLW\.writeFile\(at, "checkin\.json", text\), at\)\) === GLW\.REFUSED\) return false;/, /const me = turn, at = dir, c = C, release = await GLW\.lockExam\(at\); if \(!release\) return;/] };
   const missing = Object.entries(uses).filter(([f, rs]) => !rs.every(r => r.test(read(f)))).map(([f]) => f);
   check("D4c one writer per exam: each writing page takes the exam's Web Lock for its writes (Sort and match, Print, Return, Name kept exams, Check for names, AI assistance, the check-in); a tab refused says so and does not start; Grade keeps its own guard",
     !missing.length && /navigator\.locks\.request\(lockName\(dir\), \{ ifAvailable: true \}/.test(ws) && W.LOCKED === "This exam is being worked on in another tab. Finish there, or close that tab."

@@ -619,7 +619,7 @@ async function pickExamFile() {
   if (photos.length) { say(`Combining ${photos.length} photo${photos.length === 1 ? "" : "s"} into one PDF…`); let made; try { made = await photosToPdf(photos); } catch (e) { say(e.message, true); return; } if (me !== turn) return; examFile = made; say(`${photos.length} photo${photos.length === 1 ? "" : "s"} combined into ${GLC.PHOTOS_PDF}, one page each.`); }
   else { const f = await hs[0].getFile(); if (me !== turn) return; examFile = f; }
   if (/\.md$/i.test(examFile.name)) { const d = GLC.examDetails(await examFile.text()); if (me !== turn) return; if (d) for (const k of ["course", "term", "title"]) if (d[k]) C.exam[k] = d[k]; }
-  if (dir) { const f = examFile, au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(f.name), f); if (me !== turn) return; C.exam.file = GLC.authorPath(examFile.name); examFile = null; await save(); }
+  if (dir) { const f = examFile, au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(f.name), f); if (me !== turn) return; C.exam.file = GLC.authorPath(f.name); examFile = null; await save(); }
   else C.exam.file = "";
   ui.fileChosen = !!examFile;
   fill();

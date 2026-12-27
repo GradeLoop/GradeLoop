@@ -263,7 +263,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     ah.includes("Your exam's agreement: Engineering 6 Final Examination, Winter 2020") && ah.includes("Signed by <b>A. Instructor</b>, Tuesday 15 December 2026, 7:02 PM.") && !/<script/i.test(ah)
     && (await C.agreementCurrent(C.load(C.serialize(a2, { now: NOW })), C.sha256)) && !(await C.agreementCurrent(changed, C.sha256)));
   check("8d the page: Sign waits for I agree; the old agreement.html is kept under its signing time", /GLW\.hold\(\$\("bSign"\), miss \|\| \(\$\("agree"\)\.checked \? "" : "Still to do: I agree"\)/.test(page) && /\$\("agree"\)\.onchange = signHold;/.test(page)
-    && page.indexOf("agreement_${when}.html") > 0 && page.indexOf("agreement_${when}.html") < page.indexOf('GLW.writeFile(dir, "agreement.html"'));
+    && page.indexOf("agreement_${when}.html") > 0 && page.indexOf("agreement_${when}.html") < page.indexOf('GLW.writeFile(at, "agreement.html"'));
   check("8e the suggested folder name leaves out the doubled course (finding 11)", C.folderName(filled()) === "Engineering6_FinalExamination_WQ2020"
     && C.folderName(v(c => { c.exam.course = "EEC 1"; c.exam.title = "Final"; c.exam.term = "Winter 2027"; })) === "EEC1_Final_WQ2027");
   const namesPage = fs.readFileSync(path.join(ROOT, "GradeLoop_names.html"), "utf8");
@@ -291,7 +291,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const fileOf = d => JSON.parse(d.items.get("checkin.json").data).exam.file;
   check("E3 exam.file names the place the file went, on Create and on a file chosen after Create (one rule, GLC.authorPath)",
     fileOf(dA) === "author/author_input.md" && fileOf(dB) === "author/Final exam.pdf" && C.authorPath("Final exam.pdf") === "author/Final exam.pdf"
-    && /GLW\.writeFile\(au, GLC\.authorName\(examFile\.name\), examFile\); C\.exam\.file = GLC\.authorPath\(examFile\.name\);/.test(page)
+    && /const f = examFile, au = [^\n]*GLW\.writeFile\(au, GLC\.authorName\(f\.name\), f\); if \(me !== turn\) return; C\.exam\.file = GLC\.authorPath\(f\.name\);/.test(page)
     && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the exam folder's author folder when you press Register the exam")      /* Create renamed Register the exam (design 2a, section 7) */);
 
   // F1 to F8: the work order of 05:50 and its addenda 1 to 5 (rulings 10 and 11)

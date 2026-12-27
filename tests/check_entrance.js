@@ -273,7 +273,7 @@ function examFolder(name, c, { signed = false } = {}) {
   // No page text in the check-in names agreement.html or checkin.json: its HTML (comments removed), the strings its
   // script shows (the file operations and comments removed), and the messages gl_checkin.js gives the page.
   const ckScript = (checkin.match(/<script>\n"use strict";([\s\S]*?)<\/script>/) || [, ""])[1]
-    .replace(/\/\/[^\n]*/g, "").replace(/getFileHandle\("(agreement\.html|checkin\.json)"\)/g, "").replace(/writeFile\(dir, "(agreement\.html|checkin\.json)"/g, "");
+    .replace(/\/\/[^\n]*/g, "").replace(/getFileHandle\("(agreement\.html|checkin\.json)"\)/g, "").replace(/writeFile\(at, "(agreement\.html|checkin\.json)"/g, "");
   const ckHtml = checkin.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<!--[\s\S]*?-->/g, "");
   let replyErr = ""; for (const t of ["no json here", "{ not json }"]) { try { C.parseReply(t); } catch (e) { replyErr += e.message; } }
   const fileNames = /agreement\.html|checkin\.json/;
@@ -286,7 +286,7 @@ function examFolder(name, c, { signed = false } = {}) {
   const fnOf = (src, re) => (src.match(re) || [""])[0];
   const createFn = fnOf(checkin, /async function create\(nameInput\) \{[\s\S]*?\n\}/), openFn = fnOf(checkin, /async function openExam\(x\) \{[\s\S]*?\n\}/);
   check("X7 right after Register the exam (Your exam and the format-only page, one function), and on opening an exam, Where am I? shows on that page",
-    /await rememberExamFolder\(dir\);\n  GLW\.where\(\{ folder: dir \}\);/.test(createFn) && /await rememberExamFolder\(dir\);\n  GLW\.where\(\{ folder: dir \}\);/.test(openFn)
+    /await rememberExamFolder\(dir\);\n  GLW\.where\(\{ folder: dir \}\);/.test(createFn) && /await rememberExamFolder\(dir\); if \(me !== turn\) return;\n  GLW\.where\(\{ folder: dir \}\);/.test(openFn)
     && /\$\("bCreate"\)\.onclick = \(\) => create\("e_folder"\);/.test(checkin) && /\$\("bFCreate"\)\.onclick = \(\) => create\("f_folder"\);/.test(checkin)
     && /function where\(opts = \{\}\) \{[^\n]*if \("folder" in opts\) whereH = opts\.folder \|\| null; whereRefresh\(\); \}/.test(read("gl_workspace.js")));
 
