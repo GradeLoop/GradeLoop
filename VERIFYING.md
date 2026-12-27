@@ -101,7 +101,7 @@ The script reads the source and reports four things: where each page may connect
 
 **E. Look at what the browser kept (5 minutes).** After running the demo, in the developer tools choose the Application tab and look under Local storage, Session storage, IndexedDB, Cookies and Cache storage for `http://127.0.0.1:8765`. Compare with claim 4.
 
-**F. The API key.** In AI assistance, paste any made-up key, go to Grade and come back: the key is still there. Press **Forget the key**: the box is empty. Paste it again, close every GradeLoop tab, wait 30 seconds and open AI assistance: the box is empty. The Application tab (check E) shows the AI provider, model ID and region only, never the key.
+**F. The API key.** In AI assistance, paste any made-up key, go to Grade and come back: the key is still there. Under **Details**, press **Forget the key**: the box is empty. Paste it again, close every GradeLoop tab, wait 30 seconds and open AI assistance: the box is empty. The Application tab (check E) shows the AI provider, model ID and region only, never the key.
 
 **G. The libraries.** `python get_libraries.py --check` (or `python3` on a Mac or Linux) checks every file in `lib` against its SHA-256, reports any file in `lib` that `lib_sources.json` does not list, and changes nothing. Starting GradeLoop, on Windows, a Mac or Linux, removes such files and names each one in its window.
 
