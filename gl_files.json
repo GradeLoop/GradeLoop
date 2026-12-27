@@ -14,6 +14,7 @@
  "index.html",
  "gl_answer_pages.js",
  "gl_checkin.js",
+ "gl_class_match.js",
  "gl_intake.js",
  "gl_key.js",
  "gl_prices.js",

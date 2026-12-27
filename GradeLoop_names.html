@@ -44,7 +44,7 @@
   <p id="examLine"></p>
   <div class="box gatebox" id="gateBox">
     <div class="gaterow"><b style="font-size:18px">Check for names before anything is sent</b>
-      <label class="tog"><input type="checkbox" id="gate" role="switch" aria-describedby="gateText"><span class="tog-t" aria-hidden="true"></span><span class="tog-w" id="gateWord"></span></label></div>
+      <label class="tog" id="gateTog"><input type="checkbox" id="gate" role="switch" aria-describedby="gateText"><span class="tog-t" aria-hidden="true"></span><span class="tog-w" id="gateWord"></span></label></div>
     <div id="gateText" style="margin:8px 0 0"></div>
     <p class="hide" id="gateCk" style="margin:8px 0 0"><button id="gateConfirm">Confirm: Off, as your check-in says</button> <span class="fromci">From your check-in: the check stays on until you confirm.</span></p>
   </div>
@@ -73,6 +73,7 @@
 <script src="gl_checkin.js"></script>
 <script src="gl_steps.js"></script>
 <script src="gl_answer_pages.js"></script>
+<script src="gl_class_match.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -83,6 +84,7 @@ const P = new URLSearchParams(location.search);
 const PX = 7.87;            // pixels per mm: the scan's own 200 dpi
 const LONG = 1568;          // longest side of an answer image, as AI assistance cuts it
 const qid = i => "q" + String(i).padStart(2, "0");
+const okd = (i, ex) => GLW.checkedForNames(Q[i], AI[i].answers[ex]);      // through the check, or decided by a person (E155: the class list too, when typed)
 const isRead = a => a && typeof a.reading === "string";
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
 const noun = () => exam && exam.kind && exam.kind !== "exam" ? "assignment" : "exam";     // homework or a lab, as Publish wrote it in exam.json
@@ -120,7 +122,7 @@ async function openFolderNow(h, kind) {
   for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${exams.length} ${noun()}s, ${Q.length} questions, ${exams.length * Q.length} answers.`;
   log(`grading folder: ${exam.code}, ${exams.length} ${noun()}s, ${Q.length} questions`);
-  await gateLoad(); BLANKJ = await readJSON(await aiDir(), "blank.json"); heldBox(); summary();
+  await classLoad(); await gateLoad(); BLANKJ = await readJSON(await aiDir(), "blank.json"); heldBox(); summary();
   CK = examFolder ? await GLW.checkin(examFolder) : null;
   if ($("gate").checked && !(BLANKJ && BLANKJ.confirmed)) await blankPage(); else { $("v2").classList.remove("hide"); estimate(); }
 }
@@ -137,7 +139,7 @@ const dur = sec => sec < 90 ? `${Math.max(1, Math.round(sec))} seconds` : sec < 
 // before anything is measured on this computer: the test set's published time on a laptop with no graphics card
 const PER_ANSWER = () => nMeasured >= 2 && t1 ? (Date.now() - t1) / 1000 / (nMeasured - 1) : 45;
 function estimate(el = $("namesEstimate")) {
-  const todo = []; for (const b of aiUnits()) for (const ex of exams) if (inScope(b.i, ex)) { const a = AI[b.i].answers[ex] || {}; if (!(a.local && a.local.model === LOCAL_MODEL) && !a.cleared) todo.push(1); }
+  const todo = []; for (const b of aiUnits()) for (const ex of exams) if (inScope(b.i, ex)) { const a = AI[b.i].answers[ex] || {}; if (!(a.local && a.local.model === LOCAL_MODEL && okd(b.i, ex)) && !a.cleared) todo.push(1); }
   const N = todo.length, M = blankSet().size;
   el.textContent = `Answers to check: ${N} (${GLW.count(exams.length, noun())}, ${GLW.count(aiUnits().length, "answer")} each), ${M} blank box${M === 1 ? "" : "es"} skipped; about ${dur(N * PER_ANSWER())} on this computer`;
   return N;
@@ -192,6 +194,8 @@ document.addEventListener("change", async e => { const t = e.target; if (!t || !
 // answers checked here. history keeps every change, with its time and the page that made it, so the record shows when it was on.
 let GATEJ = null;
 async function gateLoad() { GATEJ = await readJSON(await aiDir(), "name_check.json"); $("gate").checked = !(GATEJ && GATEJ.required === false);
+  // E155: for a homework or a lab there is no switch, and one found off changes nothing (AI assistance has the same rule)
+  const locked = GLW.checkLocked(exam); $("gateTog").classList.toggle("hide", locked); if (locked) { $("gate").checked = true; $("gateCk").classList.add("hide"); return gateDraw(); }
   // the check-in's answer (design phase 2, Check for names row): the switch starts on it; Off is saved only when you confirm it
   const ck = examFolder ? GLS.prefill("names", await GLW.checkin(examFolder)) : {};
   const ckOff = !GATEJ && ck.gate === false; $("gateCk").classList.toggle("hide", !ckOff); if (ckOff) $("gate").checked = false;
@@ -200,12 +204,14 @@ $("gateConfirm").onclick = () => { $("gate").checked = false; $("gate").onchange
 function gateDraw() {
   const on = $("gate").checked, when = GATEJ && GATEJ.changed_at ? new Date(GATEJ.changed_at).toLocaleString() : "";
   $("gateWord").textContent = on ? "On" : "Off"; $("gateWord").className = "tog-w " + (on ? "" : "warn"); $("gateWord").style.color = on ? "var(--accent)" : ""; $("gateBox").classList.toggle("off", !on);
-  $("gateText").innerHTML = on
+  $("gateText").innerHTML = GLW.checkLocked(exam) ? `<p style="margin:0">For a homework or lab this check cannot be switched off. Each typed answer is also compared with your class list, on this computer.</p>`
+    : on
     ? `<p style="margin:0"><b>On (recommended):</b> every answer is checked on this computer before AI assistance sends it.</p>
        <p class="muted" style="margin:6px 0 0;font-size:14px"><b>To skip this check, switch it Off.</b> Do this only if you decide that answers may go to the AI provider without it, for example when your institution allows that, or this computer cannot run the check. Your choice is recorded in the exam folder.</p>`
     : `<p style="margin:0"><b class="warn">Off:</b> answers will go to the AI provider without this check.${when ? ` Switched off by you on ${esc(when)}.` : ""} Switch it On again at any time.</p>`;
 }
 $("gate").onchange = async () => {
+  if (GLW.checkLocked(exam)) { $("gate").checked = true; return gateDraw(); }
   const on = $("gate").checked;
   const now = new Date().toISOString(), history = [...((GATEJ && GATEJ.history) || (GATEJ ? [{ required: GATEJ.required !== false, changed_at: GATEJ.changed_at || null }] : [])), { required: on, changed_at: now }];
   GATEJ = { required: on, changed_at: now, history }; $("gateCk").classList.add("hide");
@@ -216,7 +222,7 @@ $("gate").onchange = async () => {
 // ---------------------------------------------------------------- where this step stands
 function summary() {
   let tot = 0, chk = 0, held = 0;
-  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (!inScope(b.i, ex)) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
+  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (!inScope(b.i, ex)) continue; tot++; if (okd(b.i, ex)) chk++; if (a.held && !a.cleared) held++; }
   const done = !$("gate").checked || chk === tot;
   // red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "names")
   Object.assign(NF, { gateOn: $("gate").checked, allChecked: tot > 0 && chk === tot, namesDone: done, gateSaved: !!GATEJ }); if (!localRun) GLS.paint("names", NF);
@@ -282,7 +288,7 @@ const b64 = u8 => { let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s +=
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, IDNUM = /(?<![\d.,])\d{8,10}(?![\d.,])/, MARK = /\[(NAME|ID|EMAIL)\]/;
 function nameCheck(i, ex) {
   const a = AI[i].answers[ex]; if (!a) return;
-  const why = (a.local && a.local.found || []).map(f => `the check on this computer saw ${f}`);
+  const why = (a.local && a.local.found || []).map(GLW.sawWords);
   if (isRead(a)) {
   const t = a.reading.replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
   if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the AI marked a name, ID or email");
@@ -307,6 +313,38 @@ function heldBox() {
   act("[data-clear]", a => { a.cleared = true; delete a.held; });
   act("[data-out]", a => { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); delete a.held; });
   act("[data-un]", a => { delete a.kept_out; delete a.kept_out_reason; });
+}
+
+// ---------------------------------------------------------------- the class list, for typed answers (E155, G20)
+// Each typed answer is compared with the class list (gl_class_match.js), beside the local model's check; a match with either
+// is held. The student's own text is compared (submissions\typed\<number>.json), not a reading of its picture. What is kept is
+// that it was compared, with which list (12 signs of its SHA-256), and whether it matched: never whom. The list stays in this
+// page's memory. Without a usable list, or without the typed text, a typed answer is not checked, and so is never sent.
+let CLASS = null, classWhy = "";
+const MATCHED = "matches the class list";
+async function classLoad() {
+  CLASS = null; classWhy = ""; if (!Q.some(GLW.typedBox)) return;
+  if (!examFolder) { classWhy = "Open the assignment folder, not its grading folder: the class list is needed for typed answers."; return; }
+  let t = null; try { t = await (await (await (await examFolder.getDirectoryHandle("classlist")).getFileHandle("classlist.csv")).getFile()).text(); } catch (e) { /* missing or unreadable */ }
+  const list = t === null ? null : GLN.parse(t);
+  if (!list) { classWhy = "The class list is missing, empty or cannot be read, so typed answers cannot be checked. Put it in the assignment folder's classlist folder and open Take in student files. Nothing is sent until then."; return; }
+  CLASS = { list, id: (await sha256(t)).slice(0, 12), text: {} };
+  await classAgain();
+}
+async function typedText(i, ex) {
+  if (!(ex in CLASS.text)) { let j = null; try { j = JSON.parse(await (await (await (await (await examFolder.getDirectoryHandle("submissions")).getDirectoryHandle("typed")).getFileHandle(ex + ".json")).getFile()).text()); } catch (e) { /* taken in before the text was kept */ } CLASS.text[ex] = (j && j.text) || {}; }
+  const t = CLASS.text[ex][Q[i].unit_id]; return typeof t === "string" ? t : null;
+}
+// compared with the list as it is now; false when it cannot be
+async function classCompare(i, ex, local) {
+  const t = CLASS ? await typedText(i, ex) : null; if (t === null) return false;
+  local.found = [...(local.found || []).filter(x => x !== MATCHED), ...(GLN.matches(t, CLASS.list) ? [MATCHED] : [])]; local.class_list = CLASS.id; return true;
+}
+// the class list changed after an answer was checked: compared again on opening, without the local model
+async function classAgain() {
+  for (const b of Q.filter(GLW.typedBox)) { let n = 0;
+    for (const ex of exams) { const a = AI[b.i].answers[ex]; if (!a || !a.local || a.cleared || a.kept_out || a.local.class_list === CLASS.id) continue; if (await classCompare(b.i, ex, a.local)) { nameCheck(b.i, ex); n++; } }
+    if (n) { await saveAI(b.i); log(`${b.name}: ${GLW.count(n, "answer")} compared again with the class list`); } }
 }
 
 // ---------------------------------------------------------------- the check, with the AI on this computer (Ollama)
@@ -394,9 +432,11 @@ async function runCheck(again) {
   for (const i of qs) for (const ex of exams) { const a = AI[i].answers[ex] || {};
     if (!inScope(i, ex)) continue;                                               // G1, G13: blank boxes and people-only units are not checked
     if (a.cleared) continue;                                                     // a person has already decided
-    if (a.local && a.local.model === LOCAL_MODEL && !again) continue;
+    if (a.local && a.local.model === LOCAL_MODEL && okd(i, ex) && !again) continue;
     work.push({ i, ex }); }
   if (!work.length) { $("localMsg").textContent = "Every answer has been checked on this computer; tick 'check again' to check them again."; return; }
+  if (classWhy) { $("localMsg").className = "err"; $("localMsg").textContent = classWhy; return; }
+  if (CLASS) for (const { i, ex } of work) if (GLW.typedBox(Q[i]) && (await typedText(i, ex)) === null) { $("localMsg").className = "err"; $("localMsg").textContent = "The typed text of some answers is not here. Open Take in student files once, then check again."; return; }
   $("localMsg").textContent = "Looking for Ollama on this computer…";
   const why = await localReady(); if (why) { $("localMsg").className = "err"; $("localMsg").textContent = why; $("ollamaNeed").classList.toggle("hide", otherBuild); if (otherBuild) log(why); return; }
   const release = await GLW.lockExam(examFolder || root); if (!release) { $("localMsg").textContent = ""; return; }     // another tab is writing this exam (addendum 6, D4)
@@ -418,7 +458,9 @@ async function runCheck(again) {
       let reply; try { reply = await localOne(img, askFor(Q[i])); } finally { $("namesProgress").removeAttribute("data-gl-checking"); }
       const found = localFound(reply);
       const a = AI[i].answers[ex] = AI[i].answers[ex] || {};
-      a.local = { model: LOCAL_MODEL, digest: LOCAL_DIGEST, at: new Date().toISOString(), found };
+      const local = { model: LOCAL_MODEL, digest: LOCAL_DIGEST, at: new Date().toISOString(), found };
+      if (GLW.typedBox(Q[i]) && !(await classCompare(i, ex, local))) throw new Error("not compared with the class list");
+      a.local = local;
       nameCheck(i, ex); if (a.held && !a.cleared) held++;   // every answer held at the end of this run, newly or again
       if (found.length) log(`${Q[i].name} ${ex}: held, the check on this computer saw ${found.join(" and ")}`);
       dirty.add(i);

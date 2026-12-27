@@ -79,7 +79,7 @@
     const s = services || {};
     if (s.format_only) return ["checkin", "author"];
     return STEPS.map(x => x.id).filter(id => id === "checkin" || id === "author" || (id === "examday" && (s.print || work)) || (id === "scan" && s.scan_in)
-      || (id === "names" && s.scan_in && namesCheck) || (id === "reader" && s.grade && s.ai_grading) || (id === "grade" && s.grade) || (id === "return" && s.return));
+      || (id === "names" && s.scan_in && (namesCheck || work)) || (id === "reader" && s.grade && s.ai_grading) || (id === "grade" && s.grade) || (id === "return" && s.return));
   }
   // The step each line of Where am I? belongs to (examStatus's ids). The instructor's part between Print and Scan in is
   // Exam day when Print booklets is on the path, else part of Sort and match.
@@ -641,9 +641,18 @@
   function heldInfo(a) {
     if (!a || !(a.held || a.kept_out || (a.cleared && (a.held_reason || (a.local && (a.local.found || []).length))))) return null;
     const why = [...((a.local && a.local.found) || []), a.held_reason || "", a.kept_out_reason || ""].join("; "), MARKED = /the (?:AI|reader) marked a name, ID or email/g, rest = why.replace(MARKED, "");
-    const what = /\ba name\b/.test(rest) ? "name" : /student ID/.test(rest) ? "id" : /email/.test(rest) ? "email" : rest !== why ? "marked" : /no usable reply/.test(why) ? "unread" : "you";
+    const what = /\ba name\b|class list/.test(rest) ? "name" : /student ID/.test(rest) ? "id" : /email/.test(rest) ? "email" : rest !== why ? "marked" : /no usable reply/.test(why) ? "unread" : "you";
     return { what, state: a.kept_out ? "out" : a.cleared ? "cleared" : "held", sent: typeof a.reading === "string" };
   }
+  // E155 (26 December 2026): for a homework or a lab the check for names cannot be switched off: no screen offers it, and a
+  // switch found off in name_check.json or in the check-in changes nothing. exam: exam.json.
+  const checkLocked = exam => !!(exam && exam.kind && exam.kind !== "exam");
+  const typedBox = b => /^typed\b/.test((b && b.answer_type) || "");
+  // whether an answer has been through the check: by the local model and, when it is typed, compared with the class list too; or
+  // decided by a person. The one rule for Check for names, AI assistance and Where am I?
+  const checkedForNames = (b, a) => !!a && !!(a.cleared || (a.local && (!typedBox(b) || a.local.class_list)));
+  // why an answer is held, from what was found (a.local.found): what the local model saw, or a rule of GradeLoop's own, in its words
+  const sawWords = f => f === "matches the class list" ? f : `the check on this computer saw ${f}`;
   // the note beside the answer on Grade; "" for an answer never held, or cleared as a false alarm
   function heldNote(a) {
     const h = heldInfo(a); if (!h || h.state === "cleared") return "";
@@ -821,7 +830,7 @@
       const q = qidOf(i), rub = await jsonOf(g, "rubric", q + ".json"), clash = chatClash(rub), ok = rubricReady(rub);
       const ai = await jsonOf(g, "ai", q + ".json"), A = (ai && ai.answers) || {};
       heldAll.push(...exams.map(e => heldInfo(A[e])).filter(Boolean));
-      const live = boxes[i].people_only ? [] : exams.filter(e => !(A[e] && A[e].kept_out) && !blank.has(`${e}/${boxes[i].name}`)), nChk = live.filter(e => A[e] && (A[e].local || A[e].cleared)).length, nLive = live.length,
+      const live = boxes[i].people_only ? [] : exams.filter(e => !(A[e] && A[e].kept_out) && !blank.has(`${e}/${boxes[i].name}`)), nChk = live.filter(e => checkedForNames(boxes[i], A[e])).length, nLive = live.length,
         nHeld = live.filter(e => A[e] && A[e].held && !A[e].cleared).length;
       // F11 (23:00): the AI assistance step's counts are of the answers it may send: not people only, not blank, not kept out, not held.
       // Root cause of F11: they were counted against every exam, so a question with any blank, held or people-only answer
@@ -840,7 +849,7 @@
     }
     const N = exams.length, Qn = Qs.length;
     // 3 Check for names: on unless the instructor switched it off (grading\ai\name_check.json)
-    const nc = await jsonOf(g, "ai", "name_check.json"), required = !(nc && nc.required === false);
+    const nc = await jsonOf(g, "ai", "name_check.json"), required = checkLocked(exam) || !(nc && nc.required === false);
     const cTot = Qs.reduce((s, x) => s + x.nLive, 0), cChk = Qs.reduce((s, x) => s + x.nChk, 0), cHeld = Qs.reduce((s, x) => s + x.nHeld, 0);
     // an in-between state: may hold names until every answer is checked and none is held back
     const clean = required && cTot > 0 && cChk === cTot && !cHeld && !heldAll.length, hw = required && cTot > 0 && cChk === cTot ? heldWords(cChk, heldAll) : "";
@@ -1440,7 +1449,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

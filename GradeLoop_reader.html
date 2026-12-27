@@ -544,8 +544,9 @@ async function prepare(step) {
   if (!work.length) { $("err2").innerHTML = "Nothing to send." + (skipped.length ? "<br>" + skipped.map(esc).join("<br>") : "") + (step === "read" ? " Every ticked answer is read; tick <i>again</i> to read them again." : ""); return; }
   const runs = step === "suggest" ? 2 : 1;
   await gateLoad();
-  const unchecked = work.filter(w => { const a = AI[w.i].answers[w.ex] || {}; return !a.local && !a.cleared; }).length;   // a person clearing an answer decides for it
+  const unchecked = work.filter(w => { const a = AI[w.i].answers[w.ex] || {}; return !GLW.checkedForNames(Q[w.i], a); }).length;   // a person clearing an answer decides for it
   // the same rule for Read and Suggest: while the check is on, only answers checked on this computer (or cleared by a person) are sent
+  if (GLW.checkLocked(exam) && unchecked) { $("err2").innerHTML = `${GLW.count(unchecked, "typed answer")} ${unchecked === 1 ? "has" : "have"} not been checked for names. Check ${unchecked === 1 ? "it" : "them"} first in <a href="GradeLoop_names.html">Check for names</a>. For a homework or lab this cannot be skipped.`; return; }
   if (GATE && unchecked) { $("err2").innerHTML = `${unchecked} of the answers to ${step === "read" ? "read" : "suggest items for"} have not been checked for names. Check them first in <a href="GradeLoop_names.html">Check for names</a>, or switch the check off there if you decide to send without it.`; return; }
   if (unchecked) skipped.push(`${unchecked} of these answers have not been checked for names on this computer: the check for names was turned off`);
   plan = { step, svc, work, qs: [...new Set(work.map(w => w.i))], runs, held: heldN, ticked: qs };
@@ -659,6 +660,7 @@ $("send").onclick = async () => {
     const b = Q[i], qimg = await questionImage(i), u8 = await answerImage(i, ex), pk = promptOf(step, b), run = { ...run0, prompt: `prompts/${pk}.md`, prompt_sha256: PROMPT[pk].sha };
     if (!u8) throw new Error(`${ex}: no answer image for ${b.name}`);
     const a = AI[i].answers[ex] || {};
+    if (GATE && !GLW.checkedForNames(b, a)) throw new Error(`${ex}: not checked for names, so not sent`);      // the last look before a request, whatever let it into the plan
     const text = userText(step, b, a.reading, !!qimg), content = [{ type: "text", text }];
     if (qimg) content.push(imgPart(qimg)); content.push(imgPart(u8));
     const outs = [];
@@ -718,7 +720,7 @@ $("rDone").onclick = () => { table(); heldBox(); show(2); };
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, IDNUM = /(?<![\d.,])\d{8,10}(?![\d.,])/, MARK = /\[(NAME|ID|EMAIL)\]/;
 function nameCheck(i, ex) {
   const a = AI[i].answers[ex]; if (!a) return;
-  const why = (a.local && a.local.found || []).map(f => `the check on this computer saw ${f}`);
+  const why = (a.local && a.local.found || []).map(GLW.sawWords);
   if (isRead(a)) {
   const t = a.reading.replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
   if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the AI marked a name, ID or email");
@@ -750,10 +752,11 @@ function heldBox() {
 // ---------------------------------------------------------------- Check for names: its switch and where it stands
 // grading\ai\name_check.json holds the switch, written on the 3 page; on unless the instructor turned it off.
 let GATE = true, GATESET = null;
-async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.json"); GATE = !(j && j.required === false); GATESET = j && j.changed_at || null; nameBox(); }
+async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.json"); GATE = GLW.checkLocked(exam) || !(j && j.required === false);      // E155: a homework or a lab has no switch
+  GATESET = j && j.changed_at || null; nameBox(); }
 function nameBox() {
   let tot = 0, chk = 0, held = 0;
-  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out || b.people_only || BLANK.has(`${ex}/${b.name}`)) continue; tot++; if (a.local || a.cleared) chk++; if (a.held && !a.cleared) held++; }
+  for (const b of Q) for (const ex of exams) { const a = AI[b.i].answers[ex] || {}; if (a.kept_out || b.people_only || BLANK.has(`${ex}/${b.name}`)) continue; tot++; if (GLW.checkedForNames(b, a)) chk++; if (a.held && !a.cleared) held++; }
   $("nameBox").innerHTML = `<b><a href="GradeLoop_names.html">Check for names</a></b>: ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. ` +
     `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${tot} answers checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
     (GATE && chk < tot ? ` Read and Suggest send only checked answers: <a href="GradeLoop_names.html">check the rest in Check for names</a>.` : "");
