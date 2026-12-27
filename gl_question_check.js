@@ -260,17 +260,28 @@
       return mayNotAsk({ rules: r.rules.filter(x => x === "name" || x === "partner" || x === "phone" || (x === "student_id" && !/\b(kerberos|login|user\s*name)\b/i.test(s)) || (x === "student_id" && /\b(student|sis|university|campus|uc\s*davis)\s*(id|number|no)\b|\byour\s+id\b|\bid\s+number\b/i.test(s))) }, null, s) || ASKS_HANDLE.some(x => x.test(s)); });
   }
   // E169 (27 December 2026), an exam at Bring in: a question that asks students for their own email address stops; one that only
-  // mentions email (an email server) brings MENTIONS_EMAIL. A homework or a lab stops at either, as before (E160).
-  const EMAIL = String.raw`e-?mails?(?:\s+address(?:es)?)?(?!\s+(?:clients?|servers?|programs?|apps?|messages?|headers?|systems?|providers?|software|filters?|functions?|code|scripts?|services?|protocols?|traffic|attachments?)\b)`,
-    NEEDS = String.raw`(?:writ(?:e|ing)|giv(?:e|ing)|state|includ(?:e|ing)|provid(?:e|ing)|enter|add|list|put|print|type|fill\s+in|tell\s+(?:us|me)|sign|submit|leave|shar(?:e|ing)|supply|confirm|specify|record|note|need|requires?|want)`, CLOSES = String.raw`\s*(?=$|[.?!,;:)]|(?:and|or|so|at|on|in|below|here|above)\b)`;
-  const ASKS_EMAIL = [new RegExp(String.raw`\b${NEEDS}\s[^.?!]*?\b(?:your|student'?s?|partner'?s?|teammates?'?s?)\s+(?:(?:own|uc|ucd|davis|campus|school|university|student|personal|full|current|preferred)\s+)*${EMAIL}`, "i"),
-    new RegExp(String.raw`\b${NEEDS}\s+[^.?!]*\byour\b[^.?!]*(?:\band|\bor|,|/)\s*${EMAIL}${CLOSES}`, "i"), new RegExp(String.raw`\b${NEEDS}\s+(?:(?:an|the)\s+)?e-?mail\s+address${CLOSES}`, "i"),
-    new RegExp(String.raw`\bwhat(?:\s+is|'s)\s+your\s+(?:\w+\s+){0,2}${EMAIL}`, "i"), new RegExp(String.raw`^\W*(?:your\s+)?(?:\w+\s+)?e-?mail(?:\s+address)?\s*(?::\s*_*\s*$|:?\s*_{2,})`, "i"),
-    /\byour\s+(?:\w+\s+)?e-?mail\s+address\b(?=[^.?!]*\b(?:needed|required|here|below)\b)/i, /\be-?mail\b[^.?!]*\b(?:reach|contact)\s+you\b/i];
+  // mentions email (an email server) brings MENTIONS_EMAIL. A homework or a lab stops at either, as before (E160). There are too many ways to
+  // ask to list them, so the rule goes the other way: what is about email itself is set aside (ABOUT_EMAIL), and email that is left in a sentence
+  // that speaks to the student or of the group (TO_STUDENT) stops. ASKS_EMAIL has the ways of asking that speak to no one: a blank, "Enter an email".
+  const ABOUT_EMAIL = [/\b(?:e-?mails?)(?:\s+address(?:es)?)?(?:'s)?\s+(?:clients?|servers?|programs?|apps?|messages?|headers?|systems?|providers?|software|filters?|functions?|code|scripts?|services?|protocols?|traffic|attachments?|viruse?s?|thread|list|exchange)\b/gi,
+    /\b(?:sen[dt]s?|sending|receiv(?:e|es|ed|ing)|opens?|opened|opening|deliver(?:s|ed|ing)?|reads?|reading|forwards?|forwarded|compos(?:e|es|ed|ing)|writes?|writing|wrote|drafts?|gets?|got)\s+(?:(?:you|us|me|him|her|them)\s+)?(?:(?:an?|the|one|this|that|these|those|new|two|three|many|several|\d+)\s+)*(?:(?!your\b|my\b|valid\b|working\b)\w+\s+)?e-?mails?\b(?!\s+(?:address|account|(?:that\s+)?(?:we|i)\s+(?:can|may|could)))/gi,
+    /\be-?mails?\s+(?:(?:has|have|is|are|was|were|will|be|been|had)\s+)*(?:arriv\w+|delayed|sent|delivered|lost|routed|encrypted|received|bounce\w*)\b/gi, /\be-?mail(?:s|ed|ing)?\s+(?:its|their|the|this|a|all|every|his|her|your)\s+(?!address|account)(?=\w)/gi, /\be-?mails\s+you\b/gi, /\b(?:each|every|all|unwanted|spam|junk)\s+e-?mails?\b(?!\s+address)/gi, /\b(?:in|an?)\s+(?:an?\s+|the\s+|this\s+|valid\s+|invalid\s+)(?:valid\s+|invalid\s+)?e-?mail(?:\s+address)?\b(?=\s*[.?!,;:]|\s*$)/gi,
+    /\b(?:us(?:e|es|ed|ing)|by|via|through|over)\s+(?:the\s+|an\s+)?e-?mail\b(?!\s+(?:address|account|so|that|we|you))/gi, /\b(?:was|were|is|are|been)\s+e-?mailed\b/gi];
+  const TO_STUDENT = /\b(?:you|yours?|yourself|yourselves|us|we|me|my|mine|each|every|everyone|both|group|team|partners?|members?|(?:team|class|group|lab)\s?mates?|students?)\b/i;
+  const ASKS_EMAIL = [/\bwhose\s+e-?mail\b/i, /\be-?mail(?:ed\s+(?:to|at)|s|\s+address(?:es)?)?(?:\s*\([^)]*\))?[)\]]?\s*(?:is\s*)?[:=]?\s*(?:(?:\\?_\s*){2,}|\.{4,}|\u2026|\[\s*\]|\\(?:underline|rule|hrulefill)\b)/i, /\be-?mail(?:ed\s+to|\s+address(?:es)?)?(?:\s*\([^)]*\))?[)\]]?\s*:\s*(?:\([^)]*\)\s*)?(?:\n|$)/i, /_{2,}\s*@/,
+    /(?:^|[\n.?!;])[^\w\n]*(?:\w+\s+)?e-?mail(?:\s+address)?\s*[.?!]*\s*(?=\n|$)/i,      // a line of its own: "Email?"
+    /\b(?:giv(?:e|ing)|provid(?:e|ing)|enter|state|includ(?:e|ing)|leave|supply|specify|fill\s+in|type|need|requires?|record|submit)\s+(?:(?:an?|the|one|any|at\s+least|valid|working|current)\s+)*e-?mails?(?:\s+address(?:es)?)?\s*(?=$|[.?!,;:)\n]|(?:so|where|below|here|above)\b)/i, /\b(?:writ(?:e|ing)|put|print|list|add|note)\s+(?:down\s+)?(?:(?:an?|the|one)\s+)?(?:\w+\s+)?e-?mail\s+address(?:es)?\s*(?=$|[.?!,;:)\n]|(?:so|where|below|here|above)\b|for\s+(?:\w+\s+){0,2}(?:grades?|results?|scores?|reports?|feedback)\b)/i];
+  // where to reach the student or send the results, in a question that speaks of email anywhere
+  const WE = String.raw`(?:we|i|(?:the|your|an?)\s+(?:instructor|professor|teacher|grader|ta|staff|course))`, REACH = String.raw`(?:reach|contact|e-?mail|send|write|reply|return|notify)`;
+  const ASKS_WHERE = [new RegExp(String.raw`\b(?:can|could|should|shall|may|do|would|will|must)\s+${WE}\s+(?:\w+\s+)?${REACH}\b[^.?!]*\byou(?:rs?)?\b`, "i"), new RegExp(String.raw`\b${WE}\s+(?:can|could|should|may|will|must|would)\s+(?:\w+\s+)?${REACH}\b[^.?!]*\byou(?:rs?)?\b`, "i"),
+    /\b(?:to|for)\s+(?:reach|contact|e-?mail)(?:ing)?\s+you\b/i, /\b(?:we|i)\s+(?:will|can|shall|may|could)\s+(?:\w+\s+)?(?:return|send|reply)\b[^.?!]*\bby\s+e-?mail\b/i, /\bwhere\b[^.?!]*\b(?:you|your)\b[^.?!]*\b(?:results?|grades?|scores?|marks?|feedback|reply|copy|solutions?|exam)\b/i, /\b(?:which|what|the)\s+(?:\w+\s+)?address(?:es)?\s+(?:that\s+)?(?:(?:do|does|should|can|would)\s+)?(?:you|we)\b/i];
   const MENTIONS_EMAIL = "This question mentions email. If it asks students for their own email address, reword it.";
   function askedAtBringIn(exam, text) {      // "stop", "note" or ""
-    if (!mayNotAsk(checkQuestion(text), null, text)) return ""; if (!exam || mayNotAsk(checkQuestion(text), null, text, false)) return "stop";
-    return sentences(text).map(x => plain(x.replace(NOT_TO_ASK, " ")).replace(/[.?!;\s]+$/, "")).some(s => ASKS_EMAIL.some(r => r.test(s))) ? "stop" : "note";
+    const cut = sentences(text).map(x => x.replace(NOT_TO_ASK, " ")), t = cut.join(""), MAIL = /\be-?mail(?:s|ed|ing)?\b/i, mail = MAIL.test(t);
+    const left = x => ABOUT_EMAIL.reduce((v, r) => v.replace(r, " "), plain(x));
+    const asks = mail && ([...ASKS_EMAIL, ...ASKS_WHERE].some(r => r.test(t) || r.test(plain(t))) || cut.map(left).some(x => MAIL.test(x) && TO_STUDENT.test(x)));
+    if (asks || mayNotAsk(checkQuestion(text), null, text, !exam)) return "stop";
+    return exam && mail ? "note" : "";
   }
   // The record written to exam\question_check.json at sign-off. decisions: { item: "confirmed" | "changed" | "never send" };
   // neverBoxes: { item: [box names] } for each "never send" question.
