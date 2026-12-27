@@ -58,9 +58,14 @@ const J = JSON.stringify, SIG = "2026-12-21T09:00:00-08:00";
 
     // ---------------------------------------------------------------- WG1
     await home("GradeLoop_grade.html"); await p.addScriptTag({ url: B + "gl_checkin.js" }).catch(() => {});
-    await make("wg99_new"); await who("wg99_new"); const n0 = await see(); await p.click("#whoSave", { force: true }); const none = await file("wg99_new", "record", "who_grades.json");
-    check("WG1a a new exam: no one is chosen for any question; Save is grey and names every question; pressed, it writes nothing",
-      n0.screen && n0.me.join() === "false,false,false" && !n0.names.length && !n0.asked && J(n0.missing) === J(["Choose who grades Q1, 2(a), 2(b)."]) && n0.grey === "true" && none === null, J(n0));
+    await make("wg99_new"); await who("wg99_new"); const n0 = await see(), none = await file("wg99_new", "record", "who_grades.json"); await make("wg99_me"); await who("wg99_me");
+    const green = () => p.evaluate(() => { const k = document.createElement("i"); k.style.color = "var(--ok)"; document.body.append(k); const ok = getComputedStyle(k).color; k.remove(); return [...document.querySelectorAll("#whoBody [data-me]")].map(e => getComputedStyle(e).backgroundColor === ok); }), mg0 = await green(); await save();
+    const mm0 = JSON.parse(await file("wg99_me", "record", "who_grades.json")); await p.click('[data-other="q01"]'); await p.fill('[data-as="q01"]', "Sam"); const mg1 = await green(); await p.click('[data-gl-view="both"]'); await save(); const mm1 = JSON.parse(await file("wg99_me", "record", "who_grades.json"));
+    check("N33, E165 saved with no change, the instructor grades every question; one question given to someone else, the others stay with the instructor, green",
+      J(mg0) === J([true, true, true]) && J(mm0.graders) === J({ q00: "", q01: "", q02: "" }) && mm0.saved_by === "A. Tester99" && mm0.assistant_graders_see === null && J(mg1) === J([true, false, true]) && J(mm1.graders) === J({ q00: "", q01: "Sam", q02: "" }), J({ mg0, mm0, mg1, mm1 }));
+    await who("wg99_new");
+    check("WG1a a new exam: the instructor is chosen for every question (N33, E165); Save can be pressed; nothing is on record before it",
+      n0.screen && n0.me.join() === "true,true,true" && !n0.names.length && !n0.asked && !n0.missing.length && n0.grey === null && !n0.said && none === null, J(n0));
     await p.click('[data-me="q00"]'); await p.click('[data-other="q01"]'); await p.click('[data-other="q02"]'); await p.fill('[data-as="q02"]', "Sam"); const n1 = await see();
     check("WG1b with an assistant grader, what they see is asked: the four choices, none chosen; the lines say what is missing, one each",
       n1.asked && J(n1.views) === J(["both", "reading", "suggestions", "neither"]) && n1.chosen === "" && J(n1.missing) === J(["Type the assistant grader's name for 2(a).", "Choose what assistant graders see of the AI's work."]) && n1.grey === "true", J(n1));

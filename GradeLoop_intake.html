@@ -624,7 +624,8 @@ $("toZip").onclick = openZip;
 $("toWho").onclick = () => inTurn(async () => { WHO = await GLW.whoGrades(root); return WHO.applies ? openWho() : openZip(); });
 
 // ------------------------------------------------------------------ who grades (E105 to E107): asked here once, for every question
-// WD, the screen's draft: for each question "" (Me), a name, null (Assistant grader, no name yet) or undefined (not chosen);
+// WD, the screen's draft: for each question "" (Me), a name, or null (Assistant grader, no name yet). A question with no grader on
+// record starts with Me: the instructor is responsible unless they hand a question to someone else (N33, E165). Nothing is on record until Save.
 // view: what assistant graders see, asked only with an assistant grader and AI-assisted grading. Written by GLW.saveWhoGrades to
 // record\who_grades.json, never into the exam's record: it makes no version and is not frozen by the print file.
 let WD = { g: {}, view: null };
@@ -634,12 +635,11 @@ async function openWho() {
   WHO = await GLW.whoGrades(root);
   // an exam with no check-in: the name typed on Grade, where this screen was opened from, else the approver's
   if (!byName()) { let n = ""; try { n = localStorage.getItem("gl-grader") || ""; } catch (e) { /* none kept */ } const a = await jsonOf(root, "solutions_approval.json"); WHO.by = n.trim() || (a && a.approved_by) || ""; }
-  WD = { g: { ...WHO.graders }, view: WHO.view };
+  WD = { g: { ...Object.fromEntries(WHO.questions.map(x => [x.q, ""])), ...WHO.graders }, view: WHO.view };
   $("whoChange").classList.add("hide"); drawWho(); show("who");
 }
 function whoLacks() {
-  const none = WHO.questions.filter(x => WD.g[x.q] === undefined), noName = WHO.questions.filter(x => WD.g[x.q] === null), any = WHO.questions.some(x => WD.g[x.q] || WD.g[x.q] === null), out = [];
-  if (none.length) out.push(`Choose who grades ${names(none)}.`);
+  const noName = WHO.questions.filter(x => WD.g[x.q] === null), any = WHO.questions.some(x => WD.g[x.q] || WD.g[x.q] === null), out = [];
   if (noName.length) out.push(`Type the assistant grader's name for ${names(noName)}.`);
   if (any && WHO.ai && !WD.view) out.push("Choose what assistant graders see of the AI's work.");
   return { out, any };
@@ -648,7 +648,7 @@ const whoSame = () => WHO.saved && WHO.questions.every(x => WHO.graders[x.q] ===
 const when = t => new Date(t).toLocaleString([], { dateStyle: "long", timeStyle: "short" }), day = t => new Date(t).toLocaleDateString([], { dateStyle: "long" });
 function drawWho() {
   $("whoBody").innerHTML = WHO.questions.map(x => { const v = WD.g[x.q], other = v === null || !!v;
-    return `<tr data-who="${x.q}"><td><b>${esc(x.name)}</b> <span class="muted">${x.points} pts</span></td><td><button type="button" class="small${v === "" ? "" : " quiet"}" data-me="${x.q}" aria-pressed="${v === ""}">Me</button> <button type="button" class="small${other ? "" : " quiet"}" data-other="${x.q}" aria-pressed="${other}">Assistant grader</button>`
+    return `<tr data-who="${x.q}"><td><b>${esc(x.name)}</b> <span class="muted">${x.points} pts</span></td><td><button type="button" class="small${v === "" ? " isdone" : " quiet"}" data-me="${x.q}" aria-pressed="${v === ""}">Me</button> <button type="button" class="small${other ? "" : " quiet"}" data-other="${x.q}" aria-pressed="${other}">Assistant grader</button>`
       + (other ? ` <input type="text" list="whoNames" data-as="${x.q}" value="${esc(v || "")}" placeholder="the assistant grader's name" aria-label="${esc(x.name)}: the assistant grader's name" autocomplete="off">` : "") + "</td></tr>"; }).join("");
   $("viewRows").innerHTML = Object.entries(GLW.VIEWS).map(([v, t]) => `<p><label><input type="radio" name="graderView" data-gl-view="${v}" value="${v}"${WD.view === v ? " checked" : ""}> ${t}</label>`
     + (WHO.carried && WHO.view === v ? ` <span class="muted" data-carried>Chosen on ${esc(day(WHO.chosen_at))} by ${esc(WHO.chosen_by)}. Change it here if you wish.</span>` : "") + "</p>").join("");
