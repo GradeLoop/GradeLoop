@@ -81,6 +81,10 @@
   // AI off (E167): no AI provider is used for this exam or assignment, whichever answer of the check-in said so (the switch under Grade,
   // the AI provider None, the scope None, or grading elsewhere). The one rule, for the check-in, its agreement and the path. No check-in: not off.
   const aiOff = c => { const s = (c && c.services) || {}, g = (c && c.grading) || {}; return !!c && (!s.ai_grading || (g.grade_in || "gradeloop") !== "gradeloop" || (g.ai || {}).service === "none" || (g.ai_use || {}).scope === "none"); };
+  // Answers no check for names was made of: the line for a page that would otherwise say "No names on this page", or "" (coordinator, 27 December
+  // 2026, 13:05 and 13:25). exam: the grading folder's exam.json; nc: its ai\name_check.json; done: every answer was checked before the switch went off.
+  const uncheckedLine = (ck, exam, nc, done) => { const p = (ck && ck.privacy) || {}; if (aiOff(ck)) return `Answers were not checked for names: no AI is used for this ${isOnline(ck) ? "assignment" : "exam"}.`;
+    return !done && !isOnline(ck) && !checkLocked(exam) && ((p.level !== "maximum" && p.names_check === false) || (nc && nc.required === false)) ? "Answers were not checked for names: Look for names in answers was switched off for this exam." : ""; };
   // work: homework or a lab, published: its Hand in step is there whatever Print booklets says. noAi: aiOff's answer; with AI off nothing goes
   // to an AI provider, so neither AI assistance nor Check for names is on the path (E167, way B)
   function stepPath(services, namesCheck, work = false, noAi = false) {
@@ -899,7 +903,8 @@
     const N = exams.length, Qn = Qs.length;
     // 3 Check for names: on unless the instructor switched it off (grading\ai\name_check.json)
     const nc = await jsonOf(g, "ai", "name_check.json"), required = checkLocked(exam) || !(nc && nc.required === false);
-    if (!aiOff(ck)) add(namesItem(namesNow || namesCount(boxes, exams, i => answers[i], blank), required));
+    const nC = namesNow || namesCount(boxes, exams, i => answers[i], blank), unread = !!uncheckedLine(ck, exam, nc, nC.done);
+    if (!aiOff(ck)) add(namesItem(nC, required));
     // the kinds the check-in turned on (C9): with categorizing and suggesting off, a full reading is the whole step
     const use = ck && ck.grading && ck.grading.ai_use, kOn = k => !use || !use.scope || (use.scope !== "none" && use[k] && use[k].on !== false);
     const readOn = kOn("reading"), suggOn = kOn("categorizing") || kOn("suggesting");
@@ -935,7 +940,7 @@
         : sent && rc ? "the returns were made again after you ticked Done: send the new grades, then tick Done again (Return page)"
         : "make the file for your learning system and import it there, give each student their PDF, then tick Done (Return page)" });
     // W30: every line that opens Grade or AI assistance carries the page's own tag, so it follows what those pages show
-    if (heldAll.some(h => h.state !== "cleared") || S.noAi) for (const it of S.items) if ((it.href === PAGES.grade && it.id !== "solutions" && it.id !== "rubric") || it.href === PAGES.reader) it.dtag = "may hold names";
+    if (heldAll.some(h => h.state !== "cleared") || unread) for (const it of S.items) if ((it.href === PAGES.grade && it.id !== "solutions" && it.id !== "rubric") || it.href === PAGES.reader) it.dtag = "may hold names";
     return finish(S);
   }
   async function sha256Text(t) {
@@ -1539,7 +1544,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();
