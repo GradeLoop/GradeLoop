@@ -129,6 +129,9 @@
     return settle(c);
   }
 
+  // a check-in whose file says Letter opens with Legal, and Your exam says so (E164)
+  const saidLetter = text => { try { return JSON.parse(text).exam.printing.paper === "letter"; } catch (e) { return false; } };
+
   // ------------------------------------------------------------------ the route: which pages this exam needs (design v2)
   const studentWork = c => !!(c.services.scan_in || c.services.grade || c.services.ai_grading || c.services.return);
   function route(c) {
@@ -166,6 +169,7 @@
   function settle(c) {
     c.format = FORMAT;
     c.exam.printing.booklets = booklets(c);
+    c.exam.printing.paper = "legal";      // E164: the one size GradeLoop prints; Letter is a choice again when its own layout is certified
     if (isWork(c) && !c.exam.source) c.exam.source = "prepared_folder";      // E163
     c.return = { ...(isObj(c.return) ? c.return : {}), learning_system: c.persona.learning_system };
     // Student privacy skipped by the route (no student work): saved at Maximum (design v2, page 3)
@@ -305,7 +309,6 @@
     ["exam.folder_name", "exam", "Exam folder", () => true],
     ["exam.printing.students", "exam", "Number of students", c => !c.services.format_only && show.printing(c)],
     ["exam.printing.extra_copies", "exam", "Number of extra copies", c => !c.services.format_only && show.printing(c)],
-    ["exam.printing.paper", "exam", "Paper size", c => !c.services.format_only && show.printing(c)],
     ["grading.ai.model", "grading", "Model", c => !c.services.format_only && c.services.grade && show.model(c)],
   ];
   const get = (o, p) => p.split(".").reduce((a, k) => (a == null ? undefined : a[k]), o);
@@ -345,8 +348,6 @@
     // 16 December 2026, 16:52). About you holds Next until a second is ticked or the service is unticked.
     if (on("persona") && !c.services.format_only && c.services.ai_solutions && c.services.ai_rubrics && chatsOf(c).length < 2)
       out.push({ page: "persona", path: "persona.chat_assistants", text: TWO_CHATS });
-    if (on("exam") && c.exam.printing.paper === "letter")
-      out.push({ page: "exam", path: "exam.printing.paper", text: "Letter is not available yet: GradeLoop prints on Legal paper." });
     return out;
   }
   // The two-chat rule (1.1, gl_workspace.js chatClash): one chat assistant solves, a different one drafts the items.
@@ -696,13 +697,12 @@ My change:
   // ------------------------------------------------------------------ the agreement (page 5a)
   const SERVICE_NAME = { bedrock: "Amazon Bedrock", anthropic: "the Anthropic API", none: "no AI provider" };
   const LS_NAME = c => c.persona.learning_system === "canvas" ? "Canvas" : c.persona.learning_system === "paper" ? "paper" : (c.persona.learning_system_other || "your learning system");
-  const PAPER_NAME = { legal: "Legal", letter: "Letter" };
   // One line per thing GradeLoop does, and per job of the instructor, from the saved answers only. page: where the line
   // was set (its link), or null for a line that is always true.
   function agreementLines(c0) {
     const c = load(c0), ps = privacyState(c), g = c.grading, s = c.services, hw = GLW.isOnline(c), will = [], you = [];     // hw: homework or a lab, published; the words of 25 December 2026, 00:10
-    const nB = c.exam.printing.booklets, paper = PAPER_NAME[c.exam.printing.paper] || "";
-    will.push({ text: hw ? "Format the assignment." : s.print ? `Format the exam and print ${nB != null ? nB + " booklets" : "one booklet per student"}${paper ? ` on ${paper} paper` : ""}, with QR codes.` : "Format the exam.", page: "exam" });
+    const nB = c.exam.printing.booklets;
+    will.push({ text: hw ? "Format the assignment." : s.print ? `Format the exam and print ${nB != null ? nB + " booklets" : "one booklet per student"} on Legal paper, with QR codes.` : "Format the exam.", page: "exam" });
     if (ps.on.check_questions) will.push({ text: hw ? "Check every question for personal information before the assignment can be published." : "Check every question for personal information before the exam can be printed.", page: studentWork(c) ? "privacy" : null });
     if (s.scan_in) will.push({ text: hw ? "Check each student file handed in, keep names apart, and lay out the answers by number, on this computer." : "Put every scanned page back in its booklet and match each booklet to its student, on this computer.", page: "services" });
     if (studentWork(c) && ps.on.names_check) will.push({ text: "Look for names in answers on this computer.", page: "privacy" });
@@ -841,7 +841,7 @@ My change:
   // A choice of "Start from the answers of": "<title>, <term> (<folder name>)"
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
-  const GLC = { holdLine, kindFollows, ticksFor, whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
+  const GLC = { holdLine, saidLetter, kindFollows, ticksFor, whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
     blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,

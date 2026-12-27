@@ -310,9 +310,10 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("F3 the box is information only: no red element in it, and it does not hold Next", boxes.every(m => !/data-req/.test(m[0]))
     && JSON.stringify(C.reds(C.blank(), "exam", {})) === JSON.stringify(C.reds(C.blank(), "exam", {})) && !/fileInfo|FILE_INFO/.test(fs.readFileSync(path.join(ROOT, "gl_checkin.js"), "utf8").split("function reds")[1].split("function pageState")[0]));
   const visible = page.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
-  check("F4 Letter reads \"Letter (not available yet)\"; no visible text names an internal document (To-Do, a work order, a ruling, a finding)",
-    page.includes('<option value="letter" disabled>Letter (not available yet)</option>') && !/To-Do|work order|\bruling\b|\bfinding\b/i.test(visible));
-  check("F5 the row is labelled Paper size, here and in the still-to-do line", page.includes('<label for="e_paper">Paper size</label>') && C.REQUIRED.some(r => r[0] === "exam.printing.paper" && r[2] === "Paper size")
+  check("F4 no Letter choice, and no choice of paper (E164); no visible text names an internal document (To-Do, a work order, a ruling, a finding)",
+    !/<option[^>]*>[^<]*Letter/i.test(page) && !/exam\.printing\.paper/.test(page) && !/To-Do|work order|\bruling\b|\bfinding\b/i.test(visible));
+  check("F5 the row is labelled Paper size and says Legal; a file that says letter is read, saved and agreed as Legal, and is told apart (E164)", page.includes('<span>Paper size</span><b id="paperSays">GradeLoop prints on Legal paper.</b>') && !C.REQUIRED.some(r => r[0] === "exam.printing.paper")
+    && (() => { const l = JSON.parse(text); l.exam.printing.paper = "letter"; const t = JSON.stringify(l), o = C.load(t); return C.saidLetter(t) && !C.saidLetter(text) && o.exam.printing.paper === "legal" && JSON.parse(C.serialize(o, { now: NOW })).exam.printing.paper === "legal" && JSON.stringify(C.agreementLines(o)) === JSON.stringify(C.agreementLines(text)) && JSON.stringify(C.agreementLines(o)).includes("on Legal paper"); })()
     && C.LABEL["exam.printing.paper"][0] === "Paper size" && !/>Paper</.test(page));
   const kept = JSON.parse(C.serialize(C.load({ ...JSON.parse(text), exam: { ...JSON.parse(text).exam, page2: { signed_statement: true, scratch_page: true, instructions: "Show your work." } } }), { now: NOW }));
   check("F6 Instructions for students has left Your exam; the check-in no longer writes it, and a file that holds it keeps it on save",

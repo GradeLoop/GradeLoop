@@ -191,7 +191,9 @@
     <div class="box grid2">
       <label for="e_n">Number of students</label><input type="number" min="0" step="1" id="e_n" data-p="exam.printing.students" data-req="exam.printing.students">
       <label for="e_x">Number of extra copies</label><input type="number" min="0" step="1" id="e_x" data-p="exam.printing.extra_copies" data-req="exam.printing.extra_copies">
-      <label for="e_paper">Paper size</label><select id="e_paper" data-p="exam.printing.paper" data-req="exam.printing.paper"><option value="legal">Legal (recommended)</option><option value="letter" disabled>Letter (not available yet)</option></select>
+      <span>Paper size</span><b id="paperSays">GradeLoop prints on Legal paper.</b>
+      <span class="muted" id="whyLegal" style="grid-column:-2 / -1">Why Legal: GradeLoop's exam pages are 8.5 x 13 inches with a staple strip, so every answer box is full size. If the file is printed on Letter with fit to page, every box shrinks by about 15 percent each way, and students lose almost 30 percent of their writing room.</span>
+      <span class="hide" id="letterWas" style="grid-column:-2 / -1" role="status">Letter is not available yet: GradeLoop prints on Legal paper.</span>
       <span>GradeLoop prints</span><b id="e_booklets" aria-label="GradeLoop prints"></b>
     </div>
   </div>
@@ -495,6 +497,7 @@ function refresh() {
   $("providerFacts").innerHTML = GLC.providerFacts(C).map(x => `<p class="muted" data-provider-fact="${x.provider}">${esc(x.text)}</p>`).join("");
   $("paperLine").classList.toggle("hide", C.grading.grade_in !== "paper");
   setText($("solutionsLine"), GLW.isOnline(C) ? "Your prepared folder brings its own solutions and rubrics; you approve them on Bring in your exam." : "You will make the solutions and rubrics before the exam is given: right after the print file, in GradeLoop's grading page.");
+  $("letterWas").classList.toggle("hide", !ui.letterWas);      // E164: the file had said Letter
   const nB = GLC.booklets(C); setText($("e_booklets"), nB == null ? "" : `${nB} booklets`);
   // Your path, redrawn on every tick: the step names of this route, in order (the board's path for the same answers)
   $("svcPath").innerHTML = GLC.pathOf(C).map(id => `<span>${esc(GLW.stepOf({ work: GLC.isWork(C) }, id).name)}</span>`).join("");
@@ -560,7 +563,7 @@ $("examList").addEventListener("click", async e => { const b = e.target.dataset.
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
 async function openExam(x) {
-  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; ui.classNames = await classNames(); await rememberExamFolder(dir);
+  const r = await readCheckin(x.h); C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; ui.letterWas = GLC.saidLetter(r.text); ui.classNames = await classNames(); await rememberExamFolder(dir);
   GLW.where({ folder: dir });
   status = null; try { status = await GLW.examStatus(dir); } catch (e) {}
   // G16: an exam approved before the check-in asked who solved and who drafted has the two in its record: not asked again
