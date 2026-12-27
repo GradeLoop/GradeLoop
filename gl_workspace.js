@@ -935,7 +935,7 @@
         : sent && rc ? "the returns were made again after you ticked Done: send the new grades, then tick Done again (Return page)"
         : "make the file for your learning system and import it there, give each student their PDF, then tick Done (Return page)" });
     // W30: every line that opens Grade or AI assistance carries the page's own tag, so it follows what those pages show
-    if (heldAll.some(h => h.state !== "cleared") || (S.noAi && S.work && exam && (exam.boxes || []).some(typedBox))) for (const it of S.items) if ((it.href === PAGES.grade && it.id !== "solutions" && it.id !== "rubric") || it.href === PAGES.reader) it.dtag = "may hold names";
+    if (heldAll.some(h => h.state !== "cleared") || S.noAi) for (const it of S.items) if ((it.href === PAGES.grade && it.id !== "solutions" && it.id !== "rubric") || it.href === PAGES.reader) it.dtag = "may hold names";
     return finish(S);
   }
   async function sha256Text(t) {
