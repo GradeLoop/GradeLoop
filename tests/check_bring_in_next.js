@@ -62,6 +62,7 @@ const H = "(a) (5 points)", kit = (ask, instr = "") => ({
       if (process.env.GL_SHOT) await p.screenshot({ path: process.env.GL_SHOT + f + "_1.png" });
       const dl = p.waitForEvent("download", { timeout: 20000 }); await p.click("#zipSave"); await dl; await until(() => /^Saved: /.test(document.getElementById("zipSaid").textContent)); await p.waitForTimeout(700); const c2 = await see();
       check(`S4 ${w.kind}: the zip saved: only Continue: ${w.next} is red, in the text, the button and Where am I?`, J(c2.red) === J([`Continue: ${w.next}`]) && c2.say === `Press Continue: ${w.next}.` && J(c2.ways) === J([`Continue: ${w.next}`]) && c2.go === `Continue: ${w.next}`, J(c2));
+      await until(w => (document.querySelector("#glwPanel .glw-nextline .glw-on") || {}).textContent === `(next: ${w})`, w.next, 9000);      // the panel redraws every 6 seconds
       const nx = await p.evaluate(() => (document.querySelector("#glwPanel .glw-nextline .glw-on") || {}).textContent); check(`S4b ${w.kind}: Where am I? names the next step as the button does`, nx === `(next: ${w.next})`, nx);
       if (process.env.GL_SHOT) await p.screenshot({ path: process.env.GL_SHOT + f + "_2.png" });
       await p.evaluate(() => show("who")); await p.waitForTimeout(300); const b3 = await see(); check(`S4c ${w.kind}: Who grades opened again after the zip: the steps line says Next: ${w.next}, as the red button does`, b3.now === `Next: ${w.next}` && J(b3.red) === J([`Continue: ${w.next}`]), J(b3)); await p.evaluate(() => openZip()); await p.waitForTimeout(300);
