@@ -647,9 +647,12 @@ function nextHere() {
   if (onScreen("zip")) return zipDue && !frozen ? "zipSave" : "stepNext";
   return null;      // the folder, the gate and the answer units paint their own one button
 }
+let painted = "";      // what the button said when Where am I? was last drawn
 function paintNext() {
   const id = nextHere(), way = $("intakeNext"), home = onScreen("zip") ? $("zipNextHome") : $("route"); if (way.previousElementSibling !== home) home.after(way);
   for (const x of ["toWho", "toZip", "zipSave", "stepNext"]) { const b = $(x); if (!b) continue; const red = x === id; GLW.need(b, red ? "need" : ""); b.classList.toggle("quiet", !red && x !== "zipSave"); b.toggleAttribute("data-gl-primary", red); }
+  // Where am I? names the same step: read again as soon as the button changes, not at its next turn
+  const now = [id, id && $(id) ? $(id).textContent : ""].join(" "); if (now !== painted) { painted = now; GLW.where(); }
   // Who grades, once saved, is done: the line names the next step, as the red button does (R13)
   if (onScreen("who")) drawTasks(id === "toZip" ? "intake-zip" : "intake-who", id === "stepNext" && !frozen);
   if (onScreen("zip")) $("zipDo").textContent = `Press ${(id === "zipSave" ? $("zipSave") : $("stepNext") || { textContent: "Continue" }).textContent}.`;

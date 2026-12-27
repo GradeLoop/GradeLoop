@@ -38,6 +38,7 @@ const H = "(a) (5 points)", kit = (ask, instr = "") => ({
       { const sg = { signed_by: "A. Tester99", signed_at: "2026-12-27T19:00:00.000Z" }, html = GLC.agreementHTML(GLC.load(GLC.serialize(c)), sg); c.agreement = { ...(c.agreement || {}), ...sg, sha256: await GLC.sha256(html) }; await put(ex, "agreement.html", html); }
       await put(ex, "checkin.json", JSON.stringify(c, null, 2)); const pr = await o.getDirectoryHandle("hw99_prepared", { create: true }); for (const [k, v] of Object.entries(FILES)) await put(pr, k, v); }, [FILES, kind, KIND]);
     let KIND = null;      // null: a homework
+    await p.addInitScript(() => { const every = window.setInterval; window.setInterval = (f, ms, ...a) => ms === 6000 ? 0 : every(f, ms, ...a); });
     const until = async (fn, arg, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(120); } return false; };
     const json = (f, rel) => p.evaluate(async ([f, rel]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(f); const q = rel.split("/"); try { for (const x of q.slice(0, -1)) d = await d.getDirectoryHandle(x); return JSON.parse(await (await (await d.getFileHandle(q.at(-1))).getFile()).text()); } catch (e) { return null; } }, [f, rel]);
     const gateDone = () => until(() => document.querySelector("#gateList[data-gl-done]") && !document.querySelector("#sGate[data-gl-busy]"));
@@ -62,7 +63,7 @@ const H = "(a) (5 points)", kit = (ask, instr = "") => ({
       if (process.env.GL_SHOT) await p.screenshot({ path: process.env.GL_SHOT + f + "_1.png" });
       const dl = p.waitForEvent("download", { timeout: 20000 }); await p.click("#zipSave"); await dl; await until(() => /^Saved: /.test(document.getElementById("zipSaid").textContent)); await p.waitForTimeout(700); const c2 = await see();
       check(`S4 ${w.kind}: the zip saved: only Continue: ${w.next} is red, in the text, the button and Where am I?`, J(c2.red) === J([`Continue: ${w.next}`]) && c2.say === `Press Continue: ${w.next}.` && J(c2.ways) === J([`Continue: ${w.next}`]) && c2.go === `Continue: ${w.next}`, J(c2));
-      await until(w => (document.querySelector("#glwPanel .glw-nextline .glw-on") || {}).textContent === `(next: ${w})`, w.next, 9000);      // the panel redraws every 6 seconds
+      await until(w => (document.querySelector("#glwPanel .glw-nextline .glw-on") || {}).textContent === `(next: ${w})`, w.next, 1500);      // at once: the panel's own redraw, every 6 seconds, is off in this test
       const nx = await p.evaluate(() => (document.querySelector("#glwPanel .glw-nextline .glw-on") || {}).textContent); check(`S4b ${w.kind}: Where am I? names the next step as the button does`, nx === `(next: ${w.next})`, nx);
       if (process.env.GL_SHOT) await p.screenshot({ path: process.env.GL_SHOT + f + "_2.png" });
       await p.evaluate(() => show("who")); await p.waitForTimeout(300); const b3 = await see(); check(`S4c ${w.kind}: Who grades opened again after the zip: the steps line says Next: ${w.next}, as the red button does`, b3.now === `Next: ${w.next}` && J(b3.red) === J([`Continue: ${w.next}`]), J(b3)); await p.evaluate(() => openZip()); await p.waitForTimeout(300);
