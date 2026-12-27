@@ -1356,9 +1356,9 @@ async function publish() {
     if (stray.length) return stop("The student file could not be written. " + stray.join(", "), "stray-keys");
     if (bytes.length > GLPB.MAX_BYTES) return stop(`The student file would be ${(bytes.length / 1048576).toFixed(1)} MB, above the limit of 1 MB. Make the figures smaller, then publish again.`, "too-large");
     const qc = await readCheck(), never = qc && Array.isArray(qc.questions) ? qc.questions.filter(x => x.decision === "never send").flatMap(x => x.never_send_boxes || []) : [];
-    const layout = await GLPB.layoutOf(GLPB.examJson({ rec, meta, fingerprint, never })), was = await jsonAt("exam/exam.json");
+    const layout = await GLPB.layoutOf(GLPB.examJson({ rec, meta, fingerprint, never }));
     // answers already taken in sit in the old layout: a new one would cut them in the wrong places
-    if (was && was.layout !== layout.layout && await bytesAt(root, "identity/submissions.json")) return stop("Students have already handed in files for this version, so the layout cannot change now.", "layout-in-use");
+    if (await GLW.layoutInUse(root, layout.layout)) return stop(GLW.LAYOUT_IN_USE, "layout-in-use");
     const name = GLPB.packageName(meta), pub = await root.getDirectoryHandle("publish", { create: true }), ex = await root.getDirectoryHandle("exam", { create: true }), qd = await ex.getDirectoryHandle("questions", { create: true });
     for (const [i, c] of PUBIMG.entries()) await putFile(qd, GLI.qid(i) + ".png", await new Promise(r => c.toBlob(r, "image/png")));
     await putFile(ex, "exam.json", JSON.stringify(layout, null, 2) + "\n"); await putFile(pub, name, bytes);

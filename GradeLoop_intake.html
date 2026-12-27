@@ -805,7 +805,9 @@ async function resumeFromZip(files, m, same) {
   }
   await step({ step: "resumed", at: new Date().toISOString(), by: byName(), version: m.version, made_by: m.made_by, result: same ? "same exam folder" : "restored" });
   if (!same) await certifyNow(m.version);
-  if (files["gradeloop/print_record.json"]) {
+  // A homework or a lab is published, not printed: no question about papers, and its layout is never written from a zip. The
+  // folder keeps what was published; a new folder goes on to Publish, which makes the same layout again (0125, item 1)
+  if (files["gradeloop/print_record.json"] && !isWork()) {
     const pr = JSON.parse(dec(files["gradeloop/print_record.json"])), st = files["gradeloop/steps.json"] ? JSON.parse(dec(files["gradeloop/steps.json"])).steps || [] : [];
     const printed = st.filter(x => x.step === "print_file").at(-1);
     $("givenSay").textContent = `Printed on ${printed ? new Date(printed.at).toLocaleDateString() : "an earlier day"}, ${GLW.count((pr.booklets || []).length, "booklet")}.`;
@@ -815,12 +817,15 @@ async function resumeFromZip(files, m, same) {
 }
 $("givenToStudents").querySelectorAll("[data-answer]").forEach(b => b.onclick = () => inTurn(async () => {
   const yes = b.dataset.answer === "yes";
+  if (yes && await printRefused()) return;
   if (yes) { await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: await madeByNow(), result: "yes" }); await restorePrint();
     $("givenNext").innerHTML = `The print record is restored. GradeLoop goes on at Exam day: <a href="GradeLoop_checkin.html#board">your board</a>. Printing again needs a deliberate choice. Papers already given to students would no longer match a new print.`; $("givenNo").classList.add("hide"); }
   else { $("givenNo").classList.remove("hide"); $("givenNext").textContent = "Keep that print, or go back to Proof to make a new one."; }
 }));
+// Yes and Keep that print write the zip's layout: never over another one that student work already sits in; then nothing is written
+async function printRefused() { if (!(await GLW.layoutInUse(root, zipNow.print.layout))) return false; $("givenNext").innerHTML = `<span class="err">${esc(GLW.LAYOUT_IN_USE)}</span>`; return true; }
 async function restorePrint() { const ex = await root.getDirectoryHandle("exam", { create: true }); await GLW.writeFile(ex, "exam.json", JSON.stringify(zipNow.print, null, 2)); }
-$("keepPrint").onclick = () => inTurn(async () => { await restorePrint(); await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: await madeByNow(), result: "no: kept the print" }); $("givenNext").innerHTML = `The print record is kept. <a href="GradeLoop_checkin.html#board">Your board</a> shows what comes next.`; });
+$("keepPrint").onclick = () => inTurn(async () => { if (await printRefused()) return; await restorePrint(); await step({ step: "given_to_students", at: new Date().toISOString(), by: byName(), version: await lastVersion(), made_by: await madeByNow(), result: "no: kept the print" }); $("givenNext").innerHTML = `The print record is kept. <a href="GradeLoop_checkin.html#board">Your board</a> shows what comes next.`; });
 const madeByNow = () => GLI.madeBy(p => fetch(p, { cache: "no-store" }).then(x => x.arrayBuffer()).then(a => new Uint8Array(a)), (window.GL_VERSION || {}).version || "");
 let backFrom = null;
 const askBack = from => { backFrom = from; $("backToProofAsk").classList.remove("hide"); $("backToProofAsk").scrollIntoView({ block: "center" }); };

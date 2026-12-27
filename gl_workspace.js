@@ -1053,6 +1053,17 @@
   // exam (course, title, term). An assistant grader package carries it in package.json. It must never hold student information.
   let projH = null, projKind = null, projEditing = false;
   const projBase = BROWSER ? document.title : "", titleOf = t => workSeen ? workText(t) : t;
+  // Would writing this layout to exam\exam.json take away the one that student work already sits in? True when the folder holds
+  // another layout (a file with none, or one that cannot be read, counts as another) and work is in: submissions, or scans.
+  // The one rule for Publish and for a zip chosen again on Bring in (rulings of 27 December 2026, 01:25)
+  const LAYOUT_IN_USE = "Students have already handed in work for this version, so the layout cannot change now.";
+  async function layoutInUse(root, layout) {
+    if (!(await fileOf(root, "exam", "exam.json"))) return false;
+    const was = await jsonOf(root, "exam", "exam.json"); if (was && was.layout && was.layout === layout) return false;
+    for (const f of [["identity", "submissions.json"], ["identity", "matches.csv"], ["output", "record.json"]]) if (await fileOf(root, ...f)) return true;
+    const pdfIn = async d => { for await (const [n, h] of d.entries()) if (h.kind === "directory" ? await pdfIn(h) : /\.pdf$/i.test(n)) return true; return false; }, sc = await dirOf(root, "scans");
+    return !!sc && pdfIn(sc);
+  }
   async function project(h) {
     if (!h) return { name: "", set: false };
     const p = await jsonOf(h, "project.json"); if (p && String(p.name || "").trim()) return { name: String(p.name).trim(), set: true };
@@ -1178,6 +1189,7 @@
     [/It holds your files, GradeLoop's records about this exam and booklet codes;/g, "It holds your files and GradeLoop's records about this assignment;"], [/could not record it in the exam folder/g, "could not record it in the assignment folder"],
     [/This zip is for another exam\./g, "This zip is for another assignment."], [/\bgave you for this exam\b/g, "gave you for this assignment"], [/This is the exam GradeLoop gave you, unchanged/g, "This is the assignment GradeLoop gave you, unchanged"],
     [/The zip holds your exam, solutions and rubric/g, "The zip holds your assignment, solutions and rubric"], [/GradeLoop's records about this exam:/g, "GradeLoop's records about this assignment:"], [/never by copying the exam folder/g, "never by copying the assignment folder"],
+    [/the approval and the print record\./g, "the approval and, once you have published it, the record of what you published."], [/the zip's own exam, solutions and rubric again/g, "the zip's own assignment, solutions and rubric again"],
     [/This exam folder already holds an exam record\. Register a new exam from the check-in/g, "This folder already holds an assignment. Register a new assignment from the check-in"],
     [/^The exam$/g, "The assignment"], [/^Your exam$/g, "Your assignment"], [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/\bReading the exam folder/g, "Reading the assignment folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
     [/\bRequired unless you switch it off there\./g, "Always on for a homework or lab."], [/\(required unless you switch it off there\)/g, "(always on for a homework or lab)"], [/it holds this exam's questions/g, "it holds this assignment's questions"],
@@ -1459,7 +1471,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();
