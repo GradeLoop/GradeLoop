@@ -172,6 +172,11 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   const GLP = require(path.join(ROOT, "gl_prices.js"));
   check("G10a gl_prices.js: every price has checked and source; it is one of GradeLoop's own files", Object.values(GLP.PRICES).every(v => Object.values(v).every(e => e.checked && /^https:/.test(e.source)))
     && JSON.parse(read("gl_files.json")).includes("gl_prices.js") && GLP.price("anthropic", "claude-opus-5-5") && !GLP.price("bedrock", "us.example"));
+  { const wt = require(path.join(ROOT, "gl_workspace.js")).workText, want = { "GradeLoop checks it and keeps a copy in this exam's folder.": "GradeLoop checks it and keeps a copy in this assignment's folder.", "Reading the exam folder\u2026": "Reading the assignment folder\u2026", "GradeLoop Typeset": "GradeLoop: Publish", "Homework 1 | GradeLoop Typeset": "Homework 1 | GradeLoop: Publish",
+      "not changed: 3 no exam.": "not changed: 3 not handed in.", "Nothing is sent. Required unless you switch it off there.": "Nothing is sent. Always on for a homework or lab.", "(it holds this exam's questions)": "(it holds this assignment's questions)" };
+    check("G14w an assignment's words for the lines of 26 December, 21:50; each old line is still what an exam's page says", Object.entries(want).every(([a, b]) => wt(a) === b) && /keeps a copy in this exam's folder/.test(read("GradeLoop_intake.html")) && /Required unless you switch it off there\./.test(read("GradeLoop_reader.html")) && /<title>GradeLoop Typeset<\/title>/.test(read("GradeLoop_print.html")) && /it holds this exam's questions/.test(read("GradeLoop_print.html")), Object.keys(want).map(wt)); }
+  { const C = require(path.join(ROOT, "gl_checkin.js")), all = Object.entries(C.MODELS).filter(([s]) => GLP.PRICES[s]), b = GLP.price("bedrock", C.MODELS.bedrock);
+    check("G10b every model the check-in offers has a price, so AI assistance can name a cost; Bedrock's is the one for a US geographic profile", all.length === 2 && all.every(([s, m]) => GLP.price(s, m)) && b.input_per_mtok === 5.5 && b.output_per_mtok === 27.5 && b.source === GLP.PRICE_PAGE.bedrock, C.MODELS); }
 
   // ------------------------------------------------------------------ G6, G9 (from the pages' source; walked by the Certifier)
   const ret = read("GradeLoop_return.html"), gr = read("GradeLoop_grade.html");

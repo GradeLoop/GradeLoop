@@ -10,7 +10,11 @@
       "claude-opus-4-8": { input_per_mtok: 5, output_per_mtok: 25, checked: "21 December 2026", source: "https://platform.claude.com/docs/en/about-claude/pricing" },
       "claude-sonnet-5-5": { input_per_mtok: 2, output_per_mtok: 10, checked: "21 December 2026", source: "https://platform.claude.com/docs/en/about-claude/pricing" },
     },
-    bedrock: {},
+    // a "us." model is a US geographic profile: AWS's table "Geo and In-region Cross-region Inference", not "Global", which costs
+    // less. The price is the same in us-west-2, us-east-1 and us-east-2 (read on the page, the Anthropic tab).
+    bedrock: {
+      "us.anthropic.claude-opus-4-8": { input_per_mtok: 5.5, output_per_mtok: 27.5, checked: "26 December 2026", source: "https://aws.amazon.com/bedrock/pricing/" },
+    },
   };
   const PRICE_PAGE = { anthropic: "https://platform.claude.com/docs/en/about-claude/pricing", bedrock: "https://aws.amazon.com/bedrock/pricing/" };
   const price = (service, model) => (PRICES[service] && PRICES[service][String(model || "").trim()]) || null;

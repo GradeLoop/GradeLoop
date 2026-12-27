@@ -346,7 +346,7 @@ async function makeReturns() {
   $("prog").classList.add("hide"); $("done").classList.remove("hide");
   $("doneHead").textContent = PARTLY ? `${toReturn.length} returns made (partly graded)` : "Ready to return";
   $("doneText").innerHTML = `<span class="ok">${toReturn.length} ${isWork() ? "graded assignments" : "graded exams"}</span> in <code>${some ? "return\\" + to.name : "return"}</code>, one PDF per student, named by student number and name, plus <code>grades.csv</code>: ${count.graded} graded, ${count.partial} partly graded, ${count.no_exam} ${isWork() ? "with no file handed in" : "with no exam"}.`; if (some) { ONLY = null; $("againLine").classList.add("hide"); } RETALL = false;
-  log(`returns written: ${toReturn.length}; grades.csv rows ${people.length} (${count.graded} graded, ${count.partial} partial, ${count.no_exam} no exam)`);
+  log(`returns written: ${toReturn.length}; grades.csv rows ${people.length} (${count.graded} graded, ${count.partial} partial, ${count.no_exam} ${isWork() ? "not handed in" : "no exam"})`);
   lmsOut(ret, some ? to : null);
 }
 </script>
