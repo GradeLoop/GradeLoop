@@ -21,6 +21,9 @@ const LIST = 'student_id,name,section\n990000001,"O\'Testfam, Priyanka Anne",A\n
   const y = run(yes, true), z = run(no, false);
   check(`M1 a first name, a last name, a full name or an ID on the list is found: any case, accents aside, run together, or with dashes and spaces (${yes.length} samples)`, !y.length, J(y));
   check(`M2 ordinary words and mathematics are not: "will", "an" and "do" are names only with a capital letter (GLN.COMMON in gl_class_match.js, the published list; ${no.length} samples)`, !z.length, J(z));
+  const own = ["priyanka", "Priyanka", "PRIYANKA", "Holt", "holt", "O'Testfam", "o\u2019testfam", "M\u00fcller", "jose", "will", "Will", "Birch-Holt", "PriyankaAnne", "do"].flatMap(w => ["'", "\u2019", "\u2018"].map(q => `the figure is ${w}${q}s work`)).concat(["PRIYANKA'S PLOT", "priyanka\u2019s.", "(Holt's)"]), w2 = run(own, true);
+  const not = run(["the function's value", "it's a stage", "Kirchhoff's law", "the willow's leaf", "the stage's gain", "holtz's coil", "let's see"], false);
+  check(`M4 a first or last name followed by 's, with a straight or a curly apostrophe, is found in any case, a common word and a two-letter name too (${own.length} samples); other words with 's are not`, !w2.length && !not.length, J([w2, not]));
   check(`M2b the published list of common words (${GLN.COMMON.size}) is used as it is written: each word counts with a capital letter and not without`, [...GLN.COMMON].every(w => { const l = GLN.parse(`student_id,name\n990000001,"Zzztest, ${w}"`), W = w[0].toUpperCase() + w.slice(1); return w.length > 1 && !GLN.matches(`x ${w} y`, l) && GLN.matches(`x ${W} y`, l); }));
   check("M3 a list that is empty, has no people, lacks a column, has a person with no name or is cut short is not usable", ["", "\n", "student_id,name\n", "id,who\n990000001,A", "student_id,name\n990000001,", 'student_id,name\n990000001,"Testfam, A'].every(t => GLN.parse(t) === null)); }
 
