@@ -1054,15 +1054,16 @@
   let projH = null, projKind = null, projEditing = false;
   const projBase = BROWSER ? document.title : "", titleOf = t => workSeen ? workText(t) : t;
   // Would writing this layout to exam\exam.json take away the one that student work already sits in? True when the folder holds
-  // another layout (a file with none, or one that cannot be read, counts as another) and work is in: submissions, or scans.
+  // another layout (a file with none, or one that cannot be read, counts as another) and work is in: submissions, matches, Sort and match's record, answers sorted into output, or a PDF in scans (01:45).
   // The one rule for Publish and for a zip chosen again on Bring in (rulings of 27 December 2026, 01:25)
   const LAYOUT_IN_USE = "Students have already handed in work for this version, so the layout cannot change now.";
   async function layoutInUse(root, layout) {
     if (!(await fileOf(root, "exam", "exam.json"))) return false;
     const was = await jsonOf(root, "exam", "exam.json"); if (was && was.layout && was.layout === layout) return false;
     for (const f of [["identity", "submissions.json"], ["identity", "matches.csv"], ["output", "record.json"]]) if (await fileOf(root, ...f)) return true;
-    const pdfIn = async d => { for await (const [n, h] of d.entries()) if (h.kind === "directory" ? await pdfIn(h) : /\.pdf$/i.test(n)) return true; return false; }, sc = await dirOf(root, "scans");
-    return !!sc && pdfIn(sc);
+    const pdfIn = async d => { for await (const [n, h] of d.entries()) if (h.kind === "directory" ? await pdfIn(h) : /\.pdf$/i.test(n)) return true; return false; };
+    for (const n of ["scans", "output"]) { const d = await dirOf(root, n); if (d && await pdfIn(d)) return true; }
+    return false;
   }
   async function project(h) {
     if (!h) return { name: "", set: false };
