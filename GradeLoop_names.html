@@ -317,11 +317,11 @@ function heldBox() {
 
 // ---------------------------------------------------------------- the class list, for typed answers (E155, G20)
 // Each typed answer is compared with the class list (gl_class_match.js), beside the local model's check; a match with either
-// is held. The student's own text is compared (submissions\typed\<number>.json), not a reading of its picture. What is kept is
+// is held; so is an answer with a label that points to a person, such as "Partner:" (E156, G22). The student's own text is compared (submissions\typed\<number>.json), not a reading of its picture. What is kept is
 // that it was compared, with which list (12 signs of its SHA-256), and whether it matched: never whom. The list stays in this
 // page's memory. Without a usable list, or without the typed text, a typed answer is not checked, and so is never sent.
 let CLASS = null, classWhy = "";
-const MATCHED = "matches the class list";
+const MATCHED = "matches the class list", LABEL = "has a label for a name";
 async function classLoad() {
   CLASS = null; classWhy = ""; if (!Q.some(GLW.typedBox)) return;
   if (!examFolder) { classWhy = "Open the assignment folder, not its grading folder: the class list is needed for typed answers."; return; }
@@ -338,7 +338,7 @@ async function typedText(i, ex) {
 // compared with the list as it is now; false when it cannot be
 async function classCompare(i, ex, local) {
   const t = CLASS ? await typedText(i, ex) : null; if (t === null) return false;
-  local.found = [...(local.found || []).filter(x => x !== MATCHED), ...(GLN.matches(t, CLASS.list) ? [MATCHED] : [])]; local.class_list = CLASS.id; return true;
+  local.found = [...(local.found || []).filter(x => x !== MATCHED && x !== LABEL), ...(GLN.matches(t, CLASS.list) ? [MATCHED] : []), ...(GLN.labels(t) ? [LABEL] : [])]; local.class_list = CLASS.id; return true;
 }
 // the class list changed after an answer was checked: compared again on opening, without the local model
 async function classAgain() {

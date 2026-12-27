@@ -652,7 +652,7 @@
   // decided by a person. The one rule for Check for names, AI assistance and Where am I?
   const checkedForNames = (b, a) => !!a && !!(a.cleared || (a.local && (!typedBox(b) || a.local.class_list)));
   // why an answer is held, from what was found (a.local.found): what the local model saw, or a rule of GradeLoop's own, in its words
-  const sawWords = f => f === "matches the class list" ? f : `the check on this computer saw ${f}`;
+  const sawWords = f => /^(matches the class list|has a label for a name)$/.test(f) ? f : `the check on this computer saw ${f}`;
   // the note beside the answer on Grade; "" for an answer never held, or cleared as a false alarm
   function heldNote(a) {
     const h = heldInfo(a); if (!h || h.state === "cleared") return "";

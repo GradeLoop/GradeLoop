@@ -1,8 +1,10 @@
-// GradeLoop: does a typed answer name someone on the class list? (E155, G20; 26 December 2026.) Used by Check for names, on
+// GradeLoop: does a typed answer name someone on the class list (E155, G20), or hold a label that points to a person (E156, G22)?
+// Used by Check for names, on
 // the instructor's computer, beside the local model's check. The class list and what matched stay in this function's caller:
 // it returns yes or no, never a name. No request is made here.
 //
 //   parse(csvText)      classlist.csv -> { people: [{ words, joined, ids }] }, or null when it is missing, empty or unreadable
+//   labels(text)        true when the text holds a label such as "Name:" or "Partner", whatever stands beside it (LABELS, below)
 //   matches(text, list) true when the text holds a first name, a last name, a full name or an ID of anyone on the list
 //
 // A name counts as a whole word, in any case, accents aside. A name of two letters, or one that is also an ordinary word
@@ -58,6 +60,24 @@
       || p.joined.some(j => { for (const g of glued) if (g.includes(j)) return true; return false; })
       || (p.id.length >= 5 && digits.includes(p.id)));
   }
-  const GLN = { parse, matches, COMMON };
+  // LABELS: the published list (order 1842 and the ruling of 19:05, 26 December 2026). Any case, as whole words.
+  // WHEREVER: Partner(s), Student ID, SID and ID number point to a person wherever they stand. The others are also ordinary words of
+  // a homework ("the name of the function", "worked with matrices"), so they count as a label with a colon or a dash after them,
+  // at the start of a line, or before a word with a capital letter; "Name" also after "my", "his" and the like, and not before
+  // an equals sign (code) or when it goes on "of", "for", "each"... An email address itself counts too.
+  const LABELS = ["Name", "Partner", "Partners", "Student ID", "SID", "ID number", "Email", "E-mail", "Worked with", "Group members", "Teammate", "Lab partner"];
+  const WHEREVER = /(?<![\p{L}\p{N}])(?:partners?|student[\s_-]*ids?|sid|id[\s_-]*(?:numbers?|nos?\.))(?![\p{L}\p{N}])/iu, ADDRESS = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}/i;
+  const OTHERS = String.raw`(?:lab[\s_-]*partners?|e[\s\-\u2010-\u2015]?mails?|worked[\s_]+with|group[\s_-]*members?|team[\s-]?mates?|names?)`, L0 = String.raw`(?<![\p{L}\p{N}_])`, L1 = String.raw`(?![\p{L}\p{N}_])`;
+  const COLON = new RegExp(L0 + OTHERS + String.raw`\s*[:\uFF1A\u2013\u2014-]`, "iu");
+  const LINE = new RegExp(String.raw`^[\s>*#\d.()\[\]\-\u2022]*(?:(?:full|first|last|student|family|given|preferred|my|our)\s+)*` + OTHERS + L1 + String.raw`(?!\s*=)(?!\s+(?:of|for|each|every|all|any|the|these|those|two|three|one|a|an|that|which)\b)`, "imu");
+  const MINE = /(?<![\p{L}])(?:my|our|his|her|their|your|student'?s?|partner'?s?)\s+(?:(?:full|first|last|family|given|preferred)\s+)?names?(?![\p{L}\p{N}_])(?!\s*=)/iu;
+  const THEN_CAPITAL = new RegExp(L0 + OTHERS + String.raw`\s+(?=(\S+))`, "giu"), NOT_A_PERSON = /(?:^|[^\p{L}])(?:the|a|an|variable|function|file|field|class|method|parameter|column|same|new|this|that)\s+$/iu;
+  function labels(text) {
+    const t = String(text || "").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "").replace(/\\(?!text|mathrm|textbf|emph)[a-zA-Z]+/g, " ");
+    if (WHEREVER.test(t) || ADDRESS.test(t) || COLON.test(t) || LINE.test(t) || MINE.test(t)) return true;
+    for (const m of t.matchAll(THEN_CAPITAL)) if (/^\p{Lu}\p{L}/u.test(m[1]) && !NOT_A_PERSON.test(t.slice(0, m.index))) return true;
+    return false;
+  }
+  const GLN = { parse, matches, labels, LABELS, COMMON };
   if (typeof module !== "undefined" && module.exports) module.exports = GLN; else root.GLN = GLN;
 })(typeof window !== "undefined" ? window : globalThis);

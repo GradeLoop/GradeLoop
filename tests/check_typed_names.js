@@ -1,5 +1,5 @@
 // Typed work: the check for names cannot be switched off, and each typed answer is also compared with the class list
-// (E155, 26 December 2026; order 1205, G19 and G20). Steps: Check for names, AI assistance, Where am I?
+// (E155, 26 December 2026; order 1205, G19 and G20), and held for a label that points to a person (E156; order 1842, G22). Steps: Check for names, AI assistance, Where am I?
 //   node tests/check_typed_names.js       (Playwright, one worker; GL_CHROME=<path> runs it with that Chrome)
 // The homework, the class list (IDs start with 99) and the answers are invented. The local model and the AI provider are
 // stand-ins: every request is recorded, none leaves this computer, and the key is "INVENTED-NOT-A-KEY-0000". Serves this
@@ -7,15 +7,16 @@
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), http = require("http"), GLN = require("../gl_class_match.js");
+const PLAIN0 = "The gain is -200, so the output is inverted.";
 const ROOT = path.resolve(__dirname, ".."), PORT = 8833, B = `http://127.0.0.1:${PORT}/`, HW = "tn99_homework", EX = "tn99_exam", J = JSON.stringify;
 const DIGEST = "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc", MATCH = "matches the class list";
 let ok = 0, n = 0;
 const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL  ") + t + (c || !d ? "" : "  (" + d + ")")); };
 
 // ---------------------------------------------------------------- the comparison alone
-const LIST = 'student_id,name,section\n990000001,"O\'Testfam, Priyanka Anne",A\n990000002,"M\u00fcller-Testova, Will",A\n990000003,"Do, An",A\n990000004,"\u6d4b\u8bd5, \u5c0f\u660e",A\n';
+const LIST = 'student_id,name,section\n990000001,"O\'Testfam, Priyanka Anne",A\n990000002,"M\u00fcller-Testova, Will",A\n990000003,"Do, An",A\n990000004,"\u6d4b\u8bd5, \u5c0f\u660e",A\n990000005,"Birch-Holt, Jos\u00e9",A\n';
 { const L = GLN.parse(LIST), run = (S, want) => S.filter(t => GLN.matches(t, L) !== want);
-  const yes = ["thanks to priyanka", "PRIYANKA helped", "O'Testfam did this", "o\u2019testfam", "Priyanka Anne O'Testfam", "PriyankaAnne", "priyankaotestfam", "Will helped me", "An Do", "muller", "Testova", "\u5c0f\u660e", "990000001", "my ID: 990-000-002", "99 0000 003", "priyanka_o"];
+  const yes = ["thanks to priyanka", "PRIYANKA helped", "O'Testfam did this", "o\u2019testfam", "Priyanka Anne O'Testfam", "PriyankaAnne", "priyankaotestfam", "Will helped me", "An Do", "muller", "Testova", "\u5c0f\u660e", "990000001", "my ID: 990-000-002", "99 0000 003", "priyanka_o", "jose", "Jos\u00e9", "Holt", "birch and I"];
   const no = ["the current will do", "an ohm is a unit", "$\\min(x) + \\sin(x)$", "V = IR = 5 V", "9900 and 0001", "", "the gain is -200"];
   const y = run(yes, true), z = run(no, false);
   check(`M1 a first name, a last name, a full name or an ID on the list is found: any case, accents aside, run together, or with dashes and spaces (${yes.length} samples)`, !y.length, J(y));
@@ -23,9 +24,17 @@ const LIST = 'student_id,name,section\n990000001,"O\'Testfam, Priyanka Anne",A\n
   check(`M2b the published list of common words (${GLN.COMMON.size}) is used as it is written: each word counts with a capital letter and not without`, [...GLN.COMMON].every(w => { const l = GLN.parse(`student_id,name\n990000001,"Zzztest, ${w}"`), W = w[0].toUpperCase() + w.slice(1); return w.length > 1 && !GLN.matches(`x ${w} y`, l) && GLN.matches(`x ${W} y`, l); }));
   check("M3 a list that is empty, has no people, lacks a column, has a person with no name or is cut short is not usable", ["", "\n", "student_id,name\n", "id,who\n990000001,A", "student_id,name\n990000001,", 'student_id,name\n990000001,"Testfam, A'].every(t => GLN.parse(t) === null)); }
 
+// ---------------------------------------------------------------- the labels alone (G22)
+{ const ORDER = ["Name", "Partner", "Partners", "Student ID", "SID", "ID number", "Email", "E-mail", "Worked with", "Group members", "Teammate", "Lab partner"];
+  const S = GLN.LABELS.flatMap(l => [l, l + ":", l.toLowerCase(), l.toUpperCase() + ":", l + " bobbo", l + ": bobbo", l + " Bobbo", `We finished. ${l} Bobbo`, `The gain is -200.\n${l}: bobbo`, `The gain is -200.\n${l} bobbo`, `The gain is -200. ${l}: bobbo`]), miss = S.filter(t => !GLN.labels(t));
+  check(`G1 the published labels are the twelve ruled; each is found alone and with a nickname after it, in any case, with and without the colon, at the start of a line and after a space (${S.length} samples)`, J(GLN.LABELS) === J(ORDER) && !miss.length, J(miss));
+  const more = ["my name is bobbo", "reach me at bobbo@example.com", "Email - bobbo"], lost = more.filter(t => !GLN.labels(t)); check("G1b so are my name, an email address itself, and a dash after the label", !lost.length, J(lost));
+  const no = ["the name of the function", "The name of the function is gain.", "an ID of 5", "an inside diameter ID of 5 mm", "the function name f is short", "the variable name Vout is used", "Name three laws.", "Name the three laws.", "filename: x", "a side of 5 mm", 'name = "x"', "the email server is slow", "we worked with matrices", "a function that sends an email", "all group members of the ring", "the drain current I_D = 5 mA", PLAIN0], wrong = no.filter(t => GLN.labels(t));
+  check(`G2 the same words used as ordinary words are not labels (${no.length} samples)`, !wrong.length, J(wrong)); }
+
 const png = b => fs.readFileSync(path.join(ROOT, "tests", "check_for_names", "set2", b + ".png")).toString("base64"), PIC = png("B06");
-const CLASS = 'student_id,name,section\n990000001,"Testfam1, Testgiv1",A\n990000002,"Testfam2, Testgiv2",A\n990000003,"Testfam3, Testgiv3",A\n', PLAIN = "The gain is -200, so the output is inverted.";
-const TEXT = { 1: "I worked with testgiv2 on this.", 2: "As Testfam3 said, the gain is -200.", 3: "Testgiv1 Testfam1 and I found -200.", 4: "990 000 002 is my number.", 5: "Outsider99 helped me.", 6: PLAIN };
+const CLASS = 'student_id,name,section\n990000001,"Testfam1, Testgiv1",A\n990000002,"Testfam2, Testgiv2",A\n990000003,"Testfam3, Testgiv3",A\n', PLAIN = PLAIN0;
+const TEXT = { 1: "It was testgiv2 and I together.", 2: "As Testfam3 said, the gain is -200.", 3: "Testgiv1 Testfam1 and I found -200.", 4: "990 000 002 is my number.", 5: "Outsider99 helped me.", 6: PLAIN };
 (async () => {
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".md": "text/markdown", ".svg": "image/svg+xml", ".wasm": "application/wasm" };
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(decodeURIComponent(q.url.split("?")[0]))); if (q.method !== "GET" || !f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
@@ -107,6 +116,13 @@ const TEXT = { 1: "I worked with testgiv2 on this.", 2: "As Testfam3 said, the g
     await p.click('[data-clear="0|6"]'); await p.waitForTimeout(300); await open("GradeLoop_names.html"); check("C10 an answer a person cleared stays cleared", (await answers())[6].cleared === true && !(await answers())[6].held);
     await p.evaluate(async d => { const h = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(d)).getDirectoryHandle("grading")).getDirectoryHandle("ai"), f = await h.getFileHandle("q00.json"), j = JSON.parse(await (await f.getFile()).text()); j.answers = { 6: { local: { model: "qwen2.5vl:7b", at: "2026-12-20T09:00:00Z", found: [] } } }; const w = await f.createWritable(); await w.write(JSON.stringify(j)); await w.close(); }, HW);
     const r2 = await tryRead(HW); check("C11 an answer checked by the local model but never compared with the class list is not sent", r2.sent === 0 && /6 typed answers have not been checked/.test(r2.said), J(r2));
+
+    // ---------------------------------------------------------------- G22: a label is held, with a name beside it or not
+    const LAB = { 1: "The gain is -200.\nPartner:", 2: "worked with bobbo on this", 3: "Name bobbo\nThe gain is -200.", 4: "Student ID", 5: "The name of the function is gain, an ID of 5.", 6: "e-mail: bobbo" };
+    for (const [k, t] of Object.entries(LAB)) await put(HW, `submissions/typed/${k}.json`, J({ text: { q00: t } })); await put(HW, "classlist/classlist.csv", CLASS); await drop(HW, "grading/ai/q00.json");
+    local.length = 0; online.length = 0; model = () => []; await open("GradeLoop_names.html"); await run(); const G = await answers(), shown = await p.evaluate(() => document.body.innerText);
+    check("G3 the local model saw nothing: the five answers with a label are held, each with the ruled reason, and the ordinary use of name and ID is not", await heldNow() === "1,2,3,4,6" && ["1", "2", "3", "4", "6"].every(k => G[k].held_reason === "has a label for a name") && shown.includes("has a label for a name"), J(G));
+    const r4 = await tryRead(HW); check("G4 only the answer without a label is sent, and no sample text is in any request or kept file", r4.sent === 1 && !/bobbo|Partner:|worked with/i.test(online.map(x => JSON.parse(x).messages.flatMap(m => m.content.filter(c => c.type === "text").map(c => c.text)).join("")).join() + local.map(x => x.body.replace(/"images":\[[^\]]*\]/, "")).join() + J(await read(HW, "grading/ai/q00.json"))), J(r4));
 
     // ---------------------------------------------------------------- a handwritten exam is as before
     await open("GradeLoop_names.html", EX); const s2 = await sw(); check("E1 a handwritten exam keeps its switch, off as it was left", s2.seen && !s2.on && /Off:/.test(s2.text), J(s2));
