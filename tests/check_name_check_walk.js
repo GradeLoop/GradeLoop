@@ -4,7 +4,7 @@
 // A homework of one typed question and eight answers, in the browser's private storage; invented, with invented students. The local
 // model is a stand-in and no request leaves the page. Serves this folder on http://127.0.0.1:8838, GET only. Ends with PASS or FAIL.
 "use strict";
-const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), http = require("http"), W = require("../gl_workspace.js");
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), http = require("http"), W = require("../gl_workspace.js"), GC = require("../gl_checkin.js");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8838, B = `http://127.0.0.1:${PORT}/`, HW = "ENG99_NameCheckWalkWithAVeryLongFolderName_WQ2027_OFF", J = JSON.stringify;
 const DIGEST = "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc";
 let ok = 0, n = 0; const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL  ") + t + (c || d === undefined ? "" : "  (" + (typeof d === "string" ? d : J(d)).slice(0, 1200) + ")")); };
@@ -82,6 +82,17 @@ const TEXT = { 1: "The gain is -200.", 2: "testgiv2 and I found it.", 3: "Partne
     check("N7 when it is done, the lines above read as finished, with one question written as one", e1.est === "8 answers checked." && e1.prog === "" && /8 assignments, 1 question, 8 answers\.$/.test(e1.line) && e1.sum === "8 of 8 answers checked, 4 held back (below).", e1);
     check("N8 Where am I?'s button names the next step, the page's own, and the blank boxes' buttons are gone", !e1.ask && !!e1.next && e1.go === e1.next && /^Continue: /.test(e1.go), e1);
     const L1 = await lines(), at = t => L1.find(x => x.t === t) || {};
+    const seen1 = await p.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
+    check("N7b and nothing in view still speaks of a check to come: no blank-box part, no estimate, no \"starts by itself\"", !/look blank|Answers to check|starts by itself|about \d+ (second|minute)/.test(seen1), seen1.slice(0, 900));
+    // the next step after the check, from the one line in examStatus (ruling of 27 December, 08:05): AI on, AI off, and all graded without it
+    const four = async (ai, graded) => { const c = JSON.parse(ck); c.services.ai_grading = ai; const sg = { signed_by: "A. Tester99", signed_at: "2026-12-26T19:00:00.000Z" }; const html = GC.agreementHTML(GC.load(J(c)), sg); c.agreement = { ...(c.agreement || {}), ...sg, sha256: await GC.sha256(html) }; await put("checkin.json", J(c)); await put("agreement.html", html);
+      await put("grading/results/q00.csv", "exam,b,c,d,e,f,g,items\n" + (graded ? Object.keys(TEXT).map(k => `${k},,,,,,,i1\n`).join("") : ""));
+      await open("GradeLoop_names.html"); return p.evaluate(async dir => { const h = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir), S = await GLW.examStatus(h), rd = S.items.find(x => x.id === "reader"), t = q => (document.querySelector(q) || {}).textContent || ""; return { next: S.next && S.next.id, opt: !!rd.optional, here: GLW.hereStep(S, S.path), line: GLW.hereLine(S).replace(/<[^>]+>/g, ""), open: S.items.filter(x => !x.done).map(x => x.id), list: (([...document.querySelectorAll("#glwPanel .glw-list li")].find(e => e.querySelector(".glw-tag-next")) || document).querySelector("a") || {}).textContent, go: t("#glwGo"), red: t("#stepNext") }; }, HW); };
+    const on = await four(true, false), off = await four(false, false), all = await four(true, true); await four(true, false);
+    const says = (x, id, name, t) => x.next === id && x.here === id && x.list === t && x.line.includes(name) && x.go === "Continue: " + name && x.red === x.go;
+    check("N8b with AI suggestions on, the list, the line, the panel's button and the page's own all say AI assistance next", says(on, "reader", "AI assistance", "AI assistance") && !on.opt, on);
+    check("N8c with AI suggestions off, all four say Grade", says(off, "grade", "Grade", "Grading"), off);
+    check("N8d every answer graded without the AI: AI assistance is not asked for any more; Return is next", all.next === "return" && all.here === "return" && all.opt, all);
     check("N9 Where am I? says 4 held back, and not that names were found", at("Check for names").d === "8 checked; 4 held back", L1);
     check("N6 the solutions and rubrics never carry may hold names; the answers' own steps do", (L1.find(x => /[Ss]olutions and rubrics/.test(x.t)) || {}).tag === "no names" && at("Grading").tag === "may hold names", L1);
 
@@ -97,6 +108,17 @@ const TEXT = { 1: "The gain is -200.", 2: "testgiv2 and I found it.", 3: "Partne
     await p.click('[data-clear="0|3"]'); await until(() => document.querySelector('[data-gl-held="cleared"]'));
     await open("GradeLoop_reader.html"); const h3 = await rows(), r1 = await p.evaluate(() => { const P = planWork("read", [0], false); return { work: P.work.map(w => w.ex), next: document.querySelector("#qrows tr td:last-child").textContent, held: document.querySelectorAll("#held [data-gl-waiting]").length }; });
     check("N10c AI assistance has the same list and the same switch, and would send the cleared answer and none that is kept out", J(h3.map(x => x.state)) === J(["out", "cleared", "out", "out"]) && J(r1.work) === J(["1", "3", "4", "5", "8"]) && r1.next === "Read it" && !r1.held, [h3.map(x => x.state), r1]);
+    // ---------------------------------------------------------------- E161: what is needed now in view, the rest once under Details, closed
+    const fold = () => p.evaluate(() => { const d = [...document.querySelectorAll("details[data-gl-why]")], vis = e => !!e && e.checkVisibility(), m = document.getElementById("more"), id = x => document.getElementById(x); return { n: d.length, open: m.open, last: m.nextElementSibling.tagName, log: m.contains(id("log")) && !vis(id("log")), text: document.body.innerText.replace(/\s+/g, " "), all: m.textContent.replace(/\s+/g, " "),
+      in: [...m.querySelectorAll("[id]")].map(e => e.id), red: [...document.querySelectorAll("button.need")].filter(vis).map(e => e.textContent)}; });
+    const f1 = await fold();
+    check("E161a AI assistance: one Details, closed, at the bottom; the steps, the key's paragraph, the test, the record of use and the log are in it", f1.n === 1 && !f1.open && f1.last === "FOOTER" && f1.log && ["keyForget", "test", "again", "recordBox"].every(x => f1.in.includes(x)) && /never written to a file/.test(f1.all) && !/never written to a file|Write and approve the rubric/.test(f1.text), f1);
+    check("E161b AI assistance keeps in view: when the key is forgotten, the institution's approval, the table, the held answers", /The key is forgotten when you close GradeLoop\. Use an AI provider your institution approves for this kind of student work\./.test(f1.text) && /Kept out/.test(f1.text) && /Read it/.test(f1.text), f1);
+    const own = await p.evaluate(async () => { const real = GLW.continueBar, out = []; for (const id of ["reader", "grade"]) { GLW.continueBar = async el => { el.innerHTML = '<button type="button" id="stepNext">Continue</button>'; return { id }; }; await continueHere(); out.push(!!document.getElementById("stepNext")); } GLW.continueBar = real; return out; });
+    check("E161e on AI assistance, Continue shows when the next step is another page, and not when it is this one", J(own) === J([false, true]), own);
+    await open("GradeLoop_names.html"); await until(() => document.querySelector("#held [data-gl-held]")); const f2 = await fold();
+    check("E161c Check for names: one Details, closed, at the bottom; how it works, what it needs, checking again and the log are in it", f2.n === 1 && !f2.open && f2.last === "FOOTER" && f2.log && ["checkAgain", "namesWhy", "worksOn", "localModel"].every(x => f2.in.includes(x)) && !/It needs Ollama|Its value is the record/.test(f2.text), f2);
+    check("E161d Check for names keeps in view: that it cannot be switched off, the count, the held answers and one red button", /cannot be switched off/.test(f2.text) && /8 of 8 answers checked/.test(f2.text) && /Kept out/.test(f2.text) && f2.red.length === 1, f2.red);
     check("N99 no page error, and nothing was asked of any other address", !errs.length && !other.length, [errs, other]);
   } catch (e) { check("the test ran to its end", false, e.message.slice(0, 700)); } finally { await b.close(); srv.close(); }
   console.log(`\n${ok === n ? "PASS" : "FAIL"}: ${ok} of ${n} checks`); process.exit(ok === n ? 0 : 1);

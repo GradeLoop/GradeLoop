@@ -192,7 +192,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     await p.fill("#key", KEY); for (const c of await p.$$("[data-q]")) await c.check(); await p.waitForTimeout(300);
     const sug2 = await p.evaluate(() => [document.getElementById("goSuggest").getAttribute("aria-disabled"), document.getElementById("goSuggest").dataset.why]);
     check("G7 (A2) once every AI-allowed question's rubric is approved (and the key typed), Suggest is pressable (the key typed and the questions ticked, as 1.3 asks)", sug2[0] === null, JSON.stringify(sug2));
-    await p.fill("#key", KEY); await p.evaluate(() => { window.__busy.length = 0; }); await p.click("#test"); await until(() => /Connected|answered|error/i.test(document.getElementById("testMsg").textContent) && document.getElementById("modelList").getAttribute("data-from") === "service", null, 20000);
+    await p.fill("#key", KEY); await p.evaluate(() => { window.__busy.length = 0; }); await p.evaluate(() => { document.getElementById("more").open = true; }); await p.click("#test"); await until(() => /Connected|answered|error/i.test(document.getElementById("testMsg").textContent) && document.getElementById("modelList").getAttribute("data-from") === "service", null, 20000);
     await until(() => !document.body.hasAttribute("data-gl-busy"), null, 20000);
     const busy2 = await p.evaluate(() => window.__busy), k0 = busy2.findIndex(x => x.from === "service");
     check("busy: the reader carries data-gl-busy=\"1\" while it fetches the model list, and loses it when the list is in",
@@ -256,7 +256,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     await resign({ prov: "anthropic" });
     anthropicOk = true;
     await open("GradeLoop_reader.html"); await openCase(); await until(() => document.querySelectorAll("[data-q]").length > 0 && !document.body.hasAttribute("data-gl-busy"));
-    await p.fill("#key", KEY); await p.check("#again");
+    await p.fill("#key", KEY); await p.evaluate(() => { document.getElementById("more").open = true; }); await p.check("#again");
     for (const [go, want] of [["#goRead", "Continue: Grade"], ["#goSuggest", "Continue: Grade"]]) {
       if (await p.evaluate(() => document.getElementById("v2").classList.contains("hide"))) { await p.click("#rDone"); await until(() => !document.getElementById("v2").classList.contains("hide")); }
       for (const c of await p.$$("[data-q]")) await c.check();
@@ -295,10 +295,10 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     for (const mode of ["ai", "reading", "suggesting"]) {
       await setAi(mode); await open("GradeLoop_reader.html"); await openCase();
       await until(() => document.querySelectorAll("[data-q]").length > 0 && !document.body.hasAttribute("data-gl-busy"));
-      await p.fill("#key", KEY); if (await p.$("#key2:visible")) await p.fill("#key2", KEY); await p.check("#again");
+      await p.fill("#key", KEY); if (await p.$("#key2:visible")) await p.fill("#key2", KEY); await p.evaluate(() => { document.getElementById("more").open = true; }); await p.check("#again");
       for (const c of await p.$$("[data-q]")) await c.check(); await p.waitForTimeout(300);
       const go = mode === "suggesting" ? "goSuggest" : "goRead", a0 = sent.anthropic.length;
-      await p.click("#test"); await until(() => /^Connected/.test(document.getElementById("testMsg").textContent), null, 20000); const a1 = sent.anthropic.length;
+      await p.evaluate(() => { document.getElementById("more").open = true; }); await p.click("#test"); await until(() => /^Connected/.test(document.getElementById("testMsg").textContent), null, 20000); const a1 = sent.anthropic.length;
       const grey = await p.evaluate(x => document.getElementById(x).getAttribute("aria-disabled"), go);
       await p.click("#" + go); await until(() => !document.getElementById("v3").classList.contains("hide")); await p.check("#cOk"); await p.waitForTimeout(300);
       const hold = await f9(); await p.evaluate(() => { document.getElementById("rText").textContent = ""; }); await p.click("#send"); await f11();

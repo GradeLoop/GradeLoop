@@ -95,9 +95,9 @@
     return id === "examday" && path && !path.includes("examday") ? "scan" : id;
   }
   // "You are here": the step of the first line still to do whose step is on the path (lines of steps off the path are
-  // skipped), or "done". AI assistance is optional in examStatus, so never its next line; on a path that has it, it comes
-  // before Grade until every answer is read and suggested. path null (an exam made before the check-in): every line
-  // counts, and AI assistance stays optional, as in 1.1.
+  // skipped), or "done". AI assistance on the path (the check-in's Grade with AI suggestions) is a step like the others, until
+  // every answer is graded; examStatus says so in the line itself, so the list, the button, "next:" and the loop agree (N8, ruling
+  // of 27 December 2026, 08:05). path null (an exam made before the check-in): every line counts, and it stays optional, as in 1.1.
   // The first line still to do that "You are here" stops on (hereStep's walk). When it is the solutions and rubrics, Continue
   // opens Grade, where they are made, not the step's own page (addendum 18, S2 and S4).
   function firstOpen(S, path) {
@@ -115,8 +115,6 @@
     }
     if (!at) return "done";
     if (atItem && atItem.id === "solutions") return at;               // scanned in, not put off and not approved: Grade, where they are made
-    const rd = ((S && S.items) || []).find(it => it.id === "reader");
-    if (at === "grade" && path && path.includes("reader") && rd && !rd.done) return "reader";
     return at;
   }
   // The loop, in its middle: the exam's name and "You are here" (the board's answer, hereStep). The name: for an exam
@@ -900,11 +898,11 @@
     // the kinds the check-in turned on (C9): with categorizing and suggesting off, a full reading is the whole step
     const use = ck && ck.grading && ck.grading.ai_use, kOn = k => !use || !use.scope || (use.scope !== "none" && use[k] && use[k].on !== false);
     const readOn = kOn("reading"), suggOn = kOn("categorizing") || kOn("suggesting");
-    // the ruling of 00:15 (G12: the reader optional, and Suggest within it): the step is done once every sendable answer is
+    // the ruling of 00:15 (G12: Suggest optional within the reader): the step is done once every sendable answer is
     // read; Suggest stays offered in the reader's table. With reading off, once every sendable answer is suggested.
     const qDone = x => readOn ? x.nRead === x.nSend : (!suggOn || x.nSugg === x.nSend);
     const allRead = Qn && Qs.every(qDone);
-    add({ id: "reader", step: "4", title: "AI assistance", optional: true, href: PAGES.reader, done: !!allRead,
+    add({ id: "reader", step: "4", title: "AI assistance", optional: !(S.path && S.path.includes("reader")) || (N * Qn > 0 && Qs.every(x => x.nGraded === N)), href: PAGES.reader, done: !!allRead,
       detail: !Qn ? "reads every answer, then suggests rubric items" : `${Qs.filter(x => x.nRead === x.nSend).length} of ${count(Qn, "question")} read, ${Qs.filter(x => x.nSugg === x.nSend).length} suggested`,
       sub: Qs.map(x => ({ name: x.name, done: qDone(x), detail: `${x.nRead}/${x.nSend} read, ${x.nSugg}/${x.nSend} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
     const noRub = Qs.filter(x => !x.ok);

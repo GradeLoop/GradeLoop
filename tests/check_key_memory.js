@@ -73,7 +73,7 @@ function onDisk(dir) {
     { const d = onDisk(PROF); check(`K5 the key is in no file of the browser's profile while the browser is open (${d.n} files)`, d.n > 20 && !d.hits.length, d.hits.join(", ")); }
 
     const p2 = await tab(); await reader(p2); const both = (await box(p2)) === KEY;
-    await p.click("#keyForget"); await p2.waitForTimeout(500);
+    await p.evaluate(() => { document.getElementById("more").open = true; }); await p.click("#keyForget"); await p2.waitForTimeout(500);
     const now = [await box(p), await box(p2)]; await p2.close(); await reader(p);
     check("K6 Forget the key empties the box here and in another open tab, and the next visit asks", both && now[0] === "" && now[1] === "" && (await box(p)) === "", JSON.stringify({ both, now }));
 

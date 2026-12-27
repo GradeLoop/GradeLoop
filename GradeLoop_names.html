@@ -20,8 +20,6 @@
 
 <!-- 1 the grading folder -->
 <section id="v1" data-gl-screen="names-folder">
-  <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to an AI provider (in AI assistance), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
-  <p id="worksOn">It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
 <p class="muted hide" id="routeLine"></p>
@@ -44,8 +42,7 @@
 </section>
 
 <section id="v2" class="hide" data-gl-screen="names-check">
-  <p class="lead">The AI on this computer looks for a name, ID or email inside each answer, before anything is sent. <b>It starts by itself once the blank boxes are confirmed.</b></p>
-  <p id="namesWhy">It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus.</p>
+  <p class="lead">The AI on this computer looks for a name, ID or email inside each answer, before anything is sent.</p>
   <p id="namesEstimate" class="muted"></p>
   <p id="namesProgress" class="muted"></p>
   <p class="err hide" id="ollamaNeed">Install Ollama, then run: ollama pull qwen2.5vl:7b</p>
@@ -53,9 +50,7 @@
 
   <h2>Check every answer</h2>
   <div class="box" id="localBox">
-    <p style="margin:0 0 6px">It needs Ollama, with the model <code id="localModel"></code>, installed on this computer (<a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a>). On a computer with an NVIDIA graphics card it takes about a second an answer; on a laptop without one, about 40 seconds.</p>
     <p style="margin:0"><button id="goLocal">Check every answer on this computer…</button> <button class="small quiet hide" id="stopLocal">Stop after this answer</button></p>
-    <details data-gl-why style="margin:6px 0 0"><summary class="muted">Details</summary><p style="margin:6px 0 0"><button type="button" class="small quiet" id="checkAgain">Check every answer again (rarely needed)</button></p></details>
     <p style="margin:8px 0 0"><span id="localMsg" class="muted"></span></p>
     <div class="bar hide" id="localBar" style="margin-top:8px"><div id="localFill"></div></div>
   </div>
@@ -66,8 +61,17 @@
   <p id="nextLine" style="margin-top:14px"></p>
 </section>
 
-<h3>Log</h3>
-<div id="log"></div>
+<!-- E161: everything that is not needed now, in one place, closed -->
+<details id="more" data-gl-why><summary>Details</summary>
+  <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to an AI provider (in AI assistance), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
+  <p id="worksOn">It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
+  <p id="namesWhy">It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus.</p>
+  <p>It needs Ollama, with the model <code id="localModel"></code>, installed on this computer (<a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a>). On a computer with an NVIDIA graphics card it takes about a second an answer; on a laptop without one, about 40 seconds.</p>
+  <p>It starts by itself once the blank boxes are confirmed.</p>
+  <p id="againRow"><button type="button" class="small quiet" id="checkAgain">Check every answer again (rarely needed)</button></p>
+  <h3>Log</h3>
+  <div id="log"></div>
+</details>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 
 <script src="gl_workspace.js"></script>
@@ -185,7 +189,7 @@ async function blankConfirm(choice) {
   await writeFile(await aiDir(), "name_check.json", JSON.stringify(nc, null, 1)); GATEJ = nc;
   log(`blank boxes confirmed (${choice}): ${blankSet().size} skipped`);
   for (const id of ["blankLook", "blankGo"]) GLW.need($(id), ""); $("blankAsk").classList.add("hide");      // answered: the two buttons go, here and in Where am I? (N8)
-  $("v2").classList.remove("hide"); $("gateBox").classList.remove("hide"); summary(); estimate();
+  $("vBlank").classList.add("hide"); $("v2").classList.remove("hide"); $("gateBox").classList.remove("hide"); summary(); estimate();      // answered: its screen goes, as when the folder is opened again (E161)
   setTimeout(() => runCheck(false), 0);   // Check for names starts at once (E35 (4))
 }
 $("blankLook").onclick = async () => { $("blankList").classList.remove("hide"); await blankConfirm("looked"); };

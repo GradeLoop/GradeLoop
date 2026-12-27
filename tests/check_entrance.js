@@ -201,7 +201,8 @@ function examFolder(name, c, { signed = false } = {}) {
 
   // ------------------------------------------------------------------ 6. The board
   const IDS = ["checkin", "author", "print", "inputs", "scan", "names", "reader", "rubric", "grade", "return", "sent"];
-  const mkS = (doneUpTo, extra = {}) => { const k = IDS.indexOf(doneUpTo); const items = IDS.map((id, i) => ({ id, title: id, done: i <= k || !!extra[id], optional: id === "reader" }));
+  // on the path, AI assistance is a step like the others (N8, ruling of 27 December 2026, 08:05); off it, its step is passed over
+  const mkS = (doneUpTo, extra = {}) => { const k = IDS.indexOf(doneUpTo); const items = IDS.map((id, i) => ({ id, title: id, done: i <= k || !!extra[id], optional: false }));
     const S = { name: "x", items }; S.next = items.find(it => !it.done && !it.optional) || null; return S; };
   const full = filled(), signedFull = JSON.parse(await (await (await signedEx.getFileHandle("checkin.json")).getFile()).text());
   const Bday = C.board(signedFull, mkS("print")), Brd = C.board(signedFull, mkS("names")), Bdone = C.board(signedFull, mkS("sent", { reader: true }));

@@ -17,8 +17,6 @@
 
 <!-- 1 the grading folder -->
 <section id="v1" data-gl-screen="reader-folder">
-  <p><b>The AI provider</b> you name reads each handwritten answer (a typed reading, mathematics in LaTeX) and suggests which rubric items apply. Both appear on the grading page beside the handwriting; a person decides every score.</p>
-  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only; no names, no class list. The AI provider gets one cut-out answer at a time, with the question it answers, and nothing else. Only AI assistance sends anything out: answers with no names, to the AI provider you choose.</p>
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
 
@@ -27,7 +25,6 @@
   <p class="lead">The AI provider types out each answer and suggests rubric items. <b>Paste your API key, tick the questions, then press Read or Suggest.</b></p>
   <p class="muted hide" id="routeLine"></p>
   <p id="examLine"></p>
-  <div class="box" id="recordBox"></div>
   <div class="box" id="nameBox"></div>
 
   <h2>The AI provider</h2>
@@ -53,35 +50,24 @@
       <label for="key2" class="key2 hide" id="key2Label">API key, second AI provider</label>
       <input type="password" id="key2" class="key2 hide" autocomplete="off" spellcheck="false" style="width:100%" placeholder="Paste your key. It is kept only while GradeLoop is open.">
     </div>
-    <p style="margin:10px 0 0"><button class="small quiet" id="keyForget">Forget the key</button></p>
-    <p class="muted" style="font-size:14px;margin:10px 0 0">GradeLoop comes with no key. The key you paste is held in the browser's memory while GradeLoop is open, so you paste it once. It is never written to a file or to the browser's storage, and it is sent only to the AI provider chosen above. It is forgotten when you press <b>Forget the key</b>, when you close the browser, or about 15 seconds after you close the last GradeLoop tab. Some browsers cannot keep it this way; then you paste it each time you open this page. Use an AI provider your institution approves for this kind of student work. What is kept, and for how long, is set by that AI provider's terms and your institution's agreement. Model IDs change; the one you use is written with every reading.</p>
-    <p style="margin:10px 0 0"><button class="small quiet" id="test">Test the connection</button> <span id="testMsg" class="muted">(sends one short line of text, no student work, and asks the AI provider for its list of models)</span></p>
+    <p id="keyLine" style="margin:10px 0 0">The key is forgotten when you close GradeLoop. Use an AI provider your institution approves for this kind of student work.</p>
     <p class="muted hide" id="modelListNote"></p>
     <p class="muted" id="kindsLine"></p>
   </div>
 
   <h2>The questions</h2>
-  <ol class="seq">
-    <li><b>Check for names</b>, in <a href="GradeLoop_names.html">Check for names</a>: the AI on this computer holds back any answer that shows a name, ID or email. Nothing is sent. Required unless you switch it off there.</li>
-    <li><b>Read</b> the handwriting (OCR): the AI provider types out every answer, mathematics included. Needs no rubric.</li>
-    <li><b>Write and approve the rubric</b> for the question, in <a href="GradeLoop_grade.html">Grade</a> (if not done yet).</li>
-    <li><b>Suggest</b> rubric items (AI assistance): the AI provider says which rubric items apply to each answer, using the reading and the rubric. Each answer is sent twice.</li>
-    <li><b>Grade</b> in <a href="GradeLoop_grade.html">Grade</a>: the typed reading and the suggested score are beside each handwritten answer; you accept (key <b>A</b>) or change each one.</li>
-  </ol>
   <p class="muted">The <b>Next</b> column says what each question needs. Tick the questions to work on, then press the button for that step.</p>
   <table><thead><tr><th></th><th>Question</th><th>Read</th><th>Suggested</th><th>Rubric</th><th>Next</th></tr></thead><tbody id="qrows"></tbody></table>
   <p id="suggestNeeds" class="warn hide" style="margin:12px 0 0">Suggest needs approved rubrics. Approve them on Grade first, then come back to suggest. <a href="GradeLoop_grade.html">Open Grade</a></p>
   <p style="margin-top:12px">
     <button id="goRead">Read the handwriting (OCR) of the ticked questions…</button>
     <button id="goSuggest">Suggest rubric items (AI assistance) for the ticked questions…</button>
-    <label class="muted" style="margin-left:8px"><input type="checkbox" id="again"> read or suggest again answers already done</label>
   </p>
   <p id="err2" class="err"></p>
   <div id="readerNextHome"></div><p id="readerNext" style="margin-top:12px"></p>
 
-  <h2>Names written inside answers</h2>
-  <div class="box" id="held"></div>
-  <p class="muted" style="font-size:14px">Answers held back by Check for names are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the AI's own [NAME], [ID] or [EMAIL] mark. A flagged answer is held back: nothing about it is sent, to read or to suggest, unless you clear it.</p>
+  <div id="heldPart"><h2>Names written inside answers</h2>
+  <div class="box" id="held"></div></div>
 </section>
 
 <!-- 3 before sending: the prompt in full, what is sent, a look at the answers -->
@@ -114,8 +100,31 @@
   <div id="rErr" class="err"></div>
 </section>
 
-<h3>Log</h3>
-<div id="log"></div>
+<!-- E161: everything that is not needed now, in one place, closed; before and while sending, only the log is in it -->
+<details id="more" data-gl-why><summary>Details</summary>
+  <div id="moreChoose">
+  <p><b>The AI provider</b> you name reads each handwritten answer (a typed reading, mathematics in LaTeX) and suggests which rubric items apply. Both appear on the grading page beside the handwriting; a person decides every score.</p>
+  <p>It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only; no names, no class list. The AI provider gets one cut-out answer at a time, with the question it answers, and nothing else. Only AI assistance sends anything out: answers with no names, to the AI provider you choose.</p>
+  <h3>The steps</h3>
+  <ol class="seq">
+    <li><b>Check for names</b>, in <a href="GradeLoop_names.html">Check for names</a>: the AI on this computer holds back any answer that shows a name, ID or email. Nothing is sent. Required unless you switch it off there.</li>
+    <li><b>Read</b> the handwriting (OCR): the AI provider types out every answer, mathematics included. Needs no rubric.</li>
+    <li><b>Write and approve the rubric</b> for the question, in <a href="GradeLoop_grade.html">Grade</a> (if not done yet).</li>
+    <li><b>Suggest</b> rubric items (AI assistance): the AI provider says which rubric items apply to each answer, using the reading and the rubric. Each answer is sent twice.</li>
+    <li><b>Grade</b> in <a href="GradeLoop_grade.html">Grade</a>: the typed reading and the suggested score are beside each handwritten answer; you accept (key <b>A</b>) or change each one.</li>
+  </ol>
+  <p><label><input type="checkbox" id="again"> read or suggest again answers already done</label></p>
+  <h3>The key</h3>
+  <p>GradeLoop comes with no key. The key you paste is held in the browser's memory while GradeLoop is open, so you paste it once. It is never written to a file or to the browser's storage, and it is sent only to the AI provider chosen above. It is forgotten when you press <b>Forget the key</b>, when you close the browser, or about 15 seconds after you close the last GradeLoop tab. Some browsers cannot keep it this way; then you paste it each time you open this page. What is kept, and for how long, is set by that AI provider's terms and your institution's agreement. Model IDs change; the one you use is written with every reading.</p>
+  <p><button class="small quiet" id="keyForget">Forget the key</button></p>
+  <p><button class="small quiet" id="test">Test the connection</button> <span id="testMsg" class="muted">(sends one short line of text, no student work, and asks the AI provider for its list of models)</span></p>
+  <h3>Names written inside answers</h3>
+  <p>Answers held back by Check for names are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the AI's own [NAME], [ID] or [EMAIL] mark. A flagged answer is held back: nothing about it is sent, to read or to suggest, unless you clear it.</p>
+  <div class="box" id="recordBox"></div>
+  </div>
+  <h3>Log</h3>
+  <div id="log"></div>
+</details>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 
 <script src="gl_workspace.js"></script>
@@ -137,7 +146,9 @@ const PARALLEL = +(P.get("parallel") || 4);
 const qid = i => "q" + String(i).padStart(2, "0");
 // F11: the step's one Continue (#readerNext, one #stepNext) goes with the screen: the questions, or the run once it ends
 const placeNext = n => { const el = $("readerNext"), to = $(n === 4 ? "readerNextRunHome" : "readerNextHome"); if (el && to && el.previousElementSibling !== to) to.after(el); };
-const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); placeNext(n); };
+// the step after this one; while the next step is this page itself, no button that only opens it again (one red button, ruling 8)
+async function continueHere() { const n = await GLW.continueBar($("readerNext"), examFolder), b = $("stepNext"); if (b && n && n.id === "reader") b.remove(); return n; }
+const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide", k !== n)); $("moreChoose").classList.toggle("hide", n > 2); placeNext(n); };
 
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate on Suggest (S4, narrowed by S6)   // examFolder: null when a grading folder is opened on its own
 const noun = () => exam && exam.kind && exam.kind !== "exam" ? "assignment" : "exam";     // homework or a lab, as Publish wrote it in exam.json
@@ -392,7 +403,7 @@ function table() {
       <td>${rubWord(b.i)}</td>
       <td>${nextStep(b.i, nr, ns, old)}</td></tr>`;
   }).join("");
-  paintReader(); if (examFolder) GLW.continueBar($("readerNext"), examFolder).then(() => paintReader());
+  paintReader(); if (examFolder) continueHere().then(() => paintReader());
 }
 const ticked = () => [...document.querySelectorAll("[data-q]:checked")].map(c => +c.dataset.q);
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "reader")
@@ -709,7 +720,7 @@ $("send").onclick = async () => {
   $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
   // F11: once the files are written, the status, Where am I? and a Continue on this screen are drawn again from them
   // (busy until then). Root cause, with the count in gl_workspace.js: the run screen had no Continue and nothing redrew.
-  await GLW.whileBusy(async () => { table(); if (examFolder) await GLW.continueBar($("readerNext"), examFolder); GLW.where({}); paintReader(); });
+  await GLW.whileBusy(async () => { table(); if (examFolder) await continueHere(); GLW.where({}); paintReader(); });
   } finally { release(); }
 };
 $("stop").onclick = () => { stopping = true; GLW.need($("stop"), "grey", "Stopping after the calls in flight."); };
@@ -733,6 +744,7 @@ function heldBox() {
   nameBox(); const rows = GLW.heldRows(Q, exams, i => AI[i].answers), C = COUNT();
   // W30: the banner follows this list; with none left in it, the page's own again
   { const bd = GLW.heldBand(rows.map(r => r.a)); if (bd) GLW.dataBand("names", ...bd); else GLW.dataBand("nonames", "No names on this page", "answers by booklet number only"); }
+  $("heldPart").classList.toggle("hide", !rows.length && !(GATE && C.chk < C.tot));      // nothing held and nothing waiting: nothing to say (E161)
   GLW.heldTable($("held"), rows, { waiting: GATE ? C.tot - C.chk : 0, noun: noun(),
     picture: async (i, ex) => { const v = await answerView(i, ex); return v && Object.assign(new Image(), { src: v.url, alt: `answer ${Q[i].name} ${ex}` }); },
     onSwitch: async (i, ex, clear) => { GLW.decideHeld(AI[i].answers[ex], clear, (CK && CK.persona && CK.persona.name) || "", () => nameCheck(i, ex)); await saveAI(i); heldBox(); table(); GLW.where({}); } });
