@@ -879,7 +879,7 @@ function refuse(msg) {
 }
 async function check() {
   $("err1").textContent = "";
-  CK = await GLW.checkin(root); CKV = GLS.prefill("print", CK); PF.checkOn = CK ? !!CKV.check_questions : true;
+  CK = await GLW.checkin(root); CKV = GLS.prefill("print", CK); PF.checkOn = CK ? !!CKV.check_questions || GLW.isOnline(CK) : true;      // E157: a homework or a lab has no switch
   if (!authorPassed && await authorStart()) return;
   const top = { dirs: [], pdfs: [], other: 0 };
   for await (const [n, h] of root.entries()) { if (h.kind === "directory") top.dirs.push(n); else if (/\.pdf$/i.test(n)) top.pdfs.push(n); else top.other++; }
@@ -940,7 +940,7 @@ async function check() {
   // it is fixed (the one dependency, reported to André Knoesen)
   if (!A.ok) return show(2);
   await prepare();
-  if (PF.checkOn) { show("Q"); await questionCheck(); } else if (isWork()) await openPublish(); else show(2);
+  if (PF.checkOn || isWork()) { PF.checkOn = true; show("Q"); await questionCheck(); } else show(2);
 }
 
 async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFilter = null) {
@@ -1239,9 +1239,9 @@ async function readCheck() {
 const boxState = () => boxes.map(b => ({ name: b.name, page: b.page, people: !!b.people }));   // Print's answer boxes now, for the gate
 // The question check off at the check-in: the gate lets the approval through, and approval.json records it (design phase 2, Print row)
 async function questionGate() {
-  if (!PF.checkOn) return { ok: true, problems: [] };
+  if (!PF.checkOn && !isWork()) return { ok: true, problems: [] };
   const cur = await currentQuestions();
-  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState());
+  return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState(), { work: isWork(), questions: cur.questions });
 }
 const FLAG = { firm: '<b class="err">firm</b>', soft: '<b style="color:#B35C00">soft</b>', none: '<span class="ok">none</span>' };
 async function questionCheck() {
@@ -1266,7 +1266,7 @@ async function questionCheck() {
   const decisions = {}, owned = qs.map(q => QC.boxesFor(q, boxState()));   // the answer boxes each question owns
   const paintSign = () => {
     const need = qs.filter((q, i) => QC.needsDecision(q, rules[i], parsed.rows[i]));
-    PF.qDecided = need.every(q => decisions[q.item]); PF.qSigned = false; paintReq();
+    PF.qDecided = need.every(q => decisions[q.item]) && !(isWork() && qs.some((q, i) => QC.mayNotAsk(rules[i], parsed.rows[i], q.text))); PF.qSigned = false; paintReq();
   };
   $("qRead").onclick = () => {
     parsed = QC.parseReply($("qReply").value, qs);
@@ -1274,11 +1274,11 @@ async function questionCheck() {
     PF.qReplyRead = true; GLW.keepPasted(root, "question_check_reply", $("qReply").value);     // kept as soon as it is read (A2)
     $("qReplyMsg").className = "ok"; $("qReplyMsg").textContent = `Reply read: ${qs.length} items answered.`;
     $("qRows").innerHTML = qs.map((q, i) => {
-      const r = rules[i], a = parsed.rows[i], need = QC.needsDecision(q, r, a), differ = !q.noText && r.flag !== a.flag;
+      const r = rules[i], a = parsed.rows[i], need = QC.needsDecision(q, r, a), stop = isWork() && QC.mayNotAsk(r, a, q.text), differ = !q.noText && r.flag !== a.flag;
       return `<tr${differ ? ' style="background:rgba(241,138,0,.12)"' : ""}><td>${q.item}</td><td>${q.noText ? esc(q.label) : esc(QC.firstWords(q.text))}</td>
         <td>${q.noText ? '<b class="err">no text</b>' : FLAG[r.flag]}${r.reasons.length ? "<br>" + esc(r.reasons.join("; ")) : ""}</td>
         <td>${FLAG[a.flag]}<br>${esc(a.reason)}</td>
-        <td>${need ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.confirmed}" style="width:auto"> confirmed: asks for no personal information</label><br><label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.changed}" style="width:auto"> changed</label><br>` +
+        <td>${stop ? `<b class="err" data-may-not="${q.item}">${esc(QC.MAY_NOT)}</b>` : need ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.confirmed}" style="width:auto"> confirmed: asks for no personal information</label><br><label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.changed}" style="width:auto"> changed</label><br>` +
           (owned[i].length ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.never}" style="width:auto"> keep the question, but never send its answers</label> <span class="muted">(marks ${owned[i].map(esc).join(", ")} people only)</span>`
                            : '<span class="muted">keep, but never send its answers: no answer box found for this question</span>') : '<span class="muted">no flag</span>'}</td></tr>`; }).join("");
     document.querySelectorAll("#qRows input[type=radio]").forEach(x => x.onchange = () => { decisions[+x.name.slice(2)] = x.value; paintSign(); });
@@ -1297,7 +1297,7 @@ async function questionCheck() {
     await paintGate();
   };
   const paintGate = async () => {
-    const g = QC.gate(await readCheck(), prints, cur.source, boxState());
+    const g = QC.gate(await readCheck(), prints, cur.source, boxState(), { work: isWork(), questions: qs });
     $("qStatus").className = g.ok ? "ok" : "err";
     $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue." : "<b>Before you continue:</b> " + g.problems.map(esc).join(" ");
     PF.qGateOk = g.ok; paintReq();

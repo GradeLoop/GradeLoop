@@ -5,7 +5,7 @@
 // folder on http://127.0.0.1:8793, GET only; any other address is refused. Ends with PASS or FAIL.
 "use strict";
 const { chromium } = require("playwright");
-const fs = require("fs"), path = require("path"), http = require("http"), GLI = require("../gl_intake.js");
+const fs = require("fs"), path = require("path"), http = require("http"), GLI = require("../gl_intake.js"), { signOff } = require("./question_reply.js");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8793, B = `http://127.0.0.1:${PORT}/`, J = JSON.stringify;
 let ok = 0, n = 0;
 const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL  ") + t + (c || !d ? "" : "  (" + d + ")")); };
@@ -70,9 +70,9 @@ const FILES = {
     check("Q1 with the personal-information check on, Typeset opens on it, as for an exam; it stops Publish until it is signed off", await vis("#vQ") && !(await vis("#v2")));
     const held = await p.evaluate(() => document.querySelector("#qProof").getAttribute("aria-disabled")); await p.evaluate(() => document.querySelector("#qProof").click()); await p.waitForTimeout(400);
     check("Q2 not signed off: Continue is held, Publish is not reached, and nothing is written", held === "true" && !(await vis("#vP")) && await list("publish") === null && await json(f, "exam/publish.json") === null, held);
-    await setCk({ level: "custom", check_questions: false }); await typeset(); await until(() => document.querySelectorAll("#pubPages canvas").length === 4);
+    await signOff(p); await until(() => document.querySelectorAll("#pubPages canvas").length === 4);
     const strip = await p.evaluate(() => [...document.querySelectorAll("#taskStrip [data-task]")].map(e => e.dataset.task + ":" + e.className.split(" ")[0]).join(" "));
-    check("Q3 with the check off, Typeset goes straight to Publish: no page check, no Confirm, no proof; each question is shown; the strip names Publish", await vis("#vP") && !(await vis("#v3")) && /publish:now/.test(strip) && !/proof|printfile/.test(strip), strip);
+    check("Q3 signed off, Typeset goes on to Publish: no page check, no Confirm, no proof; each question is shown; the strip names Publish", await vis("#vP") && !(await vis("#v3")) && /publish:now/.test(strip) && !/proof|printfile/.test(strip), strip);
     // the Certifier's 1852: the step after Publish by the assignment's name, and no name in the loop over the track
     await until(() => document.querySelector("#glStepBar svg.loop-step #lp-scan .t")?.textContent === "Take in student files"); const nx = await p.evaluate(() => { const L = document.querySelector("#glStepBar svg"), T = [...L.querySelectorAll("text.t")].map(t => [t.textContent, t.getBoundingClientRect()]), hit = [];
       for (const q of L.querySelectorAll("path.seg")) { const m = q.getScreenCTM(), n = q.getTotalLength(), r = 7 * m.a; for (let k = 0; k <= 300; k++) { const c = q.getPointAtLength(n * k / 300), x = c.x * m.a + m.e, y = c.y * m.d + m.f; for (const [w, b] of T) if (x + r > b.left && x - r < b.right && y + r > b.top + 2 && y - r < b.bottom - 2 && !hit.includes(w)) hit.push(w); } }
@@ -114,7 +114,7 @@ const FILES = {
     await p.evaluate(async ([F2, pic]) => { const pr = await (await navigator.storage.getDirectory()).getDirectoryHandle("hw99_prepared"), put = async (d, n, t) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(t); await w.close(); }; for (const [k, v] of Object.entries(F2)) await put(pr, k, v); await put(await pr.getDirectoryHandle("figures", { create: true }), "Q1_1.png", new Uint8Array(pic)); window.__pick.push("hw99_lab", "hw99_prepared"); }, [F2, [...pic]]);
     await p.click("[data-choose]"); await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)')); await p.click("#folderPick"); await gateDone(); const c2 = await codes(); await p.click("#gateContinue"); await until(() => document.querySelector('section[data-gl-screen="intake-units"]:not(.hide)'));
     await p.click("#unitsContinue"); await until(() => document.querySelector("#sApprove:not(.hide)")); await p.click("#intakeApprove"); await until(() => /everything is in place/.test(document.getElementById("certSay").textContent));
-    await setCkOf("hw99_lab", { level: "custom", check_questions: false }); await p.goto(B + "GradeLoop_print.html?noauto=1&t=lab"); await p.waitForTimeout(900); await p.evaluate(() => window.__pick.push("hw99_lab")); await p.click("#choose"); await until(() => document.querySelectorAll("#pubPages canvas").length === 2, null, 40000);
+    await p.goto(B + "GradeLoop_print.html?noauto=1&t=lab"); await p.waitForTimeout(900); await p.evaluate(() => window.__pick.push("hw99_lab")); await p.click("#choose"); await signOff(p); await until(() => document.querySelectorAll("#pubPages canvas").length === 2, null, 40000);
     // the pages are pictures, so the choices are looked for in the part's words above its box, and as ink in its picture
     const seen = await p.evaluate(async () => { const px = c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, rows = new Set(); let red = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 150 && d[i + 1] < 60 && d[i + 2] < 60) red++; else if (d[i] < 110) rows.add(Math.floor(i / 4 / c.width)); }
         let lines = 0; for (const y of rows) if (!rows.has(y - 1) && !rows.has(y - 2) && !rows.has(y - 3)) lines++; return { red, lines }; };

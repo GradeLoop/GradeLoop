@@ -450,7 +450,7 @@
     for (const f of [ex, sol, rub]) if (f) { const bad = mathErrors(content(texts[f]), K); if (bad.length) stop("math-error", [f], [], `In ${f}, the mathematics ${list(bad.slice(0, 3).map(b => `"${b}"`))} cannot be typeset. Write it in standard LaTeX between dollar signs.`); }
 
     // what is pointed out without stopping (spec section 7)
-    const ask = units.filter(u => /write your name|student (?:number|id)\b|signature|sign your name/i.test(u.body.join("\n"))).map(u => u.label_as_written);
+    const ask = !exam ? [] : units.filter(u => /write your name|student (?:number|id)\b|signature|sign your name/i.test(u.body.join("\n"))).map(u => u.label_as_written);      // a homework or a lab: asks-name, a stop (E157)
     const askTop = /write your name|student (?:number|id)\b|signature|sign your name/i.test(E.sections.instructions.join("\n"));
     if (ask.length || askTop) report("asks-identity", [ex], ask, `The exam asks for a name, a student ID or a signature${ask.length ? ` (${list(ask)})` : " (in the instructions)"}. GradeLoop makes its own front page; consider taking this out.`);
     if (/\bon page \d+|\bsee page \d+|\bpage \d+ of\b/i.test(exC)) report("page-reference", [ex], [], `The exam refers to a page of the original paper (such as "see page 9"). The printed pages will differ; consider naming the question or figure instead.`);
@@ -484,6 +484,10 @@
         solution: so ? workedOf(so) : "", final_solutions: so ? finalOf(so) : null, final_rubric: r ? finalOf(r) : null,
         items: r ? itemsOf(r).map(i => ({ pts: i.pts / 1000, text: i.text })) : [], common_errors: r ? commonErrors(r) : "" };
     });
+    // E157: a homework or a lab whose question asks for a name, partner, student ID or email stops here already, before the
+    // approval (ruling of 26 December 2026, 19:05); Publish asks again (QC.gate)
+    if (!exam) { const Q = typeof module !== "undefined" && module.exports ? require("./gl_question_check.js") : root.QC, bad = result.units.filter(u => Q.mayNotAsk(Q.checkQuestion(u.text), null, u.text)).map(u => u.label_as_written);
+      if (bad.length) stop("asks-name", [ex], bad, `${list(bad)}: ${Q.MAY_NOT}`); }
     return finish();
 
     function finish() {

@@ -214,6 +214,17 @@
   // A question needs a decision when either check flagged it, or when it has no text (checked by sight).
   const needsDecision = (q, rules, asst) => !!q.noText || rules.flag !== "none" || (asst && asst.flag !== "none");
 
+  // E157 (26 December 2026): a homework or a lab may not ask students for a name, a partner, a student ID or an email. Such a
+  // question cannot be confirmed; it is reworded. By GradeLoop's own rules, or by the chat assistant's firm flag when its
+  // reason names one of the four (it flags a phone number and an address as firm too, and those are decided as before).
+  const IDENTITY = new Set(["name", "partner", "student_id", "email"]), SAYS = /\b(names?|partners?|team\s?mates?|classmates?|group\s+members?|(student\s+)?ids?|student\s+numbers?|logins?|user\s?names?|e-?mails?)\b/i;
+  const MAY_NOT = "This question asks students for a name, partner, student ID or email. A homework or lab cannot ask for these. Reword the question, then check again.";
+  // more ways to ask for one of the four, for a homework or a lab only: the rules above are an exam's too, and stay as they are
+  const WORK_ASKS = [/\bwho(m)?\s+(was|were|is|are)\s+(your|the\s+other|in\s+your)\s+(\w+\s+)?(partners?|team\s?mates?|group(\s+members?)?|classmates?|collaborators?|team)\b/i,
+    /\b(list|give|state|write|name|identify|include|enter|provide|tell\s+(us|me))\s+(down\s+)?(who\s+)?(your|(all|each|every)(\s+of)?(\s+your)?)\s+((lab|group|team|project|study)\s+)?(partners?|team\s?mates?|(?<=(group|team|project|study|your)\s+)members?|classmates?|collaborators?)\b/i,
+    /\bwho(m)?\s+(else\s+)?((did|have|had)\s+)?you\s+(\w+\s+)?(work|collaborat|partner|pair|team)\w*\b/i, /\bwho\s+(else\s+)?(helped|worked\s+with|assisted)\s+you\b/i, /\bnames?\s+of\s+(everyone|anyone|all|the\s+(people|person|students?))\b.*\b(you|your|group|team|lab)\b/i];
+  const mayNotAsk = (rules, asst, text = "") => WORK_ASKS.some(r => r.test(plain(text))) || ((rules && rules.rules) || []).some(x => IDENTITY.has(x)) || !!(asst && asst.flag === "firm" && SAYS.test(asst.reason || ""));
+
   // The record written to exam\question_check.json at sign-off. decisions: { item: "confirmed" | "changed" | "never send" };
   // neverBoxes: { item: [box names] } for each "never send" question.
   function record({ source, questions, prints, rulesFlags, reply, parsed, decisions, by, at, neverBoxes = {} }) {
@@ -235,7 +246,9 @@
   // Refuses on a missing record, a record from the other source, a question added, removed or changed since
   // sign-off, a missing assistant reply, a decision that is neither "confirmed" nor "never send", or a "never send"
   // question whose boxes are not all graded by people only.
-  function gate(rec, current, source, boxes = []) {
+  // work (E157): a homework or a lab, with questions, their words now. A question that asks for a name, partner, student ID or
+  // email stops it whatever the record says, so neither a sign-off nor an edit of the record lets one through.
+  function gate(rec, current, source, boxes = [], { work = false, questions = [] } = {}) {
     const p = [];
     if (!rec || rec.format !== FORMAT || !Array.isArray(rec.questions))
       return { ok: false, problems: ["The questions have not been checked. Run the question check (Questions) and sign off first."] };
@@ -244,6 +257,7 @@
     if (rec.questions.length !== current.length) p.push(`The exam now has ${current.length} questions; the check covered ${rec.questions.length}. Run the question check again.`);
     for (const c of current) {
       const r = rec.questions.find(x => x.item === c.item);
+      if (work) { const q = questions.find(x => x.item === c.item); if (!q || q.noText || mayNotAsk(checkQuestion(q.text), r && r.assistant, q.text)) { p.push(`${c.label}: ${MAY_NOT}`); continue; } }
       if (!r) continue;
       if (r.fingerprint !== c.fingerprint) p.push(`${c.label} has changed since the check. Run the question check again.`);
       else if (r.decision === DECISIONS.never) {
@@ -257,6 +271,6 @@
     return { ok: p.length === 0, problems: p };
   }
 
-  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, record, gate };
+  const QC = { FORMAT, RULES, DECISIONS, boxesFor, FIRST_WORDS, plain, checkQuestion, questionsFromAuthor, questionsFromPdf, firstWords, fingerprintText, fingerprints, fillPrompt, parseReply, needsDecision, mayNotAsk, MAY_NOT, record, gate };
   if (typeof module !== "undefined" && module.exports) module.exports = QC; else root.QC = QC;
 })(typeof window !== "undefined" ? window : globalThis);

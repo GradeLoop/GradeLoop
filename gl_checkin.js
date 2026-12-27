@@ -160,7 +160,7 @@
     // Student privacy skipped by the route (no student work): saved at Maximum (design v2, page 3)
     if (!c.services.format_only && !studentWork(c)) c.privacy.level = "maximum";
     // E155: for a homework or a lab the check for names cannot be switched off, here or by an edit of the file
-    if (GLW.isOnline(c)) c.privacy.names_check = true;
+    if (GLW.isOnline(c)) c.privacy.names_check = c.privacy.check_questions = true;      // and the question check (E157)
     // Level and the four protections, both ways (E53, E34): Maximum is exactly every protection on. Maximum turns every
     // protection on; every protection on shows Maximum. Switching one off is privacySwitch's (it moves Level to Custom).
     // Root cause of P2 in 1.3: the rule was one way only, and the page disabled the switches under Maximum.
@@ -273,7 +273,7 @@
     whoAsk: c => c.exam.source === "prepared_folder" && !c.services.format_only,
     solvedOther: c => show.whoAsk(c) && isObj(c.exam.solved_by) && c.exam.solved_by.who === OTHER,
     draftedOther: c => show.whoAsk(c) && isObj(c.exam.drafted_by) && c.exam.drafted_by.who === OTHER,
-    namesAlways: c => GLW.isOnline(c) && studentWork(c),      // E155: said where the work is chosen, after Student privacy
+    namesAlways: c => GLW.isOnline(c) && studentWork(c),      // E155, E157: said where the work is chosen, after Student privacy
     notExam: c => !!c.exam.kind && c.exam.kind !== "exam",
     // the AI choice: its scope whenever GradeLoop grades; its kinds when AI is on (interface section 6.1)
     aiScope: c => !!c.services.grade && c.grading.grade_in === "gradeloop",

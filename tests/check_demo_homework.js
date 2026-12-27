@@ -15,7 +15,7 @@
 // Every student is invented. Serves this folder on http://127.0.0.1:8834, GET only; every other address is refused and recorded.
 "use strict";
 const { chromium } = require("playwright");
-const fs = require("fs"), os = require("os"), path = require("path"), http = require("http"), cp = require("child_process"), crypto = require("crypto");
+const fs = require("fs"), os = require("os"), path = require("path"), http = require("http"), cp = require("child_process"), crypto = require("crypto"), { signOff } = require("./question_reply.js");
 const ROOT = path.resolve(__dirname, ".."), DEMO = path.join(ROOT, "demo", "DEMO101_homework"), PORT = 8834, B = `http://127.0.0.1:${PORT}/`, J = JSON.stringify, results = [];
 const check = (name, ok, detail) => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail !== undefined ? "  (" + (typeof detail === "string" ? detail : J(detail)).slice(0, 900) + ")" : ""}`); };
 const sha = b => crypto.createHash("sha256").update(b).digest("hex"), HW = "DEMO101_DemoHomework1_WQ2027", CSV = "Grades-DEMO_101_HW1_SYNTHETIC.csv";
@@ -57,7 +57,7 @@ const maker = f => cp.spawnSync(python[0], [...python[1], path.join(ROOT, "tools
     // DH2, DH3 the prepared folder through Bring in your exam, with the check-in the README asks for
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(700);
     const [ck, name] = await p.evaluate(() => { const c = GLC.blank(); c.persona.name = "A. Tester99"; Object.assign(c.exam, { source: "prepared_folder", solved_by: { who: "me" }, drafted_by: { who: "Claude" }, kind: "homework", course: "DEMO 101", title: "Demo Homework 1", term: "Winter 2027" });
-      Object.assign(c.privacy, { level: "custom", check_questions: false }); Object.assign(c.services, { print: false, ai_solutions: false, ai_rubrics: false }); return [JSON.stringify(GLC.settle(c)), GLC.folderName(c)]; });
+      Object.assign(c.services, { print: false, ai_solutions: false, ai_rubrics: false }); return [JSON.stringify(GLC.settle(c)), GLC.folderName(c)]; });
     await put("prepared", Object.fromEntries(files("prepared").map(n => [n, get("prepared", n)]))); await put(HW, { "checkin.json": ck, ["classlist/" + CSV]: get("classlist", CSV), "author/keep.txt": "" });
     await p.evaluate(h => window.__pick.push(h, "prepared"), HW);
     await p.click("[data-choose]"); await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)')); await p.click("#folderPick");
@@ -71,7 +71,7 @@ const maker = f => cp.spawnSync(python[0], [...python[1], path.join(ROOT, "tools
     check("DH3 approved: a typed part, a typed part with a word count, a typed and image part and an image part, 40 points; the image alone has no AI tick", J(rec.units.map(u => [u.name, u.arrives, u.min_words, u.max_images, u.points, u.ai])) === J([["1(a)", "typed", null, null, 10, true], ["1(b)", "typed", 30, null, 10, true], ["2(a)", "typed_and_image", null, 2, 10, true], ["2(b)", "image", null, 1, 10, false]]), rec.units.map(u => [u.name, u.arrives, u.ai]));
 
     // DH4 Publish, and what the student file does not hold (S12)
-    await p.goto(B + "GradeLoop_print.html?noauto=1&t=1"); await p.waitForTimeout(900); await p.evaluate(h => window.__pick.push(h), HW); await p.click("#choose");
+    await p.goto(B + "GradeLoop_print.html?noauto=1&t=1"); await p.waitForTimeout(900); await p.evaluate(h => window.__pick.push(h), HW); await p.click("#choose"); await signOff(p, get("question_check_reply.txt").toString());
     await until(() => !document.querySelector("#vP").classList.contains("hide")); await until(() => document.querySelectorAll("#pubPages canvas").length === 4);
     await p.click("#publish"); await until(() => !document.querySelector("#vP[data-gl-busy]") && (document.querySelector("#pubNext").innerHTML || !document.querySelector("#pubStop").classList.contains("hide")), null, 60000);
     const pub = JSON.parse(await read(HW, "exam/publish.json") || "[]"), pf = pub[0] && pub[0].file.split(/[\\/]/).pop(), pkg = pf && await read(HW, "publish/" + pf), SECRET = ["transconductance", "microfarad", "-200", "inverting stage", "exponential", "minus sign", "half a grid square", "A. Tester99"];

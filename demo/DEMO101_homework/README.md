@@ -38,14 +38,15 @@ The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30
 
 1. On GradeLoop's first screen press **Yes: open it** and choose `Documents\GradeLoop demo`. Press **A new exam**.
 2. **Untick AI help with solutions and rubrics**: this homework comes with both. Leave **with AI suggestions**, under **Grade**, ticked. You need no key and nothing is sent, but with it off no answer is meant for the AI, and Check for names has nothing to check.
-3. Fill in **About you**; an invented name will do. On **Student privacy** set the level to **Custom** and switch **Check the questions** off. That check needs a reply from a chat assistant, and this run is offline. GradeLoop records that it is off.
+3. Fill in **About you**; an invented name will do. Leave **Student privacy** as it is.
 4. On **Your exam** choose **A prepared folder** and **Homework**. At **Who solved the solutions?** and at **Who drafted the rubric?** choose **I did**. Course `DEMO 101`, term `Winter 2027`, title `Demo Homework 1`. Press **Register the exam**. The new folder is `DEMO101_DemoHomework1_WQ2027`: **the assignment folder**.
 5. On **Grading** choose either AI provider. Then **Review and sign**, **I agree**, **Sign and show my board**.
 6. Copy the file `Grades-DEMO_101_HW1_SYNTHETIC.csv` from the copy's `classlist` into the assignment folder's `classlist`.
 7. Press **Continue: Bring in your exam**, then **Choose your prepared folder**, and choose the copy's `prepared`. There is nothing to correct: press **Continue**. Look at the four parts and press **These are right: continue**. The next screen shows who solved and who drafted, as you said at Check-in: press **Approve the solutions and rubrics**.
 8. Press **Continue: Who grades**. Press **Me** for each of the four questions, then **Save who grades**. Press **Continue: Publish**.
-9. Press **Publish the student file**. It is `publish\DEMO101_Demo_Homework_1_OPEN_IN_APP.json` in the assignment folder.
-10. **Look inside it.** Open it in Notepad or another text editor and search for `transconductance`, `microfarad`, `exponential` and `-200`. Each is in the solutions or the rubric. None is in the student file.
+9. GradeLoop first checks that no question asks a student for a name, partner, student ID or email. A homework cannot skip this. The check needs a reply from a chat assistant, and this run is offline, so a reply is ready: open the copy's `question_check_reply.txt`, copy all of it into the reply box, and press **Read the reply**, **Sign off and save**, then **Continue**.
+10. Press **Publish the student file**. It is `publish\DEMO101_Demo_Homework_1_OPEN_IN_APP.json` in the assignment folder.
+11. **Look inside it.** Open it in Notepad or another text editor and search for `transconductance`, `microfarad`, `exponential` and `-200`. Each is in the solutions or the rubric. None is in the student file.
 
 ## 2. Be two students, in the app (B10)
 
