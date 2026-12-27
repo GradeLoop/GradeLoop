@@ -424,7 +424,7 @@ function fill() {
       + `<input type="text" data-f="ai_${k}_model" data-req="grading.ai_use.${k}.model" value="${esc(x.model || "")}" aria-label="${esc(label)}: model" size="34" list="ciModels_${esc(x.service)}"${x.on ? "" : " disabled"}></span></div>`; }).join("")
     + modelLists();
   $("page2").innerHTML = tog("e_sig", "Signed statement", "exam.page2.signed_statement") + tog("e_scr", "Scratch page", "exam.page2.scratch_page");
-  $("protDetails").innerHTML = GLC.PROTECTIONS.filter(applies).map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(PROT_TEXT[k][0])}<br><span class="muted">Needs: ${esc(PROT_TEXT[k][1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
+  $("protDetails").innerHTML = GLC.PROTECTIONS.filter(applies).map(([k, l]) => `<div class="box"><b>${esc(l)}</b><br>${esc(protText(k)[0])}<br><span class="muted">Needs: ${esc(protText(k)[1])}</span>${k === "names_check" ? LOCAL_JOB : ""}</div>`).join("");
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
   $("e_figs").value = C.exam.figures === true ? "yes" : C.exam.figures === false ? "no" : "";     // asked once here; Print's Author reads it (phase 2b)
   if (!dir) $("e_folder").value = $("f_folder").value = suggestedName(); else $("e_folder").value = $("f_folder").value = dir.name;
@@ -477,6 +477,8 @@ const PROT_TEXT = {
   one_class_list: ["The class list lives in the exam folder only; you delete every other copy.", "nothing extra"],
   keep_scans: ["The full scans stay in the exam folder for grade challenges. At Return, GradeLoop reminds you to delete them.", "nothing extra"],
 };
+// a prepared folder's questions are checked once, at Bring in, by GradeLoop's rules alone (E166)
+const protText = k => k === "check_questions" && C.exam.source === "prepared_folder" ? ["At Bring in, every question is checked for a request for personal information, by fixed rules.", "nothing extra"] : PROT_TEXT[k];
 // The local model is the instructor's job; the check-in does not check it and connects to nothing. The two messages are
 // Check for names' own, quoted exactly from GradeLoop_names.html (localReady).
 const LOCAL_JOB = `<div class="youdo" data-auto role="group" aria-labelledby="youjobH" style="margin-top:8px"><b id="youjobH">Your job, before Check for names</b><ol style="margin:4px 0 0">

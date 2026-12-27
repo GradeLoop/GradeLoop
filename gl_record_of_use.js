@@ -59,12 +59,13 @@
   // question check and Check for names on, whatever is stored for them (E121, E155, E157). The level is Maximum when all four are on,
   // and Custom when one is off. file: checkin.json as it stands on disk; a protection switched off there and on here is named in
   // kept_on, for the record only (the summary's list of fields is closed).
-  function checkinFacts(c, file = c) {
+  // AI off (E167), and no AI run in the record: Check for names was not made, and is not counted among the protections on.
+  function checkinFacts(c, file = c, ran = false) {
     if (!c || typeof c !== "object") return null;
-    const p = c.privacy || {}, on = protectionsOn(p, c.exam), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), off = PROTECTIONS.filter(([k]) => !on[k]).map(nameFor(c.exam)), said = (file && file.privacy) || {};
+    const p = c.privacy || {}, on = protectionsOn(p, c.exam), a = c.agreement || null, fmt = !!(c.services && c.services.format_only), noNames = !!c.services && !ran && (root.GLW || require("./gl_workspace.js")).aiOff(c), made = PROTECTIONS.filter(([k]) => k !== "names_check" || !noNames), off = made.filter(([k]) => !on[k]).map(nameFor(c.exam)), said = (file && file.privacy) || {};
     return { checkin_saved_at: c.saved_at || "", checkin_saved_by: c.saved_by || "",
       privacy_level: fmt || !PROTECTIONS.some(([k]) => k in p) ? "" : off.length ? "custom" : "maximum", protections_off: fmt ? [] : off,
-      kept_on: fmt ? [] : PROTECTIONS.filter(([k]) => on[k] && said[k] === false).map(nameFor(c.exam)),
+      names_not_made: !fmt && noNames, kept_on: fmt ? [] : made.filter(([k]) => on[k] && said[k] === false).map(nameFor(c.exam)),
       agreement_signed_at: a ? a.signed_at || "" : "", agreement_signed_by: a ? a.signed_by || "" : "" };
   }
 
@@ -122,7 +123,7 @@
     // what assistant graders see, as chosen under Who grades (E106); nothing when no plan is on record, or nobody was asked
     const w = whoGrades, V = w && w.saved && w.applies ? root.GLW || require("./gl_workspace.js") : null;
     const graderView = !V ? "" : !V.assistants(w).length ? "Assistant graders: none." : w.view ? `What assistant graders see: ${V.VIEWS[w.view]}, chosen by ${w.chosen_by} on ${humanDate(w.chosen_at)}.` : "";
-    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, bedrock, graderView, checkin: checkinFacts(checkin, checkinFile) };
+    return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, bedrock, graderView, checkin: checkinFacts(checkin, checkinFile, runs.length > 0) };
   }
 
   // The bug-report summary: only SUMMARY_FIELDS, in order, one "field: value" per line.
@@ -161,7 +162,7 @@ ${f.graderView ? `<p id="graderViewLine">${esc(f.graderView)}</p>` : ""}
 ${f.checkin ? `<h2>Check-in</h2>
 <table><tbody><tr><td>Check-in saved</td><td>${esc(humanDate(f.checkin.checkin_saved_at))}${f.checkin.checkin_saved_by ? ", by " + esc(f.checkin.checkin_saved_by) : ""}</td></tr>
 <tr><td>Privacy level</td><td>${esc(f.checkin.privacy_level || "not set (format only)")}</td></tr>
-<tr><td>Protections off</td><td>${f.checkin.protections_off.length ? f.checkin.protections_off.map(esc).join("; ") : "None. Every protection is on."}${f.checkin.kept_on.length ? `<br>The check-in's file had these switched off; GradeLoop kept them on: ${f.checkin.kept_on.map(esc).join("; ")}.` : ""}</td></tr>
+<tr><td>Protections off</td><td>${f.checkin.protections_off.length ? f.checkin.protections_off.map(esc).join("; ") : f.checkin.names_not_made ? "None." : "None. Every protection is on."}${f.checkin.names_not_made ? "<br>Check for names: not made, because no AI provider is used." : ""}${f.checkin.kept_on.length ? `<br>The check-in's file had these switched off; GradeLoop kept them on: ${f.checkin.kept_on.map(esc).join("; ")}.` : ""}</td></tr>
 <tr><td>Agreement signed</td><td>${f.checkin.agreement_signed_at ? esc(humanDate(f.checkin.agreement_signed_at)) + (f.checkin.agreement_signed_by ? ", by " + esc(f.checkin.agreement_signed_by) : "") : "not signed"}</td></tr></tbody></table>` : ""}
 <h2>Sign-offs</h2>
 ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><th>Detail</th></tr></thead><tbody>${signRows}</tbody></table>` : "<p>None recorded yet.</p>"}

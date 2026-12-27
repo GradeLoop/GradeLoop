@@ -132,7 +132,7 @@ Four protections keep students' names and work safe. All are on by default; you 
 | Protection | Who | What happens |
 |---|---|---|
 | Check the questions | GradeLoop | Every question is checked for wording that asks for personal information: at Bring in for a prepared folder, before printing for an exam made in Author. Always on for a homework or lab |
-| Look for names in answers | GradeLoop | Before anything goes to an AI provider, every answer is checked on your computer for a name, ID or email. Always on for a homework or lab |
+| Look for names in answers | GradeLoop | Before anything goes to an AI provider, every answer is checked on your computer for a name, ID or email. Always on for a homework or lab that uses AI assistance. With AI off, nothing goes to an AI provider and this check is not made |
 | One copy of the class list | You | The class list lives in the exam folder only; you delete every other copy |
 | Keep full scans safe for grade challenges | You | The full scans stay in the exam folder; at Return, GradeLoop reminds you to delete them |
 
