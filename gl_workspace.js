@@ -1173,6 +1173,11 @@
     [/Check each against the handwriting/g, "Check each against the student's answer"], [/graded from the handwriting/g, "graded from the student's answer"],
     [/Read the handwriting \(OCR\)/g, "Read the answers"], [/^ the handwriting \(OCR\)/g, " the answers"], [/each handwritten answer/g, "each answer"], [/ Blank space below the writing is not shown in the list; each answer is sent whole\./g, " Each answer is sent whole."],
     [/Nothing written in the box/g, "Nothing in the picture"], [/see the whole box/g, "see the whole picture"], [/\bGraded exams:/g, "Graded assignments:"], [/\bwith no exam\b/g, "with no file"], [/(\d) no exam\b/g, "$1 not handed in"],
+    // the zip GradeLoop gives back (the coordinator's twelve rows, 25 December 2026)
+    [/\b([Yy]our|this) exam's zip/g, "$1 assignment's zip"], [/it holds your exam as it now stands, with the print record, so/g, "it holds your assignment as it now stands, with the record of what you published, once you have published it, so"],
+    [/It holds your files, GradeLoop's records about this exam and booklet codes;/g, "It holds your files and GradeLoop's records about this assignment;"], [/could not record it in the exam folder/g, "could not record it in the assignment folder"],
+    [/This zip is for another exam\./g, "This zip is for another assignment."], [/the last version GradeLoop gave you for this exam:/g, "the last version GradeLoop gave you for this assignment:"], [/This is the exam GradeLoop gave you, unchanged/g, "This is the assignment GradeLoop gave you, unchanged"],
+    [/This exam folder already holds an exam record\. Register a new exam from the check-in/g, "This folder already holds an assignment. Register a new assignment from the check-in"],
     [/^The exam$/g, "The assignment"], [/^Your exam$/g, "Your assignment"], [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/\bReading the exam folder/g, "Reading the assignment folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
     [/\bRequired unless you switch it off there\./g, "Always on for a homework or lab."], [/\(required unless you switch it off there\)/g, "(always on for a homework or lab)"], [/it holds this exam's questions/g, "it holds this assignment's questions"],
   ];
