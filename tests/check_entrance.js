@@ -169,7 +169,7 @@ function examFolder(name, c, { signed = false } = {}) {
     ["AI help with solutions and rubrics", "Your chat assistants draft; you approve."], ["Scan in", "Pages back in their booklets, matched to students."],
     ["Grade", "You decide every score."], ["Return to students", "Graded PDFs and a grades file for your learning system."]];
   check("V1 the six ticks, each with its line, as written; Format exam for printing always ticked and cannot be unticked",
-    JSON.stringify(C.TICKS.map(t => [t[1], t[2]])) === JSON.stringify(TICK_WORDS) && /<h1 tabindex="-1">How can GradeLoop help with your exam\?<\/h1>/.test(checkin)
+    JSON.stringify(C.TICKS.map(t => [t[1], t[2]])) === JSON.stringify(TICK_WORDS) && /`How can GradeLoop help with your \$\{GLC\.isWork\(C\) \? "assignment" : "exam"\}\?`/.test(checkin)
     && /\$\{k === "format" \? "disabled" : ""\}/.test(checkin) && C.ticked(C.blank(), "format") && C.tick(C.blank(), "format", false).services.format_only === false && !/What do you want to do\?/.test(checkin));
   const t = (key, on, base) => C.tick(base || C.blank(), key, on).services;
   check("V2 the ticks set checkin.json's fields as the design's table says; Grade's switch \"with AI suggestions\" is on by default, shown only with Grade ticked",

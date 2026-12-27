@@ -41,6 +41,9 @@
     ["grade", "Grade", "You decide every score.", ["grade"]],
     ["return", "Return to students", "Graded PDFs and a grades file for your learning system.", ["return"]],
   ];
+  // The services a kind of work has (N18): a homework or a lab that students open in the app is never laid out for paper, printed or
+  // scanned; its files are taken in, under that step's own name and sentence
+  const ticksFor = c => !GLW.isOnline(c) ? TICKS : TICKS.filter(([k]) => k !== "format" && k !== "print").map(t => t[0] === "scan_in" ? ["scan_in", GLW.stepOf({ work: true }, "scan").name, GLW.stepOf({ work: true }, "scan").needs, t[3]] : t);
   const AI_SUGGESTIONS = "with AI suggestions";    // the switch under Grade: services.ai_grading
   // A tick changed: its fields follow it. Grade's switch is on by default and off without Grade (so the route never asks
   // about student work Grade does not do).
@@ -268,8 +271,9 @@
     // the services: Grade's switch "with AI suggestions", shown only when Grade is ticked
     aiSuggestions: c => !!c.services.grade,
     // the prepared-folder route: no exam file and no figures question (André Knoesen, 18:36)
-    examFile: c => c.exam.source !== "prepared_folder",
-    workOnly: c => isWork(c), examOnly: c => !isWork(c),
+    examFile: c => c.exam.source === "author",      // N21: nothing of the Author route before it is chosen
+    kindChosen: c => !!c.exam.kind,                 // N18: the kind of work is asked first; the services follow it
+    workOnly: c => isWork(c), examOnly: c => !!c.exam.kind && !isWork(c),
     whoAsk: c => c.exam.source === "prepared_folder" && !c.services.format_only,
     solvedOther: c => show.whoAsk(c) && isObj(c.exam.solved_by) && c.exam.solved_by.who === OTHER,
     draftedOther: c => show.whoAsk(c) && isObj(c.exam.drafted_by) && c.exam.drafted_by.who === OTHER,
@@ -285,10 +289,10 @@
     // [path, page, label, applies(c)]
     ["persona.name", "persona", "Name", () => true],
     ["exam.source", "exam", "How does your exam come in?", c => !c.services.format_only],
-    ["exam.kind", "exam", "What is it?", c => !c.services.format_only],
+    ["exam.kind", "services", "What is it?", c => !c.services.format_only],
     ["exam.solved_by.who", "exam", WHO_WHY, c => show.whoAsk(c)], ["exam.solved_by.name", "exam", WHO_WHY, c => show.solvedOther(c)],
     ["exam.drafted_by.who", "exam", WHO_WHY, c => show.whoAsk(c)], ["exam.drafted_by.name", "exam", WHO_WHY, c => show.draftedOther(c)],
-    ["exam.file", "exam", "Provide exam file", c => c.exam.source !== "prepared_folder"],
+    ["exam.file", "exam", "Provide exam file", c => c.services.format_only || show.examFile(c)],
     ["exam.folder_name", "exam", "Exam folder", () => true],
     ["exam.printing.students", "exam", "Number of students", c => !c.services.format_only && show.printing(c)],
     ["exam.printing.extra_copies", "exam", "Number of extra copies", c => !c.services.format_only && show.printing(c)],
@@ -312,7 +316,7 @@
     return [...new Set([c.grading.ai.service, ...kinds])].filter(x => PROVIDER_FACTS[x]).map(x => ({ provider: x, text: PROVIDER_FACTS[x] }));
   }
 
-  const TWO_CHATS = "AI help with solutions and rubrics needs two different chat assistants, one to solve and one to check. Tick a second one, or go back and untick that service.";
+  const TWO_CHATS = "Tick a second chat assistant to go on: one solves, one checks.";     // N19, the coordinator's words of 27 December 2026
   // Problems: answers that are wrong rather than missing (both red too).
   function problems(c, page) {
     const out = [], on = pg => !page || pageOf(page).includes(pg);
@@ -377,6 +381,9 @@
     if (page === "before") { asks.add("scans"); asks.add("classlist"); }
     return { reds: R, next: R.length === 0, state: key => red.has(key) ? "red" : asks.has(key) ? "green" : "none" };
   }
+  // The one line beside a held Next, and in the box that needs the change (N19): the first thing to do. A sentence is said as it is
+  // written; the name of a field, or of a button to press, comes after "Still to do".
+  const holdLine = R => !R.length ? "" : /[.?!]$/.test(R[0].text) && !/^(What is it|How does your exam come in|Does your exam)/.test(R[0].text) ? R[0].text : `Still to do: ${R[0].text}`;
   // The booklet (rule 2): one box per page of the route as it is now, so it follows every Services switch at once
   // (the Certifier's T21a, T21d). view: the page shown; 3b counts as Student privacy; the agreement fills every box.
   function booklet(c, view) {
@@ -534,9 +541,11 @@
   // "Start from the answers of" (page 1): every page filled from the earlier exam, except Services, which is this exam's
   // own choice on the page that asks it; the exam's own file, course, term, title, folder and printing numbers always
   // start empty; nothing signed carries over.
-  function startFrom(prev, services, { folder = "", sha256 = "" } = {}) {
+  // kind: what this one is, chosen before the earlier answers are taken (N18). Another kind than the earlier one's comes in its own way.
+  function startFrom(prev, services, { folder = "", sha256 = "", kind = "" } = {}) {
     const c = load(prev);
     if (services) c.services = clone(services);
+    if (kind && kind !== c.exam.kind) { if (isWork(c) !== (kind !== "exam")) c.exam.source = ""; c.exam.kind = kind; }
     c.exam = { ...c.exam, file: "", course: "", term: "", title: "", due: "", folder_name: "", solved_by: null, drafted_by: null,      // asked again: another folder (G16)
       printing: { ...c.exam.printing, students: null, extra_copies: null, booklets: null } };
     c.agreement = null; c.saved_at = ""; c.saved_by = "";
@@ -606,7 +615,7 @@
     "persona.chat_assistants": ["Chat assistants you can use", "persona"], "persona.learning_system": ["Students see grades in", "persona"],
     "persona.learning_system_other": ["Students see grades in: other", "persona"],
     "privacy.level": ["Level", "privacy"],
-    "exam.source": ["How does your exam come in?", "exam"], "exam.kind": ["What is it?", "exam"], "exam.file": ["Provide exam file", "exam"],
+    "exam.source": ["How does your exam come in?", "exam"], "exam.kind": ["What is it?", "services"], "exam.file": ["Provide exam file", "exam"],
     "exam.solved_by.who": ["Who solved the solutions?", "exam"], "exam.solved_by.name": ["Who solved the solutions? Their name", "exam"], "exam.drafted_by.who": ["Who drafted the rubric?", "exam"], "exam.drafted_by.name": ["Who drafted the rubric? Their name", "exam"],
     "exam.figures": ["Does your exam have figures?", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
     "exam.folder_name": ["Exam folder", "exam"], "exam.page2.signed_statement": ["Signed statement", "exam"], "exam.page2.scratch_page": ["Scratch page", "exam"],
@@ -774,10 +783,10 @@ My change:
   const isWork = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam");   // homework or a lab: two steps have their own names
   const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy, c.exam).names_check, GLW.isOnline(c));
   function board(c0, status = null) {
-    const c = load(c0), s = c.services, g = c.grading, path = pathOf(c);
+    const c = load(c0), s = c.services, g = c.grading, path = pathOf(c), W = { work: isWork(c), items: status ? status.items : [] };
     const here = status && Array.isArray(status.items) ? GLW.hereStep(status, path) : !c.agreement && !s.format_only ? "checkin" : "author";
     const at = here === "done" ? path.length : path.indexOf(here);
-    const steps = path.map((id, i) => ({ id, name: GLW.stepOf({ work: isWork(c) }, id).name, state: i < at ? "done" : i === at ? "here" : "later" }));
+    const steps = path.map((id, i) => ({ id, name: GLW.stepOf(W, id).name, state: i < at ? "done" : i === at ? "here" : "later" }));
     const go = here === "done" ? null : GLW.continueStep(here), sol = status && Array.isArray(status.items) ? GLW.solutionsNext(status, path) : null;   // the solutions and rubrics: Continue opens Grade (addendum 18)
     // the step's page and name by the exam's route (P1): a prepared folder goes to Bring in your exam until version 1 is certified
     const tg = go ? GLW.stepTarget(status && Array.isArray(status.items) ? status : { route: c.exam.source === "prepared_folder" ? "prepared_folder" : "author", items: [] }, here) : null;
@@ -788,7 +797,7 @@ My change:
     if (s.grade && g.grade_in === "gradescope") tokens.push("Gradescope"); else if (s.grade && g.grade_in === "paper") tokens.push("On paper");
     if (aiGrade) tokens.push(g.ai.service === "bedrock" ? "Bedrock" : "Anthropic");
     return { title: examTitle(c) || c.exam.folder_name, term: String(c.exam.term || "").trim(), path, steps, here,
-      hereName: here === "done" ? "" : GLW.stepOf({ work: isWork(c) }, here).name, continueTo: go, continueName: sol ? sol.name : tg ? tg.name : "", page: sol ? sol.href : tg ? tg.page : null,
+      hereName: here === "done" ? "" : GLW.stepOf(W, here).name, continueTo: go, continueName: sol ? sol.name : tg ? tg.name : "", page: sol ? sol.href : tg ? tg.page : null,
       continueScreen: sol ? "solutions" : tg ? tg.screen : null,
       needs: here === "done" ? "" : GLW.stepOf({ work: isWork(c) }, here).needs, tokens };
   }
@@ -822,7 +831,7 @@ My change:
   // A choice of "Start from the answers of": "<title>, <term> (<folder name>)"
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
-  const GLC = { whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
+  const GLC = { holdLine, ticksFor, whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
     blank, load, upgrade, merge, settle, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,

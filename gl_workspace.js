@@ -67,9 +67,13 @@
   const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
   // Homework or a lab (S.work, E133) goes round the same loop; two steps have their own names. An exam reads STEP as ever.
   const WORK_STEP = { checkin: { needs: "Answer the questions this assignment needs, then review and sign its agreement." },
-    author: { needs: "GradeLoop checks your prepared assignment and its answer units; you approve them and publish the student file." }, examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
+    author: { name: "Publish", needs: "GradeLoop checks your prepared assignment and its answer units; you approve them and publish the student file." }, examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
   // the intake of an assignment has a page and a sentence of its own, too
-  const stepOf = (S, id) => !(S && S.work && WORK_STEP[id]) ? STEP[id] : { ...STEP[id], ...WORK_STEP[id], ...(id === "scan" ? { page: PAGES.subs, needs: SUBS_LINE } : {}) };
+  // N23 (27 December 2026): the step has the name of the page it is at, the same in the loop, on the board and in the page's title: Bring in your assignment
+  // until it is brought in and approved (and on that page), then Publish. Root cause: it had no name of its own here, so "You are here" said Typeset.
+  const BRING = "Bring in your assignment";
+  const bringing = S => { const pg = BROWSER ? here() : null; if (pg === PAGES.intake) return true; if (pg === PAGES.print) return false; const it = (S.items || []).find(x => x.id === "intake"); return !!it && !it.done; };
+  const stepOf = (S, id) => !(S && S.work && WORK_STEP[id]) ? STEP[id] : { ...STEP[id], ...WORK_STEP[id], ...(id === "author" && bringing(S) ? { name: BRING } : {}), ...(id === "scan" ? { page: PAGES.subs, needs: SUBS_LINE } : {}) };
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
   // homework or a lab from a prepared folder: published for the Student Submission app, never printed or scanned (E133). One
   // made with Author stays on paper, as in 1.4.2. Before the check-in asks how it comes in, it counts as published.
@@ -143,7 +147,7 @@
   const LOOP_WORK_SMALL = { author: "one student file for all", examday: "students hand in their files", scan: "names kept apart" };   // an assignment's
   // the step pages' loop has no small lines and no centre text (addendum 7, E6): these labels move clear of their points
   const LOOP_STEP_LABEL = { checkin: [88, 20, "middle"], names: [728, 196, "end"] };
-  const LOOP_WORK_LABEL = { scan: [708, 118, "end"] };   // an assignment's longer name, in the step pages' larger type, stops before the track (the Certifier's 1852)
+  const LOOP_WORK_LABEL = { scan: [708, 118, "end"] }, LOOP_BRING_LABEL = { board: [223, 120, "middle"], step: [246, 146, "middle"] };   // the longest name: clear of the track and of Hand in   // an assignment's longer name, in the step pages' larger type, stops before the track (the Certifier's 1852)
   const LOOP_HOVER = { checkin: "Your answers for this exam, and the agreement you sign, before anything else. No student work yet.",
     author: "Your exam becomes numbered booklets, one per student. Your chat assistant writes out the questions; you check them and approve a proof.",
     examday: "The students write the exam; afterwards the booklets are scanned.",
@@ -162,7 +166,7 @@
     const at = o.here || (S ? hereStep(S, path) : null), idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
     const order = STEPS.map(x => x.id);
     const pts = STEPS.map(x => stepOf(S, x.id)).map(st => {
-      const [x, y, r, lx0, ly0, anchor0, small0] = LOOP_AT[st.id], small = (S && S.work && LOOP_WORK_SMALL[st.id]) || small0, [lx, ly, anchor] = (mode === "step" && ((S && S.work && LOOP_WORK_LABEL[st.id]) || LOOP_STEP_LABEL[st.id])) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
+      const [x, y, r, lx0, ly0, anchor0, small0] = LOOP_AT[st.id], small = (S && S.work && LOOP_WORK_SMALL[st.id]) || small0, [lx, ly, anchor] = (st.name === BRING && LOOP_BRING_LABEL[mode]) || (mode === "step" && ((S && S.work && LOOP_WORK_LABEL[st.id]) || LOOP_STEP_LABEL[st.id])) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
       // an exam with no check-in has no path: every step on it, in the table's order (as 1.1)
       const j = path ? i : order.indexOf(st.id), k = path ? idx : at === "done" ? order.length : order.indexOf(at);
       // an exam made before the check-in has no check-in to be done: its Check-in point plain (lit), neither done nor to do
@@ -1185,6 +1189,10 @@
     [/Check each against the handwriting/g, "Check each against the student's answer"], [/graded from the handwriting/g, "graded from the student's answer"],
     [/Read the handwriting \(OCR\)/g, "Read the answers"], [/^ the handwriting \(OCR\)/g, " the answers"], [/each handwritten answer/g, "each answer"], [/ Blank space below the writing is not shown in the list; each answer is sent whole\./g, " Each answer is sent whole."],
     [/Nothing written in the box/g, "Nothing in the picture"], [/see the whole box/g, "see the whole picture"], [/\bGraded exams:/g, "Graded assignments:"], [/\bwith no exam\b/g, "with no file"], [/(\d) no exam\b/g, "$1 not handed in"],
+    [/Because the exam folder holds student records/g, "Because the assignment folder holds student records"],
+    // the check-in and the folder brought in (N18, N21, N22, N27, 27 December 2026)
+    [/\bHow does your exam come in\?/g, "How does your assignment come in?"], [/^A prepared folder \(exam, solutions/g, "A prepared folder (assignment, solutions"], [/, into this exam's folder, under/g, ", into this assignment's folder, under"],
+    [/\bholds your exam, (its )?solutions/g, "holds your assignment, $1solutions"], [/\bA different folder means a new exam\./g, "A different folder means a new assignment."],
     // the zip GradeLoop gives back (the coordinator's twelve rows, 25 December 2026)
     [/\b([Yy]our|this) exam's zip/g, "$1 assignment's zip"], [/it holds your exam as it now stands, with the print record, so/g, "it holds your assignment as it now stands, with the record of what you published, once you have published it, so"],
     [/It holds your files, GradeLoop's records about this exam and booklet codes;/g, "It holds your files and GradeLoop's records about this assignment;"], [/could not record it in the exam folder/g, "could not record it in the assignment folder"],
@@ -1294,7 +1302,7 @@
   // ------------------------------------------------------------------ red until done, then green; grey says what comes first
   // (work order of 16 December 2026, 22:00, the rule of André Knoesen, 21:37). One helper for the check-in and every step
   // page; the colours are .need, .isdone and [aria-disabled] in gl_style.css. state: "need" (red: required and possible now),
-  // "isdone" (green: done), "part" (orange: started, not finished), "grey" (not possible yet: the button stays pressable and, pressed, says why in one line),
+  // "isdone" (green: done), "part" (orange: started, not finished), "grey" (not possible yet: the button stays pressable, and the line beside it says why, at once: N19, 27 December 2026),
   // or "" (plain). A tick box is coloured on its label.
   function need(el, state, why = "") {
     if (!el) return;
@@ -1302,16 +1310,26 @@
     t.classList.toggle("need", state === "need"); t.classList.toggle("isdone", state === "isdone"); t.classList.toggle("partly", state === "part");
     const btn = el.tagName === "BUTTON" || el.getAttribute("role") === "button";
     if (btn) {
-      if (state === "grey") { el.setAttribute("aria-disabled", "true"); el.dataset.why = why || "Not yet: finish the step above first."; el.disabled = false; }   // never silent (rule 3)
+      if (state === "grey") { el.setAttribute("aria-disabled", "true"); el.dataset.why = why || "Not yet: finish the step above first."; el.disabled = false; whyShow(el); }   // never silent (rule 3)
       else { el.removeAttribute("aria-disabled"); delete el.dataset.why; whyClear(el); if (state === "need") el.disabled = false; }   // green may stay disabled ("Registered")
     }
   }
   const whyOf = el => { const n = el.nextElementSibling; return n && n.classList.contains("whyline") ? n : null; };
-  function whyClear(el) { const w = whyOf(el); if (w) w.remove(); }
+  // a line the page wrote itself (data-problems) stays in its place, empty; one made here is taken away
+  function whyClear(el) { const w = whyOf(el); if (!w) return; if (w.dataset.problems) { if (w.textContent) w.textContent = ""; } else if (w.dataset.made) w.remove(); }
   function whyShow(el) {
+    if (typeof document === "undefined") return;
     let w = whyOf(el);
-    if (!w) { w = document.createElement("span"); w.className = "whyline"; w.setAttribute("role", "alert"); el.insertAdjacentElement("afterend", w); }
-    w.textContent = el.dataset.why || "Not yet.";
+    if (!w) { w = document.createElement("span"); w.className = "whyline"; w.dataset.made = "1"; w.setAttribute("role", "status"); el.insertAdjacentElement("afterend", w); }
+    const t = el.dataset.why || "Not yet."; if (w.textContent !== t) w.textContent = t;     // written only when it differs: a redraw never moves what the mouse is on (A6)
+  }
+  // The button that goes on, held with its reason: the line beside it, and the same line in the box that needs the change. No reason: it is the red one
+  function hold(btn, why, box = null) {
+    if (!btn) return; need(btn, why ? "grey" : "need", why);
+    const at = btn.closest("section") || document.body; let b = at.querySelector(".whybox"); if (!why || !box || (b && b.previousElementSibling !== box && b.parentElement !== box)) { if (b) b.remove(); b = null; }
+    if (!why || !box) return;
+    if (!b) { b = document.createElement("p"); b.className = "whyline whybox"; if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(box.tagName)) box.insertAdjacentElement("afterend", b); else box.append(b); }
+    if (b.textContent !== why) b.textContent = why;
   }
   if (BROWSER) document.addEventListener("click", e => {
     const b = e.target && e.target.closest ? e.target.closest('[aria-disabled="true"]') : null; if (!b) return;
@@ -1472,7 +1490,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

@@ -45,9 +45,8 @@
   .ticks { display:flex; flex-direction:column; gap:10px; } .ticks label.tk { display:flex; gap:10px; align-items:flex-start; font-weight:600; cursor:pointer; }
   .ticks label.tk input { width:20px; height:20px; margin:2px 0 0; flex:none; } .ticks .tl { display:block; font-weight:400; color:var(--muted); font-size:14.5px; }
   .ticks .sw { margin:4px 0 0 30px; }
-  .pathrow { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 14px; } .pathrow span { border:2px solid var(--accent); border-radius:16px; padding:3px 12px; font-size:14px; font-weight:600; }
-  .pathrow span.done { background:var(--accent); color:#fff; } .pathrow span.here { border-color:#e8590c; box-shadow:0 0 0 2px #e8590c; }
-  @media (prefers-color-scheme: dark) { .pathrow span.done { color:#022851; } }
+  /* the steps in order: plain words, never the look of a button (N28) */
+  .pathrow { display:flex; flex-wrap:wrap; gap:4px 8px; margin:6px 0 14px; } .pathrow span { font-size:15px; font-weight:600; } .pathrow span + span::before { content:"\203A  "; color:var(--muted); font-weight:400; }
   .exams { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
   .exrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
   .exrow b { font-size:17px; } .exrow .exnext { margin-left:auto; color:var(--muted); }
@@ -91,13 +90,17 @@
 
 <!-- 1 The services (design 2a, section 3) -->
 <section id="v-services" data-view data-section="services">
-  <h1 tabindex="-1">How can GradeLoop help with your exam?</h1>
+  <h1 tabindex="-1" id="svcHead"></h1>
+  <div class="box grid2">
+    <label for="e_kind">What is it?</label><select id="e_kind" data-p="exam.kind" data-req="exam.kind"><option value="" disabled>Choose</option><option value="exam">An exam</option><option value="homework">Homework</option><option value="lab">A lab assignment</option></select>
+  </div>
+  <div data-show="kindChosen">
   <div class="box ticks" id="ticks"></div>
   <h2>Your path</h2>
   <div class="pathrow" id="svcPath" aria-label="Your path"></div>
   <div class="box grid2" id="startFromRow"><label for="startFrom">Start from the answers of</label><select id="startFrom"></select></div>
-  <div class="problems" data-problems="services"></div>
-  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button></div>
+  </div>
+  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="services" role="status"></span></div>
 </section>
 
 <!-- 2 About you (Persona) -->
@@ -120,8 +123,7 @@
     </div>
     <p class="muted" data-show="learningOther">You get a scores spreadsheet (CSV) and a PDF per student; convert the spreadsheet for your system.</p>
   </div>
-  <div class="problems" data-problems="persona"></div>
-  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button></div>
+  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="persona" role="status"></span></div>
 </section>
 
 <!-- 3 Student privacy -->
@@ -132,8 +134,7 @@
   <div class="box grid2"><label for="pr_level">Level</label><select id="pr_level" data-p="privacy.level"><option value="maximum">Maximum</option><option value="custom">Custom</option></select></div>
   <div class="box togs" id="protSwitches" role="group" aria-label="The protections"></div>
   <p><button class="quiet small" data-go="protections">What the protections do</button></p>
-  <div class="problems" data-problems="privacy"></div>
-  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button></div>
+  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="privacy" role="status"></span></div>
 </section>
 
 <!-- 3b What the protections do: information only (rule 10) -->
@@ -150,7 +151,6 @@
   <h1 tabindex="-1">Your exam</h1>
   <div class="box grid2">
     <label for="e_source">How does your exam come in?</label><select id="e_source" data-p="exam.source" data-req="exam.source"><option value="" disabled>Choose</option><option value="prepared_folder">A prepared folder (exam, solutions and rubric, ready)</option><option value="author">Author, as before (GradeLoop formats it with you)</option></select>
-    <label for="e_kind">What is it?</label><select id="e_kind" data-p="exam.kind" data-req="exam.kind"><option value="" disabled>Choose</option><option value="exam">An exam</option><option value="homework">Homework</option><option value="lab">A lab assignment</option></select>
   </div>
   <div class="box grid2" data-show="workOnly">
     <label for="e_due">Due date in Canvas</label><span><input type="date" id="e_due" data-p="exam.due"> <span class="muted">Not set yet? Leave it empty; you can set or change it on the board.</span></span>
@@ -162,7 +162,7 @@
     <label for="e_draftedName" data-show="draftedOther">Their name</label><input type="text" id="e_draftedName" autocomplete="off" data-p="exam.drafted_by.name" data-req="exam.drafted_by.name" data-show="draftedOther">
   </div>
   <p class="muted" id="namesAlways" data-show="namesAlways">For a homework or lab, looking for names in answers is always on. So is the check of the questions.</p>
-  <p class="muted" data-show="notExam">An exam goes on to print. A homework or lab goes on to Publish, for students to open in the Student Submission app.</p>
+  <p class="muted" data-show="notExam">A homework or lab goes on to Publish, for students to open in the Student Submission app.</p>
   <div class="box grid2" data-show="examFile">
     <span id="lab_file">Provide exam file</span><span><button class="small" id="bFile" data-req="exam.file" aria-labelledby="lab_file bFile">Choose</button> <button class="quiet small" data-info="fileInfo" aria-expanded="false" aria-controls="fileInfo">What file to provide</button> <span id="fileName" class="muted"></span></span>
   </div>
@@ -194,8 +194,7 @@
       <span>GradeLoop prints</span><b id="e_booklets" aria-label="GradeLoop prints"></b>
     </div>
   </div>
-  <div class="problems" data-problems="exam"></div>
-  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button></div>
+  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="exam" role="status"></span></div>
 </section>
 
 <!-- 4a Before you run Scan in -->
@@ -211,8 +210,7 @@
     <br><code id="locClass"></code><br><button class="small" data-select="classlist" data-req="classlist">Select this folder</button>
     <span class="muted">A window opens at the class list folder. <b>Add nothing now: just press Select Folder.</b></span><br><span data-selmsg="classlist"></span>
     <br><span class="muted">The gradebook export from Canvas works as it is.</span></div>
-  <div class="problems" data-problems="before"></div>
-  <div class="actions"><button class="quiet" data-back>Back</button><button data-next id="bGotIt">Got it, next</button></div>
+  <div class="actions"><button class="quiet" data-back>Back</button><button data-next id="bGotIt">Got it, next</button><span class="whyline" data-problems="before" role="status"></span></div>
 </section>
 
 <!-- 5 Grading (Grading Profile) -->
@@ -255,8 +253,7 @@
       <p class="muted" data-show="rubricItemsAsk">One chat assistant solves, a different one drafts the items, so the two check each other. You approve both.</p>
     </div>
   </div>
-  <div class="problems" data-problems="grading"></div>
-  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Review and sign</button></div>
+  <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Review and sign</button><span class="whyline" data-problems="grading" role="status"></span></div>
 </section>
 
 <!-- 5a The agreement -->
@@ -276,7 +273,7 @@
     <span></span><label class="tog plain"><input type="checkbox" role="switch" id="agree"><span class="tog-t"></span><span>I agree</span></label>
   </div>
   <p class="err" id="agMissing"></p>
-  <div class="actions"><button class="quiet" data-back>Back</button><button id="bSign" disabled>Sign and show my board</button></div>
+  <div class="actions"><button class="quiet" data-back>Back</button><button id="bSign">Sign and show my board</button></div>
 </section>
 
 <!-- 6 The board (design 2a, section 4) -->
@@ -326,8 +323,7 @@
     <span></span><span class="err" id="fCreateMsg" role="alert"></span>
   </div>
   <p class="muted" id="fCreatedLine"></p>
-  <div class="problems" data-problems="format"></div>
-  <div class="actions"><button class="quiet" data-go="which">Back</button><button id="bFSave">Save and show my board</button></div>
+  <div class="actions"><button class="quiet" data-go="which">Back</button><button id="bFSave">Save and show my board</button><span class="whyline" data-problems="format" role="status"></span></div>
 </section>
 
 <!-- 1a Change a few entries -->
@@ -396,7 +392,7 @@ const tog = (id, label, path, { plain = true, disabled = false, data = "" } = {}
 const LOCKED = { names_check: ["namesLocked", "Look for names in answers: always on for a homework or lab."], check_questions: ["questionsLocked", "Check the questions: always on for a homework or lab."] };
 function fill() {
   // the services: one tick each, its line under it; Format exam for printing always ticked; Grade's switch under Grade
-  $("ticks").innerHTML = GLC.TICKS.map(([k, l, line]) => `<div><label class="tk"><input type="checkbox" id="t_${k}" data-tick="${k}" ${GLC.ticked(C, k) ? "checked" : ""} ${k === "format" ? "disabled" : ""}><span>${esc(l)}<span class="tl">${esc(line)}</span></span></label>`
+  $("ticks").innerHTML = GLC.ticksFor(C).map(([k, l, line]) => `<div><label class="tk"><input type="checkbox" id="t_${k}" data-tick="${k}" ${GLC.ticked(C, k) ? "checked" : ""} ${k === "format" ? "disabled" : ""}><span>${esc(l)}<span class="tl">${esc(line)}</span></span></label>`
     + (k === "grade" ? `<div class="sw" data-show="aiSuggestions">${tog("s_ai_grading", GLC.AI_SUGGESTIONS, "services.ai_grading")}</div>` : "") + `</div>`).join("");
   $("chatSwitches").innerHTML = GLC.CHATS.map((c, i) => tog("ch" + i, c, "", { data: `data-chat="${esc(c)}"` })).join("");
   for (const el of document.querySelectorAll("[data-chat]")) el.checked = C.persona.chat_assistants.includes(el.dataset.chat);
@@ -444,7 +440,7 @@ document.addEventListener("input", e => {
   const prot = /^privacy\./.test(p) && GLC.PROTECTIONS.some(([k]) => "privacy." + k === p);
   const wasOnline = GLW.isOnline(C);
   if (prot) GLC.privacySwitch(C, p.slice(8), v); else GLC.set(C, p, Number.isNaN(v) ? null : v);
-  if (/^exam\.(kind|source)$/.test(p) && !C.services.format_only) { GLC.printFollows(C, ui, wasOnline); document.querySelector('[data-tick="print"]').checked = GLC.ticked(C, "print"); }
+  if (/^exam\.(kind|source)$/.test(p) && !C.services.format_only) GLC.printFollows(C, ui, wasOnline);     // the ticks are drawn again below
   if (p === "privacy.level" && v === "maximum") for (const [k] of GLC.PROTECTIONS) C.privacy[k] = true;
   if (p === "grading.ai.service") { C.grading.ai.model = GLC.MODELS[v] || ""; if (v === "bedrock" && !C.grading.ai.region) C.grading.ai.region = "us-west-2"; }
   if (p === "grading.grade_in" && v === "gradescope" && !C.grading.gradescope) C.grading.gradescope = { course: "", assignment: "", upload_folder: "" };
@@ -501,6 +497,7 @@ function refresh() {
   // Your path, redrawn on every tick: the step names of this route, in order (the board's path for the same answers)
   $("svcPath").innerHTML = GLC.pathOf(C).map(id => `<span>${esc(GLW.stepOf({ work: GLC.isWork(C) }, id).name)}</span>`).join("");
   // "Start from the answers of": only for a new exam, when the exams folder holds an earlier one (finding 8)
+  setText($("svcHead"), !C.exam.kind ? "What is it?" : `How can GradeLoop help with your ${GLC.isWork(C) ? "assignment" : "exam"}?`);
   $("startFromRow").classList.toggle("hide", !(mode === "new" && earlier.length));
   const ps = GLC.privacyState(C);
   for (const el of [$("badge"), $("agBadge")]) { el.textContent = ps.badge.text; el.style.background = ps.shade; }
@@ -520,9 +517,8 @@ function refresh() {
     const pg = sec.dataset.section, st = GLC.pageState(C, pg, ui);
     for (const el of sec.querySelectorAll("[data-req]")) { const k = st.state(el.dataset.req); GLW.need(el, k === "red" ? "need" : k === "green" ? "isdone" : ""); }
     if (pg === "before") { GLW.done($("ydScans"), st.state("scans") === "green"); GLW.done($("ydClass"), st.state("classlist") === "green"); }
-    sec.querySelector(`[data-problems="${pg}"]`).innerHTML = [...new Set(st.reds.map(x => x.text))].map(t => `<p class="needline">${esc(t)}</p>`).join("");
     const btn = sec.querySelector("[data-next]") || (pg === "format" ? $("bFSave") : null);
-    if (btn) btn.disabled = !st.next;
+    if (btn) GLW.hold(btn, GLC.holdLine(st.reds), sec.querySelector(`[data-req="${(st.reds[0] || {}).key}"]`));
   }
   const chat = C.persona.chat_assistants[0];
   $("chatRoute").classList.toggle("hide", !chat);
@@ -701,7 +697,7 @@ $("bNew").onclick = () => startNew();
 function startNew() {
   C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
   earlier = exams.slice();
-  $("startFrom").innerHTML = earlier.map((x, i) => `<option value="${i}">${esc(GLC.examChoice(x))}</option>`).join("") + `<option value="">None</option>`;
+  $("startFrom").innerHTML = `<option value="">Start fresh</option>` + earlier.map((x, i) => `<option value="${i}">${esc(GLC.examChoice(x))}</option>`).join("");
   fill(); go("services");
 };
 async function applyStartFrom() {
@@ -710,7 +706,7 @@ async function applyStartFrom() {
   const x = startFromPicked === "" ? earlier[0] : earlier[+startFromPicked];
   const r = await readCheckin(x.h);
   if (startFromPicked === "") { C.persona = GLC.load(r.text).persona; filledFrom = { name: x.name, all: false }; }
-  else { C = GLC.startFrom(r.text, C.services, { folder: x.name, sha256: r.sha }); filledFrom = { name: x.name, all: true }; GLC.printFollows(C, ui); }
+  else { C = GLC.startFrom(r.text, C.services, { folder: x.name, sha256: r.sha, kind: C.exam.kind }); filledFrom = { name: x.name, all: true }; GLC.printFollows(C, ui); }
   fill();
 }
 $("bFormat").onclick = () => {
@@ -740,7 +736,7 @@ function drawReview(rows) {
     : `<p class="muted">No changes.</p>`;
   countKept();
 }
-function countKept() { const n = reviewRows.filter(r => r.keep && r.canKeep).length; $("bSaveChanges").textContent = `Save ${n} change${n === 1 ? "" : "s"}`; $("bSaveChanges").disabled = !n; }
+function countKept() { const n = reviewRows.filter(r => r.keep && r.canKeep).length; $("bSaveChanges").textContent = `Save ${n} change${n === 1 ? "" : "s"}`; GLW.hold($("bSaveChanges"), n ? "" : "No changes."); }
 $("reviewRows").addEventListener("change", e => { const i = e.target.dataset.rv; if (i == null) return; reviewRows[+i].keep = e.target.checked; countKept(); });
 $("bDiscard").onclick = () => { proposed = null; reviewRows = []; say("Discarded: nothing was saved."); go("change"); };
 $("bSaveChanges").onclick = async () => {
@@ -763,12 +759,13 @@ async function drawAgreement() {
   let nLine = 0;
   const li = x => `<li id="agreeLine-${++nLine}"${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(GLC.PAGE[x.page])} ›</button>` : ""}${x.step ? stepLink(x.step) : ""}</li>`;
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
-  $("agName").textContent = C.persona.name; $("agree").checked = false; $("bSign").disabled = true;
+  $("agName").textContent = C.persona.name; $("agree").checked = false;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
-  $("agMissing").textContent = miss.length ? "Still to do: " + [...new Set(miss.map(m => m.text))].join("; ") : "";
+  $("agMissing").textContent = miss.length ? "Still to do: " + [...new Set(miss.map(m => m.text))].join("; ") : ""; signHold();
   $("agStale").textContent = C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
 }
-$("agree").onchange = () => { $("bSign").disabled = !$("agree").checked || !!$("agMissing").textContent || !dir; };
+const signHold = () => { const miss = $("agMissing").textContent || (dir ? "" : "Register the exam first (Your exam)."); GLW.hold($("bSign"), miss || ($("agree").checked ? "" : "Still to do: I agree"), miss ? null : $("agree").closest("label")); };
+$("agree").onchange = signHold;
 $("bSign").onclick = async () => {
   if (!dir) { say("Register the exam first (Your exam).", true); return; }
   const release = await GLW.lockExam(dir); if (!release) return;     // another tab is writing this exam: nothing signed (addendum 6, D4)

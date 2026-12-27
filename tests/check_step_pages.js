@@ -218,7 +218,7 @@ const LATER = new Set();
   const two = JSON.parse(JSON.stringify(one)); two.persona.chat_assistants = ["Claude", "Gemini"];
   const off = JSON.parse(JSON.stringify(one)); off.services.ai_rubrics = false;
   check("W5 About you holds Next when AI help with solutions and rubrics is ticked with one chat assistant, with its one red line (ruling of 16:52)",
-    C.problems(one, "persona").some(x => x.text === "AI help with solutions and rubrics needs two different chat assistants, one to solve and one to check. Tick a second one, or go back and untick that service.")
+    C.problems(one, "persona").some(x => x.text === "Tick a second chat assistant to go on: one solves, one checks.")
     && !C.nextAvailable(one, "persona", {}) && !C.problems(two, "persona").length && !C.problems(off, "persona").length);
   const claims = [...Object.values(pages), read("GradeLoop_checkin.html"), read("help.html"), read("HELP.md")].filter(h => /(GradeLoop|it) (ensures|guarantees|makes sure)[^.]*two (different )?chat assistants/i.test(h));
   check("W6 no page says GradeLoop ensures two chat assistants; Grade says \"You choose two different chat assistants, and you confirm that each reply came from the one named.\" (16:53)",

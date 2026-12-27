@@ -30,8 +30,8 @@
   <h2>Your prepared folder</h2>
   <p class="lead">Choose the folder that holds your exam, solutions and rubric. <b>GradeLoop checks it and keeps a copy in this exam's folder.</b></p>
   <p class="muted">Go into the folder, then press <b>Select Folder</b>.</p>
-  <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button> <button type="button" class="quiet" data-zip-pick>Or choose a zip GradeLoop gave you</button>
-    <input type="file" id="zipPick" accept=".zip" class="hide"></div>
+  <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button> <input type="file" id="zipPick" accept=".zip" class="hide"></div>
+  <p><button type="button" class="linkish" data-zip-pick>Or choose a zip GradeLoop gave you</button></p>
   <ol id="zipCheckFolder" class="hide"></ol>
   <p class="muted" data-gl-oneline>GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
   <p class="muted">No folder yet? <a href="help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>: one suggested route, with its prompts, in the GradeLoop folder under <code>prompts\stage1</code>.</p>
@@ -48,9 +48,12 @@
   <p class="muted" data-gl-oneline>GradeLoop goes on only when nothing in the list stops it; it does not judge whether a question or a solution is right.</p>
   <p class="gateErr hide" id="gateError"></p>
   <ol id="gateList"></ol>
+  <p class="muted" id="rolesLine"></p>
+  <details id="rolesBox"><summary>Details</summary>
   <h3>What GradeLoop takes each file to be</h3>
   <p class="muted">Change any of them here; GradeLoop then checks again.</p>
   <table class="roles"><thead><tr><th>File</th><th>GradeLoop takes it to be</th></tr></thead><tbody id="rolesBody"></tbody></table>
+  </details>
   <details data-gl-why><summary>What happens and why</summary>
     <p>GradeLoop stops when a file is missing or two files could be the same one, when points do not add up, when the three files do not have the same answer units, when an answer unit has no worked solution or no final answer, when the rubric's kind is missing or its items do not add up, when a figure has no image or an image is not used, when reference material is missing, or when mathematics cannot be typeset.</p>
     <p>It repairs citation marks left by a chat assistant and a file wrapped in a code block, and tells you. It points out, without stopping, a line asking for a name or ID, a reference to a page of the original paper, final answers worded differently in the solutions and the rubric, and a file that does not end with END OF FILE.</p>
@@ -64,6 +67,7 @@
   <div class="row"><button type="button" id="unitsContinue" data-gl-primary>These are right: continue</button> <span id="unitsSaid" role="status"></span></div>
   <p id="frozenSay" class="hide"><b>This exam is printed. Its questions, points and answer spaces are fixed. Only a rubric can still change, in Grade.</b> <button type="button" class="quiet" id="goBackToProof">Go back to Proof</button></p>
   <p class="muted" data-gl-oneline>What you set here is what the print shop lays out and what the graders grade; any one unit can be changed.</p>
+  <p class="muted" id="otherFolder">A different folder means a new exam.</p>
   <p id="unitsDeep" class="hide" data-code="labels-deep"></p>
   <p><label>Labels printed on the exam: <select id="labelsChoice" data-f="labels"><option value="generic">GradeLoop's own (1, 1(a), 1(a)(i))</option><option value="as written">Your own, exactly as written</option></select></label></p>
   <table class="units"><thead><tr><th>GradeLoop's label</th><th>Your label</th><th>Points</th><th data-show-exam>Answer space (cm)</th><th>How the answer arrives</th><th data-show-exam>How the student answers</th><th data-show-work class="hide">Words asked for</th><th data-show-work class="hide">Images allowed</th><th class="aiCol">AI may read it</th></tr></thead><tbody id="unitsBody"></tbody></table>
@@ -191,6 +195,7 @@ function show(which) {
   const skip = [...GLS.ROUTE_SKIP.prepared_folder, ...(ci && ci.privacy && ci.privacy.check_questions === false ? ["personal"] : []), ...(WHO && !WHO.applies ? ["who"] : []), ...(isWork() ? ["proof", "printfile"] : [])];
   // graded elsewhere (Gradescope): no Who grades, so the zip stays with the task before it
   GLS.tasks("intake", which === "zip" && WHO && !WHO.applies ? "intake-approve" : $(SCREENS[which]).dataset.glScreen, { skip, work: isWork() });
+  if (which === "folder") GLW.need($("folderPick"), "need");      // the one red button (N22)
   // one main button per screen (U-1): on the gate screen, Continue when nothing stops, otherwise Check the folder again
 }
 const busy = (sec, on) => { if (on) $(sec).setAttribute("data-gl-busy", ""); else $(sec).removeAttribute("data-gl-busy"); };
@@ -274,17 +279,20 @@ async function copyFiles() {
 }
 function gateError(text) {
   $("gateError").textContent = text; $("gateError").classList.remove("hide");
-  $("gateList").innerHTML = ""; $("rolesBody").innerHTML = ""; $("gateLead").textContent = "GradeLoop could not check your folder.";
+  $("gateList").innerHTML = ""; $("rolesBody").innerHTML = ""; $("rolesLine").innerHTML = ""; $("gateLead").textContent = "GradeLoop could not check your folder.";
   primary(false); $("gateList").setAttribute("data-gl-done", "");
 }
 // the gate's lines as an assignment says them (G14); gl_intake.js writes them for an exam
 const gateText = f => !isWork() ? f.text : f.code === "no-exam" ? `This folder holds no assignment file. GradeLoop read: ${src ? src.name : "the copy in this folder's record"}.` : GLW.workText(f.text);
+let rolesByHand = false;      // a file's part was changed here: the table stays open while the folder is checked again
 function primary(ok) {
   $("gateContinue").classList.toggle("hide", !ok);
   for (const b of [$("gateContinue"), $("gateAgain")]) b.removeAttribute("data-gl-primary");
   const p = ok ? $("gateContinue") : $("gateAgain"); p.setAttribute("data-gl-primary", "");
-  $("gateOther").classList.toggle("hide", ok); $("gateAgain").classList.toggle("quiet", ok); $("gateContinue").classList.remove("quiet");
-  GLW.need(p, "need");
+  // nothing stops the folder: only Continue, with Choose a different folder as a small link; the other two are for a stop (N25, N27)
+  $("gateOther").classList.remove("hide"); for (const id of ["gateAgain", "gateCopy"]) $(id).classList.toggle("hide", ok); $("gateCopied").textContent = "";
+  GLW.need(ok ? $("gateAgain") : $("gateContinue"), ""); GLW.need(p, "need");
+  $("rolesBox").open = !ok || rolesByHand; rolesByHand = false;
 }
 async function check(fresh) {
   busy("sGate", true); show("gate"); $("gateList").removeAttribute("data-gl-done"); $("gateError").classList.add("hide");
@@ -318,7 +326,10 @@ function draw(r) {
   const opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`;
   $("rolesBody").innerHTML = Object.keys(r.roles).map(n => `<tr data-file="${esc(n)}" data-role="${r.roles[n]}"${r.labelsMatch[n] ? " data-labels-match" : ""}><td><code>${esc(n)}</code>${r.labelsMatch[n] && r.roles[n] !== "exam" ? ' <span class="muted">same answer units as the exam</span>' : ""}</td>
     <td><select data-f="role" aria-label="What ${esc(n)} is">${opt("exam", "The exam", r.roles[n])}${opt("solutions", "The solutions", r.roles[n])}${opt("rubric", "The rubric", r.roles[n])}${opt("unused", "Not used", r.roles[n])}</select></td></tr>`).join("");
-  $("rolesBody").querySelectorAll("select[data-f=role]").forEach(s => s.onchange = () => { const f = s.closest("tr").dataset.file, v = s.value; inTurn(async () => { roles = { ...roles, [f]: v }; await check(true); }); });
+  // the same reading in one line, when the table is folded (N26)
+  const ROLE = { exam: "The exam", solutions: "The solutions", rubric: "The rubric", unused: "Not used" };
+  $("rolesLine").innerHTML = Object.keys(r.roles).map(n => `<code>${esc(n)}</code>: <span>${ROLE[r.roles[n]] || ROLE.unused}</span>`).join("; ");
+  $("rolesBody").querySelectorAll("select[data-f=role]").forEach(s => s.onchange = () => { const f = s.closest("tr").dataset.file, v = s.value; rolesByHand = true; inTurn(async () => { roles = { ...roles, [f]: v }; await check(true); }); });
   primary(r.ok);
 }
 $("gateCopy").onclick = async () => {

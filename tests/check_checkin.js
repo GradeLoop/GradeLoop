@@ -93,7 +93,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const b0 = C.blank(), ui0 = {}, uiAll = { created: true, scans: true, classlist: true };
   const keys = (c, pg, u) => C.reds(c, pg, u).map(x => x.key).join(",");
   check("3a a new check-in: Name red on Persona, and the chat assistants (AI help with solutions and rubrics needs two, ruling of 16:52); the exam file, Create, students and extra copies red on Exam Profile; both Select this folder red on Before Scan in; Paper on Legal",
-    keys(b0, "persona", ui0) === "persona.name,persona.chat_assistants" && keys(b0, "exam", ui0) === "exam.source,exam.kind,exam.file,exam.printing.students,exam.printing.extra_copies,create"
+    keys(b0, "persona", ui0) === "persona.name,persona.chat_assistants" && keys(b0, "services", ui0) === "exam.kind" && keys(b0, "exam", ui0) === "exam.source,exam.printing.students,exam.printing.extra_copies,create" && keys({ ...b0, exam: { ...b0.exam, source: "author" } }, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
     && keys(b0, "before", ui0) === "scans,classlist" && b0.exam.printing.paper === "legal" && !/<option value=""><\/option>/.test(page));
   // 3a2 (André Knoesen, 18:36): 1.2's behaviour pinned. A check-in from before this release has no exam.source: it loads as
   // Author and an exam, shows exactly 1.2's reds on the exam page, and its agreement's AI line is 1.2's, word for word.
@@ -114,7 +114,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const reqs = new Set([...page.matchAll(/data-req="([^"]+)"/g)].map(m => m[1]));
   const allRedKeys = new Set(); for (const c of states) for (const u of uis) for (const pg of ["persona", "exam", "before", "grading", "format"]) for (const x of C.reds(c, pg, u)) allRedKeys.add(x.key);
   check("3d the page: every red the rules can give has an element that turns red and green; Next held by the page's one state; red and green from it",
-    [...allRedKeys].every(k => reqs.has(k)) && /btn\.disabled = !st\.next;/.test(page)
+    [...allRedKeys].every(k => reqs.has(k)) && /if \(btn\) GLW\.hold\(btn, GLC\.holdLine\(st\.reds\), /.test(page)
     && /const pg = sec\.dataset\.section, st = GLC\.pageState\(C, pg, ui\);/.test(page) && /GLW\.need\(el, k === "red" \? "need" : k === "green" \? "isdone" : ""\)/.test(page)
     && !/\(required\)|Choose one/.test(page), [...allRedKeys].filter(k => !reqs.has(k)).join(", "));
 
@@ -262,7 +262,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("8c agreement.html: the title without the doubled course, signed \"Tuesday 15 December 2026, 7:02 PM\", no script; its sha256 matches; a change asks for a new signature",
     ah.includes("Your exam's agreement: Engineering 6 Final Examination, Winter 2020") && ah.includes("Signed by <b>A. Instructor</b>, Tuesday 15 December 2026, 7:02 PM.") && !/<script/i.test(ah)
     && (await C.agreementCurrent(C.load(C.serialize(a2, { now: NOW })), C.sha256)) && !(await C.agreementCurrent(changed, C.sha256)));
-  check("8d the page: Sign waits for I agree; the old agreement.html is kept under its signing time", /id="bSign" disabled/.test(page) && /\$\("agree"\)\.onchange = \(\) => \{ \$\("bSign"\)\.disabled = !\$\("agree"\)\.checked/.test(page)
+  check("8d the page: Sign waits for I agree; the old agreement.html is kept under its signing time", /GLW\.hold\(\$\("bSign"\), miss \|\| \(\$\("agree"\)\.checked \? "" : "Still to do: I agree"\)/.test(page) && /\$\("agree"\)\.onchange = signHold;/.test(page)
     && page.indexOf("agreement_${when}.html") > 0 && page.indexOf("agreement_${when}.html") < page.indexOf('GLW.writeFile(dir, "agreement.html"'));
   check("8e the suggested folder name leaves out the doubled course (finding 11)", C.folderName(filled()) === "Engineering6_FinalExamination_WQ2020"
     && C.folderName(v(c => { c.exam.course = "EEC 1"; c.exam.title = "Final"; c.exam.term = "Winter 2027"; })) === "EEC1_Final_WQ2027");
@@ -350,7 +350,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     !C.nextAvailable(keyIns, "exam", uiAll) && C.pageState(keyIns, "exam", uiAll).state("exam.title") === "red" && /data-req="exam\.title"/.test(page)
     && !C.nextAvailable(v(c => c.persona.department = NAME), "persona", { ...uiAll, classNames: C.classListNames(CLASS) }));
   // 4. Every colour and Next from the one state: no separate path
-  check("D8 every colour and Next come from GLC.pageState only; Created is green", (refreshSrc.match(/\.disabled = /g) || []).length === 3
+  check("D8 every colour and Next come from GLC.pageState only; Created is green", (refreshSrc.match(/\.disabled = /g) || []).length === 2
     && !/GLC\.(reds|nextAvailable)\(/.test(refreshSrc) && !/ui\.(scans|classlist)/.test(refreshSrc)
     && C.pageState(filled(), "exam", uiAll).state("create") === "green" && /button\.isdone:disabled \{ opacity:1; \}/.test(fs.readFileSync(path.join(ROOT, "gl_style.css"), "utf8"))
     && ["services", "persona", "privacy", "exam", "before", "grading", "format"].every(pg => states.every(c => uis.every(u => { const st = C.pageState(c, pg, u); return st.next === !st.reds.length && st.reds.every(r => st.state(r.key) === "red"); }))));

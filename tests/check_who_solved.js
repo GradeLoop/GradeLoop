@@ -45,12 +45,12 @@ const FILES = {
 
     // ---------------------------------------------------------------- the check-in asks
     await p.goto(B + "GradeLoop_checkin.html"); await p.waitForTimeout(700);
-    await p.evaluate(() => { startNew(); C.persona.name = "A. Tester99"; fill(); go("exam"); });
+    await p.evaluate(() => { startNew(); C.persona.name = "A. Tester99"; fill(); }); const kindIs = async k => { await p.evaluate(() => go("services")); await p.selectOption("#e_kind", k); await p.evaluate(() => go("exam")); }; await kindIs("exam");
     const row = () => p.evaluate(w => { const s = i => { const e = document.getElementById(i); return { seen: e.offsetParent !== null, value: e.value, red: e.classList.contains("need") }; };
-      return { solved: s("e_solved"), drafted: s("e_drafted"), sName: s("e_solvedName"), dName: s("e_draftedName"), why: [...document.querySelectorAll('[data-problems="exam"] p')].filter(e => e.textContent === w).length, next: !document.querySelector("#v-exam [data-next]").disabled }; }, WHY);
+      return { solved: s("e_solved"), drafted: s("e_drafted"), sName: s("e_solvedName"), dName: s("e_draftedName"), why: [...document.querySelectorAll('[data-problems="exam"]')].filter(e => e.textContent === w).length, next: document.querySelector("#v-exam [data-next]").getAttribute("aria-disabled") !== "true" }; }, WHY);
     await p.selectOption("#e_source", "author"); const au = await row();
     check("S1 on the Author route the two are not asked", !au.solved.seen && !au.drafted.seen && au.why === 0);
-    await p.selectOption("#e_source", "prepared_folder"); await p.selectOption("#e_kind", "homework"); const r0 = await row();
+    await kindIs("homework"); await p.selectOption("#e_source", "prepared_folder"); const r0 = await row();
     check("S2 on the prepared route both are asked, with no default, red, the reason said once, and Next held", r0.solved.seen && r0.drafted.seen && r0.solved.value === "" && r0.drafted.value === "" && r0.solved.red && r0.drafted.red && r0.why === 1 && !r0.next && !r0.sName.seen, J(r0));
     const opts = await p.$$eval("#e_solved option", x => x.map(e => e.textContent));
     check("S3 the choices: I did, the chat assistants by name, Someone else", J(opts) === J(["Choose", "I did", "Claude", "ChatGPT", "Gemini", "Microsoft Copilot", "Someone else"]), J(opts));
