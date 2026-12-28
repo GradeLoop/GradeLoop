@@ -775,7 +775,7 @@ function nameBox() {
     `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${GLW.count(tot, "answer")} checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
     (GATE && chk < tot ? ` Read and Suggest send only checked answers: <a href="GradeLoop_names.html">check the rest in Check for names</a>.` : "");
 }
-window.addEventListener("beforeunload", e => { if ((!$("v4").classList.contains("hide") && $("rDone").classList.contains("hide"))) { e.preventDefault(); e.returnValue = ""; return; } $("key").value = ""; });   // calls in flight: ask before leaving
+window.addEventListener("beforeunload", e => { if (UNSAVED.count() || (!$("v4").classList.contains("hide") && $("rDone").classList.contains("hide"))) { e.preventDefault(); e.returnValue = ""; return; } $("key").value = ""; });   // calls in flight, or readings not saved: ask before leaving
 </script>
 <script src="gl_version.js"></script>
 </body>

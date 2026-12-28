@@ -1377,6 +1377,8 @@
     async function again() { if (trying) return; trying = true; let n = 0;
       try { for (const [i, k] of [...left]) try { await save(i); left.delete(i); n += k; } catch (e) { /* still in the page, and still said */ } } finally { trying = false; }
       saveSaid(); draw(); if (n) saved(n); }
+    // leaving would lose what is said here, so the browser asks first, as it does during a run (order of 27 December 2026, 20:15)
+    if (typeof window !== "undefined") window.addEventListener("beforeunload", e => { if (left.size) { e.preventDefault(); e.returnValue = ""; } });
     return { add(i, k) { left.set(i, (left.get(i) || 0) + k); saveSaid(); draw(); }, about(n, f) { nouns = n; saved = f; draw(); }, drop(i) { if (left.delete(i)) draw(); }, forget() { left.clear(); draw(); }, count: () => [...left.values()].reduce((a, b) => a + b, 0) };
   }
   if (BROWSER && typeof window !== "undefined") {
