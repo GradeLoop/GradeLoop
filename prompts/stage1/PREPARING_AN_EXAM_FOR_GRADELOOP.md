@@ -28,7 +28,7 @@ All prompts are files you attach to the chat, with one line typed alongside:
 
 | Prompt | Use | File |
 |---|---|---|
-| A | The exam PDF into Markdown, with your questions answered along the way | `prompts\stage1\GRADELOOP_PROMPT_A_EXAM_v0.16.md` |
+| A | The exam PDF into Markdown, with your questions answered along the way | `prompts\stage1\GRADELOOP_PROMPT_A_EXAM_v0.17.md` |
 | B | Redraw a figure that is handwritten, faint or marked up | `prompts\stage1\GRADELOOP_PROMPT_B_FIGURE_v0.16.md` |
 | C | Copy solutions that are already in the PDF | `prompts\stage1\GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.16.md` |
 | D | Work the solutions when you have none | `prompts\stage1\GRADELOOP_PROMPT_D_SOLUTIONS_v0.16.md` |
@@ -78,7 +78,7 @@ Chat downloads land in `C:\Users\<you>\Downloads\`; move each file into the exam
 
 ### 2. Turn the exam into Markdown (prompt A)
 
-In a new chat, attach the exam PDF and prompt A (`prompts\stage1\GRADELOOP_PROMPT_A_EXAM_v0.16.md`), and type: "Follow the attached instructions."
+In a new chat, attach the exam PDF and prompt A (`prompts\stage1\GRADELOOP_PROMPT_A_EXAM_v0.17.md`), and type: "Follow the attached instructions."
 
 The assistant then:
 

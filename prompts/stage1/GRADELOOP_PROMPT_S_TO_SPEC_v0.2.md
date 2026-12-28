@@ -1,8 +1,10 @@
 # Instructions: bring my exam files into GradeLoop's form
 
-GradeLoop, prompt S, version 0.1 (19 December 2026). Follow these instructions for the files attached with this one.
+GradeLoop, prompt S, version 0.2 (27 December 2026). Follow these instructions for the files attached with this one.
 
 Attached are the files for one exam that I prepared my own way: the exam, its solutions, its rubric, and its figures as images. They may be in any form (Markdown, LaTeX, plain text, Word converted to text). Rewrite them into the form below, which is the form GradeLoop reads. **Change the form only. Copy every word of the questions, solutions and rubric exactly as I wrote them; do not reword, solve, correct or improve anything.** If something cannot be put into the form without changing my content, ask me, one question at a time, with lettered choices.
+
+Before you write any file, list every place that asks a student for a name, student ID, email, phone number, address, date of birth or signature, or about their health, family, money or where they live, with a suggested rewording; change nothing until the instructor has ruled on each.
 
 ## The form
 
