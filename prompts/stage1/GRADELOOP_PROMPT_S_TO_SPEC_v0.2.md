@@ -22,7 +22,7 @@ Before you write any file, list every place that asks a student for a name, stud
 
 **Reference material** (a formula sheet, a graph, a table) goes under "# Reference material" at the end of the exam. Something I hand out separately is written "handed out separately: <what it is>". A chart students draw on is a figure in its own question, not reference material.
 
-**Ask me, do not change:** a line asking for a name, student ID or signature; words that point to the original paper ("below", "on page 9"); notation that differs between parts; anything you think is wrong.
+**Ask me, do not change:** words that point to the original paper ("below", "on page 9"); notation that differs between parts; anything you think is wrong.
 
 ## Hand back
 
