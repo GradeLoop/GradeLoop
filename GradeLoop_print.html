@@ -36,6 +36,7 @@
   <p class="muted" id="aTotal"></p>
   <div class="pages" id="aPages"></div>
   <div id="aApprove" class="hide">
+    <p class="err hide" id="aPrinted"></p>
     <div class="form" style="grid-template-columns:1fr"><div><label><b>Content checked by (your name):</b> every question word for word, the mathematics, the figures, the points and the box sizes.</label><input id="a_by" autocomplete="name"></div></div>
     <button id="aGo">Approve the content and continue</button>
   </div>
@@ -1057,19 +1058,22 @@ async function prepare() {
 // The inputs of the layout code (P10, C6), each a SHA-256: the version (its fingerprint on the prepared route; on the Author
 // route the author input and its figures; an instructor's own exam PDF, its bytes, which Print never rewrites), the
 // box geometry, the page roles, the reference sheets' bytes and Print's settings
+async function authorSha() {      // the author file and its figures, or null when there is no author file
+  let md = null, figs = [];
+  try {
+    const adir = await root.getDirectoryHandle("author"); md = await (await (await adir.getFileHandle("author_input.md")).getFile()).arrayBuffer();
+    try { const fd = await adir.getDirectoryHandle("figures"); for await (const [n, h] of fd.entries()) if (h.kind === "file") figs.push([n, new Uint8Array(await (await h.getFile()).arrayBuffer())]); } catch (e) { /* no figures */ }
+  } catch (e) { return null; }
+  figs.sort((a, b) => a[0] < b[0] ? -1 : 1);
+  return sha(new Uint8Array([...new Uint8Array(md), ...figs.flatMap(([n, b]) => [...new TextEncoder().encode("\n" + n + "\n"), ...b])]));
+}
+const boxesSha = bs => shaText(JSON.stringify(bs.map(b => [b.page, b.x0, b.y0, b.x1, b.y1])));
 async function layoutInputs(code) {
   const out = {};
-  if (INTAKE) out.version_fingerprint = INTAKE.fp;
-  else {
-    let md = null, figs = [];
-    if (srcName === "exam_pages.pdf") try {
-      const adir = await root.getDirectoryHandle("author"); md = await (await (await adir.getFileHandle("author_input.md")).getFile()).arrayBuffer();
-      try { const fd = await adir.getDirectoryHandle("figures"); for await (const [n, h] of fd.entries()) if (h.kind === "file") figs.push([n, new Uint8Array(await (await h.getFile()).arrayBuffer())]); } catch (e) { /* no figures */ }
-    } catch (e) { md = null; }
-    figs.sort((a, b) => a[0] < b[0] ? -1 : 1);
-    out.source_sha256 = md ? await sha(new Uint8Array([...new Uint8Array(md), ...figs.flatMap(([n, b]) => [...new TextEncoder().encode("\n" + n + "\n"), ...b])])) : await sha(srcBytes);
-  }
-  out.boxes_sha256 = await shaText(JSON.stringify(boxes.map(b => [b.page, b.x0, b.y0, b.x1, b.y1])));
+  // a printed exam keeps its layout: a rubric approved again in Grade makes a new version, with another fingerprint, of the same pages
+  if (INTAKE) out.version_fingerprint = KEPT && KEPT.layout_inputs && KEPT.layout_inputs.version_fingerprint || INTAKE.fp;
+  else out.source_sha256 = (srcName === "exam_pages.pdf" && await authorSha()) || await sha(srcBytes);
+  out.boxes_sha256 = await boxesSha(boxes);
   out.roles_sha256 = await shaText(JSON.stringify({ exam_pages: A && A.pages ? A.pages.length : null, scratch: $("f_scratch").checked, statement: !noStatement() }));
   out.references_sha256 = await sha(new Uint8Array(formulas.flatMap(f => [...f])));
   out.settings_sha256 = await shaText(JSON.stringify({ code, title: $("f_title").value.trim(), course: $("f_course").value.trim(), term: $("f_term").value.trim().toUpperCase(),
@@ -1493,11 +1497,44 @@ async function intakeCheck() {
   $("intakeStop").classList.add("hide"); INTAKE = { k, rec, fp: await GLI.versionFingerprint(rec) };
   return true;
 }
+// A printed exam keeps its typeset pages (rulings of 27 December 2026, 23:05 and 23:25). Root cause: Typeset laid an exam out again each
+// time it was opened, printed or not, so any change to the typesetter could put a new layout, and new page codes, under booklets
+// already printed. printedExam: the print record, or null when nothing is printed or Go back to Proof came after the print file.
+// savedPages: source\exam_pages.pdf and its boxes, or null when they are missing or the boxes are not where they were printed. The
+// places are compared, never the file's bytes: earlier releases wrote that file again on each opening, with its save time.
+let KEPT = null;      // the print record of the exam whose saved pages are open
+const PRINTED_GONE = "This exam has been printed, but its typeset pages are missing or have changed. Put back the folder's own copy, or go back to Proof and print again.", PRINTED_WARN = "Papers already printed would no longer match a new print.";
+async function printedExam() {
+  const ex = await jsonAt("exam/exam.json"); if (!ex || ex.printed_by !== "GradeLoop print" || !Array.isArray(ex.boxes)) return null;
+  const st = ((await jsonAt("record/steps.json")) || {}).steps, ids = Array.isArray(st) ? st.map(x => x && x.step) : [];
+  return ids.lastIndexOf("back_to_proof") > ids.lastIndexOf("print_file") ? null : ex;
+}
+async function savedPages(ex, refs) {
+  const bytes = await bytesAt(root, "source/exam_pages.pdf"), named = await jsonAt("source/author_boxes.json"), refBytes = refs ? await bytesAt(root, "source/formula/reference_sheets.pdf") : null;
+  if (!bytes || !Array.isArray(named) || (refs && !refBytes)) return null;
+  let a = null; try { const doc = await GLW.openPdf({ data: bytes.slice() }); try { a = await GL.analyze(await GLW.pdfjs(), doc); } finally { await GLW.closePdf(doc); } } catch (e) { return null; }
+  const bs = a.pages.flatMap(p => p.boxes.map(b => ({ ...b, page: p.index }))), was = ex.layout_inputs && ex.layout_inputs.boxes_sha256;
+  if (bs.length !== named.length || bs.length !== ex.boxes.length || (was && await boxesSha(bs) !== was)) return null;
+  return { built: { bytes, pages: a.pages.length, boxes: bs, named }, refBytes };
+}
+// the version printed and the latest one have the same author files: only a rubric can change while an exam is printed (section 4.5)
+async function samePrinted(ex) {
+  const v = ex.exam_record && ex.exam_record.version, was = v ? await jsonAt(`record/v${v}/exam_record.json`) : null; if (!was) return true;
+  const own = r => JSON.stringify(Object.entries(r.content || {}).filter(([p]) => p.startsWith("author/")).sort((x, y) => x[0] < y[0] ? -1 : 1)); return own(was) === own(INTAKE.rec);
+}
 async function intakeOpen(adir) {
-  INTAKE = null;
+  INTAKE = null; KEPT = null;
   if (!(await intakeCheck())) return;
   const raw = new TextDecoder().decode(await bytesAt(adir, "author_input.md"));
   const R = GLA.read(raw), figs = {}; let fdir = null;
+  const was = isWork() ? null : await printedExam();
+  if (was && await samePrinted(was)) {
+    const s = await savedPages(was, R.refs); if (!s) return intakeStopSay(PRINTED_GONE, "printed-pages");
+    const rf = was.reference || {}; KEPT = was;
+    AU = { adir, fdir, R, raw, figs, pdfs: [], refBytes: s.refBytes, refNote: "", refFile: rf.file || null, refPages: rf.sheet_pages_in_file || [], refTextPages: (rf.text_pages || []).map(k => k - 2), fpPage: 1, backToFigs: false, built: s.built };
+    log(`intake: the exam is printed; its saved pages are opened, not laid out again (${s.built.pages} pages, ${s.built.boxes.length} boxes)`);
+    authorPassed = true; PF.contentApproved = true; return check();
+  }
   try { fdir = await adir.getDirectoryHandle("figures"); for await (const [n, h] of fdir.entries())
     if (h.kind === "file" && /\.(png|jpe?g)$/i.test(n)) { const d = await toDataURL(await fileBytes(h), /png$/i.test(n) ? "image/png" : "image/jpeg"); figs["figures/" + n] = d; figs[n] = d; } } catch (e) { /* no figures */ }
   // a figure drawn on prints inside its box, and the box is the figure's height (E45 (R5)): the figure at the box's inner width
@@ -1629,7 +1666,13 @@ const toDataURL = (bytes, type) => new Promise(r => { const f = new FileReader()
 const pdfsIn = async dir => { const a = []; for await (const [n, h] of dir.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) a.push(h); return a.sort((x, y) => x.name.localeCompare(y.name)); };
 function showA() { window.scrollTo(0, 0); for (const v of VIEWS) $("v" + v).classList.add("hide"); $("vA").classList.remove("hide"); }   // each Author screen names its task (screen("author-..."))
 
+// Author's exam since its print file: "same", or "changed". An exam printed before 1.4 has only the author file's own fingerprint, if any.
+async function sincePrint(ex, adir, raw) {
+  const was = ex.layout_inputs && ex.layout_inputs.source_sha256; if (was) return await authorSha() === was ? "same" : "changed";
+  const c = await jsonAt("author/content_approval.json"); return c && c.author_input_sha256 && c.author_input_sha256 !== await sha(new TextEncoder().encode(raw)) ? "changed" : "same";
+}
 async function author(adir) {
+  KEPT = null; $("aPrinted").classList.add("hide");
   showA();
   $("aTitle").textContent = "Author: reading author\\author_input.md"; screen("author-format", { chat: chatsCK()[0] }); $("aText").textContent = ""; $("aProblems").innerHTML = ""; $("aFixed").textContent = "";
   $("aFigs").innerHTML = ""; $("aRows").innerHTML = ""; $("aPages").innerHTML = ""; $("aApprove").classList.add("hide"); $("aTotal").textContent = "";
@@ -1679,9 +1722,16 @@ async function author(adir) {
   $("aTotal").textContent = `${rows.length} answer boxes, ${fmt(total)} points in all. Box heights are the least each box gets: blank space left at the foot of a page is shared among that page's boxes.`;
   // figures the input names that are not yet pictures: take them from the exam PDF
   const missing = [...ctx.missing];
+  // a printed exam opens on its saved pages; changed since, it is laid out again, and the approval says what that means for the papers
+  const was = await printedExam(), since = was && await sincePrint(was, adir, raw); let saved = null;
+  if (since === "same") {
+    saved = await savedPages(was, R.refs); problems.length = missing.length = 0;
+    if (!saved) { $("aTitle").textContent = "Author"; $("aText").innerHTML = `<span class="err" id="aGone">${esc(PRINTED_GONE)}</span>`; screen("author-content"); $("aTable").classList.add("hide"); $("aTotal").textContent = ""; log("author: the exam is printed, and its saved pages are missing or changed"); return; }
+    AU.refBytes = saved.refBytes; KEPT = was;
+  }
   const needPdf = missing.length > 0 && !pdfs.length;   // not the chat assistant's to fix: the instructor adds the exam PDF
   let laid = null;
-  if (!problems.length && !missing.length) {
+  if (!saved && !problems.length && !missing.length) {
     $("aTitle").textContent = "Author: laying out the exam pages";
     laid = await GLA.layout(blks, $("glHost"));
     const small = laid.pages.flat().filter(b => b.shrunk).map(b => b.name);
@@ -1704,10 +1754,11 @@ async function author(adir) {
     log(`author: ${GLW.count(problems.length, "problem")}`); return;
   }
   if (needPdf) { screen("author-figures"); $("aTitle").textContent = "Author: add your exam as a PDF"; $("aTitle").className = "err"; $("aText").textContent = ""; $("aTable").classList.add("hide"); $("aTotal").textContent = ""; addPdfNote(); return; }
-  if (missing.length || (pdfs.length && !figsDecided(await boxedFigures(adir)))) return figureScreen(false, chk0 && figsDecided(chk0) ? missing : []);   // the instructor boxes every figure once
+  if (!saved && (missing.length || (pdfs.length && !figsDecided(await boxedFigures(adir))))) return figureScreen(false, chk0 && figsDecided(chk0) ? missing : []);   // the instructor boxes every figure once
   $("aTitle").textContent = "Author: drawing the exam pages"; $("aTitle").className = "";
-  const built = await buildExamPages(laid);
-  AU.built = built;
+  const built = saved ? saved.built : await buildExamPages(laid);
+  AU.built = built; $("aPrinted").textContent = PRINTED_WARN; $("aPrinted").classList.toggle("hide", since !== "changed");
+  if (saved) log("author: the exam is printed; its saved pages are opened, not laid out again");
   $("aTitle").textContent = `Author: ${built.pages} exam pages, ${built.boxes.length} answer boxes. Check the content`; $("aTitle").className = "ok"; screen("author-content");
   $("aText").innerHTML = "Read every question below against your exam: the wording, the mathematics, each figure in its place, the points and the size of each box. "
     + "If anything is wrong: a figure, press <b>Check, redraw or add figures</b> below; the wording, mathematics, points or a box size, tell your chat assistant in the same chat what to change (ending with \"Give the whole corrected file again. Change nothing else.\"), then press <b>Paste a corrected file from your chat assistant</b> at the bottom and paste its reply. Author reads it again and you check again. "

@@ -122,7 +122,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   // ------------------------------------------------------------------ P10: the layout code
   const pp = read("GradeLoop_print.html");
   check("P10 the layout code is the SHA-256 of its recorded inputs, never of a saved file's bytes; the page codes carry its first 8 letters", /const layout = await shaText\(JSON\.stringify\(layout_inputs\)\), layout_code = layout\.slice\(0, 8\)\.toUpperCase\(\)/.test(pp)
-    && /if \(INTAKE\) out\.version_fingerprint = INTAKE\.fp;/.test(pp) && ["boxes_sha256", "roles_sha256", "references_sha256", "settings_sha256"].every(k => pp.includes("out." + k + " = "))
+    && /if \(INTAKE\) out\.version_fingerprint = KEPT && KEPT\.layout_inputs && KEPT\.layout_inputs\.version_fingerprint \|\| INTAKE\.fp;/.test(pp) && ["boxes_sha256", "roles_sha256", "references_sha256", "settings_sha256"].every(k => pp.includes("out." + k + " = "))
     && /layout: cfg\.layout, layout_code: cfg\.layout_code, layout_inputs: cfg\.layout_inputs/.test(pp) && !/sha\(new Uint8Array\(\[\.\.\.srcBytes, \.\.\.formulas/.test(pp));
 
   // ------------------------------------------------------------------ P7 (E61): model lists from the service
