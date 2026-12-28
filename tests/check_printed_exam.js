@@ -10,6 +10,7 @@
 //   PX3 the exam changed since: laid out again; Author says what that means for the papers. On the prepared route: Go back to Proof
 //   PX4 no print file: laid out, as before
 //   PX5 the saved pages missing, or their boxes moved: Typeset stops in the ruled words, and writes nothing
+//   PX7 Author, the saved pages gone: Go back to Proof beside the sentence lays the exam out again (E174)
 //   PX6 an exam printed before 1.4 (no layout_inputs): opened from its saved pages; its author file changed since: as PX3
 // The folders live in the browser's private storage, removed at the end, pass or fail. Serves this folder on
 // http://127.0.0.1:8846, GET only; any other address is refused. Ends with PASS or FAIL.
@@ -88,6 +89,17 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       await put(f, "exam/exam.json", b64(now)); await put(f, "author/author_input.md", b64(md));
 
       if (route === "author") {
+        // PX7 (E174): the sentence's way out
+        let notSaved = null; await put(f, "source/exam_pages.pdf", null); const s8 = await typeset(f, true), b8 = await p.evaluate(() => [...document.querySelectorAll("#aText button")].filter(e => e.checkVisibility()).map(e => e.textContent)), steps0 = await text(f, "record/steps.json");
+        if (b8.includes("Go back to Proof")) { await p.evaluate(() => { window.__laid = 0; window.__step = intakeStep; intakeStep = async () => { throw new DOMException("no", "NotAllowedError"); }; }); await p.click("#aBack"); await until(() => document.querySelector("#aText .savefail")); notSaved = await p.evaluate(() => { const r = [document.querySelector("#aText .savefail").textContent, document.getElementById("aBack").checkVisibility(), window.__laid]; intakeStep = window.__step; return r; }); await p.click("#aBack"); await until(() => document.getElementById("aApprove").checkVisibility()); } const l8 = await seen(), st8 = (await json(f, "record/steps.json").catch(() => ({ steps: [] }))).steps.map(x => [x.step, x.by]);
+        const s8b = await typeset(f, true), l8b = await seen(), next = await p.evaluate(async f => (await GLW.examStatus(await (await navigator.storage.getDirectory()).getDirectoryHandle(f))).backToProof, f);
+        const ex8 = await make(f), st8b = (await json(f, "record/steps.json").catch(() => ({ steps: [] }))).steps.map(x => x.step), s8c = await typeset(f, false), l8c = await seen();
+        check("PX7 Author: the saved pages gone: one button, Go back to Proof, stands beside the sentence, and nothing is written before it is pressed; pressed, the exam is laid out again, the step is kept with who, and the content approval says that printed papers would no longer match",
+          s8 === "gone" && J(b8) === J(["Go back to Proof"]) && steps0 === null && l8.laid === 1 && !l8.gone && l8.warn === WARN && J(st8) === J([["back_to_proof", "A. Tester99"]]), J([s8, b8, steps0, l8, st8]));
+        check("PX7b left before printing and opened again: laid out again, with the same sentence, and the board knows; a new print file ends it, and its pages are the ones kept",
+          s8b === "content" && l8b.laid === 1 && l8b.warn === WARN && next === true && !same(ex1, ex8) && J(st8b) === J(["back_to_proof", "print_file"]) && l8c.laid === 0 && !l8c.warn && !l8c.gone, J([s8b, l8b, next, st8b, s8c, l8c]));
+        check("PX7c the step that could not be saved: said beside the button, which stays, and nothing is laid out", notSaved && /^Going back to Proof is not saved: GradeLoop could not save to the exam folder/.test(notSaved[0]) && notSaved[1] === true && notSaved[2] === 0, J(notSaved));
+        await p.evaluate(async f => (await (await navigator.storage.getDirectory()).getDirectoryHandle(f)).removeEntry("record", { recursive: true }), f); await put(f, "exam/exam.json", b64(now)); await put(f, "source/exam_pages.pdf", pdf); await put(f, "source/author_boxes.json", bx);
         // PX3 Author: the author file, or a figure, changed since
         const png = await get(f, "author/figures/Q3.png"); await put(f, "author/figures/Q3.png", b64(Buffer.concat([Buffer.from(png, "base64"), Buffer.from("x")]))); const s3f = await typeset(f, true), l3f = await seen(); await put(f, "author/figures/Q3.png", png);
         const s3u = await typeset(f, true), l3u = await seen(); await put(f, "author/author_input.md", b64(md.replace("Find ", "Find carefully "))); const s3 = await typeset(f, true), l3 = await seen(), ex3 = await make(f), s3b = await typeset(f, false), l3b = await seen();

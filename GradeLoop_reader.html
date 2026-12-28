@@ -316,8 +316,8 @@ async function kindsLoad() {
   const provs = usedProvs();
   // a second service in use: its own key
   const two = provs.length > 1; document.querySelectorAll(".key2").forEach(e => e.classList.toggle("hide", !two));
-  if (two) $("key2Label").textContent = `API key for ${GLS.SERVICE_NAME[provs[1]] || GLC.providerName(provs[1])}`;
-  const r = kindSpec("read"), c = kindSpec("suggest"), name = x => x ? `${GLS.SERVICE_NAME[x.prov] || GLC.providerName(x.prov)}${x.prov === "bedrock" && x.region ? ", " + x.region : ""}, ${x.model}` : "off";
+  if (two) $("key2Label").textContent = `API key for ${GLC.aiCanUse(provs[1]) ? GLS.SERVICE_NAME[provs[1]] : GLC.providerName(provs[1])}`;
+  const r = kindSpec("read"), c = kindSpec("suggest"), name = x => x ? `${GLC.aiCanUse(x.prov) ? GLS.SERVICE_NAME[x.prov] : GLC.providerName(x.prov)}${x.prov === "bedrock" && x.region ? ", " + x.region : ""}, ${x.model}` : "off";
   $("kindsLine").textContent = CK && CK.grading && CK.grading.ai_use && CK.grading.ai_use.scope ? `Reading: ${name(r)}. Categorizing and suggesting: ${name(c)}.` : "";
   const no = [r && GLC.aiRefusal(r.prov, "reading"), c && GLC.aiRefusal(c.prov, "suggesting")].filter(Boolean); $("provRefused").textContent = no.join(" "); $("provRefused").classList.toggle("hide", !no.length);
   // BLANK: the boxes the instructor confirmed as blank on Check for names (G1): never read or suggested
@@ -331,7 +331,7 @@ $("key2").oninput = () => paintReader();
 // typed box.
 const FALLBACK_MODELS = { anthropic: ["claude-opus-5-5"], bedrock: ["us.anthropic.claude-opus-4-8"] };
 function modelListShow(prov, ids) {
-  const from = ids ? "service" : "fallback", list = ids || FALLBACK_MODELS[prov] || [];
+  const from = ids ? "service" : "fallback", list = ids || (GLC.aiCanUse(prov) && FALLBACK_MODELS[prov]) || [];
   // F5: each entry carries its ID as its value and as its text, so the menu shows it; an empty ID is never an entry
   $("modelList").setAttribute("data-from", from); $("modelList").innerHTML = list.filter(id => String(id || "").trim()).map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join("");
 }

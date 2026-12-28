@@ -1212,7 +1212,7 @@ $("approve").onclick = async () => {
                  ...(INTAKE ? { reference: { text_pages: (AU.refTextPages || []).map(k => k + 2), sheet_pages: built.roles.map((r, i) => r === "formula" ? i + 1 : 0).filter(Boolean),
                    file: AU.refFile || null, sheet_pages_in_file: AU.refPages || [] } } : {}) };
   await write(examDir, "exam.json", JSON.stringify(exam, null, 2));
-  if (INTAKE) await intakeStep("print_file", $("f_by").value.trim(), printName);
+  if (INTAKE || await jsonAt("record/steps.json")) await intakeStep("print_file", $("f_by").value.trim(), printName);
   // the exam record for the Sort and match app (Exam_Record_Specification.md, format exam-record-1): every printed page, its role
   // (front, content or notes) and whether it carries the QR code. The QR total counts the coded pages only.
   const handOnly = k => { const on = exam.boxes.filter(b => b.page === k); return on.length > 0 && on.every(b => b.people_only); };   // A2 (D6): people only alone, never the drawing
@@ -1509,8 +1509,9 @@ async function intakeCheck() {
 // places are compared, never the file's bytes: earlier releases wrote that file again on each opening, with its save time.
 let KEPT = null;      // the print record of the exam whose saved pages are open
 const PRINTED_GONE = "This exam has been printed, but its typeset pages are missing or have changed. Put back the folder's own copy, or go back to Proof and print again.", PRINTED_WARN = "Papers already printed would no longer match a new print.";
+const printRecord = async () => { const ex = await jsonAt("exam/exam.json"); return ex && ex.printed_by === "GradeLoop print" && Array.isArray(ex.boxes) ? ex : null; };
 async function printedExam() {
-  const ex = await jsonAt("exam/exam.json"); if (!ex || ex.printed_by !== "GradeLoop print" || !Array.isArray(ex.boxes)) return null;
+  const ex = await printRecord(); if (!ex) return null;
   const st = ((await jsonAt("record/steps.json")) || {}).steps, ids = Array.isArray(st) ? st.map(x => x && x.step) : [];
   return ids.lastIndexOf("back_to_proof") > ids.lastIndexOf("print_file") ? null : ex;
 }
@@ -1731,7 +1732,9 @@ async function author(adir) {
   const was = await printedExam(), since = was && await sincePrint(was, adir, raw); let saved = null;
   if (since === "same") {
     saved = await savedPages(was, R.refs); problems.length = missing.length = 0;
-    if (!saved) { $("aTitle").textContent = "Author"; $("aText").innerHTML = `<span class="err" id="aGone">${esc(PRINTED_GONE)}</span>`; screen("author-content"); $("aTable").classList.add("hide"); $("aTotal").textContent = ""; log("author: the exam is printed, and its saved pages are missing or changed"); return; }
+    if (!saved) { $("aTitle").textContent = "Author"; $("aText").innerHTML = `<span class="err" id="aGone">${esc(PRINTED_GONE)}</span> <button type="button" class="quiet" id="aBack">Go back to Proof</button>`; screen("author-content");
+      // the way out of the sentence (E174): kept in record\steps.json as on Bring in, so the exam is laid out again until it has a new print file
+      let going = false; $("aBack").onclick = async () => { if (going) return; going = true; try { await intakeStep("back_to_proof", "", "from Author"); } catch (e) { going = false; GLW.saveFailed($("aBack"), "Going back to Proof is not saved", e, "press Go back to Proof again"); return; } await author(adir); }; $("aTable").classList.add("hide"); $("aTotal").textContent = ""; log("author: the exam is printed, and its saved pages are missing or changed"); return; }
     AU.refBytes = saved.refBytes; KEPT = was;
   }
   const needPdf = missing.length > 0 && !pdfs.length;   // not the chat assistant's to fix: the instructor adds the exam PDF
@@ -1762,7 +1765,7 @@ async function author(adir) {
   if (!saved && (missing.length || (pdfs.length && !figsDecided(await boxedFigures(adir))))) return figureScreen(false, chk0 && figsDecided(chk0) ? missing : []);   // the instructor boxes every figure once
   $("aTitle").textContent = "Author: drawing the exam pages"; $("aTitle").className = "";
   const built = saved ? saved.built : await buildExamPages(laid);
-  AU.built = built; $("aPrinted").textContent = PRINTED_WARN; $("aPrinted").classList.toggle("hide", since !== "changed");
+  AU.built = built; $("aPrinted").textContent = PRINTED_WARN; $("aPrinted").classList.toggle("hide", !(since === "changed" || (!was && await printRecord())));      // changed since the print file, or back from it
   if (saved) log("author: the exam is printed; its saved pages are opened, not laid out again");
   $("aTitle").textContent = `Author: ${built.pages} exam pages, ${built.boxes.length} answer boxes. Check the content`; $("aTitle").className = "ok"; screen("author-content");
   $("aText").innerHTML = "Read every question below against your exam: the wording, the mathematics, each figure in its place, the points and the size of each box. "

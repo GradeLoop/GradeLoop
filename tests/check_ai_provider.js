@@ -102,6 +102,9 @@ const WORDS = (name, kind) => `This exam's check-in chooses ${name} for ${kind}.
     await plant(["suggesting"], "ollama"); const half = await run("#goSuggest");
     check("AP1b categorizing on Anthropic and suggesting on a provider that cannot be used, in a file edited by hand: Suggest sends nothing", !half.went && half.sent === 0 && half.said === WORDS(PLANTED[0][1], SUGG), J(half));
 
+    await plant(["reading", "categorizing", "suggesting"], "constructor"); await open("GradeLoop_reader.html"); const odd = await p.evaluate(() => document.getElementById("kindsLine").textContent);
+    check("AP8 a provider named by a word JavaScript also knows is shown as the word it is", odd === "Reading: constructor, invented-model. Categorizing and suggesting: constructor, invented-model.", odd);
+
     // the check-in
     const text = await io("checkin.json", null); await p.goto(B + "GradeLoop_checkin.html?noauto=1"); await p.waitForTimeout(900);
     const seen = t => p.evaluate(t => { C = GLC.load(t); fill(); return { said: GLC.problems(C, "grading").map(x => x.text), kinds: [...document.querySelectorAll("#aiKinds [data-kind]")].map(r => { const s = r.querySelector("select"); return { kind: r.dataset.kind, now: s.value, shows: s.selectedOptions[0].textContent, offers: [...s.options].filter(o => !o.disabled).map(o => o.textContent), red: s.className }; }), line: document.querySelector("#aiKinds + p").textContent, next: GLC.nextAvailable(C, "grading", {}) }; }, t);
