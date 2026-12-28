@@ -24,6 +24,7 @@ const H = "(a) (5 points)", kit = word => ({
     // window.__no: the names of the files that cannot be written, as a pattern; below everything the page adds of its own
     await ctx.addInitScript(() => { window.__pick = []; window.__no = null; const f = FileSystemFileHandle.prototype.createWritable;
       FileSystemFileHandle.prototype.createWritable = async function (...a) { if (window.__no && new RegExp(window.__no).test(this.name)) throw new DOMException("no space", "QuotaExceededError"); return f.apply(this, a); };
+      const rm = FileSystemDirectoryHandle.prototype.removeEntry; FileSystemDirectoryHandle.prototype.removeEntry = async function (k, ...a) { if (window.__stay && k === window.__stay) throw new DOMException("in use", "NoModificationAllowedError"); return rm.call(this, k, ...a); };
       window.showDirectoryPicker = async () => { const nm = window.__pick.shift(); if (!nm) throw new DOMException("cancelled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(nm); };
       FileSystemHandle.prototype.queryPermission = async () => "granted"; FileSystemHandle.prototype.requestPermission = async () => "granted"; });
     const p = await ctx.newPage(); p.setDefaultTimeout(10000); p.on("pageerror", e => errs.push(e.message)); await p.route(u => !u.href.startsWith(B) && !/^blob:/.test(u.href), r => r.abort());
@@ -75,6 +76,12 @@ const H = "(a) (5 points)", kit = word => ({
     // ---- an exam: the word for its folder
     await toApprove("sr99_ex", "exam"); await no("^exam_record\\.json$"); await p.click("#intakeApprove"); await idle(); const wx = await says("Nothing was approved", APP, "exam"); await no(null); await p.click("#intakeApprove"); await idle();
     check("A5 on an exam it says exam folder; pressed again, approved", wx && !!(await tree("sr99_ex"))["record/v1/exam_record.json"] && await quiet(), J([wx, await red()]));
+
+    // ---- stopped part-way, and version 1's record cannot be taken away again: approved is what the folder says, so all of it stays, and the steps follow with the next save
+    await toApprove("sr99_st", "homework"); await no("^steps\\.json$"); await p.evaluate(() => { window.__stay = "v1"; }); await p.click("#intakeApprove"); await idle(); const t6 = await tree("sr99_st"), no6 = await p.evaluate(() => /Nothing was approved/.test(document.body.innerText)), said6 = await quiet(); await no(null); await p.evaluate(() => { window.__stay = null; });
+    const need = ["solutions_approval.json", "author/author_input.md", "grading/rubric/q00.json", "grading/rubric/q01.json", "record/v1/exam_record.json"], gone = need.filter(k => !t6[k]);
+    await p.click("#certAgain"); await idle(); const t7 = await tree("sr99_st"), r7 = await red();
+    check("A6 Approve refused at the steps, and version 1 cannot be removed: every file of it stays, the page never says nothing was approved, and says a save failed; Check again then passes and the steps are complete", !gone.length && !no6 && !said6 && J(stepsOf(t7).slice(-3)) === J(["approval", "version", "certification"]) && certs(t7) === 1 && JSON.parse(t7["record/certifications.json"]).runs[0].ok && J(r7) === J(["Continue: Who grades"]) && await quiet(), J([gone, no6, said6, stepsOf(t7), certs(t7), r7]));
 
     // ---------------------------------------------------------------- the check-in
     await p.evaluate(async () => GLW.DB.set("exams-parent", await (await navigator.storage.getDirectory()).getDirectoryHandle("exams99", { create: true })));
