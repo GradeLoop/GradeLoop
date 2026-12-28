@@ -273,7 +273,7 @@ function examFolder(name, c, { signed = false } = {}) {
   // No page text in the check-in names agreement.html or checkin.json: its HTML (comments removed), the strings its
   // script shows (the file operations and comments removed), and the messages gl_checkin.js gives the page.
   const ckScript = (checkin.match(/<script>\n"use strict";([\s\S]*?)<\/script>/) || [, ""])[1]
-    .replace(/\/\/[^\n]*/g, "").replace(/getFileHandle\("(agreement\.html|checkin\.json)"\)/g, "").replace(/writeFile\(at, "(agreement\.html|checkin\.json)"/g, "");
+    .replace(/\/\/[^\n]*/g, "").replace(/getFileHandle\("(agreement\.html|checkin\.json)"\)/g, "").replace(/writeFile\(at, "(agreement\.html|checkin\.json)"/g, "").replace(/removeEntry\("agreement\.html"\)/g, "");
   const ckHtml = checkin.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<!--[\s\S]*?-->/g, "");
   let replyErr = ""; for (const t of ["no json here", "{ not json }"]) { try { C.parseReply(t); } catch (e) { replyErr += e.message; } }
   const fileNames = /agreement\.html|checkin\.json/;

@@ -165,6 +165,22 @@ function pdfInside(b) {
     await takeZip("submissions.zip"); const s2 = await tree(), R2 = JSON.parse(s2["identity/submissions.json"].toString());
     check("S1 the same download again changes no answer page and adds no file to the record", R2.files.length === 11 && R2.takes.at(-1).already_in === 11 && Object.keys(s1).filter(n => /bodies/.test(n)).every(n => s1[n].equals(s2[n])), [R2.files.length, R2.takes.at(-1)]);
 
+    // ---- a newer file, and the copy into grading refused part-way; the same download again must finish it (order 1852, item 4)
+    const copyDir = (from, to) => p.evaluate(async ([from, to]) => { const r = await navigator.storage.getDirectory(), cp = async (a, b) => { for await (const [n, h] of a.entries()) if (h.kind === "directory") await cp(h, await b.getDirectoryHandle(n, { create: true })); else { const w = await (await b.getFileHandle(n, { create: true })).createWritable(); await w.write(await h.getFile()); await w.close(); } };
+      try { await r.removeEntry(to, { recursive: true }); } catch (e) { /* none */ } await cp(await r.getDirectoryHandle(from), await r.getDirectoryHandle(to, { create: true })); }, [from, to]);
+    await copyDir("hw99", "snap99"); await openPage();
+    await p.evaluate(n => { let k = 0; const f = FileSystemFileHandle.prototype.createWritable; FileSystemFileHandle.prototype.createWritable = async function (...a) { if (this.name === n && ++k === 2) throw new DOMException("no space", "QuotaExceededError"); return f.apply(this, a); }; }, one(R2, 1).number + ".pdf");
+    await takeZip("newer.zip"); const cut = await tree(), said = await p.textContent("#err"), n0 = one(R2, 1).number, same = t => t[`grading/bodies/${n0}.pdf`].equals(t[`output/bodies/${n0}.pdf`]);
+    await openPage(); await takeZip("newer.zip"); const mended = await tree();
+    check("S1b the copy into grading refused part-way: the page says it stopped; the same download again puts the newer answer pages into grading", /^Stopped: /.test(said) && !same(cut) && same(mended) && !mended[`grading/bodies/${n0}.pdf`].equals(s1[`grading/bodies/${n0}.pdf`]), [said, same(cut), same(mended)]);
+    await copyDir("snap99", "hw99"); await openPage();
+    // ---- a decision whose save is refused: said, not shown as made, and the same button works again
+    const out0 = R2.files.filter(f => f.outcome === "kept_out"), press = async () => { await p.evaluate(() => { const d = document.querySelector("#outBox [data-undo]"); if (d) d.onclick(); }); await idle(); }, outN = async () => [JSON.parse((await tree())["identity/submissions.json"].toString()).files.filter(f => f.outcome === "kept_out").length, await p.$$eval("#outBox [data-undo]", x => x.length)];
+    await p.evaluate(() => { const f = FileSystemFileHandle.prototype.createWritable; window.__no = true; FileSystemFileHandle.prototype.createWritable = async function (...a) { if (window.__no && this.name === "submissions.json") throw new DOMException("no space", "QuotaExceededError"); return f.apply(this, a); }; });
+    await press(); const d1 = await outN(), dsay = await p.textContent("#err"); await p.evaluate(() => { window.__no = false; }); await press(); const d2 = await outN();
+    check("S1c a decision whose save is refused is said and not shown as made; pressed again, it is made", out0.length > 0 && J(d1) === J([out0.length, out0.length]) && /^Your decision was not saved: GradeLoop could not save to the assignment folder \(.+\)\. Check that the folder can be written, then decide again\.$/.test(dsay) && J(d2) === J([out0.length - 1, out0.length - 1]), [out0.length, d1, dsay, d2]);
+    await copyDir("snap99", "hw99"); await openPage();
+
     // ---- the later steps, as they are: Check for names
     const inFolder = (page, call) => p.goto(B + page + V()).then(() => p.waitForTimeout(500)).then(() => p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("hw99"); window.showDirectoryPicker = async () => d; const who = document.getElementById("grader"); if (who) who.value = "A. Tester99"; if (typeof openFolder === "function") await openFolder(d, "exam"); }));
     await inFolder("GradeLoop_names.html"); await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent));

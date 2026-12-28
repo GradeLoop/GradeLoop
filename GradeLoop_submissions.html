@@ -100,6 +100,7 @@ const WORDS = {
   "23 not published": "Nothing has been published for this assignment yet, so GradeLoop cannot tell which files belong to the assignment.",
   "24 checking": "Checking the files...",
   "24 writing": "Laying out the answers...",
+  "27 not saved": "Your decision was not saved: GradeLoop could not save to the assignment folder ({why}). Check that the folder can be written, then decide again.",
   "24 stopped": "Stopped: {why}. Nothing was lost; choose the download again to retry.",
   "25 summary": "What was taken in",
   "25 in": " taken in",
@@ -342,7 +343,9 @@ async function writeAll(added, by) {
     const q = await listOf(await dirOr(root, "exam", "questions")), gq = await sub(ge, "questions"); for (const [n, h] of q) if (/\.png$/i.test(n)) await GLW.writeFile(gq, n, await (await h.getFile()).arrayBuffer());
   }
   const from = await sub(out, "bodies"), to = await sub(g, "bodies"), there = new Set((await listOf(to)).map(x => x[0]));
-  for (const f of inn) if (added.includes(f.number) || !there.has(f.number + ".pdf")) await GLW.writeFile(to, f.number + ".pdf", await (await (await from.getFileHandle(f.number + ".pdf")).getFile()).arrayBuffer());
+  // a take that stopped in this copy left an older page here: what is not the same is copied again, until someone has begun to read or grade
+  const begun = await gradingBegun(), bytes = async (d, n) => new Uint8Array(await (await (await d.getFileHandle(n)).getFile()).arrayBuffer()), same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  for (const f of inn) { const n = f.number + ".pdf", has = there.has(n); if (has && begun && !added.includes(f.number)) continue; const b = await bytes(from, n); if (!has || added.includes(f.number) || !same(b, await bytes(to, n))) await GLW.writeFile(to, n, b); }
   await sub(g, "checkout"); await sub(g, "results");
   const rec = await sub(root, "record"), old = await readJSON(rec, "steps.json"), steps = old && Array.isArray(old.steps) ? old.steps : [];
   steps.push({ step: "submissions_taken_in", at: new Date().toISOString(), by, version: exam.exam_record.version, made_by: await madeBy(), result: `${added.length} answer-page files written; ${inn.length} in, ${of("held")} held` });
@@ -379,7 +382,10 @@ async function askAgain(f, by) { if (f.outcome !== "kept_out" || !by.trim()) ret
 async function start2(fn) {
   $("err").textContent = "";
   return GLW.whileBusy(async () => { try { const r = await GLW.whileWriting(async () => { show("work"); progress(0, W("24 writing")); await LOADED; await fn(); }, root); show("result"); if (r !== GLW.REFUSED) draw(); return r; }
-    catch (e) { show("result"); $("err").textContent = W("24 stopped", { why: reason(e) }); log("STOP: " + (e && e.message ? e.message : e)); } });
+    catch (e) {      // the page goes back to what the folder has: a decision not saved is not shown as made, and can be made again
+      const made = JSON.stringify(REC), disk = await readJSON(root, "identity", "submissions.json").catch(() => null); if (disk) REC = disk; show("result"); draw();
+      if (disk && JSON.stringify(disk) === made) $("err").textContent = W("24 stopped", { why: reason(e) }); else { $("err").textContent = W("27 not saved", { why: GLW.saveWhy(e) }); GLW.saveSaid(); }
+      log("STOP: " + (e && e.message ? e.message : e)); } });
 }
 
 function draw() {

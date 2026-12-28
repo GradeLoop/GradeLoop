@@ -291,7 +291,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const fileOf = d => JSON.parse(d.items.get("checkin.json").data).exam.file;
   check("E3 exam.file names the place the file went, on Create and on a file chosen after Create (one rule, GLC.authorPath)",
     fileOf(dA) === "author/author_input.md" && fileOf(dB) === "author/Final exam.pdf" && C.authorPath("Final exam.pdf") === "author/Final exam.pdf"
-    && /const f = examFile, au = [^\n]*GLW\.writeFile\(au, GLC\.authorName\(f\.name\), f\); if \(me !== turn\) return; C\.exam\.file = GLC\.authorPath\(f\.name\);/.test(page)
+    && /const f = examFile; try \{ const au = [^\n]*GLW\.writeFile\(au, GLC\.authorName\(f\.name\), f\); \} catch \(e\) \{[^\n]*return; \} if \(me !== turn\) return; C\.exam\.file = GLC\.authorPath\(f\.name\);/.test(page)
     && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the exam folder's author folder when you press Register the exam")      /* Create renamed Register the exam (design 2a, section 7) */);
 
   // F1 to F8: the work order of 05:50 and its addenda 1 to 5 (rulings 10 and 11)

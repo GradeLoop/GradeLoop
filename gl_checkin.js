@@ -557,10 +557,16 @@
     const text = serialize(next, { classNames, now });          // throws, and nothing is made, if the answers are refused
     const put = write || (async (d, n, data) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(data); await w.close(); });
     const dir = await parent.getDirectoryHandle(name, { create: true });
+    try {
     // The folders the check-in's jobs name (4a) and the one the exam file goes in; the steps make the rest, as in 1.1
     for (const sub of [AUTHOR, "scans", "classlist"]) await dir.getDirectoryHandle(sub, { create: true });
     if (file) await put(await dir.getDirectoryHandle(AUTHOR), fileName, file);
     await put(dir, "checkin.json", text);
+    } catch (e) {      // nothing half made is left, so the same name can be used again: the folder was new, or empty
+      if (!exists) try { await parent.removeEntry(name, { recursive: true }); } catch (x) { /* left */ }
+      else for (const made of [AUTHOR, "scans", "classlist", "checkin.json"]) try { await dir.removeEntry(made, { recursive: true }); } catch (x) { /* never made */ }
+      throw e;
+    }
     return { dir, text, checkin: load(text) };
   }
 

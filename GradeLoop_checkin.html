@@ -617,12 +617,15 @@ async function classNames(at = dir) {
   try { const cl = await at.getDirectoryHandle("classlist"); for await (const [n, h] of cl.entries()) if (h.kind === "file" && /\.csv$/i.test(n)) out.push(...GLC.classListNames(await (await h.getFile()).text())); } catch (e) {}
   return out;
 }
+// a save the browser refused, said on the page in the words every page uses (coordinator, 27 December 2026, 18:30 and 18:52)
+function notSaved(what, e, again) { say(`${what}: GradeLoop could not save to the ${GLC.isWork(C) ? "assignment" : "exam"} folder (${GLW.saveWhy(e)}). Check that the folder can be written, then ${again}.`, true); GLW.saveSaid(); }
 async function save() {
   if (!dir) return true;    // nothing is written before the exam folder exists
   const me = turn, at = dir; let text;      // written in the folder of the check-in it was asked for
   try { text = GLC.serialize(C, { classNames: await classNames() }); } catch (e) { say(e.message, true); return false; }
   // one writer per exam (addendum 6, D4): another tab writing this exam, nothing is saved here
-  if ((await GLW.whileWriting(() => GLW.writeFile(at, "checkin.json", text), at)) === GLW.REFUSED) return false;
+  try { if ((await GLW.whileWriting(() => GLW.writeFile(at, "checkin.json", text), at)) === GLW.REFUSED) return false; }
+  catch (e) { if (me === turn) notSaved("Your answers were not saved", e, "try again"); return false; }
   if (me !== turn) return false;      // saved, and the page is on another check-in now (N34)
   C = GLC.load(text);
   return true;
@@ -648,7 +651,7 @@ async function pickExamFile() {
   if (photos.length) { say(`Combining ${photos.length} photo${photos.length === 1 ? "" : "s"} into one PDF…`); let made; try { made = await photosToPdf(photos); } catch (e) { say(e.message, true); return; } if (me !== turn) return; examFile = made; say(`${photos.length} photo${photos.length === 1 ? "" : "s"} combined into ${GLC.PHOTOS_PDF}, one page each.`); }
   else { const f = await hs[0].getFile(); if (me !== turn) return; examFile = f; }
   if (/\.md$/i.test(examFile.name)) { const d = GLC.examDetails(await examFile.text()); if (me !== turn) return; if (d) for (const k of ["course", "term", "title"]) if (d[k]) C.exam[k] = d[k]; }
-  if (dir) { const f = examFile, au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(f.name), f); if (me !== turn) return; C.exam.file = GLC.authorPath(f.name); examFile = null; await save(); }
+  if (dir) { const f = examFile; try { const au = await dir.getDirectoryHandle(GLC.AUTHOR, { create: true }); await GLW.writeFile(au, GLC.authorName(f.name), f); } catch (e) { if (me === turn) { examFile = null; notSaved("Your exam file was not copied", e, "choose it again"); } return; } if (me !== turn) return; C.exam.file = GLC.authorPath(f.name); examFile = null; await save(); }
   else C.exam.file = "";
   ui.fileChosen = !!examFile;
   fill();
@@ -834,20 +837,23 @@ $("bSign").onclick = async () => {
   const html = GLC.agreementHTML(c, sig);
   // a change after signing: the old agreement is kept, under the time it was signed, never overwritten
   let oldText = null, oldFile = null;
-  try { oldFile = await (await at.getFileHandle("agreement.html")).getFile(); oldText = await oldFile.text(); } catch (e) { /* no earlier agreement */ }
+  try { oldFile = await (await at.getFileHandle("agreement.html")).getFile(); oldText = (await oldFile.text()) || null; } catch (e) { /* no earlier agreement */ }
   if (oldText !== null && oldText !== html) {
     const when = String(c.agreement && c.agreement.signed_at || new Date(oldFile.lastModified).toISOString()).replace(/[:+]/g, "-");
     await GLW.writeFile(at, `agreement_${when}.html`, oldText);
   }
-  c.agreement = { ...sig, sha256: await GLC.sha256(html) };
-  let text; try { text = GLC.serialize(c, { classNames: await classNames(at) }); } catch (e) { say(e.message, true); c.agreement = null; return; }
-  await GLW.writeFile(at, "agreement.html", html);
-  await GLW.writeFile(at, "checkin.json", text); if (me !== turn) return;      // signed, in its own folder
+  let text; try { text = GLC.serialize({ ...c, agreement: { ...sig, sha256: await GLC.sha256(html) } }, { classNames: await classNames(at) }); } catch (e) { say(e.message, true); c.agreement = null; return; }
+  // signed only once both are saved: until then the page's own answers say nothing of it, and the earlier agreement is put back
+  try { await GLW.writeFile(at, "agreement.html", html); await GLW.writeFile(at, "checkin.json", text); }
+  catch (e) { try { if (oldText !== null) await GLW.writeFile(at, "agreement.html", oldText); else await at.removeEntry("agreement.html"); } catch (x) { /* the check-in does not name this one, so it does not count */ } throw e; }
+  if (me !== turn) return;      // signed, in its own folder
+  GLW.saveFailed($("bSign"));
   C = GLC.load(text);
   const b = $("booklet"); b.classList.add("stapled", "staple-now"); setTimeout(() => b.classList.remove("staple-now"), 600);
   let st = null; try { st = await GLW.examStatus(at); } catch (e) {} if (me !== turn) return; status = st;
   drawBoard(); go("board"); say("Signed. Your agreement is saved with this exam.");
-  } finally { release(); }
+  } catch (e) { if (me === turn) GLW.saveFailed($("bSign"), "Nothing was signed", e, `press ${$("bSign").textContent.trim()} again`); }
+  finally { release(); }
 };
 // The board: the exam's title and term; its path, done steps filled, "you are here" outlined; one Continue, which hands
 // this exam to the step page (exam-folder, as Create does) and opens it; the agreement and what this step needs
