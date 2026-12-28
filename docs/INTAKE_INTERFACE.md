@@ -377,12 +377,12 @@ From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, th
 "grading": { "ai_use": {
     "scope": "all" | "some" | "none",
     "reading":      { "on": true,  "service": "bedrock", "region": "<region>", "model": "<model>" },
-    "categorizing": { "on": true,  "service": "ollama",  "region": null,       "model": "<local model>" },
+    "categorizing": { "on": true,  "service": "anthropic", "region": null,     "model": "<model>" },
     "suggesting":   { "on": false } }, ... }
 ```
 
 - **The three kinds:** `reading` is the AI reader's Read (OCR); `categorizing` sorts answers by the rubric's items; `suggesting` proposes a score from the approved rubric. Each is on or off on its own.
-- **Each kind names its own service and model**, so each can go to a different service: for example no reading at all, and categorizing done by a local model in Ollama. A service is either **outside** (it sends answers off this computer) or **local** (it sends nothing out); GradeLoop keeps a fixed list of which services are local.
+- **Each kind names its own service and model**, so each can go to a different service: for example reading on Amazon Bedrock and categorizing on Anthropic. AI assistance uses Amazon Bedrock or Anthropic, and refuses any other service. Check for names uses its own local model, which is not chosen here.
 - **What is not chosen** is neither requested nor stored: the AI call asks only for the kinds that are on, and a kind that is off has no service, model or results anywhere. **The AI reader's part is the following release (E46):** in this release the reader keeps one service and asks as in 1.2, from `grading.ai` kept in step (below).
 - **In this release** the check-in may offer one service and model for all three kinds; the exam record, and the code that reads it, keep a service per kind.
 - The check-in selects nothing per question (A3).
