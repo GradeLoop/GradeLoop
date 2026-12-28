@@ -221,7 +221,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     await p.click("#goRead");
     await until(() => !document.getElementById("v3").classList.contains("hide") || /^Review before sending: /.test(document.getElementById("cTitle").textContent));
     // each save held back 0.6 s, and what the screen says is noted with what is on disk at that moment (order of 27 December 2026, 17:04)
-    await p.evaluate(() => { const o = saveAI, onDisk = async () => { let n = 0; for (const q of Q.filter(q => !q.people_only)) { const j = await readJSON(await aiDir(), qid(q.i) + ".json"); n += Object.values((j || {}).answers || {}).filter(a => typeof a.reading === "string").length; } return n; };
+    await p.evaluate(() => { const o = window.__save = saveAI, onDisk = async () => { let n = 0; for (const q of Q.filter(q => !q.people_only)) { const j = await readJSON(await aiDir(), qid(q.i) + ".json"); n += Object.values((j || {}).answers || {}).filter(a => typeof a.reading === "string").length; } return n; };
       window.__said = []; let k = 0; saveAI = async i => { await new Promise(r => setTimeout(r, 600)); if (++k === 7) throw new Error("invented: this save fails once"); return o(i); }; let last = "";
       window.__watch = setInterval(async () => { const t = document.getElementById("rText").textContent, m = t.match(/^(\d+) of (\d+) done/); if (!m || t === last) return; last = t; const d = await onDisk(); window.__said.push([t, +m[1], d]); }, 20); });
     await p.check("#cOk"); await p.click("#send");
@@ -232,6 +232,13 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
       r1g === null && readOk && online >= 5 && /Read<\/b> runs now|Read runs now/.test(a1), `${r1g} | ${readOk} | ${online} | ${a1}`);
     const said = await p.evaluate(() => { clearInterval(window.__watch); return [...window.__said, [document.getElementById("rText").textContent, 0, 0]]; });
     check("S6b while a Read runs, the screen counts an answer as done only once it is on disk; when the last reply is in and not saved, it says Saving…; a save that fails once is made again", said.length > 2 && said.every(([, n, d]) => n <= d) && said.some(([t]) => /Saving…$/.test(t)) && /^Read: (\d+) of \1 answers\./.test(said.at(-1)[0]), JSON.stringify(said));
+    // the same answers read again, and the save of one question fails every time: the closing line says so (order of 27 December 2026, 18:08)
+    await p.click("#rDone"); await p.evaluate(() => { document.getElementById("again").checked = true; document.querySelectorAll("[data-q]").forEach(c => { c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }); });
+    await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide") && plan);
+    await p.evaluate(() => { const last = plan.qs.at(-1), n = plan.qs.length, o = window.__save; let k = 0; document.getElementById("rText").textContent = ""; saveAI = async i => { if (++k > n && i === last) throw new Error("invented: never saved"); return o(i); }; });
+    await p.check("#cOk"); await p.click("#send"); await until(() => /^Read: /.test(document.getElementById("rText").textContent) && !document.getElementById("rDone").classList.contains("hide"), null, 60000);
+    const ns = await p.evaluate(() => { saveAI = window.__save; return [document.getElementById("rText").textContent, GLS && document.getElementById("log").textContent.includes("NOT SAVED: invented: never saved")]; });
+    check("S6c a save that still fails at the end: the closing line counts the saved answers only, and says 1 not saved", /^Read: 4 of 5 answers, 1 not saved\./.test(ns[0]) && ns[1], JSON.stringify(ns));
     check("S6 Suggest (AI assistance) is grey before approval, says why, and the page names the questions not approved",
       s1g === "First approve the rubric of Q1, in Grade." && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);
     // Grade: grading and grader packages
