@@ -660,12 +660,15 @@ $("send").onclick = async () => {
   $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${GLW.count(work.length, "answer")}, ${svc.label}`;
   const run0 = { model: svc.model, service: svc.prov, prompt: `prompts/${step}.md`, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
     name_check: GATE ? "required (Check for names, on this computer)" : "turned off by the instructor", name_check_set_at: GATESET };
-  let done = 0, failed = 0, tin = 0, tout = 0, next = 0, fatal = null, doubtful = 0, addressed = 0, unsureN = 0;
-  const dirty = new Set();
+  let done = 0, saved = 0, failed = 0, tin = 0, tout = 0, next = 0, fatal = null, doubtful = 0, addressed = 0, unsureN = 0;
+  const dirty = new Set(), unsaved = new Map();      // unsaved: how many answers of a question are in and not on disk yet; one not saved is tried again at the next save
+  // done is said of an answer once it is saved (order of 27 December 2026, 17:04): it was said as the reply came in, so that "5 of 5 done"
+  // stood there with nothing on disk yet
   const tick = () => { $("fill").style.width = (100 * done / work.length) + "%";
-    $("rText").textContent = `${done} of ${work.length} done${failed ? `, ${failed} failed` : ""}`; };
+    $("rText").textContent = `${saved + failed} of ${work.length} done${failed ? `, ${failed} failed` : ""}${done === work.length && saved + failed < done ? ". Saving…" : ""}`; };
   let saving = Promise.resolve();
-  const save = () => { saving = saving.then(async () => { for (const i of [...dirty]) { dirty.delete(i); await saveAI(i); } }).catch(e => log("NOT SAVED: " + e.message)); return saving; };
+  const save = () => { saving = saving.then(async () => { for (const i of [...dirty]) { const k = unsaved.get(i) || 0; dirty.delete(i); unsaved.set(i, 0);
+    try { await saveAI(i); saved += k; } catch (e) { dirty.add(i); unsaved.set(i, unsaved.get(i) + k); throw e; } finally { tick(); } } }).catch(e => log("NOT SAVED: " + e.message)); return saving; };
   async function one({ i, ex }) {
     const b = Q[i], qimg = await questionImage(i), u8 = await answerImage(i, ex), pk = promptOf(step, b), run = { ...run0, prompt: `prompts/${pk}.md`, prompt_sha256: PROMPT[pk].sha };
     if (!u8) throw new Error(`${ex}: no answer image for ${b.name}`);
@@ -696,7 +699,7 @@ $("send").onclick = async () => {
       if (reasons.length || s[0].verdicts.some(v => v.status === "partial")) unsureN++;
       AI[i].suggest = { ...run, rubric: rubStamp(RUB[i]), runs };
     }
-    dirty.add(i);
+    dirty.add(i); unsaved.set(i, (unsaved.get(i) || 0) + 1);
   }
   async function worker() {
     while (!stopping && !fatal && next < work.length) {
@@ -705,19 +708,20 @@ $("send").onclick = async () => {
       catch (e) { failed++; log(`${Q[w.i].name} ${w.ex}: ${e.message}`);
         await callLog({ type: "error", time: new Date().toISOString(), step, question: Q[w.i].name, exam_number: w.ex, service: svc.prov, model: svc.model, status: e.status || null, error: String(e.message || e) });
         if (e.status === 400 || e.status === 401 || e.status === 403 || e.status === 404 || /could not be reached/.test(e.message)) fatal = fatal || e; }
-      done++; tick(); if (done % 5 === 0) save();
+      done++; tick(); save();      // after each answer: a page closed in the middle of a run loses as little as it can
     }
   }
   tick(); log(`${step}: ${GLW.count(work.length, "answer")}, ${GLW.count(work.length * runs, "call")}, ${svc.label}, prompt SHA-256 ${[...new Set(work.map(w => PROMPT[promptOf(step, Q[w.i])].sha.slice(0, 12)))].join(" and ")}`);
   await Promise.all(Array.from({ length: Math.min(PARALLEL, work.length) }, worker));
   await save();
   if (fatal) $("rErr").textContent = `Stopped: ${fatal.message}`;
-  const msg = `${step === "read" ? "Read" : "Suggested"}: ${done - failed} of ${GLW.count(work.length, "answer")}${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
+  const lost = done - failed - saved;
+  const msg = `${step === "read" ? "Read" : "Suggested"}: ${saved} of ${GLW.count(work.length, "answer")}${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${lost ? `, ${lost} not saved` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
   $("rText").textContent = msg; log(msg);
   // G10 (E60): the cost in plain terms, at the dated published price GradeLoop carries; never a count of tokens
   { const pr = GLP.price(svc.prov, svc.model);
     $("runCost").textContent = pr ? `about $${Math.max(0.01, (tin * pr.input_per_mtok + tout * pr.output_per_mtok) / 1e6).toFixed(2)} at the AI provider's published price, checked ${pr.checked}` : `price not in GradeLoop for this model; see ${GLP.pricePage(svc.prov)}`; }
-  $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal }); plan = null;
+  $("stop").classList.add("hide"); $("rDone").classList.remove("hide"); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal && !lost }); plan = null;
   // F11: once the files are written, the status, Where am I? and a Continue on this screen are drawn again from them
   // (busy until then). Root cause, with the count in gl_workspace.js: the run screen had no Continue and nothing redrew.
   await GLW.whileBusy(async () => { table(); if (examFolder) await continueHere(); GLW.where({}); paintReader(); });

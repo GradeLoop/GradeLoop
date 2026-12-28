@@ -49,7 +49,7 @@
   }
   // A time GradeLoop keeps as "2026-12-15T19:02:31-08:00", written for people: "Tuesday 15 December 2026, 7:02 PM", in
   // the time zone it was written in (the check-in's rule 13; the signed agreement's words rest on it). A time kept in UTC, "...Z", is shown
-  // in this computer's time zone: 1.4.1 showed its hours as they stood (order of 27 December 2026, 16:42). Anything else is returned as it is.
+  // in this computer's time zone, not with its hours as they stand (order of 27 December 2026, 16:42). Anything else is returned as it is.
   function humanDate(t) {
     const z = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(String(t || "")) ? new Date(t) : null, p = n => String(n).padStart(2, "0");
     if (z && !isNaN(z)) t = `${z.getFullYear()}-${p(z.getMonth() + 1)}-${p(z.getDate())}T${p(z.getHours())}:${p(z.getMinutes())}`;

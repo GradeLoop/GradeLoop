@@ -220,12 +220,18 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const a1 = await p.evaluate(() => document.getElementById("err1").textContent), r1g = await greyWhy("goRead"), s1g = await greyWhy("goSuggest");
     await p.click("#goRead");
     await until(() => !document.getElementById("v3").classList.contains("hide") || /^Review before sending: /.test(document.getElementById("cTitle").textContent));
+    // each save held back 0.6 s, and what the screen says is noted with what is on disk at that moment (order of 27 December 2026, 17:04)
+    await p.evaluate(() => { const o = saveAI, onDisk = async () => { let n = 0; for (const q of Q.filter(q => !q.people_only)) { const j = await readJSON(await aiDir(), qid(q.i) + ".json"); n += Object.values((j || {}).answers || {}).filter(a => typeof a.reading === "string").length; } return n; };
+      window.__said = []; let k = 0; saveAI = async i => { await new Promise(r => setTimeout(r, 600)); if (++k === 7) throw new Error("invented: this save fails once"); return o(i); }; let last = "";
+      window.__watch = setInterval(async () => { const t = document.getElementById("rText").textContent, m = t.match(/^(\d+) of (\d+) done/); if (!m || t === last) return; last = t; const d = await onDisk(); window.__said.push([t, +m[1], d]); }, 20); });
     await p.check("#cOk"); await p.click("#send");
     // read, and saved: the page writes the readings after the last one is in, and shows Done then. The test left in between now and then, so
     // that no reading was on disk and Suggest had nothing to send (traced on 27 December 2026)
     const readOk = await until(() => Q.filter(q => !q.people_only).every(q => AI[q.i] && Object.values(AI[q.i].answers).some(a => a && typeof a.reading === "string")) && !document.getElementById("rDone").classList.contains("hide"), null, 60000);
     check("S6 the AI assistance step's Read runs before approval and keeps its readings; nothing says Read waits",
       r1g === null && readOk && online >= 5 && /Read<\/b> runs now|Read runs now/.test(a1), `${r1g} | ${readOk} | ${online} | ${a1}`);
+    const said = await p.evaluate(() => { clearInterval(window.__watch); return [...window.__said, [document.getElementById("rText").textContent, 0, 0]]; });
+    check("S6b while a Read runs, the screen counts an answer as done only once it is on disk; when the last reply is in and not saved, it says Saving…; a save that fails once is made again", said.length > 2 && said.every(([, n, d]) => n <= d) && said.some(([t]) => /Saving…$/.test(t)) && /^Read: (\d+) of \1 answers\./.test(said.at(-1)[0]), JSON.stringify(said));
     check("S6 Suggest (AI assistance) is grey before approval, says why, and the page names the questions not approved",
       s1g === "First approve the rubric of Q1, in Grade." && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);
     // Grade: grading and grader packages
