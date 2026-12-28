@@ -4,6 +4,10 @@
 
 **What changed in each release.**
 
+## 1.5.1, Monday 28 December 2026
+
+**AI assistance sends only to Amazon Bedrock or Anthropic.** The check-in offered a model on this computer (Ollama) for AI assistance, which AI assistance cannot use; with that choice and an API key pasted, an answer would have gone to Anthropic. The choice is gone, and AI assistance refuses any provider it cannot use, sending nothing. Safe to take mid-term: yes.
+
 ## 1.5, Monday 28 December 2026
 
 **Homework and labs, and the corrections from André Knoesen's walks of 26 and 27 December.** Release 1.5 adds the assignment route: a homework or a lab published to students, handed in through the Student Submission app, taken in, graded and returned. Exams work as in 1.4.2, with the corrections below.

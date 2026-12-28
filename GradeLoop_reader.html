@@ -54,6 +54,7 @@
     <p id="keyLine" style="margin:10px 0 0">The key is forgotten when you close GradeLoop. Use an AI provider your institution approves for this kind of student work.</p>
     <p class="muted hide" id="modelListNote"></p>
     <p class="muted" id="kindsLine"></p>
+    <p class="err hide" id="provRefused"></p>
   </div>
 
   <h2>The questions</h2>
@@ -251,6 +252,7 @@ $("model").onchange = () => { remember(); paintReader(); };
 
 function service(step = "read") {
   const sp = kindSpec(step); if (!sp) throw new Error(`This exam's check-in has ${step === "read" ? "reading" : "categorizing and suggesting"} off: nothing is sent for it.`);
+  const refused = GLC.aiRefusal(sp.prov, step === "read" ? "reading" : "suggesting"); if (refused) throw new Error(refused);      // before any key is read
   const prov = sp.prov, model = sp.model, key = keyFor(prov);
   if (!model) throw new Error("Type the model ID first.");
   if (!key) throw new Error("Paste your API key first.");
@@ -263,9 +265,10 @@ function service(step = "read") {
       headers: { "content-type": "application/json", "accept": "application/json", "authorization": "Bearer " + key },
       body: (system, content, max) => ({ anthropic_version: "bedrock-2023-05-31", max_tokens: max, system, messages: [{ role: "user", content }] }) };
   }
-  return { prov, model, label: `Anthropic API, ${model}`, url: "https://api.anthropic.com/v1/messages",
+  if (prov === "anthropic") return { prov, model, label: `Anthropic API, ${model}`, url: "https://api.anthropic.com/v1/messages",
     headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
     body: (system, content, max) => ({ model, max_tokens: max, system, messages: [{ role: "user", content }] }) };
+  throw new Error("AI assistance has no address for this AI provider; nothing was sent.");      // not reached: every other provider is refused above
 }
 // one call; retried on rate limits and service errors, never on a refusal or a bad request
 async function call(svc, system, content, max) {
@@ -301,9 +304,10 @@ let CK = null, BLANK = new Set();
 function kindSpec(step) {
   const u = CK && CK.grading && CK.grading.ai_use, page = { prov: $("prov").value, model: $("model").value.trim(), region: $("region").value };
   if (!u || !u.scope) return page;
-  const k = step === "read" ? u.reading : (u.categorizing && u.categorizing.on ? u.categorizing : u.suggesting);
-  if (!k || !k.on || !k.service || k.service === "none") return null;
-  return { prov: k.service, model: k.model || "", region: k.region || "" };
+  // categorizing and suggesting go together: one that names a provider that cannot be used speaks for both
+  const on = (step === "read" ? [u.reading] : [u.categorizing, u.suggesting]).filter(x => x && x.on && x.service !== "none"), k = on.find(x => !GLC.aiCanUse(x.service)) || on[0];
+  if (!k) return null;
+  return { prov: String(k.service || ""), model: k.model || "", region: k.region || "" };
 }
 const usedProvs = () => [...new Set(["read", "suggest"].map(kindSpec).filter(Boolean).map(x => x.prov))];
 // one key per service in use: #key for the first, #key2 for a second
@@ -312,9 +316,10 @@ async function kindsLoad() {
   const provs = usedProvs();
   // a second service in use: its own key
   const two = provs.length > 1; document.querySelectorAll(".key2").forEach(e => e.classList.toggle("hide", !two));
-  if (two) $("key2Label").textContent = `API key for ${GLS.SERVICE_NAME[provs[1]] || provs[1]}`;
-  const r = kindSpec("read"), c = kindSpec("suggest"), name = x => x ? `${GLS.SERVICE_NAME[x.prov] || x.prov}${x.prov === "bedrock" && x.region ? ", " + x.region : ""}, ${x.model}` : "off";
+  if (two) $("key2Label").textContent = `API key for ${GLS.SERVICE_NAME[provs[1]] || GLC.providerName(provs[1])}`;
+  const r = kindSpec("read"), c = kindSpec("suggest"), name = x => x ? `${GLS.SERVICE_NAME[x.prov] || GLC.providerName(x.prov)}${x.prov === "bedrock" && x.region ? ", " + x.region : ""}, ${x.model}` : "off";
   $("kindsLine").textContent = CK && CK.grading && CK.grading.ai_use && CK.grading.ai_use.scope ? `Reading: ${name(r)}. Categorizing and suggesting: ${name(c)}.` : "";
+  const no = [r && GLC.aiRefusal(r.prov, "reading"), c && GLC.aiRefusal(c.prov, "suggesting")].filter(Boolean); $("provRefused").textContent = no.join(" "); $("provRefused").classList.toggle("hide", !no.length);
   // BLANK: the boxes the instructor confirmed as blank on Check for names (G1): never read or suggested
   const bj = await readJSON(await aiDir(), "blank.json"); BLANK = new Set(bj && bj.confirmed && Array.isArray(bj.boxes) ? bj.boxes.filter(b => !((bj.confirmed.unmarked || []).includes(b))) : []);
   modelListShow(provs[0] || $("prov").value, null);
