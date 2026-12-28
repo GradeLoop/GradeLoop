@@ -122,7 +122,7 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 - **The front page, and any page with a name, ID or signature, never goes to an AI provider.** Only cut-out answers are sent, and only from the answer pages ([VERIFYING.md, claims 6 and 13](VERIFYING.md#the-claims)).
 - **Matching scans to students happens on your computer, with no AI provider.** Sort and match reads the booklet number and the student ID bubbles itself; the page cannot connect anywhere else ([claim 1](VERIFYING.md#the-claims)).
 - **Only cut-out answers are sent, one at a time, with no name, ID or booklet number** ([claim 6](VERIFYING.md#the-claims)).
-- **Each answer is first checked on your computer for a name, student ID or email written inside,** and held back if one is found. The check is on unless you switch it off, and switching it off is recorded ([claim 7](VERIFYING.md#the-claims)).
+- **Each answer is first checked on your computer for a name, student ID or email written inside,** and held back if one is found. The check is on unless you switch it off, and switching it off is recorded ([claim 7](VERIFYING.md#the-claims)). For a homework or a lab the check cannot be switched off (from 1.5), and each typed answer is also compared with the class list on the instructor's computer.
 - **GradeLoop itself keeps nothing online.** It has no online server, no account and no cloud storage; student data stays in your exam folder ([claims 4 and 9](VERIFYING.md#the-claims)).
 
 ### Names written inside answers
@@ -131,7 +131,7 @@ Taking the front page off is not enough. Students sometimes write their name, st
 
 1. **Do not invite it.** No question asks for a name or ID, and the front page tells students to keep their name, ID and email off every other page.
 2. **Keep the pages with names at home.** The front page and the signed instructions page never leave the instructor's computer; answers go on by booklet number only.
-3. **A machine looks first, on the instructor's computer (Check for names).** A small AI model running locally (Ollama) looks at every cut-out answer before anything is sent, and holds back any that shows a name, a number shaped like a student ID, or an email address. Nothing leaves the computer. It is required before AI assistance sends anything, unless the instructor switches it off, and that choice is recorded. Tested on 92 invented answer boxes, 29 with a planted name, ID or email (some hidden in hard ways) and 10 traps such as Maxwell's equations and the speed of light written out: it held every planted answer and none of the others. The test sets, and a script that reruns them with GradeLoop's own check on your computer, are in [tests/check_for_names](tests/check_for_names/).
+3. **A machine looks first, on the instructor's computer (Check for names).** A small AI model running locally (Ollama) looks at every cut-out answer before anything is sent, and holds back any that shows a name, a number shaped like a student ID, or an email address. Nothing leaves the computer. It is required before AI assistance sends anything, unless the instructor switches it off, and that choice is recorded. For a homework or a lab the check cannot be switched off (from 1.5), and each typed answer is also compared with the class list on the instructor's computer. Tested on 92 invented answer boxes, 29 with a planted name, ID or email (some hidden in hard ways) and 10 traps such as Maxwell's equations and the speed of light written out: it held every planted answer and none of the others. The test sets, and a script that reruns them with GradeLoop's own check on your computer, are in [tests/check_for_names](tests/check_for_names/).
 4. **The instructor confirms before anything leaves, and the app checks what comes back.** Before sending, AI assistance shows the prompt and what each call carries, and the instructor confirms; the instructor may also look through the answers and click out any, which then stays on the computer. The AI is told never to copy a name, ID or email but to mark it [NAME], [ID] or [EMAIL] and flag it. After reading, the app checks every typed reading on the instructor's computer for those marks, email addresses and numbers shaped like a student ID.
 5. **A person decides on each flagged answer:** clear a false alarm with one click, or keep the answer away from the AI provider and grade it from the handwriting. A flagged answer is not sent, to read or to suggest, until it is cleared.
 
@@ -143,7 +143,7 @@ For handwriting no check is perfect, which is why the first two layers matter.
 
 ## What is in this release
 
-GradeLoop 1.4.2, 24 December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
+GradeLoop 1.5, 28 December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
 
 | Step | Status |
 |---|---|
@@ -186,7 +186,7 @@ GradeLoop keeps AI models in three kinds, by what each may see:
 | Kind | Where it runs | What it may see | Used for |
 |---|---|---|---|
 | **A. LLM chat assistant** (ChatGPT, Gemini, Copilot, Claude or another) | Anywhere, the instructor's choice: the ordinary chat window, no API and no key; a free version is often enough | The exam only, never student work | Preparing the exam (Author); helping draft each question's worked solution and rubric, which the instructor checks and approves (Grade) |
-| **B. Local model** | On the instructor's computer only | Student work, which never leaves that computer | Flagging names written inside answers before anything is sent (on by default; the instructor can switch the check off, but should keep the check on whenever AI assistance is used) |
+| **B. Local model** | On the instructor's computer only | Student work, which never leaves that computer | Flagging names written inside answers before anything is sent (on by default; the instructor can switch the check off (not for a homework or lab), but should keep the check on whenever AI assistance is used) |
 | **C. Frontier model, through an AI provider** | Online, by API calls from the app (no chat window): a frontier model (for example Claude), through an AI provider the institution should approve for this kind of student work; what is kept is set by the AI provider's terms and the institution's agreement | One cut-out answer at a time and the question it answers; no name, no booklet number; only after the instructor has seen the prompt and confirmed | Reading handwriting (OCR), then suggesting rubric items (see [Reading and suggesting with AI](#reading-and-suggesting-with-ai)) |
 
 Names written inside answers are dealt with in five layers; see [Names written inside answers](#names-written-inside-answers).

@@ -37,12 +37,12 @@ The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30
 ## 1. Set up the homework and publish it (B9)
 
 1. On GradeLoop's first screen press **Yes: open it** and choose `Documents\GradeLoop demo`. Press **A new exam**.
-2. **Untick AI help with solutions and rubrics**: this homework comes with both. Leave **with AI suggestions**, under **Grade**, ticked. You need no key and nothing is sent, but with it off no answer is meant for the AI, and Check for names has nothing to check.
+2. At **What is it?** choose **Homework**. **Untick AI help with solutions and rubrics**: this homework comes with both. Leave **with AI suggestions**, under **Grade**, ticked. You need no key and nothing is sent, but with it off no answer is meant for the AI, and Check for names has nothing to check.
 3. Fill in **About you**; an invented name will do. Leave **Student privacy** as it is.
-4. On **Your exam** choose **A prepared folder** and **Homework**. At **Who solved the solutions?** and at **Who drafted the rubric?** choose **I did**. Course `DEMO 101`, term `Winter 2027`, title `Demo Homework 1`. Press **Register the exam**. The new folder is `DEMO101_DemoHomework1_WQ2027`: **the assignment folder**.
+4. On **Your assignment** press **Choose your prepared folder** and choose the copy's `prepared`. The folder is chosen here, once. At **Who solved the solutions?** and at **Who drafted the rubric?** choose **I did**. GradeLoop reads the course, the term and the title from the folder: `DEMO 101`, `Winter 2027`, `Demo Homework 1`. Leave **Due date in Canvas** empty. Press **Register the assignment**. The new folder is `DEMO101_DemoHomework1_WQ2027`: **the assignment folder**.
 5. On **Grading** choose either AI provider. Then **Review and sign**, **I agree**, **Sign and show my board**.
 6. Copy the file `Grades-DEMO_101_HW1_SYNTHETIC.csv` from the copy's `classlist` into the assignment folder's `classlist`.
-7. Press **Continue: Bring in your exam**, then **Choose your prepared folder**, and choose the copy's `prepared`. There is nothing to correct: press **Continue**. Look at the four parts and press **These are right: continue**. The next screen shows who solved and who drafted, as you said at Check-in: press **Approve the solutions and rubrics**.
+7. Press **Continue: Bring in your assignment**. GradeLoop checks the folder you chose at the check-in; you do not choose it again. There is nothing to correct: press **Continue**. Look at the four parts and press **These are right: continue**. The next screen shows who solved and who drafted, as you said at Check-in: press **Approve the solutions and rubrics**.
 8. Press **Continue: Who grades**. Press **Me** for each of the four questions, then **Save who grades**. Press **Continue: Your assignment's zip**, **Save your assignment's zip**, then **Continue: Publish**.
 9. Publish opens and says when the questions were checked. GradeLoop did that when you brought the assignment in: no question may ask a student for a name, partner, student ID, email, phone number, address or date of birth. A homework cannot skip this.
 10. Press **Publish the student file**. It is `publish\DEMO101_Demo_Homework_1_OPEN_IN_APP.json` in the assignment folder.
@@ -54,7 +54,7 @@ The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30
 
 **Student 2.** Make a copy of the student file under another name, for example `student2.json`, and open that copy in the same tab: the app may do nothing when the same file is chosen twice. If it asks, press **Replace my answers**. The answers are empty. Answer again, and in 1(b) include the words **My name is Pat Example99**. Confirm and download as before; the name is there to test GradeLoop's own check. Move the file into `handed_in\student2`.
 
-Use JPG or PNG pictures: the app cannot open an iPhone's HEIC pictures with the network off. In the browser's network list, the app's only requests are to `bridgesuite.github.io` for its own files. With the network off they fail, and the app goes on.
+Pictures from an iPhone (HEIC) open in the app too, with the network off. In the browser's network list, the app's only requests are to `bridgesuite.github.io` for its own files. With the network off they fail, and the app goes on.
 
 ## 3. Three files that are not as they should be (B11, B12)
 
@@ -92,7 +92,7 @@ Press **Continue: Take in student files**, on the Publish page or on the board. 
 
 That is **3 taken in, 2 held for you, 1 student with no file.** Leave the two held files as they are.
 
-**Student 4's file comes in, and that is as designed.** The app's list of SHA-256 values covers the pictures, not the typed answers, so GradeLoop cannot tell that the text was edited. What it does is leave the added name out and write down that it did, here and in `identity\submissions.json`, by its key and never its value.
+**Student 4's file comes in, and that is as designed.** The added `student_name` is not one of the answers, so no answer's fingerprint changes. GradeLoop leaves the added name out and writes down that it did, here and in `identity\submissions.json`, by its key and never its value. A change to a typed answer itself would be held, as student 3's changed picture is.
 
 **Look at the answers.** In the assignment folder, `grading\bodies` has one PDF for each student taken in, named by a number. None has a name page, a student's name or number, or Jordan Sample99. One has the words student 2 typed, Pat Example99: that is for the next step.
 

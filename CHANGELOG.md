@@ -4,6 +4,42 @@
 
 **What changed in each release.**
 
+## 1.5, Monday 28 December 2026
+
+**Homework and labs, and the corrections from André Knoesen's walks of 26 and 27 December.** Release 1.5 adds the assignment route: a homework or a lab published to students, handed in through the Student Submission app, taken in, graded and returned. Exams work as in 1.4.2, with the corrections below.
+
+Take 1.5 between terms.
+
+### Homework and labs
+
+- **A homework or a lab comes in only as a prepared folder (E163),** chosen once, at the check-in. Its course, term, title and due date come from the file; the due date can be changed on the board.
+- **Publish makes the one file students open in the Student Submission app.** Students hand in one submission file each; no paper, no scans and no booklets.
+- **Take in student files** checks each submission in order (its format, its assignment, and each typed answer against its own fingerprint), matches each file to a student by the Canvas download and the class list, and holds any file it cannot place. A person lets a held file in, or keeps it out, with a reason picked from a list; Undo is there, and the students who must hand in again are listed, with an email ready for each.
+- **The submission PII check cannot be switched off for typed work (E155),** and each typed answer is also compared with the class list, on the instructor's computer. A typed answer with a label that points to a person, such as "Name:" or "Partner", is held (E156).
+- **A homework or a lab that asks a student for a name, a partner, a student ID, an email (E157), a phone number, an address or a date of birth (E160) cannot be published.**
+- **Grade shows a typed answer as the student's own text,** at reading size, beside the AI's reading when AI assistance is used.
+- **A demo homework** to try the route with, and its claims in VERIFYING.md (E150).
+
+### Exams and homework alike
+
+- **With AI off, no page speaks of AI, and there is no check for names (E167):** nothing is sent anywhere, so there is nothing to check. Grade and the record of use say that answers were not checked for names.
+- **A prepared folder's questions are checked once, at Bring in (E166),** before anything is published or printed. On an exam, a question that asks for the student's or the group's email address stops there; one that only mentions email brings a note (E169).
+- **Where am I? is docked on the right of every page** with an exam or assignment open (E145).
+- **One colour rule:** red is the one thing to do now, orange is started, green is done.
+- **Who grades starts with the instructor chosen for every question (E165).**
+- **A save that fails is never silent.** The pages that save say it beside their button, and the same button works again. A grade the disk refuses is kept and said; Send sends nothing when the folder cannot be written.
+- **A new print file or a zip chosen again never takes away the layout that student work already sits in.**
+- **Times are shown in the local time of the computer.**
+- **The check-in offers no Letter choice, and says why Legal (E164).**
+
+### Known issues, found in the run of 28 December and fixed in a later release
+
+- Take in student files looks for the class list only when the assignment is opened, and does not say what to do when there is none: put the gradebook export (CSV) in the assignment's `classlist` folder, then open the assignment again.
+- A held file is let in only when a reason is picked under the card; the green Let in alone saves nothing.
+- On subtractive rubrics, a part not yet marked shows 0 of its points; "Nothing to take off" gives full marks.
+- On Grade, the way on to the next question is at the top of the page.
+- On the board, Take in student files can show blue when it is the next step.
+
 ## 1.4.2, Thursday 24 December 2026
 
 - **Another exams folder can be opened.** **Change** on Your exams now opens the folder window, and GradeLoop's first screen offers **Yes: open a different folder** beside the folder it remembers. Before, GradeLoop always reopened the folder it remembered (F1). Safe to take mid-term: yes.
