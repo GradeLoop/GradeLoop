@@ -615,8 +615,17 @@
   // so a description may hold brackets of its own, as in v[n]. It never runs past an empty line or another figure's line.
   // Root cause of the fault of 24 December 2026 (every release up to 1.4.2): this function stopped at the first bracket.
   const FIGLINE = () => /^[ \t]*\[FIGURE\s+(Q\d+_\d+)\s*:((?:[^\]\n]|\](?![ \t]*$)|\n(?![ \t]*(?:\n|\[FIGURE\b)))*)\][ \t]*$/gim;
-  function printWords(t, figs, drawn) {
-    return t.replace(/^\s*(?:\*\*)?\([a-h]\)(?:\*\*)?\s*/, "").replace(new RegExp("\\s*" + PTS.source, "gi"), "")
+  // A part written as a paragraph begins with its label and its points: they are not its words. Only the phrase the gate read as
+  // the points comes off (the same rule as in the reading above; points: what it read there, when known). Every other "(n points)"
+  // is the instructor's own and stays, as in a split "(2 points) ... (5 points)" (E170, 27 December 2026)
+  function ownWords(t, points = null) {
+    const l = t.match(/^\s*(?:\*\*)?\([a-h]\)(?:\*\*)?\s*/); if (!l) return t;
+    const r = t.slice(l[0].length), one = r.split("\n")[0], m = one.match(new RegExp("^" + PTS.source, "i")) || one.slice(0, 40).match(PTS);
+    if (!m || (points !== null && milli(m[1]) !== milli(points))) return r;
+    return r.slice(0, m.index).trimEnd() + r.slice(m.index + m[0].length);
+  }
+  function printWords(t, figs, drawn, points) {
+    return ownWords(t, points)
       .replace(FIGLINE(), (m, nm) => nm === drawn ? "" : `![](figures/${base(figs[nm] || nm + ".png")})`)
       .replace(/\n{3,}/g, "\n\n").trim();
   }
@@ -640,14 +649,14 @@
         lastQ = u.question; lastP = null; lastS = null;
         const qName = rec.labels === "generic" ? u.question : (r.label_as_written.match(/^[^(]+/) || [u.question])[0];
         L.push(`## Question ${u.question}`, `label: ${qName}`, "");
-        if (u.part === null) { L.push(...lines(u, printWords(r.body, figs, drawn)).slice(1)); continue; }
+        if (u.part === null) { L.push(...lines(u, printWords(r.body, figs, drawn, r.points)).slice(1)); continue; }
         if (r.stem) L.push(printWords(r.stem, figs, drawn), "");
       }
       // a part with sub-parts (or a sub-part with fourth-level items) is not an answer unit: its own words go before its
       // first unit's words, under that unit's heading (Print reads only the units' headings, section 3.1.1)
       const lead = [u.sub && u.part !== lastP ? r.stem_part : "", u.level4 && `${u.part}|${u.sub}` !== lastS ? r.stem_sub : ""].filter(Boolean).map(t => printWords(t, figs, drawn));
       lastP = u.part; lastS = `${u.part}|${u.sub}`;
-      L.push(`### (${u.part})${u.sub ? ` (${u.sub})` : ""}${u.level4 ? ` (${u.level4})` : ""}`, ...lines(u, [...lead, printWords(r.body, figs, drawn)].join("\n\n")));
+      L.push(`### (${u.part})${u.sub ? ` (${u.sub})` : ""}${u.level4 ? ` (${u.level4})` : ""}`, ...lines(u, [...lead, printWords(r.body, figs, drawn, r.points)].join("\n\n")));
     }
     // reference material (revision 10, E48): its text and figures, printed after the questions; the sheet's own line and
     // what is handed out separately are not printed; a reference-sheet PDF in 1.2's form, every page
@@ -901,6 +910,6 @@
     return JSON.stringify(v === undefined ? null : v);
   }
 
-  const GLI = { FIGLINE, readTag, takesText, takesImage, isElectronic, MAX, rewritePoints, mathHTML, readZip, rubricMd, zipChecks, detailsOf, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
+  const GLI = { FIGLINE, readTag, takesText, takesImage, isElectronic, MAX, rewritePoints, mathHTML, readZip, rubricMd, zipChecks, detailsOf, certify, authorUnits, CERT_OK, CERT_WORDS, authorInput, ownWords, rubricFile, stampRubric, makeVersion, versionFingerprint, qid, printWords, gate, parse, role, content, qnum, formOf, aiUse, unitsFrom, applyChange, SPACE, sha256Hex, fingerprint, madeBy, canonical, last: null };
   if (typeof module !== "undefined" && module.exports) module.exports = GLI; else root.GLI = GLI;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -124,6 +124,16 @@ run("RS4 a PDF the exam does not name: reported as file-unused, no stop", f => {
   const g = GLI.gate(f), t = GLI.authorInput({ labels: "generic", units: GLI.unitsFrom(g, {}).map(u => ({ ...u, form: u.form || "written" })) }, g, {}, 2);
   check("RS5 the author input carries the reference text and its figure Q5_1 under \"## Reference material\", without the handed-out line or the sheet's own line, then \"## Reference sheets\" with pages 1-2 and the file (section 3.1.1)",
     g.ok && /## Reference material \(optional\)\n\nA table of resistor colours\.\n\n!\[\]\(figures\/Q5_1\.png\)\n\n## Reference sheets \(optional\)\n\npages: 1-2\nfile: formula_sheet\.pdf\n/.test(t) && !/handed out separately|REFERENCE SHEET/.test(t), t.slice(t.indexOf("## Reference"))); }
+// E170: from a unit's words only the points phrase read as its points comes off; the instructor's own split stays (27 December 2026)
+{ const split = (from, to) => { const f = folder(); f["ZZ999_exam.md"] = f["ZZ999_exam.md"].replace(from, () => to); const g = GLI.gate(f); return [g, GLI.authorInput({ labels: "generic", units: GLI.unitsFrom(g, {}).map(u => ({ ...u, form: u.form || "written" })) }, g, {}, 2)]; };
+  const [g1, t1] = split("**(a)** (4 points) Find its power.", "**(a)** (4 points) Find its power (1 point) and its energy in an hour (3 points).");
+  check("PW1 a part's own split of its points stays in the printed words; its label and its points come off once", g1.ok && t1.includes("points: 4\n") && t1.includes("\nFind its power (1 point) and its energy in an hour (3 points).\n") && !/\(4 points\)/.test(t1), t1);
+  const [g2, t2] = split("Find the current.", "Find the current (15 points) and the power (5 points).");
+  check("PW2 a question without parts, its points in the heading: every points phrase in its words stays", g2.ok && t2.includes("Find the current (15 points) and the power (5 points)."), t2);
+  const [g3, t3] = split("**(b)** (6 points) Find its resistance.", "**(b)** Resistance, in ohms (6 points): find it to 2 digits (2 points). (6 points)");
+  check("PW3 points a few words after the label come off there; the same number again at the end is the instructor's text and stays", g3.ok && t3.includes("\nResistance, in ohms: find it to 2 digits (2 points). (6 points)\n"), t3);
+  const [g4, t4] = split("A lamp takes", "Show the unit in each part (1 point of each part's). (2 points) are for the units. A lamp takes");
+  check("PW4 the words shared by the parts keep theirs", g4.ok && t4.includes("(2 points) are for the units. A lamp takes"), t4); }
 // the zip's Markdown as the version stands (revision 10, section 5.2): only the points phrases change
 { const ex = folder()["ZZ999_exam.md"], g = GLI.gate(folder()), units = GLI.unitsFrom(g, {});
   const rec = { units: units.map(u => ({ ...u, points: u.name === "1(a)" ? 5 : u.points })), total: 31 };
