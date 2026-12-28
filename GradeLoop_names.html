@@ -23,6 +23,7 @@
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
 <p class="muted hide" id="routeLine"></p>
+<div id="notSaved" class="box hide"></div>
 
 <!-- the switch, or for a homework or a lab the line that there is none: in view from the first screen (N12) -->
 <div class="box gatebox hide" id="gateBox">
@@ -94,6 +95,7 @@ const okd = (i, ex) => GLW.checkedForNames(Q[i], AI[i].answers[ex]);      // thr
 const isRead = a => a && typeof a.reading === "string";
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
 const noun = () => exam && exam.kind && exam.kind !== "exam" ? "assignment" : "exam";     // homework or a lab, as Publish wrote it in exam.json
+const UNSAVED = GLW.unsaved($("notSaved"), i => saveAI(i));      // checks in the page and not on disk (order of 27 December 2026, 18:30)
 let AI = {}, localRun = false, examFolder = null, NF = {};   // NF: the page's facts for GLS.paint     // examFolder: the exam folder, when it was opened (not its grading folder alone)
 
 // ---------------------------------------------------------------- files
@@ -108,7 +110,7 @@ GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => !localRun, o
 // data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
 async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
 async function openFolderNow(h, kind) {
-  $("err1").textContent = "";
+  $("err1").textContent = ""; UNSAVED.forget();
   examFolder = kind === "exam" ? h : null;
   GLW.notOnRoute($("routeLine"), examFolder ? await GLW.checkin(examFolder) : null, "names", "the check for names");     // design phase 2, rule 6
   if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
@@ -181,12 +183,14 @@ async function blankConfirm(choice) {
   if (!blankReady || !BLANKJ || !Array.isArray(BLANKJ.boxes)) return;   // F6: never without the box list
   blankReady = false;   // once: a second press does not confirm again
   const by = (CK && CK.persona && CK.persona.name) || "", unmarked = [...document.querySelectorAll("[data-has-writing]:checked")].map(x => x.dataset.hasWriting);
+  const wasB = BLANKJ, press = $(choice === "looked" ? "blankLook" : "blankGo"); GLW.saveFailed($("blankGo"));
+  try {
   BLANKJ = { ...BLANKJ, confirmed: { by, at: new Date().toISOString(), choice, unmarked } };
-  await writeFile(await aiDir(), "blank.json", JSON.stringify(BLANKJ, null, 1));
   // the record of what Check for names skipped (G13): the people-only units and the count of blank boxes
   const nc = (await readJSON(await aiDir(), "name_check.json")) || { required: true, changed_at: null, history: [] };
   nc.skipped = { people_only: Q.filter(b => b.people_only).map(b => b.name), blank: blankSet().size };
-  await writeFile(await aiDir(), "name_check.json", JSON.stringify(nc, null, 1)); GATEJ = nc;
+  await writeFile(await aiDir(), "name_check.json", JSON.stringify(nc, null, 1)); await writeFile(await aiDir(), "blank.json", JSON.stringify(BLANKJ, null, 1)); GATEJ = nc;      // the confirmation last: with it on disk, all of it is
+  } catch (e) { BLANKJ = wasB; blankReady = true; log("NOT SAVED: " + e.message); GLW.saveFailed($("blankGo"), "The blank boxes were not confirmed", e, `press ${press.textContent.trim()} again`); return; }
   log(`blank boxes confirmed (${choice}): ${blankSet().size} skipped`);
   for (const id of ["blankLook", "blankGo"]) GLW.need($(id), ""); $("blankAsk").classList.add("hide");      // answered: the two buttons go, here and in Where am I? (N8)
   $("vBlank").classList.add("hide"); $("v2").classList.remove("hide"); $("gateBox").classList.remove("hide"); summary(); estimate();      // answered: its screen goes, as when the folder is opened again (E161)
@@ -197,7 +201,10 @@ $("blankGo").onclick = () => blankConfirm("without_looking");
 // a box marked "This box has writing" after the confirmation: it is checked like any other
 document.addEventListener("change", async e => { const t = e.target; if (!t || !t.dataset || !t.dataset.hasWriting || !BLANKJ || !BLANKJ.confirmed) return;
   const u = new Set(BLANKJ.confirmed.unmarked || []); if (t.checked) u.add(t.dataset.hasWriting); else u.delete(t.dataset.hasWriting);
-  BLANKJ.confirmed.unmarked = [...u]; await writeFile(await aiDir(), "blank.json", JSON.stringify(BLANKJ, null, 1)); estimate(); summary();
+  const wasU = BLANKJ.confirmed.unmarked; BLANKJ.confirmed.unmarked = [...u];
+  try { await writeFile(await aiDir(), "blank.json", JSON.stringify(BLANKJ, null, 1)); GLW.saveFailed($("blankList")); }
+  catch (e) { BLANKJ.confirmed.unmarked = wasU; t.checked = !t.checked; log("NOT SAVED: " + e.message); GLW.saveFailed($("blankList"), "Your tick was not saved", e, "tick the box again"); return; }
+  estimate(); summary();
   if (t.checked && !localRun) runCheck(false); });
 
 // ---------------------------------------------------------------- the switch: on unless the instructor turns it off; kept in the exam folder
@@ -227,8 +234,9 @@ $("gate").onchange = async () => {
   if (GLW.checkLocked(exam)) { $("gate").checked = true; return gateDraw(); }
   const on = $("gate").checked;
   const now = new Date().toISOString(), history = [...((GATEJ && GATEJ.history) || (GATEJ ? [{ required: GATEJ.required !== false, changed_at: GATEJ.changed_at || null }] : [])), { required: on, changed_at: now }];
-  GATEJ = { required: on, changed_at: now, history }; $("gateCk").classList.add("hide");
-  await writeFile(await aiDir(), "name_check.json", JSON.stringify(GATEJ, null, 1));
+  const wasG = GATEJ; GATEJ = { required: on, changed_at: now, history }; $("gateCk").classList.add("hide");
+  try { await writeFile(await aiDir(), "name_check.json", JSON.stringify(GATEJ, null, 1)); GLW.saveFailed($("gateBox")); }
+  catch (e) { GATEJ = wasG; $("gate").checked = !on; log("NOT SAVED: " + e.message); gateDraw(); summary(); GLW.saveFailed($("gateBox"), "The switch was not changed", e, "switch it again"); return; }
   log(`check for names before anything is sent: ${on ? "on" : "turned off by the instructor"}`); gateDraw(); summary();
 };
 
@@ -314,7 +322,9 @@ function nameCheck(i, ex) {
 function heldBox() {
   const C = counts();
   GLW.heldTable($("held"), GLW.heldRows(Q, exams, i => AI[i].answers), { waiting: $("gate").checked ? C.tot - C.chk : 0, noun: noun(), picture: answerCanvas,
-    onSwitch: async (i, ex, clear) => { GLW.decideHeld(AI[i].answers[ex], clear, (CK && CK.persona && CK.persona.name) || "", () => nameCheck(i, ex)); await saveAI(i); heldBox(); summary(); GLW.where({}); } });
+    onSwitch: async (i, ex, clear) => { const was = structuredClone(AI[i].answers[ex]); let bad = null; GLW.decideHeld(AI[i].answers[ex], clear, (CK && CK.persona && CK.persona.name) || "", () => nameCheck(i, ex));
+      try { await saveAI(i); } catch (e) { bad = e; AI[i].answers[ex] = was; log("NOT SAVED: " + e.message); }      // not saved, so not decided: the switch goes back
+      heldBox(); summary(); GLW.saveFailed($("held"), bad && "Your choice was not saved", bad, "choose again"); GLW.where({}); } });
 }
 
 // ---------------------------------------------------------------- the class list, for typed answers (E155, G20)
@@ -444,8 +454,9 @@ async function runCheck(again) {
   const release = await GLW.lockExam(examFolder || root); if (!release) { $("localMsg").textContent = ""; return; }     // another tab is writing this exam (addendum 6, D4)
   try {
   AGAIN = again ? new Set(work.map(({ i, ex }) => boxId(i, ex))) : null;
-  localRun = true; localStop = false; let done = 0, held = 0, failed = 0; t1 = 0; nMeasured = 0; const dirty = new Set();   // t1: when the first answer, which also loads the model, finished
+  localRun = true; localStop = false; let done = 0, held = 0, failed = 0; t1 = 0; nMeasured = 0; const dirty = new Map();   // dirty: the questions to save, with how many answers of each. t1: when the first answer, which also loads the model, finished
   GLW.need($("goLocal"), "grey", "Checking: press Stop after this answer to stop."); $("gate").disabled = true; $("stopLocal").classList.remove("hide");
+  const saveDirty = async () => { for (const k of [...dirty.keys()]) try { await saveAI(k); dirty.delete(k); } catch (e) { log("NOT SAVED: " + e.message); } };      // one that fails is tried again at the next save, and does not stop the check
   const bar = () => { const C = counts(); $("localFill").style.width = (100 * C.chk / C.tot) + "%"; $("namesProgress").setAttribute("data-done", C.chk); $("namesProgress").setAttribute("data-total", C.tot);
     $("namesProgress").textContent = `Checked ${C.chk} of ${C.tot}; about ${dur((work.length - done) * PER_ANSWER())} left`; return C; };
   bar(); summary(); $("localBar").classList.remove("hide");
@@ -467,16 +478,16 @@ async function runCheck(again) {
       a.local = local;
       nameCheck(i, ex); if (a.held && !a.cleared) held++;   // every answer held at the end of this run, newly or again
       if (found.length) log(`${Q[i].name} ${ex}: held, the check on this computer saw ${found.join(" and ")}`);
-      dirty.add(i);
+      dirty.set(i, (dirty.get(i) || 0) + 1);
     } catch (e) { failed++; log(`${Q[i].name} ${ex}: not checked on this computer (${e.message})`); }
     done++; nMeasured = done; if (done === 1) t1 = Date.now(); if (AGAIN) AGAIN.delete(boxId(i, ex));
     { const C = bar(); $("localMsg").textContent = `Checking on this computer: ${C.chk} of ${C.tot}. Nothing is sent.`; } summary();   // every count on the page, and Where am I?, follows each answer
-    if (done % 5 === 0) for (const k of [...dirty]) { dirty.delete(k); await saveAI(k); }
+    if (done % 5 === 0) await saveDirty();
   }
-  for (const k of dirty) await saveAI(k);
+  await saveDirty(); UNSAVED.about(["check", "checks"], () => { summary(); GLW.where({}); }); for (const [k, n] of dirty) UNSAVED.add(k, n);
   localRun = false; AGAIN = null; GLW.namesLive(null); $("namesProgress").textContent = ""; $("gate").disabled = false; summary(); $("stopLocal").classList.add("hide"); $("localBar").classList.add("hide");
-  const msg = `Checked ${done - failed} of ${GLW.count(work.length, "answer")} on this computer${localStop ? " (stopped by you)" : ""}: ${held} held back${failed ? `; ${failed} could not be checked (see the log)` : ""}. Nothing was sent.`;
-  $("localMsg").className = failed ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary(); estimate(); GLW.where({});
+  const msg = `Checked ${done - failed} of ${GLW.count(work.length, "answer")} on this computer${localStop ? " (stopped by you)" : ""}: ${held} held back${failed ? `; ${failed} could not be checked (see the log)` : ""}${dirty.size ? `; ${UNSAVED.count()} not saved` : ""}. Nothing was sent.`;
+  $("localMsg").className = failed || dirty.size ? "warn" : "ok"; $("localMsg").textContent = msg; log(msg); heldBox(); summary(); estimate(); GLW.where({});
   } finally { release(); }
 }
 $("stopLocal").onclick = () => { localStop = true; };

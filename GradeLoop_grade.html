@@ -106,6 +106,7 @@
 <div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 <div id="openLine" class="hide"></div>
 <p class="muted hide" id="routeLine"></p>
+<div id="notSaved" class="box hide"></div>
 
 <section id="v1" data-gl-screen="grade-folder">
   <p class="muted">You check out a question, grade every student's answer to it, and hand it back. <b>Instructor:</b> open the exam folder; the answers are in its <code>grading</code> folder. <b>Assistant grader:</b> open the folder the package you were sent unzips to; it holds only the questions given to you, by exam number, with no names.</p>
@@ -400,7 +401,7 @@ const wsBar = GLW.bar($("wsBar"), { key: "grade-package", fallbackKey: "exam-fol
 // data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
 async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
 async function openFolderNow(h, kind) {
-  $("err1").textContent = "";
+  $("err1").textContent = ""; LEFT.clear(); UNSAVED.forget();
   examRoot = null; pkg = null; pkgDrawn = false; exams = []; bodyFiles = {}; cropDir = null; root = null;
   let pk = null;
   if (kind === "package") pk = JSON.parse(await (await (await h.getFileHandle("package.json")).getFile()).text());
@@ -1276,11 +1277,17 @@ async function openQ(i) {
 
 // results\qNN.csv is written only by the grader who holds the question, one line at a time, in order
 let writing = Promise.resolve();
+// A line that could not be written stays in the page, is said, and goes in, in order, before the next one or on Try saving again (order of
+// 27 December 2026, 18:30). Before, it went to the log only: the grade stood on the screen and was in no file.
+const LEFT = new Map(), UNSAVED = GLW.unsaved($("notSaved"), i => writing = writing.catch(() => {}).then(() => writeLines(i)));      // question -> { file, text }
+async function writeLines(i, s = "", file = null) {
+  const was = LEFT.get(i), to = was || { file, text: "" }, text = to.text + s; if (!text) return;
+  try { const f = await to.file.getFile(), w = await to.file.createWritable({ keepExistingData: true }); await w.seek(f.size); await w.write(text); await w.close(); LEFT.delete(i); }
+  catch (e) { LEFT.set(i, { file: to.file, text }); throw e; }
+}
 function append(s) {
-  writing = writing.then(async () => {
-    const f = await resultFile.getFile();
-    const w = await resultFile.createWritable({ keepExistingData: true }); await w.seek(f.size); await w.write(s); await w.close();
-  }).catch(e => log("NOT SAVED: " + s.trim() + " (" + (e.message || e) + ")"));
+  const i = held, file = resultFile, grade = !s.startsWith("exam_number,");
+  writing = writing.catch(() => {}).then(() => writeLines(i, s, file)).then(() => UNSAVED.drop(i), e => { log("NOT SAVED: " + s.trim() + " (" + (e.message || e) + ")"); UNSAVED.about(["grade", "grades"], () => {}); if (grade) UNSAVED.add(i, 1); });
   return writing;
 }
 

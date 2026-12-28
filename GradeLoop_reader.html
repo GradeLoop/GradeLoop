@@ -16,6 +16,7 @@
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
 <!-- 1 the grading folder -->
+<div id="notSaved" class="box hide"></div>
 <section id="v1" data-gl-screen="reader-folder">
 </section>
 <div id="wsBar"></div> <p id="err1" class="err"></p>
@@ -164,6 +165,7 @@ async function sha256(data) { const b = typeof data === "string" ? new TextEncod
 const aiDir = () => root.getDirectoryHandle("ai", { create: true });
 GLR.mount($("recordBox"), () => examFolder, s => log(s));
 async function saveAI(i) { AI[i].updated = new Date().toISOString(); await writeFile(await aiDir(), qid(i) + ".json", JSON.stringify(AI[i], null, 1)); }
+const UNSAVED = GLW.unsaved($("notSaved"), i => saveAI(i));      // readings or suggestions in the page and not on disk (order of 27 December 2026, 18:30)
 let logLines = [], logName = "";
 async function callLog(entry) {     // ai\log\<run>.jsonl: one line per call, what was sent and what came back (no key)
   logLines.push(JSON.stringify(entry));
@@ -175,7 +177,7 @@ GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => $("v4").clas
 // data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
 async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
 async function openFolderNow(h, kind) {
-  $("err1").textContent = "";
+  $("err1").textContent = ""; UNSAVED.forget();
   examFolder = kind === "exam" ? h : null;
   if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
   else root = h;
@@ -646,11 +648,14 @@ $("send").onclick = async () => {
   if (!plan) return;
   const release = await GLW.lockExam(examFolder || root); if (!release) return;     // another tab is writing this exam: nothing sent (addendum 6, D4)
   try {
-  paintReader({ sent: true });
+  GLW.saveFailed($("send").parentElement);
   // answers clicked out in the look grid stay on this computer
-  document.querySelectorAll(".thumb.out").forEach(d => { const i = +d.dataset.q, ex = d.dataset.ex;
+  document.querySelectorAll(".thumb.out").forEach(d => { const i = +d.dataset.q, ex = d.dataset.ex; if ((AI[i].answers[ex] || {}).kept_out) return;
     AI[i].answers[ex] = { ...(AI[i].answers[ex] || {}), kept_out: true, kept_out_reason: "kept out by the instructor before sending", decisions: [...((AI[i].answers[ex] || {}).decisions || []), { what: "kept_out", by: (CK && CK.persona && CK.persona.name) || "", at: new Date().toISOString() }] }; });
-  for (const i of plan.qs) await saveAI(i);
+  // the folder is written before anything goes out: a folder that cannot be written would lose what comes back
+  try { for (const i of plan.qs) await saveAI(i); }
+  catch (e) { log("NOT SAVED: " + e.message); GLW.saveFailed($("send").parentElement, "Nothing was sent", e, "press Send again"); return; }
+  paintReader({ sent: true });
   const work = plan.work.filter(w => !(AI[w.i].answers[w.ex] || {}).kept_out), { step, svc, runs } = plan;
   logName = new Date().toISOString().replace(/[:.]/g, "-") + "_" + step + ".jsonl"; logLines = [];
   // the run's own line, for the record of use: what was planned, and what stayed on this computer
@@ -716,8 +721,10 @@ $("send").onclick = async () => {
   await save();
   if (fatal) $("rErr").textContent = `Stopped: ${fatal.message}`;
   const lost = done - failed - saved;
-  const msg = `${step === "read" ? "Read" : "Suggested"}: ${saved} of ${GLW.count(work.length, "answer")}${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${lost ? `, ${lost} not saved` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
-  $("rText").textContent = msg; log(msg);
+  const closing = () => `${step === "read" ? "Read" : "Suggested"}: ${saved} of ${GLW.count(work.length, "answer")}${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${done - failed - saved ? `, ${done - failed - saved} not saved` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
+  const msg = closing(); $("rText").textContent = msg; log(msg);
+  if (lost) { UNSAVED.about(step === "read" ? ["reading", "readings"] : ["suggestion", "suggestions"], n => { saved += n; const t = closing(); $("rText").textContent = t; log(t); table(); GLW.where({}); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal && saved === done }); });
+    for (const i of dirty) UNSAVED.add(i, unsaved.get(i)); }
   // G10 (E60): the cost in plain terms, at the dated published price GradeLoop carries; never a count of tokens
   { const pr = GLP.price(svc.prov, svc.model);
     $("runCost").textContent = pr ? `about $${Math.max(0.01, (tin * pr.input_per_mtok + tout * pr.output_per_mtok) / 1e6).toFixed(2)} at the AI provider's published price, checked ${pr.checked}` : `price not in GradeLoop for this model; see ${GLP.pricePage(svc.prov)}`; }
@@ -751,7 +758,9 @@ function heldBox() {
   $("heldPart").classList.toggle("hide", !rows.length && !(GATE && C.chk < C.tot));      // nothing held and nothing waiting: nothing to say (E161)
   GLW.heldTable($("held"), rows, { waiting: GATE ? C.tot - C.chk : 0, noun: noun(),
     picture: async (i, ex) => { const v = await answerView(i, ex); return v && Object.assign(new Image(), { src: v.url, alt: `answer ${Q[i].name} ${ex}` }); },
-    onSwitch: async (i, ex, clear) => { GLW.decideHeld(AI[i].answers[ex], clear, (CK && CK.persona && CK.persona.name) || "", () => nameCheck(i, ex)); await saveAI(i); heldBox(); table(); GLW.where({}); } });
+    onSwitch: async (i, ex, clear) => { const was = structuredClone(AI[i].answers[ex]); let bad = null; GLW.decideHeld(AI[i].answers[ex], clear, (CK && CK.persona && CK.persona.name) || "", () => nameCheck(i, ex));
+      try { await saveAI(i); } catch (e) { bad = e; AI[i].answers[ex] = was; log("NOT SAVED: " + e.message); }      // not saved, so not decided: the switch goes back
+      heldBox(); table(); GLW.saveFailed($("held"), bad && "Your choice was not saved", bad, "choose again"); GLW.where({}); } });
 }
 
 // ---------------------------------------------------------------- Check for names: its switch and where it stands

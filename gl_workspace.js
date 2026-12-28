@@ -1259,7 +1259,7 @@
     [/The zip holds your exam, solutions and rubric/g, "The zip holds your assignment, solutions and rubric"], [/GradeLoop's records about this exam:/g, "GradeLoop's records about this assignment:"], [/never by copying the exam folder/g, "never by copying the assignment folder"],
     [/the approval and the print record\./g, "the approval and, once you have published it, the record of what you published."], [/the zip's own exam, solutions and rubric again/g, "the zip's own assignment, solutions and rubric again"],
     [/This exam folder already holds an exam record\. Register a new exam from the check-in/g, "This folder already holds an assignment. Register a new assignment from the check-in"],
-    [/^The exam$/g, "The assignment"], [/^Your exam$/g, "Your assignment"], [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/\bReading the exam folder/g, "Reading the assignment folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
+    [/(?<=save to the |heck that the )exam folder/g, "assignment folder"], [/^The exam$/g, "The assignment"], [/^Your exam$/g, "Your assignment"], [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/\bReading the exam folder/g, "Reading the assignment folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
     [/\bRequired unless you switch it off there\./g, "Always on for a homework or lab."], [/\(required unless you switch it off there\)/g, "(always on for a homework or lab)"], [/it holds this exam's questions/g, "it holds this assignment's questions"],
   ];
   const workText = t => WORK_WORDS.reduce((s, [a, b]) => s.replace(a, b), t);
@@ -1342,15 +1342,55 @@
     const release = await lockExam(dir); if (!release) return REFUSED;
     busy(true); try { return await fn(); } finally { busy(false); release(); }
   }
+  // ------------------------------------------------------------------ a save that fails is never silent (order of 27 December 2026, 18:30)
+  // Every page writes through the browser's file handles, below, so a failure is seen there whatever button or code asked for the
+  // save, and is said at the top of the page until that file is saved. A page that says it itself, beside its button (saveFailed,
+  // unsaved), takes this line's place. Root cause: each save left it to its caller to say that it had failed, and many did not.
+  const saveWhy = e => { const n = (e && e.name) || "", m = String((e && e.message) || e || ""); return n === "QuotaExceededError" ? "the disk is full" : n === "NotAllowedError" ? "the browser may not write there now" : n === "NotFoundError" ? "the folder or a file in it is no longer there"
+    : /InvalidState|NoModificationAllowed|NotReadable/.test(n) || /open in another program/.test(m) ? "another program is holding the file" : m.replace(/[.\s]+$/, "") || "no reason given"; };
+  const cannotSave = (what, e, then) => `${what}: GradeLoop could not save to the exam folder (${saveWhy(e)}). Check that the folder can be written, then ${then}.`;
+  const failing = new Map();      // the files whose last save failed, by name
+  let failWait = 0;
+  function failLine() {
+    let el = document.getElementById("glSaveFail"); const last = [...failing.values()].at(-1);
+    if (!last) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement("p"); el.id = "glSaveFail"; el.className = "err"; el.setAttribute("role", "alert"); const h = document.querySelector("header"); if (h) h.after(el); else document.body.prepend(el); }
+    const t = cannotSave("Not saved", last, "do the last step again"); if (el.textContent !== t) el.textContent = t;
+  }
+  function saveBroke(name, e) { if (!BROWSER || /TypeMismatch|^TypeError/.test((e && e.name) || "")) return; failing.delete(name); failing.set(name, e); clearTimeout(failWait); failWait = setTimeout(failLine, 400); }      // a moment, for the page to say it in its own place
+  function saveWorked(name) { if (failing.delete(name) && !failing.size) { clearTimeout(failWait); failLine(); } }
+  function saveSaid() { failing.clear(); clearTimeout(failWait); if (BROWSER) failLine(); }
+  // The failure said beside the button it belongs to: el is that button (or what it stands in). "" takes the words away.
+  function saveFailed(el, what, e, then) {
+    let p = el.parentElement.querySelector(":scope > .savefail"); if (!what) { if (p) p.remove(); return; }
+    if (!p) { p = document.createElement("p"); p.className = "err savefail"; p.setAttribute("role", "alert"); el.after(p); }
+    p.textContent = cannotSave(what, e, then); saveSaid();
+  }
+  // Work that is in the page and not on disk: said, with a button that saves it without doing it again. el: where it stands. save(i): saves one
+  // question's file. nouns: ["reading", "readings"]. saved(n): told how many a new try saved.
+  function unsaved(el, save) {
+    const left = new Map(); let nouns = ["answer", "answers"], saved = () => {}, trying = false;
+    const draw = () => { const n = [...left.values()].reduce((a, b) => a + b, 0); el.classList.toggle("hide", !n); if (!n) { el.innerHTML = ""; return; }
+      if (!el.firstChild) { el.innerHTML = '<p class="err" role="alert"></p><p><button type="button" data-save-again>Try saving again</button></p>'; el.querySelector("button").onclick = again; }
+      el.firstChild.textContent = `${n} ${nouns[n === 1 ? 0 : 1]} ${n === 1 ? "is" : "are"} not saved yet. ${n === 1 ? "It stays" : "They stay"} on this page until you leave it. Press Try saving again. If it fails again, check that the exam folder can be written (free disk space; a sync program holding the file), then try again.`;
+      need(el.querySelector("button"), "need"); };
+    async function again() { if (trying) return; trying = true; let n = 0;
+      try { for (const [i, k] of [...left]) try { await save(i); left.delete(i); n += k; } catch (e) { /* still in the page, and still said */ } } finally { trying = false; }
+      saveSaid(); draw(); if (n) saved(n); }
+    return { add(i, k) { left.set(i, (left.get(i) || 0) + k); saveSaid(); draw(); }, about(n, f) { nouns = n; saved = f; draw(); }, drop(i) { if (left.delete(i)) draw(); }, forget() { left.clear(); draw(); }, count: () => [...left.values()].reduce((a, b) => a + b, 0) };
+  }
   if (BROWSER && typeof window !== "undefined") {
-    const FH = window.FileSystemFileHandle && window.FileSystemFileHandle.prototype;
+    const FH = window.FileSystemFileHandle && window.FileSystemFileHandle.prototype, DH = window.FileSystemDirectoryHandle && window.FileSystemDirectoryHandle.prototype;
+    if (DH && !DH.glSaves) { DH.glSaves = true;      // a file or a folder that cannot be made is a save that failed too
+      for (const m of ["getFileHandle", "getDirectoryHandle"]) { const o = DH[m]; DH[m] = async function (n, opt) { try { return await o.call(this, n, opt); } catch (e) { if (opt && opt.create) saveBroke(n, e); throw e; } }; } }
     if (FH && FH.createWritable && !FH.createWritable.glCounted) {
       const orig = FH.createWritable;
       FH.createWritable = async function (...a) {
-        busy(true); let w; try { w = await orig.apply(this, a); } catch (e) { busy(false); throw e; }
+        busy(true); let w; const name = this.name; try { w = await orig.apply(this, a); } catch (e) { busy(false); saveBroke(name, e); throw e; }
         let open = true; const end = () => { if (open) { open = false; busy(false); } };
-        const close = w.close.bind(w), abort = w.abort.bind(w);
-        w.close = async (...x) => { try { return await close(...x); } finally { end(); } };
+        const close = w.close.bind(w), abort = w.abort.bind(w), write = w.write.bind(w);
+        w.write = async (...x) => { try { return await write(...x); } catch (e) { end(); saveBroke(name, e); throw e; } };
+        w.close = async (...x) => { try { const r = await close(...x); saveWorked(name); return r; } catch (e) { saveBroke(name, e); throw e; } finally { end(); } };
         w.abort = async (...x) => { try { return await abort(...x); } finally { end(); } };
         return w;
       };
@@ -1550,7 +1590,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

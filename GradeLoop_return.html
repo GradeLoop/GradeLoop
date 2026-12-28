@@ -246,8 +246,9 @@ async function sentDraw(ret) {
   $("sentMsg").textContent = ok ? `ticked ${new Date(s.at).toLocaleString()}` : s ? "the returns were made again after the last tick: send the new grades, then tick again" : "";
   $("sentTick").onchange = async () => {
     if ($("sentTick").checked) { let lms = ""; try { lms = JSON.parse(localStorage.getItem("glt:" + exam.code) || "{}").tr || ""; } catch (e) {}
-      const w = await (await ret.getFileHandle("sent_to_lms.json", { create: true })).createWritable();
-      await w.write(JSON.stringify({ gradeloop_sent: 1, at: new Date().toISOString(), lms: lms.replace(/\.py$/, "") }, null, 1)); await w.close(); log("ticked: grades and graded exams with the students"); }
+      try { const w = await (await ret.getFileHandle("sent_to_lms.json", { create: true })).createWritable();
+      await w.write(JSON.stringify({ gradeloop_sent: 1, at: new Date().toISOString(), lms: lms.replace(/\.py$/, "") }, null, 1)); await w.close(); log("ticked: grades and graded exams with the students"); GLW.saveFailed($("sentBox")); }
+      catch (e) { log("NOT SAVED: " + e.message); await sentDraw(ret); return GLW.saveFailed($("sentBox"), "The tick was not saved", e, "tick it again"); } }
     else { try { await ret.removeEntry("sent_to_lms.json"); } catch (e) {} log("tick taken off"); }
     await sentDraw(ret); GLW.where({});
   };

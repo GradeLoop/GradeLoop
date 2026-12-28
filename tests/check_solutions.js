@@ -40,6 +40,8 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
   let p = null;
   try {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    // a disk that is full for the files window.__full names, under every page's own code (order of 27 December 2026, 18:30)
+    await ctx.addInitScript(() => { const P = FileSystemFileHandle.prototype, o = P.createWritable; P.createWritable = async function (...a) { if (window.__full && window.__full(this.name)) throw new DOMException("invented", "QuotaExceededError"); return o.apply(this, a); }; });
     p = await ctx.newPage();
     const errs = []; p.on("pageerror", e => errs.push(e.message));
     await p.route(u => !u.href.startsWith(B), r => r.abort());
@@ -203,11 +205,23 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     // 1.4 (G1, E35; section 8 #12): the blank-box page first; Check for names then starts by itself
     await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, 60000);
     const n1 = await p.evaluate(() => document.getElementById("err1").textContent), n1g = await greyWhy("blankGo");
+    await p.evaluate(() => { window.__full = n => n === "blank.json"; }); await p.click("#blankGo"); await p.waitForTimeout(700); const bf = await p.evaluate(() => { window.__full = null; const f = document.querySelector("#vBlank .savefail"); return [f && f.textContent, document.getElementById("vBlank").checkVisibility()]; });
+    check("S7e the blank boxes confirmed on a full disk: the page stays there and says what to press; the same button then works", /^The blank boxes were not confirmed: GradeLoop could not save to the exam folder \(the disk is full\)\. Check that the folder can be written, then press .+ again\.$/.test(bf[0]) && bf[1], JSON.stringify(bf));
     await p.click("#blankGo");
     const nRan = await until(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, 60000);
     const nMsg = await p.evaluate(() => document.getElementById("localMsg").textContent);
     check("S6 Check for names runs before the solutions and rubrics are approved: no refusal, its button open, every answer checked",
       !/solutions and rubrics/.test(n1) && n1g === null && nRan && ollama >= 5, `${n1} | ${n1g} | ${nMsg} | ${ollama} calls`);
+    // failed saves on Check for names: the switch, and a check of every answer again
+    const nf = await p.evaluate(async () => { window.__full = n => n === "name_check.json"; const g = document.getElementById("gate"), was = g.checked; g.click(); await new Promise(r => setTimeout(r, 900)); const f = document.querySelector("#gateBox ~ .savefail"), out = [g.checked === was, f && f.textContent, !!document.getElementById("glSaveFail")];
+      window.__full = n => n === "q01.json"; document.getElementById("again") && (document.getElementById("again").checked = true); await runCheck(true); await new Promise(r => setTimeout(r, 600));
+      const box = document.getElementById("notSaved"), b = [document.getElementById("localMsg").textContent, box.checkVisibility() && box.textContent, localRun]; window.__full = null; box.querySelector("button").click(); await new Promise(r => setTimeout(r, 900)); const d = await readJSON(await aiDir(), "q01.json");
+      return { out, b, after: [box.classList.contains("hide"), Object.values(d.answers).every(a => a.local)] }; });
+    const hs = await p.evaluate(async () => { const ex = exams[0], a = AI[0].answers[ex], was = structuredClone(a); a.held = true; a.held_reason = "invented"; heldBox(); window.__full = n => n === "q00.json"; document.querySelector("#held [data-clear]").click(); await new Promise(r => setTimeout(r, 700));
+      const f = document.querySelector("#held ~ .savefail"), out = [f && f.textContent, AI[0].answers[ex].held === true && !AI[0].answers[ex].cleared, document.querySelector("#held [data-out]").getAttribute("aria-pressed")]; window.__full = null; AI[0].answers[ex] = was; heldBox(); summary(); GLW.saveFailed(document.getElementById("held")); return out; });
+    check("S7f a held answer cleared on a full disk stays held, and the page says the choice was not saved", hs[0] === "Your choice was not saved: GradeLoop could not save to the exam folder (the disk is full). Check that the folder can be written, then choose again." && hs[1] && hs[2] === "true", JSON.stringify(hs));
+    check("S7a Check for names, a full disk: the switch goes back and says why; a check whose saves fail ends, says how many are not saved, and Try saving again saves them",
+      nf.out[0] && nf.out[1] === "The switch was not changed: GradeLoop could not save to the exam folder (the disk is full). Check that the folder can be written, then switch it again." && !nf.out[2] && /; 1 not saved\./.test(nf.b[0]) && /^1 check is not saved yet\. It stays on this page until you leave it\. Press Try saving again\./.test(nf.b[1]) && nf.b[2] === false && nf.after.every(Boolean), JSON.stringify(nf));
     // AI assistance: Read runs and keeps its readings; Suggest waits, and says why
     await open("GradeLoop_reader.html");
     await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
@@ -220,6 +234,10 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const a1 = await p.evaluate(() => document.getElementById("err1").textContent), r1g = await greyWhy("goRead"), s1g = await greyWhy("goSuggest");
     await p.click("#goRead");
     await until(() => !document.getElementById("v3").classList.contains("hide") || /^Review before sending: /.test(document.getElementById("cTitle").textContent));
+    // the folder cannot be written: Send sends nothing and says so; then, written again, the same button sends
+    await p.check("#cOk"); const on0 = online; await p.evaluate(() => { window.__full = n => /^q\d\d\.json$/.test(n); }); await p.click("#send"); await p.waitForTimeout(1200);
+    const sf = await p.evaluate(() => { window.__full = null; const f = document.querySelector("#v3 .savefail"); return [f && f.textContent, document.getElementById("send").className, document.getElementById("v3").classList.contains("hide"), !!document.getElementById("glSaveFail"), !!plan]; });
+    check("S7b Send with a folder that cannot be written: nothing is sent, Send is not green, and the page says so and what to do", sf[0] === "Nothing was sent: GradeLoop could not save to the exam folder (the disk is full). Check that the folder can be written, then press Send again." && !/isdone/.test(sf[1]) && !sf[2] && !sf[3] && sf[4] && online === on0, JSON.stringify([sf, online - on0]));
     // each save held back 0.6 s, and what the screen says is noted with what is on disk at that moment (order of 27 December 2026, 17:04)
     await p.evaluate(() => { const o = window.__save = saveAI, onDisk = async () => { let n = 0; for (const q of Q.filter(q => !q.people_only)) { const j = await readJSON(await aiDir(), qid(q.i) + ".json"); n += Object.values((j || {}).answers || {}).filter(a => typeof a.reading === "string").length; } return n; };
       window.__said = []; let k = 0; saveAI = async i => { await new Promise(r => setTimeout(r, 600)); if (++k === 7) throw new Error("invented: this save fails once"); return o(i); }; let last = "";
@@ -235,10 +253,16 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     // the same answers read again, and the save of one question fails every time: the closing line says so (order of 27 December 2026, 18:08)
     await p.click("#rDone"); await p.evaluate(() => { document.getElementById("again").checked = true; document.querySelectorAll("[data-q]").forEach(c => { c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }); });
     await p.click("#goRead"); await until(() => !document.getElementById("v3").classList.contains("hide") && plan);
-    await p.evaluate(() => { const last = plan.qs.at(-1), n = plan.qs.length, o = window.__save; let k = 0; document.getElementById("rText").textContent = ""; saveAI = async i => { if (++k > n && i === last) throw new Error("invented: never saved"); return o(i); }; });
+    await p.evaluate(() => { const last = qid(plan.qs.at(-1)) + ".json", n = plan.qs.length; let k = 0; document.getElementById("rText").textContent = ""; const o = window.__save; saveAI = async i => { if (++k > n) window.__full = f => f === last; return o(i); }; });
     await p.check("#cOk"); await p.click("#send"); await until(() => /^Read: /.test(document.getElementById("rText").textContent) && !document.getElementById("rDone").classList.contains("hide"), null, 60000);
-    const ns = await p.evaluate(() => { saveAI = window.__save; return [document.getElementById("rText").textContent, GLS && document.getElementById("log").textContent.includes("NOT SAVED: invented: never saved")]; });
-    check("S6c a save that still fails at the end: the closing line counts the saved answers only, and says 1 not saved", /^Read: 4 of 5 answers, 1 not saved\./.test(ns[0]) && ns[1], JSON.stringify(ns));
+    const on1 = online, ns = await p.evaluate(async () => { saveAI = window.__save; const T = () => document.getElementById("rText").textContent, box = document.getElementById("notSaved"), out = [T(), box.checkVisibility() && box.textContent, !!document.getElementById("glSaveFail")], press = () => box.querySelector("button").click(), wait = () => new Promise(r => setTimeout(r, 900));
+      press(); await wait(); out.push(box.textContent); window.__full = null; press(); await wait(); out.push(T(), box.classList.contains("hide")); return out; });
+    check("S6c a save that still fails at the end: the closing line counts the saved answers only, and says 1 not saved", /^Read: 4 of 5 answers, 1 not saved\./.test(ns[0]), JSON.stringify(ns));
+    check("S7c under it, how many are not saved and Try saving again: it fails and still says so, then saves them, with no new call to the AI, and the line is whole", ns[1] === "1 reading is not saved yet. It stays on this page until you leave it. Press Try saving again. If it fails again, check that the exam folder can be written (free disk space; a sync program holding the file), then try again.Try saving again" && !ns[2] && ns[3] === ns[1] && /^Read: 5 of 5 answers\. /.test(ns[4]) && ns[5] && online === on1, JSON.stringify(ns));
+    // any other save, on any page: said at the top until that file is saved
+    const net = await p.evaluate(async () => { const T = () => (document.getElementById("glSaveFail") || {}).textContent || "", wait = () => new Promise(r => setTimeout(r, 700)), out = []; const d = await aiDir(), put = async n => { try { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write("{}"); await w.close(); } catch (e) { /* as a careless caller */ } };
+      window.__full = n => n === "other99.json"; await put("other99.json"); await wait(); out.push(T()); await put("third99.json"); await wait(); out.push(T()); window.__full = null; await put("other99.json"); out.push(T()); for (const n of ["other99.json", "third99.json"]) await d.removeEntry(n); return out; });
+    check("S7d any other save that fails is said at the top of the page, until that file is saved, not another", net[0] === "Not saved: GradeLoop could not save to the exam folder (the disk is full). Check that the folder can be written, then do the last step again." && net[1] === net[0] && net[2] === "", JSON.stringify(net));
     check("S6 Suggest (AI assistance) is grey before approval, says why, and the page names the questions not approved",
       s1g === "First approve the rubric of Q1, in Grade." && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);
     // Grade: grading and grader packages

@@ -425,7 +425,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const unmarked = Object.entries(marked).filter(([f, rs]) => !rs.every(r => r.test(read(f)))).map(([f]) => f);
   check("D2b every writing page asks before leaving while it writes: Sort and match's sort and its two makes, Print's print file and Return's returns are marked, and every file being written counts, in gl_workspace.js (one beforeunload)",
     !unmarked.length && /window\.addEventListener\("beforeunload", e => \{ if \(writing > 0\) \{ e\.preventDefault\(\); e\.returnValue = ""; \} \}\);/.test(ws)
-    && /FH\.createWritable = async function \(\.\.\.a\) \{\n\s*busy\(true\);/.test(ws) && /w\.close = async \(\.\.\.x\) => \{ try \{ return await close\(\.\.\.x\); \} finally \{ end\(\); \} \};/.test(ws)
+    && /FH\.createWritable = async function \(\.\.\.a\) \{\n\s*busy\(true\);/.test(ws) && /w\.close = async \(\.\.\.x\) => \{ try \{ const r = await close\(\.\.\.x\); saveWorked\(name\); return r; \} catch \(e\) \{ saveBroke\(name, e\); throw e; \} finally \{ end\(\); \} \};/.test(ws)
     && /beforeunload/.test(read("GradeLoop_grade.html")) && /beforeunload/.test(read("GradeLoop_names.html")) && /beforeunload/.test(read("GradeLoop_reader.html")), unmarked.join(", "));
   const W = require(path.join(ROOT, "gl_workspace.js"));
   let mid = null; const run = W.whileWriting(async () => { mid = W.isWriting(); });

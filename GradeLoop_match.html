@@ -140,9 +140,9 @@ function check(j) {
 // one writer per exam (addendum 6, D4): false, and nothing written, while another tab writes this exam
 async function writeMatch(j, sid, name, how, outcome = "matched") { return (await GLW.whileWriting(() => writeMatchNow(j, sid, name, how, outcome), root)) !== GLW.REFUSED; }
 async function writeMatchNow(j, sid, name, how, outcome) {
-  rows[j] = [rows[j][0], sid, name, outcome];
-  const w = await (await idDir.getFileHandle("matches.csv")).createWritable();
-  await w.write(rows.map(r => r.map(q).join(",")).join("\n") + "\n"); await w.close();
+  const was = rows[j]; rows[j] = [rows[j][0], sid, name, outcome];
+  try { const w = await (await idDir.getFileHandle("matches.csv")).createWritable(); await w.write(rows.map(r => r.map(q).join(",")).join("\n") + "\n"); await w.close(); }
+  catch (e) { rows[j] = was; throw e; }      // not saved, so not matched; the page says so (gl_workspace.js)
   const lh = await idDir.getFileHandle("match_log.csv", { create: true }), old = await (await lh.getFile()).text();
   const lw = await lh.createWritable({ keepExistingData: true }); await lw.seek((await lh.getFile()).size);
   await lw.write((old ? "" : "time,exam_number,student_number,how\n") + [new Date().toISOString(), rows[j][0], sid, how].join(",") + "\n"); await lw.close();
