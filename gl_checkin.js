@@ -603,10 +603,10 @@
     if (m) return { fall: "FQ", winter: "WQ", spring: "SQ", summer: "SS" }[m[1].toLowerCase()] + m[2];
     const q = t.match(/^(FQ|WQ|SQ|SS)\s*(\d{4})$/i); return q ? q[1].toUpperCase() + q[2] : t.replace(/[^A-Za-z0-9]/g, "");
   }
+  // Letters and digits only are compared, so "ENG6" is also the start of "ENG 6: Mini-Project 1" (E170, 27 December 2026).
   function titleWithoutCourse(course, title) {
-    const words = s => String(s || "").trim().split(/\s+/).filter(Boolean), cw = words(course), tw = words(title);
-    const n = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (cw.length && tw.length > cw.length && cw.every((w, i) => n(w) === n(tw[i]))) return tw.slice(cw.length).join(" ");
+    const tw = String(title || "").trim().split(/\s+/).filter(Boolean), n = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""), c = n(course);
+    for (let i = 1; c && i < tw.length; i++) if (n(tw.slice(0, i).join("")) === c) return tw.slice(i).join(" ");
     return String(title || "").trim();
   }
   // The suggested folder name, avoiding a name already taken in the exams folder: name, then name_2, name_3, ...

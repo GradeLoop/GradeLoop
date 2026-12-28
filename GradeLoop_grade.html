@@ -1336,9 +1336,9 @@ function showQ() {
     }
     return x < y ? -1 : 1;
   });
-  $("qTitle").innerHTML = `${esc(b.name)} <span class="tag">${b.points} points</span> <span class="tag">rubric: ${rub.mode === "subtract" ? "start from full marks, subtract" : "start from zero, add"}</span>${aiOld && aiShown() ? ` <span class="tag" style="color:var(--bad)">AI suggestions were made against an earlier version of this rubric; check them, or suggest again in AI assistance</span>` : ""}`;
-  const lab = `<span class="lab">The question, ${esc(b.name)} (${b.points} points${b.pieces ? "" : `; page ${b.page} of the booklet`})${qImg ? "; click it to enlarge" : ""}</span>`;
-  $("qText").innerHTML = lab + (qImg ? `<img id="qImg" src="${qImg}" alt="The question ${esc(b.name)} as printed">` + (b.text ? `<details><summary>show as text</summary>${esc(b.text)}</details>` : "")
+  $("qTitle").innerHTML = `${esc(b.name)} <span class="tag">rubric: ${rub.mode === "subtract" ? "start from full marks, subtract" : "start from zero, add"}</span>${aiOld && aiShown() ? ` <span class="tag" style="color:var(--bad)">AI suggestions were made against an earlier version of this rubric; check them, or suggest again in AI assistance</span>` : ""}`;
+  const lab = `<span class="lab">${qImg ? "" : sidePts(b)}The question</span>`;
+  $("qText").innerHTML = lab + (qImg ? `<img id="qImg" src="${qImg}" alt="The question ${esc(b.name)} as printed" title="Click it to enlarge">` + (b.text ? `<details><summary>show as text</summary>${esc(b.text)}</details>` : "")
     : b.text ? esc(b.text) : `<span class="muted">The question is not in this grading folder; see the exam paper.</span>`) +
     (rub.answer ? `<div class="answerkey"><span class="lab">The final answer, from the rubric</span>${esc(rub.answer).replace(/\n/g, "<br>")}${rub.solution ? `<details style="margin-top:4px"><summary>Worked solution</summary>${esc(rub.solution).replace(/\n/g, "<br>")}</details>` : ""}</div>` : `<div class="answerkey muted" style="font-size:13px">No final answer in the rubric: the instructor adds one with <i>Change the rubric</i>.</div>`);
   if ($("qImg")) $("qImg").onclick = () => { $("zimg").src = qImg; $("zcap").textContent = "The question, " + b.name; $("zoom").classList.remove("hide"); };
@@ -1477,6 +1477,8 @@ document.addEventListener("keydown", e => {
 });
 
 // ---- the rubric: written and approved by the instructor, rubric\qNN.json in the grading folder.
+// E170: the question's picture carries its points; with no picture they stand once at the side of "The question"
+const sidePts = b => `<span style="float:right">${b.points} point${b.points === 1 ? "" : "s"}</span>`;
 // { question, points, mode: "add" | "subtract", items: [{ id, text, pts }], status: "draft" | "approved", ... }
 // Items keep their id for life: grades and AI suggestions refer to items by id, so a changed item keeps its grades.
 let rEdit = null;
@@ -1494,10 +1496,10 @@ async function rubricQ(i) {
             items: old && old.items ? old.items.filter(it => it.id !== "none").map(it => ({ id: it.id, text: it.text, pts: old.mode === "subtract" ? Math.abs(+it.pts) : +it.pts })) : [] };
   if (!rEdit.items.length) rEdit.items.push({ id: "", text: "", pts: "" });   // its key is given when saved, one no earlier item had
   rEdit.taken = await keysTaken(i, old);
-  $("rTitle").textContent = `Rubric: ${b.name}, ${b.points} points` + (old ? (old.status === "approved" ? " (approved; changing it re-scores the answers graded with it)" : " (draft)") : "");
+  $("rTitle").textContent = `Rubric: ${b.name}` + (old ? (old.status === "approved" ? " (approved; changing it re-scores the answers graded with it)" : " (draft)") : "");
   let qi = "";
   try { qi = URL.createObjectURL(await (await (await examDirH.getDirectoryHandle("questions")).getFileHandle((b.region_id || qid(b.i)).toLowerCase() + ".png")).getFile()); } catch (e) {}
-  $("rQ").innerHTML = `<span class="lab">The question, ${esc(b.name)} (${b.points} points)</span>` + (qi ? `<img src="${qi}" alt="The question as printed">` : b.text ? esc(b.text) : `<span class="muted">The question is not in this grading folder; see the exam paper.</span>`);
+  $("rQ").innerHTML = `<span class="lab">${qi ? "" : sidePts(b)}The question</span>` + (qi ? `<img src="${qi}" alt="The question as printed">` : b.text ? esc(b.text) : `<span class="muted">The question is not in this grading folder; see the exam paper.</span>`);
   document.querySelectorAll("input[name=rMode]").forEach(r => { r.checked = r.value === rEdit.mode; r.onchange = () => { rEdit.mode = r.value; rRows(); }; });
   $("rBy").value = me; $("rMsg").textContent = ""; $("rAns").value = (old && old.answer) || ""; $("rSol").value = (old && old.solution) || ""; GLW.done($("ydAns"), !!$("rAns").value.trim());
   rEdit.drafted = old && old.drafted ? old.drafted : null;

@@ -105,8 +105,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       proofShown && printed && seen.includes("proof") && seen.includes("print-file") && !seen.some(x => /^author-|^print-questions$/.test(x)), JSON.stringify(seen));
     const ex = await readJSON("exam/exam.json"), demo = JSON.parse(fs.readFileSync(path.join(ROOT, "demo/DEMO101_exam/exam/exam.json"), "utf8"));
     const V = await readJSON("record/v1/exam_record.json");
-    const within = ex && ex.boxes.length === demo.boxes.length && ex.boxes.every((x, i) => x.page === demo.boxes[i].page && x.rect_mm.every((v, k) => Math.abs(v - demo.boxes[i].rect_mm[k]) <= 0.5));
-    check("P4 E42: five boxes in the demo's order, points 20, 15, 15, 25, 25, each on the demo's page with every edge within 0.5 mm of the demo's own exam.json",
+    const within = ex && ex.boxes.length === demo.boxes.length && ex.boxes.every((x, i) => x.page === demo.boxes[i].page && [0, 2].every(k => Math.abs(x.rect_mm[k] - demo.boxes[i].rect_mm[k]) <= 0.5) && x.rect_mm[1] <= demo.boxes[i].rect_mm[1] && x.rect_mm[3] - x.rect_mm[1] >= demo.boxes[i].rect_mm[3] - demo.boxes[i].rect_mm[1] - 0.5);
+    check("P4 E42: five boxes in the demo's order, points 20, 15, 15, 25, 25, each on the demo's page, as wide as the demo's own exam.json and no smaller: without the separate heading and the small label the box starts higher (E170)",
       within && JSON.stringify(ex.boxes.map(x => x.points)) === "[20,15,15,25,25]", JSON.stringify(ex && ex.boxes.map((x, i) => [x.name, x.page, demo.boxes[i].page, x.rect_mm.map((v, k) => +(v - demo.boxes[i].rect_mm[k]).toFixed(2))])));
     check("P5 the print record: each box named 1, 2(a), 2(b), 3, 4, people_only false, arrives handwritten, form written; it names version 1 and its fingerprint (E43)",
       ex && JSON.stringify(ex.boxes.map(x => x.name)) === '["1","2(a)","2(b)","3","4"]' && ex.boxes.every(x => x.people_only === false && x.arrives === "handwritten" && x.form === "written")
@@ -259,10 +259,10 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const sub = await p.evaluate(() => {
       const md = "# X\n\n## Exam details (required)\n\nexam title: T  \ncourse: C  \nterm: Fall 2026  \nlabels: generic\n\n## Questions (required)\n\n## Question 1\nlabel: 1\n\nA cache.\n\n### (b) (i)\nlabel: 1(b)(i)\npoints: 1\nanswer space: 5 cm\n\nAnswer for a 32-bit address.\n\nHow many offset bits?\n\n### (b) (ii)\nlabel: 1(b)(ii)\npoints: 1\nanswer space: 5 cm\n\nHow many index bits?\n";
       const R = GLA.read(md), html = GLA.blocks(R, { name: "", figs: {}, problems: [], missing: new Set() }).map(b => b.html).join("\n");
-      const i = html.indexOf("Answer for a 32-bit address"), box = html.indexOf('class="abox"'), first = html.indexOf("1(b)(i)");
-      return { problems: R.problems, count: html.split("Answer for a 32-bit address").length - 1, before: i >= 0 && i < box, insideBox: /class="abox"[^>]*>[^<]*Answer for/.test(html), names: R.questions[0].parts.map(x => x.printLabel), label: !/label:/.test(html), first: first > i };
+      const i = html.indexOf("Answer for a 32-bit address"), box = html.indexOf('class="abox"'), first = html.indexOf("1(b)(i)"), once = html.split("1(b)(i)<").length - 1;
+      return { problems: R.problems, count: html.split("Answer for a 32-bit address").length - 1, before: i >= 0 && i < box, insideBox: /class="abox"[^>]*>[^<]*Answer for/.test(html), names: R.questions[0].parts.map(x => x.printLabel), label: !/label:/.test(html), first: first < i && once === 1 };
     });
-    check("P8 sub-parts: the part's own words print once, before sub-part (i)'s box and not inside it; each sub-part's printed label; no \"label:\" line printed (section 3.1.1)",
+    check("P8 sub-parts: the part's own words print once, before sub-part (i)'s box and not inside it; each sub-part's label once, at its start (E170); no \"label:\" line printed (section 3.1.1)",
       !sub.problems.length && sub.count === 1 && sub.before && !sub.insideBox && JSON.stringify(sub.names) === '["1(b)(i)","1(b)(ii)"]' && sub.label && sub.first, JSON.stringify(sub));
 
     const draw = await p.evaluate(() => {

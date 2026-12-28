@@ -90,6 +90,8 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
       const other = await p.evaluate(s => { const e = document.querySelector(s); return e.getAttribute("aria-disabled"); }, take(1));
       check(`F13 ${who}: while a question opens, the other rows' buttons are grey, so a second press opens nothing`, other === "true", String(other));
       const opened = await until(() => document.querySelectorAll("#grid .card").length === 3), msg = await p.evaluate(() => window.__msg.join(" | "));
+      const qv = await p.evaluate(() => ({ title: document.getElementById("qTitle").textContent, lab: document.querySelector("#qText .lab").textContent, pts: (document.getElementById("v3").querySelector("#qText").textContent + document.getElementById("qTitle").textContent).match(/10 points/g) }));
+      check(`F13 ${who}: the title names Q1 alone, the line above the question says "The question", and with no picture the points stand there once (E170)`, /^Q1 rubric:/.test(qv.title) && qv.lab === "10 pointsThe question" && qv.pts.length === 1, JSON.stringify(qv));
       let pe = clean();
       check(`F13 ${who}: the row's button opens Q1 with its three answer cards, with no page error`, opened && !pe.length, pe.join(" | "));
       check(`F12 ${who}: while Q1 opens, the board says ${one ? "\"Opening Q1\", with no check-out" : "\"Checking out Q1\""}`, one ? /Opening Q1/.test(msg) && !/check/i.test(msg) : /Checking out Q1/.test(msg), msg);
@@ -117,7 +119,7 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
       await p.click("#rBack"); await until(vis, "v6"); await toBoard(); await p.click(take(0)); const again = await until(() => document.querySelectorAll("#grid .card").length === 3);
       const g0 = await csv(name, "q00"); pe = clean();
       check(`F13 ${who}: Change the rubric opens Q1's rubric editor; back on the board, Q1 opens again with its cards and its grade, no page error`,
-        !pe.length && /^Rubric: Q1, 10 points/.test(rub.title) && rub.by === "A. Tester99" && rub.ans === "42" && again && g0.length === 1, JSON.stringify({ rub, again, g0, pe }));
+        !pe.length && /^Rubric: Q1( \(|$)/.test(rub.title) && rub.by === "A. Tester99" && rub.ans === "42" && again && g0.length === 1, JSON.stringify({ rub, again, g0, pe }));
       await p.click("#handBack"); await until(vis, "v2");
 
       // ---- the exam folder used without a check-in's plan page: Change the rubric is on the row itself (the grading folder)

@@ -45,7 +45,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       Object.assign(c.exam, { course: "DEMO 101", title: "Demo Final (synthetic)", term: "Fall 2026" }); Object.assign(c.exam.printing, { students: 2, extra_copies: 0 }); c.privacy.level = "custom"; c.privacy.check_questions = false; return GLC.serialize(c, { now: new Date() }); }, source);
     // Typeset opened on the folder; newer: with the changed typesetter. Resolves to the screen it comes to
     const typeset = async (f, newer) => { await open("GradeLoop_print.html");
-      await p.evaluate(newer => { window.__laid = 0; const o = GLA.layout, bl = GLA.blocks; GLA.layout = (...a) => { window.__laid++; return o(...a); }; if (newer) GLA.blocks = (...a) => bl(...a).map(x => ({ ...x, html: x.html.replace('<div class="bname">', '<p>One more line, from a newer typesetter.</p><div class="bname">') })); }, newer);
+      await p.evaluate(newer => { window.__laid = 0; const o = GLA.layout, bl = GLA.blocks; GLA.layout = (...a) => { window.__laid++; return o(...a); }; if (newer) GLA.blocks = (...a) => bl(...a).map(x => ({ ...x, html: x.html.replace('<div class="abox', '<p>One more line, from a newer typesetter.</p><div class="abox') })); }, newer);
       await p.evaluate(e => window.__pick.push(e), f); await p.click("#choose");
       const at = () => p.evaluate(() => { const v = i => document.getElementById(i).checkVisibility(); return v("intakeStop") ? "stop" : document.getElementById("aGone") && v("aGone") ? "gone" : v("aApprove") ? "content" : v("v2") && v("toConfirm") ? "page" : ""; });
       let s = ""; for (let i = 0; i < 400 && !(s = await at()); i++) await p.waitForTimeout(150); await p.waitForTimeout(300); return s; };

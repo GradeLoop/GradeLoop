@@ -1133,7 +1133,8 @@
     const p = await jsonOf(h, "project.json"); if (p && String(p.name || "").trim()) return { name: String(p.name).trim(), set: true };
     const pk = await jsonOf(h, "package.json"); if (pk && pk.project) return { name: pk.project, set: true, pkg: true };
     const e = (await jsonOf(h, "exam", "exam.json")) || (await jsonOf(h, "exam.json"));
-    if (e) return { name: [e.course, e.title || e.code].filter(Boolean).join(" ") + (e.term ? ", " + e.term : ""), set: false };
+    if (e) { const t = e.title || e.code, own = window.GLC && e.title && window.GLC.titleWithoutCourse(e.course, e.title) !== String(e.title).trim();      // the course once (E170)
+      return { name: [own ? "" : e.course, t].filter(Boolean).join(" ") + (e.term ? ", " + e.term : ""), set: false }; }
     return { name: h.name, set: false };
   }
   async function setProject(h, name) {

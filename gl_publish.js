@@ -29,8 +29,9 @@
     t = t.replace(/\*\*(\S[\s\S]*?)\*\*/g, "$1").replace(/(^|[^\w*])\*(\S[^*\n]*?)\*(?![\w*])/g, "$1$2").replace(/`([^`\n]+)`/g, "$1").replace(/\\([%#_&$])/g, "$1");
     return t.replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
   }
-  // a part's own label, points and tag at the start of a paragraph part are not its words (the tag is out already)
-  const PTS = /^\s*\(\d+(?:\.\d+)?\s*(?:points?|pts?\.?)\)/i, ownWords = t => String(t || "").replace(/^\s*(?:\*\*)?\([a-h]\)(?:\*\*)?\s*/, "").replace(PTS, "");
+  // A part written as a paragraph: its label and the points Bring in read there are not its words. One rule, gl_intake.js's own, so the
+  // printed page and the student package say the same; every other "(n points)" is the instructor's own and stays (E170).
+  const ownWords = (t, points) => GLI.ownWords(String(t || ""), points);
   // the line that names a reference PDF is not in the package: Publish puts the PDF beside it, to be uploaded too
   const refWords = t => String(t || "").split("\n").filter(l => !/\[REFERENCE SHEET:/i.test(l)).join("\n");
   const pointers = t => t.replace(/\[REFERENCE:\s*([^\]]*)\]/g, "($1)");
@@ -49,9 +50,9 @@
         p.o.name = p.o.name.replace(/\*\*/g, "").replace(/\s*[.:]$/, ""); problems.push(p); lastP = lastS = null;
       }
       // the words above a sub-part go before its first sub-part, as on the printed exam
-      const lead = [u.sub && u.part !== lastP ? g.stem_part : "", u.level4 && `${u.part}|${u.sub}` !== lastS ? g.stem_sub : ""].filter(Boolean).map(ownWords); lastP = u.part; lastS = `${u.part}|${u.sub}`;
+      const lead = [u.sub && u.part !== lastP ? g.stem_part : "", u.level4 && `${u.part}|${u.sub}` !== lastS ? g.stem_sub : ""].filter(Boolean).map(t => ownWords(t)); lastP = u.part; lastS = `${u.part}|${u.sub}`;
       const text = GLI.takesText(u.arrives), image = GLI.takesImage(u.arrives);
-      p.o.subsections.push(ordered(KEYS.unit, { id: GLI.qid(u.n), name: `${u.name}${g.title ? " " + g.title : ""}`.replace(/\*\*/g, ""), description: u.part === null ? "" : W([...lead, ownWords(g.body)].join("\n\n")), points: u.points,
+      p.o.subsections.push(ordered(KEYS.unit, { id: GLI.qid(u.n), name: `${u.name}${g.title ? " " + g.title : ""}`.replace(/\*\*/g, ""), description: u.part === null ? "" : W([...lead, ownWords(g.body, g.points)].join("\n\n")), points: u.points,
         submissionType: TYPE[u.arrives], minWords: text ? u.min_words : null, maxImages: image ? u.max_images : null, max_characters: text ? u.max_characters : null }));
     }
     const ref = W(refWords(gate.reference));
@@ -67,7 +68,8 @@
   }
   const packageText = pkg => JSON.stringify(pkg, null, 1) + "\n";
   const safe = t => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-  const packageName = meta => `${safe(String(meta.course).replace(/\s+/g, "")) || "COURSE"}_${safe(meta.title) || "Assignment"}_OPEN_IN_APP.json`;
+  const withoutCourse = m => (typeof module !== "undefined" && module.exports ? require("./gl_checkin.js") : root.GLC).titleWithoutCourse(m.course, m.title);
+  const packageName = meta => `${safe(String(meta.course).replace(/\s+/g, "")) || "COURSE"}_${safe(withoutCourse(meta)) || "Assignment"}_OPEN_IN_APP.json`;      // the course once (E170)
   // a short code for the assignment, letters and digits, up to 10: ENG6HW1, EEC130BLB3
   function code(course, title, kind) {
     const cc = String(course || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), n = (String(title || "").match(/\d+/) || [""])[0].slice(0, 2), k = (kind === "lab" ? "LB" : "HW") + n;

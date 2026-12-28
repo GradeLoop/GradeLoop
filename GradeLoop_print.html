@@ -516,7 +516,7 @@ const GLA = (() => {
   const fmt = x => (x === Math.round(x) ? String(x) : String(x));
 
   // ---------------------------------------------------------------- reading the author input
-  function read(raw) {
+  function read(raw, prepared = false) {      // prepared: Bring in wrote the file; an "(n points)" in its words is the instructor's own (E170)
     let t = raw.replace(/^﻿/, "").replace(/\r\n?/g, "\n").replace(/ /g, " ");
     const fixed = [], problems = [];
     if (/^\|\s*1\s+`/m.test(t)) {                       // a Word download (Copilot): the file as numbered code lines in one table cell
@@ -571,10 +571,12 @@ const GLA = (() => {
           const lab = (u.text.match(/^label:\s*(.+?)\s*$/m) || [])[1] || null, draw = (u.text.match(/^answer: draw on figure (Q\d+_\d+)\s*$/m) || [])[1] || null;
           const missing = []; if (!pts) missing.push("points"); if (!space && !mc && !circ && !draw) missing.push("answer space");
           if (missing.length) { problems.push(`${name}: no ${missing.join(" and no ")}. Add the lines "points: <number>" and "answer space: <number> cm" under the heading of ${name}.`); continue; }
+          // the version prints as it stands: more than a page holds is a stop there, not a smaller box (section 4.2)
+          if (prepared && space && +space[1] > 24) problems.push(`${lab || name}: its answer space does not fit on one page with its words; it would print ${(+space[1] - 24).toFixed(1)} cm shorter than the version says. Reduce its answer space on the answer units.`);
           if (space && +space[1] > 24) { fixed.push(`${name}: answer space ${space[1]} cm is more than a page holds; 24 cm used`); space[1] = "24"; }
           const words = u.text.replace(/^(points|answer space|answer|label):.*$/gm, "").replace(/^\n+|\s+$/g, "");
           // the points belong in the points line only (addendum 17, N1): printed twice otherwise
-          const said = [...words.replace(/\$[^$]*\$/g, " ").matchAll(/\(?\b(\d+(?:\.\d+)?)\s*(?:points?|pts?\.?)\)?/gi)].find(m => +m[1] === +pts[1]);
+          const said = !prepared && [...words.replace(/\$[^$]*\$/g, " ").matchAll(/\(?\b(\d+(?:\.\d+)?)\s*(?:points?|pts?\.?)\)?/gi)].find(m => +m[1] === +pts[1]);
           if (said) problems.push(`${name}: the text repeats its points ("${said[0].trim()}"), which the line "points: ${pts[1]}" already gives, so they would print twice. Remove them from the text, and any words about answer space (the "answer space" line gives that).`);
           q.parts.push({ name, label: u.label, title: u.title, points: +pts[1], kind: mc ? "mc" : circ ? "circle" : "box", printLabel: lab, draw,
                          space: space ? +space[1] : 0, inside: space && space[2] ? space[2] : draw ? `figures/${draw}.png` : null,
@@ -676,9 +678,12 @@ const GLA = (() => {
 
   // the blocks, in reading order, with the page-start rule of the prototype: each question starts a new page, except
   // multiple-choice questions that follow one another; a question's heading and stem stay with its first part
+  const SHOW_TOTAL = false;      // a question with parts: its total beside the shared words (E170, held for André Knoesen; interim: not shown)
   function blocks(R, ctx) {
     const out = []; let prevMC = false;
-    const ptsTxt = x => `(${fmt(x)} point${x === 1 ? "" : "s"})`;
+    // E170 (André Knoesen, 27 December 2026): the question just starts. Its label, then its words at once, and its points once, at the side.
+    const side = x => `<span class="qpts">${fmt(x)} point${x === 1 ? "" : "s"}</span>`;
+    const start = (label, points, html) => { const h = `${points === null ? "" : side(points)}<b>${label}</b> `; return html.startsWith("<p>") ? "<p>" + h + html.slice(3) : `<p>${h}</p>${html}`; };
     for (const q of R.questions) {
       if (!q.parts.length) continue;
       if (q.parts.length === 1 && q.parts[0].label === null) {
@@ -689,7 +694,7 @@ const GLA = (() => {
         else if (p.kind === "circle") ({ stem: words, box } = choicesCircle(words, ctx));
         else box = answerBox(p, ctx);
         out.push({ newPage: out.length > 0 && (!isMC || !prevMC), gap: 5, name: p.name, boxes: 1,
-          html: `<div class="qh"><b>${q.label ? escH(q.label) : `Question ${q.qn}`}</b><span>${ptsTxt(p.points)}</span></div>${md(words, ctx)}<div class="bname">${p.printLabel ? escH(p.printLabel) : `Question ${q.qn}`}</div>${box}` });
+          html: start(escH(p.printLabel || q.label || `Question ${q.qn}`), p.points, md(words, ctx)) + box });
         prevMC = isMC; continue;
       }
       const total = q.parts.reduce((s, p) => s + p.points, 0);
@@ -701,11 +706,11 @@ const GLA = (() => {
         else if (p.kind === "circle") ({ stem: words, box } = choicesCircle(words, ctx));
         else box = answerBox(p, ctx);
         const nm = `${q.qn}(${p.label})`;
-        const head = k === 0 ? (ctx.name = `Question ${q.qn}`, `<div class="qh"><b>${q.label ? escH(q.label) : `Question ${q.qn}`}</b><span>(${fmt(total)} points)</span></div>${md(q.stem, ctx)}`) : "";
+        // the words the parts share, under the question's own label; no words, no line
+        const shared = k === 0 ? (ctx.name = `Question ${q.qn}`, md(q.stem, ctx)) : "", head = shared || (k === 0 && SHOW_TOTAL) ? start(escH(q.label || `Question ${q.qn}`), SHOW_TOTAL ? total : null, shared) : "";
         ctx.name = p.name;
-        const body = md(words, ctx).replace(/^<p>/, `<p><b>(${escH(p.label)})</b> ${ptsTxt(p.points)} `);
         out.push({ newPage: k === 0 && out.length > 0, gap: k === 0 ? 5 : 2.5, name: p.name, boxes: 1,
-          html: head + (body.startsWith("<p>") ? body : `<p><b>(${escH(p.label)})</b> ${ptsTxt(p.points)}</p>${body}`) + `<div class="bname">${escH(p.printLabel || (nm + " " + p.title).trim())}</div>${box}` });
+          html: head + start(escH(p.printLabel || (nm + " " + p.title).trim()), p.points, md(words, ctx)) + box });
       });
     }
     // reference material after the last question, on the exam pages, under its own heading, with no box (revision 10)
@@ -729,7 +734,7 @@ const GLA = (() => {
   .glblk .disp { margin:1.5mm 0; }
   .glblk table.tab { border-collapse:collapse; margin:2mm auto; border-top:0.8pt solid #000; border-bottom:0.8pt solid #000; }
   .glblk table.tab th { border-bottom:0.5pt solid #000; } .glblk table.tab th, .glblk table.tab td { padding:0.8mm 3mm; text-align:left; font-weight:normal; }
-  .glblk .bname { font-size:8pt; color:#777; margin:1.5mm 0 1mm; }
+  .glblk .qpts { float:right; margin-left:6mm; }
   .glblk .abox { position:relative; width:100%; border:0.8pt solid #000; box-sizing:border-box; }
   .glblk .abox.mc { min-height:25mm; padding:3mm; }
   .glblk .ch { display:flex; align-items:flex-start; margin:0 0 1.4mm; }
@@ -1344,7 +1349,7 @@ let PUBIMG = [];
 async function openPublish() {
   pubStop(""); $("pubDone").classList.add("hide"); show("P"); GLW.nameFromCheckin($("p_by"), CKV && CKV.f_by); PF.published = false; paintReq();
   $("choose").textContent = "Choose the assignment folder"; PUBIMG = await questionImages(); $("pubPages").innerHTML = "";
-  PUBIMG.forEach((c, i) => { const f = document.createElement("figure"), cap = document.createElement("figcaption"); c.style.maxWidth = "100%"; cap.textContent = INTAKE.rec.units[i] ? INTAKE.rec.units[i].name : ""; f.append(c, cap); $("pubPages").append(f); });
+  PUBIMG.forEach((c, i) => { const f = document.createElement("figure"), name = INTAKE.rec.units[i] ? INTAKE.rec.units[i].name : ""; c.style.maxWidth = "100%"; c.setAttribute("role", "img"); c.setAttribute("aria-label", "Question " + name); f.dataset.unit = name; f.append(c); $("pubPages").append(f); });
   const before = await jsonAt("exam/publish.json"), last = Array.isArray(before) ? before.at(-1) : null;
   $("pubBefore").classList.toggle("hide", !last); $("pubBefore").textContent = last ? `Already published: ${last.file}, ${GLR.humanDate(last.published_at)}, version ${last.version}. Students who opened the earlier file can still hand in; GradeLoop records which version each student used.` : "";
 }
@@ -1526,7 +1531,7 @@ async function intakeOpen(adir) {
   INTAKE = null; KEPT = null;
   if (!(await intakeCheck())) return;
   const raw = new TextDecoder().decode(await bytesAt(adir, "author_input.md"));
-  const R = GLA.read(raw), figs = {}; let fdir = null;
+  const R = GLA.read(raw, true), figs = {}; let fdir = null;
   const was = isWork() ? null : await printedExam();
   if (was && await samePrinted(was)) {
     const s = await savedPages(was, R.refs); if (!s) return intakeStopSay(PRINTED_GONE, "printed-pages");
