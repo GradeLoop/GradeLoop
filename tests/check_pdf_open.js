@@ -20,7 +20,7 @@ function code(dir, pre = "") { const out = []; for (const e of fs.readdirSync(di
   const rel = pre ? pre + "/" + e.name : e.name;
   if (e.isDirectory()) out.push(...code(path.join(dir, e.name), rel)); else if (/\.(html|js|mjs)$/.test(e.name)) out.push(rel); } return out; }
 const files = code(ROOT), CALL = /\bgetDocument\s*\(/g;
-const OPENER = "  async function openPdf(src, lib) { lib = lib || await pdfjs(); return lib.getDocument({ ...src, wasmUrl: PDF_WASM, isEvalSupported: false }).promise; }";
+const OPENER = "  async function openPdf(src, lib) { lib = lib || await pdfjs(); return inPdfTurn(() => lib.getDocument({ ...src, wasmUrl: PDF_WASM, isEvalSupported: false }).promise); }";
 // the one other line allowed to call getDocument: check_no_data_kept.js's recorder, which passes each page's call through unchanged
 const RECORDER = '        : src => { globalThis.__glPdfOpen({ isEvalSupported: src && "isEvalSupported" in src ? src.isEvalSupported : "not set" }); return t.getDocument(src); } }) : v; } }); });';
 

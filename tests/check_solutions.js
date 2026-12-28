@@ -221,7 +221,9 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     await p.click("#goRead");
     await until(() => !document.getElementById("v3").classList.contains("hide") || /^Review before sending: /.test(document.getElementById("cTitle").textContent));
     await p.check("#cOk"); await p.click("#send");
-    const readOk = await until(() => Q.filter(q => !q.people_only).every(q => AI[q.i] && Object.values(AI[q.i].answers).some(a => a && typeof a.reading === "string")), null, 60000);
+    // read, and saved: the page writes the readings after the last one is in, and shows Done then. The test left in between now and then, so
+    // that no reading was on disk and Suggest had nothing to send (traced on 27 December 2026)
+    const readOk = await until(() => Q.filter(q => !q.people_only).every(q => AI[q.i] && Object.values(AI[q.i].answers).some(a => a && typeof a.reading === "string")) && !document.getElementById("rDone").classList.contains("hide"), null, 60000);
     check("S6 the AI assistance step's Read runs before approval and keeps its readings; nothing says Read waits",
       r1g === null && readOk && online >= 5 && /Read<\/b> runs now|Read runs now/.test(a1), `${r1g} | ${readOk} | ${online} | ${a1}`);
     check("S6 Suggest (AI assistance) is grey before approval, says why, and the page names the questions not approved",

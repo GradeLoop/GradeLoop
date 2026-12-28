@@ -46,9 +46,13 @@
   // pdf.js decodes some scanned images (JBIG2, JPEG 2000) with its WebAssembly parts, kept beside it
   const PDF_WASM = BROWSER ? new URL("lib/pdfjs/wasm/", document.baseURI).href : null;
   // src: getDocument's options, such as { data }; lib: pdf.js, given in Node, loaded by pdfjs() in a page. Gives the document.
-  async function openPdf(src, lib) { lib = lib || await pdfjs(); return lib.getDocument({ ...src, wasmUrl: PDF_WASM, isEvalSupported: false }).promise; }
+  // One at a time: the documents of a page share its one worker, and pdf.js refuses to open a document while another is being
+  // closed ("the worker is being destroyed"). So an opening waits for the closing before it, and a closing for the opening.
+  let pdfTurn = Promise.resolve();
+  const inPdfTurn = fn => { const r = pdfTurn.then(fn); pdfTurn = r.catch(() => {}); return r; };      // one that fails lets the next go on
+  async function openPdf(src, lib) { lib = lib || await pdfjs(); return inPdfTurn(() => lib.getDocument({ ...src, wasmUrl: PDF_WASM, isEvalSupported: false }).promise); }
   // a document opened by openPdf is closed here: pdf.js 6 closes a document through its loading task, not the document
-  async function closePdf(doc) { await doc.loadingTask.destroy(); }
+  async function closePdf(doc) { await inPdfTurn(() => doc.loadingTask.destroy()); }
 
   // ------------------------------------------------------------------ the step names: one table, used everywhere
   // The steps of an exam, one name per step, the same on the board, the services' path, Where am I? and the loop
