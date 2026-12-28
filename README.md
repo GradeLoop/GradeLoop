@@ -143,7 +143,7 @@ For handwriting no check is perfect, which is why the first two layers matter.
 
 ## What is in this release
 
-GradeLoop 1.5, 28 December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
+GradeLoop 1.5.1, 28 December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
 
 | Step | Status |
 |---|---|

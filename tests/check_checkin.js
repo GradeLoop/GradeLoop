@@ -142,14 +142,14 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
       !lines || [...lines.will].some(x => x.text === "Score with the rubrics of your prepared folder, as you approve them on Bring in your exam.") && ![...lines.will].some(x => /start at 0|start at full marks/.test(x.text)), lines ? JSON.stringify(lines.will.map(x => x.text)) : ""); }
   // 3e (B4c, André Knoesen 15:14 and 18:36): the AI choice per kind, kept in step with 1.2's fields
   // 1.4 (C9, E40): categorizing and suggesting run together on one service and model; only reading may differ
-  { const c = filled(); C.aiChange(c, "ai_reading", false); C.aiChange(c, "ai_categorizing_service", "ollama");
-    const u = c.grading.ai_use, lines = C.agreementLines(c).will.map(x => x.text).filter(t => /model/.test(t));
+  { const c = filled(); C.aiChange(c, "ai_reading", false); C.aiChange(c, "ai_categorizing_service", "anthropic");
+    const u = c.grading.ai_use, said = c => C.agreementLines(c).will.map(x => x.text).filter(t => /model/.test(t));
     const r = filled(); C.aiChange(r, "ai_reading_service", "anthropic"); C.aiChange(r, "ai_suggesting_service", "anthropic"); C.aiChange(r, "ai_categorizing_service", "bedrock");
-    const ur = r.grading.ai_use;
+    const ur = r.grading.ai_use, lines = said(r);
     const n = filled(); C.aiChange(n, "ai_scope", "none");
     check("3e the AI choice: each kind on or off (grading.ai_use); categorizing and suggesting on one service and model, reading on its own (C9); a kind off names none; the agreement one line per kind when the services differ; scope None turns AI off",
-      u.scope === "all" && JSON.stringify(u.reading) === '{"on":false}' && u.categorizing.service === "ollama" && u.suggesting.service === "ollama" && u.categorizing.region === null
-      && lines.length === 2 && lines.every(t => /: use Ollama on this computer, model qwen2\.5vl:7b\.$/.test(t))
+      u.scope === "all" && JSON.stringify(u.reading) === '{"on":false}' && u.categorizing.service === "anthropic" && u.suggesting.service === "anthropic" && u.categorizing.region === null && said(c).length === 1
+      && lines.length === 3 && /: use the Anthropic API, model \S+\.$/.test(lines[0]) && lines.slice(1).every(t => /: use Amazon Bedrock \(us-west-2\), model \S+\.$/.test(t))
       && ur.reading.service === "anthropic" && ur.categorizing.service === "bedrock" && ur.suggesting.service === "bedrock" && ur.categorizing.model === ur.suggesting.model
       && n.grading.ai_use.scope === "none" && n.services.ai_grading === false, JSON.stringify(u) + " | " + JSON.stringify(ur) + " | " + lines.join(" / ")); }
   // 4. Create makes nothing when refused; Select this folder turns green only for the right folder

@@ -210,10 +210,15 @@
   // model (André Knoesen, 15:14 and 18:36). It is kept in step with 1.2's fields: grading.ai is the first kind that is on;
   // with no AI (the switch under Grade off, or the service None), every kind is off. Nothing per question here (A3).
   const AI_KINDS = [["reading", "Read the handwriting"], ["categorizing", "Sort answers by the rubric's items"], ["suggesting", "Suggest scores"]];
-  const AI_SERVICES = { bedrock: "Amazon Bedrock", anthropic: "Anthropic", ollama: "Ollama, on this computer" };
+  // the AI providers AI assistance can use, in one list: the check-in offers these, and the reader refuses every other
+  const AI_SERVICES = { bedrock: "Amazon Bedrock", anthropic: "Anthropic" };
+  const aiCanUse = name => Object.prototype.hasOwnProperty.call(AI_SERVICES, String(name));
+  const providerName = name => aiCanUse(name) ? AI_SERVICES[name] : name === "ollama" ? "Ollama, on this computer" : String(name || "").trim() || "no AI provider";
+  // "" for a provider AI assistance can use; otherwise the words that refuse it, on the check-in and in AI assistance
+  const aiRefusal = (name, kind) => aiCanUse(name) ? "" : `This exam's check-in chooses ${providerName(name)} for ${kind === "reading" ? "reading" : "categorizing and suggesting"}. AI assistance can use only Amazon Bedrock or Anthropic. Change it at the check-in; nothing was sent.`;
   function aiKind(k) {
     if (!isObj(k) || !k.on) return { on: false };
-    const service = AI_SERVICES[k.service] ? k.service : "bedrock";
+    const service = String(k.service || "");      // as the file says, never another in its place: one that cannot be used is shown in red
     return { on: true, service, region: service === "bedrock" ? (REGIONS.includes(k.region) ? k.region : "us-west-2") : null, model: String(k.model || "") };
   }
   function aiSettle(c) {
@@ -227,9 +232,9 @@
     return c;
   }
   // grading.ai, 1.2's one service (what 1.2's pages read): the first kind that is on, when a kind is changed here; a kind
-  // run by Ollama on this computer leaves it as it was (1.2's AI assistance has no local service)
+  // with a provider that cannot be used leaves it as it was
   function aiToOne(c) {
-    const g = c.grading, u = g.ai_use, first = isObj(u) ? AI_KINDS.map(([k]) => u[k]).find(x => isObj(x) && x.on && x.service !== "ollama") : null;
+    const g = c.grading, u = g.ai_use, first = isObj(u) ? AI_KINDS.map(([k]) => u[k]).find(x => isObj(x) && x.on && aiCanUse(x.service)) : null;
     if (first) g.ai = { service: first.service, region: first.service === "bedrock" ? first.region : "", model: first.model };
     return c;
   }
@@ -242,7 +247,7 @@
     if (m) {
       const k = m[1], cur = isObj(u[k]) && u[k].on ? u[k] : { on: false, service: g.ai.service, region: g.ai.region, model: g.ai.model };
       if (!m[2]) u[k] = v ? { ...cur, on: true } : { on: false };
-      else { u[k] = { ...cur, on: true, [m[2]]: v }; if (m[2] === "service") u[k].model = v === "ollama" ? "qwen2.5vl:7b" : MODELS[v] || ""; }
+      else { u[k] = { ...cur, on: true, [m[2]]: v }; if (m[2] === "service") u[k].model = MODELS[v] || ""; }
       // C9 (E40): categorizing and suggesting run together, on one service and model; only reading may differ
       const pair = { categorizing: "suggesting", suggesting: "categorizing" }[k];
       if (pair && isObj(u[k]) && u[k].on && isObj(u[pair]) && u[pair].on) {
@@ -353,6 +358,7 @@
       const u = c.grading.ai_use;
       if (show.aiService(c) && isObj(u) && u.scope !== "none") for (const [k, label] of AI_KINDS) {
         const x = u[k]; if (!isObj(x) || !x.on) continue;
+        const no = aiRefusal(x.service, k); if (no) { out.push({ page: "grading", path: `grading.ai_use.${k}.service`, text: no }); continue; }
         if (!String(x.model || "").trim()) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: type its model.` });
         else if (x.service === "bedrock" && !/^us\./.test(x.model)) out.push({ page: "grading", path: `grading.ai_use.${k}.model`, text: `${label}: on Amazon Bedrock, the model ID must start with "us.".` });
       }
@@ -745,15 +751,15 @@ My change:
       // is on uses one service and model (André Knoesen, 18:36)
       const u = g.ai_use, on = isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [];
       const f0 = on.length ? u[on[0][0]] : null, one = on.every(([k]) => u[k].service === f0.service && u[k].model === f0.model && (u[k].region || "") === (f0.region || ""));
-      if (aiRows(c) && g.ai.service !== "none" && (!on.length || one) && !(f0 && f0.service === "ollama"))   // every kind on Ollama: named per kind below
+      if (aiRows(c) && g.ai.service !== "none" && (!on.length || one) && !(f0 && !aiCanUse(f0.service)))   // a provider that cannot be used: named per kind below
         will.push({ text: `Use ${SERVICE_NAME[g.ai.service]}${g.ai.service === "bedrock" ? ` (${g.ai.region})` : ""}, model ${g.ai.model}, for AI-assisted grading.`, page: "grading" });
       else if (aiRows(c) && g.ai.service !== "none") for (const [k, label] of on) { const x = u[k];
-        will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : SERVICE_NAME[x.service]}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}.`, page: "grading" }); }
+        will.push({ text: `${label}: use ${x.service === "ollama" ? "Ollama on this computer" : aiCanUse(x.service) ? SERVICE_NAME[x.service] : providerName(x.service)}${x.service === "bedrock" ? ` (${x.region})` : ""}, model ${x.model}.`, page: "grading" }); }
       else will.push({ text: "People grade every answer.", page: "grading" });      // E167
       // P6: for each online service the exam uses, what is sent and to whom (the 1.2 walk, 07:00 to 07:05)
       if (aiRows(c) && g.ai.service !== "none") {
         const used = on.length ? on.map(([k]) => u[k]) : [g.ai], seen = new Set();
-        for (const x of used) { if (!x || !x.service || x.service === "ollama" || x.service === "none") continue;
+        for (const x of used) { if (!x || !aiCanUse(x.service)) continue;
           const name = x.service === "bedrock" ? `Amazon Bedrock (${x.region})` : x.service === "anthropic" ? "the Anthropic API" : SERVICE_NAME[x.service];
           if (seen.has(name)) continue; seen.add(name); will.push({ text: `Send answers, with no names, to ${name}.`, page: "grading" }); }
       }
@@ -875,7 +881,7 @@ ${aiOff(c) ? "" : `<p><span class="badge" style="background:${L.shade}">${esc(L.
   const examChoice = x => `${[x.title, x.term].filter(Boolean).join(", ")} (${x.name})`;
 
   const GLC = { holdLine, saidLetter, kindFollows, ticksFor, whoDid, WHO_CHATS, OTHER, TWO_CHATS, PHOTO_TYPES, isPhoto, PHOTOS_PDF, photosPdf, FORMAT, FORMAT_1, PAGE, CHATS, MODELS, REGIONS, PROTECTIONS, SERVICES, ME, EARLIER, LABEL, REQUIRED, yourExams, examChoice, TICKS, AI_SUGGESTIONS, tick, ticked, printFollows, pathOf, isWork,
-    blank, load, upgrade, merge, settle, aiOff, preparedBy, PREPARED_BY, BY_HAND, privacySwitch, AI_KINDS, AI_SERVICES, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
+    blank, load, upgrade, merge, settle, aiOff, preparedBy, PREPARED_BY, BY_HAND, privacySwitch, AI_KINDS, AI_SERVICES, aiCanUse, providerName, aiRefusal, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, startFresh, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,
     agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };

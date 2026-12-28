@@ -260,7 +260,7 @@
       <p class="muted" id="aiLine"></p>
       <div id="providerFacts"></div>
       <div class="box" id="aiKinds"></div>
-      <p class="muted">What the AI may do, each with its own AI provider and model. The AI provider above sets all three; change one here to send it elsewhere (Ollama runs on this computer and sends nothing out). Nothing here is chosen per question: that is on the answer units.</p>
+      <p class="muted">What the AI may do, each with its own AI provider and model. The AI provider above sets all three; change one here to send it elsewhere. Nothing here is chosen per question: that is on the answer units.</p>
     </div>
     <div data-show="rubricRows">
       <div class="box grid2">
@@ -430,7 +430,7 @@ function fill() {
   $("g_scope").value = u.scope || "none";
   $("aiKinds").innerHTML = GLC.AI_KINDS.map(([k, label]) => { const x = u[k] && u[k].on ? u[k] : { on: false, service: C.grading.ai.service, region: C.grading.ai.region, model: C.grading.ai.model };
     return `<div class="grid2" data-kind="${k}"><label class="tk"><input type="checkbox" data-f="ai_${k}"${x.on ? " checked" : ""}><span>${esc(label)}</span></label><span>`
-      + `<select data-f="ai_${k}_service" data-req="grading.ai_use.${k}.service" aria-label="${esc(label)}: AI provider"${x.on ? "" : " disabled"}>${Object.entries(GLC.AI_SERVICES).map(([v, t]) => opt(v, t, x.service)).join("")}</select> `
+      + `<select data-f="ai_${k}_service" data-req="grading.ai_use.${k}.service" aria-label="${esc(label)}: AI provider"${x.on ? "" : " disabled"}>${GLC.aiCanUse(x.service) ? "" : `<option value="${esc(x.service)}" selected disabled>${esc(GLC.providerName(x.service))}</option>`}${Object.entries(GLC.AI_SERVICES).map(([v, t]) => opt(v, t, x.service)).join("")}</select> `
       + (x.service === "bedrock" ? `<select data-f="ai_${k}_region" aria-label="${esc(label)}: Region"${x.on ? "" : " disabled"}>${["us-west-2", "us-east-1", "us-east-2"].map(r => opt(r, r, x.region)).join("")}</select> ` : "")
       + `<input type="text" data-f="ai_${k}_model" data-req="grading.ai_use.${k}.model" value="${esc(x.model || "")}" aria-label="${esc(label)}: model" size="34" list="ciModels_${esc(x.service)}"${x.on ? "" : " disabled"}></span></div>`; }).join("")
     + modelLists();
@@ -445,7 +445,7 @@ function fill() {
 // P7 (E61): the model lists the check-in offers: the last list AI assistance fetched in this browser (model IDs only, never
 // a key), or GradeLoop's own; the "type its ID" box stays (the model field is a typed box with the list beside it)
 function modelLists() {
-  return Object.keys(GLC.AI_SERVICES).filter(v => v !== "ollama").map(v => {
+  return Object.keys(GLC.AI_SERVICES).map(v => {
     let kept = null; try { kept = JSON.parse(localStorage.getItem("gradeloop.models." + v) || "null"); } catch (e) { kept = null; }
     const ids = kept && Array.isArray(kept.ids) && kept.ids.length ? kept.ids : [GLC.MODELS[v]].filter(Boolean);
     return `<datalist id="ciModels_${v}" data-from="${kept && Array.isArray(kept.ids) && kept.ids.length ? "service" : "fallback"}">${ids.filter(id => String(id || "").trim()).map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join("")}</datalist>`;

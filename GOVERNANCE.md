@@ -78,6 +78,7 @@ Planned:
 | 1.4.1 | Thursday 24 December 2026 | Ready for colleagues: Help rewritten with its contents in view; a guide for assistant graders; Who grades chosen at the intake; what each AI provider keeps; the new names |
 | 1.4.2 | Thursday 24 December 2026 | Another exams folder can be opened |
 | 1.5 | Monday 28 December 2026 | Homework and labs |
+| 1.5.1 | Monday 28 December 2026 | Fix: AI assistance refuses a provider it cannot use |
 | 1.6 | Late March 2027 | The release for terms starting in spring 2027 |
 
 ## Before any release goes out
