@@ -107,6 +107,7 @@
   #gsTab { position:fixed; right:0; top:120px; z-index:900; writing-mode:vertical-rl; border-radius:10px 0 0 10px; padding:14px 7px; font-weight:600; }
   html.gs-dock { padding-right:290px; } html.gs-dock #zoom { right:290px; }
   body.grading #glStepBar { display:none; }
+  .card .cardbad { display:none; margin:6px 0 0; font-weight:600; color:var(--bad); } .card.unsaved .cardbad { display:block; } .card.unsaved .notyet { display:none; }
   .notyet { margin:6px 0 0; font-weight:600; color:var(--bad); } .card.graded .notyet { display:none; } .card.untouched [id^="sc"] { color:var(--muted) !important; }
   @media print { #gs, #gsTab { display:none; } html.gs-dock { padding-right:0; } }
 </style>
@@ -1336,6 +1337,8 @@ function cat(ex) {
 // overwrote grades set since); the bar is drawn again after every grade, so its count is always the real one.
 let aiAccepted = null, aiKept = 0;
 const isGraded = ex => !!(grades[ex] && rubScore(rub, grades[ex].items) != null);
+// the answers of the open question whose last grade the disk refused, and the ones graded and saved
+const notSaved = () => new Set(held !== null && LEFT.has(held) ? csv(LEFT.get(held).text).map(r => r[0]).filter(x => x && x !== "exam_number") : []), isSaved = ex => isGraded(ex) && !notSaved().has(ex);
 const aiSure = () => exams.filter(ex => sugg(ai[ex]) && !unsure(ai[ex]));
 function aiBar() {
   const el = $("aiBar"), sure = aiSure(), uns = exams.filter(ex => sugg(ai[ex]) && unsure(ai[ex]));
@@ -1393,7 +1396,7 @@ function showQ() {
       ${moreBlock(ex)}
       <div class="row"><span class="who">${ex}${aiUnsure(ex) ? ` <span class="unsurelab" data-gl-unsure>AI unsure: check this</span>` : c ? `<span class="chip cat-${c}">AI: ${CATS[c]}</span>` : ""}</span><b id="sc${j}">–</b>&nbsp;/ ${b.points}${aiShown() && sugg(ai[ex]) ? `<span class="v" title="the AI's suggestion: the outlined checkpoints">&nbsp;· AI ${aiScore(ex)}</span>` : ""}</div>
       <div class="row">${rub.items.map((it, k) => `<button class="small quiet" data-it="${it.id}" title="key ${k + 1}">${k < 9 ? k + 1 + ". " : ""}${md(it.text)} (${fmtPts(+it.pts)})</button>`).join("")}${takesOff(rub) ? `<button class="small quiet" data-it="${ZERO}">Zero</button>` : ""}</div>
-      <p class="notyet" data-gl-notyet>${NOTYET()}</p>
+      <p class="notyet" data-gl-notyet>${NOTYET()}</p><p class="cardbad">Not saved</p>
       ${aiBlock(ex, j)}
       <div class="row"><input type="text" style="flex:1" placeholder="comment for the student (optional)" aria-label="Comment for the student, ${ex} (optional)" data-cm="${j}" value="${esc(g.comment || "")}"></div></div>`;
   }).join("");
@@ -1436,7 +1439,7 @@ function gsPaint() {
   document.body.classList.toggle("grading", shown === 3);      // a question open for grading has the room of the loop drawing (E181)
   $("gs").classList.toggle("hide", !open); $("gsTab").classList.toggle("hide", !on || open); $("gsTab").setAttribute("aria-expanded", open ? "true" : "false");
   document.documentElement.classList.toggle("gs-dock", open && wide); if (!on) return;
-  const now = gsReady() ? held : null, me1 = GS.find(x => x.i === now); if (me1) me1.left = exams.filter(ex => !isGraded(ex)).length;
+  const now = gsReady() ? held : null, me1 = GS.find(x => x.i === now); if (me1) me1.left = exams.filter(ex => !isSaved(ex)).length;
   const count = (el, n) => { el.textContent = gsStatusOf(n); el.classList.toggle("all", !n); if (n) el.removeAttribute("aria-disabled"); else el.setAttribute("aria-disabled", "true"); };
   $("gsQ").classList.toggle("hide", now === null); $("gsGo").classList.toggle("hide", now === null);
   $("gsHere").innerHTML = now === null ? "You are here: <b>Questions</b>" : `You are here: <b>${esc(Q[now].name)}</b>, answer ${sel + 1} of ${exams.length}`;
@@ -1450,14 +1453,14 @@ function gsPaint() {
   $("gsBack").classList.toggle("hide", mode !== "instructor");      // a package has no board
 }
 // a grade the disk refused: said in the panel, which is always in view, until it is saved
-function gsBad(e) { $("gsBad").textContent = e ? "Not saved: " + GLW.saveWhy(e) : ""; $("gsBad").classList.toggle("hide", !e); if (e && $("gs").classList.contains("hide") && shown === 3) { gsOver = true; try { localStorage.setItem("gl-status", "open"); } catch (x) { /* not kept */ } gsPaint(); } }
+function gsBad(e) { $("gsBad").textContent = e ? "Not saved: " + GLW.saveWhy(e) : ""; $("gsBad").classList.toggle("hide", !e); if (e && $("gs").classList.contains("hide") && shown === 3) { gsOver = true; try { localStorage.setItem("gl-status", "open"); } catch (x) { /* not kept */ } } if (gsReady()) marks(); }
 // to the next answer not graded yet, after the one selected; from the last, round to the first
-function gsJump() { for (let k = 1; k <= exams.length; k++) { const j = (sel + k) % exams.length; if (!isGraded(exams[j])) { select(j); gsSay(); return; } } }
+function gsJump() { for (let k = 1; k <= exams.length; k++) { const j = (sel + k) % exams.length; if (!isSaved(exams[j])) { select(j); gsSay(); return; } } }
 const gsSay = () => { $("gsSay").textContent = `${exams[sel]}, answer ${sel + 1} of ${exams.length}`; };
 async function gsQuestion() { const t = gsNextQ(); if (!t) return; if (held !== null) await $("handBack").onclick(); if (held === null) await checkout(t.i); }
 $("gsNext").onclick = async () => { const d = $("gsNext").dataset.does; if (d === "student") { if (sel < exams.length - 1) { select(sel + 1); gsSay(); } else gsJump(); } else if (d === "question") await gsQuestion(); else await $("handBack").onclick(); };
 $("gsLeftQ").onclick = () => { if (gsReady()) gsJump(); };
-$("gsLeftA").onclick = async () => { if (gsReady() && exams.some(ex => !isGraded(ex))) gsJump(); else await gsQuestion(); };
+$("gsLeftA").onclick = async () => { if (gsReady() && exams.some(ex => !isSaved(ex))) gsJump(); else await gsQuestion(); };
 $("unsFirst").onchange = () => { if (gsReady()) showQ(); };
 const GSW = window.matchMedia("(min-width: 1280px)"); let gsOver = false;      // gsOver: opened over the page, on a narrow window
 function gsPref() { try { return localStorage.getItem("gl-status") !== "folded"; } catch (e) { return true; } }
@@ -1527,13 +1530,13 @@ function readBlock(ex) {
 const aiScore = ex => { const a = ai[ex]; return !sugg(a) ? null : unsure(a) ? "unsure" : rubScore(rub, a.met.length ? a.met : ["none"]); };
 function accept(j) { const a = ai[exams[j]]; if (!sugg(a) || unsure(a)) return; set(j, a.met.length ? [...a.met] : ["none"], undefined, false, "accepted_ai_one"); }
 function marks() {
-  const n = exams.filter(ex => grades[ex] && rubScore(rub, grades[ex].items) != null).length;
+  const bad = notSaved(), n = exams.filter(isSaved).length;      // what the disk holds, never more (the coordinator, 29 December 2026, 06:45)
   if (aiAccepted !== null) aiBar();
   paintGrade({ questionGraded: n === exams.length && n > 0, questionStarted: n > 0 });
-  $("holdText").innerHTML = `You have <b>${esc(Q[held].name)}</b>: ${n} of ${exams.length} graded. No one else can open it until you hand it back. Every grade is saved as you go.` + keptNote(held);
+  $("holdText").innerHTML = `You have <b>${esc(Q[held].name)}</b>: ${n} of ${exams.length} graded. No one else can open it until you hand it back. ${bad.size ? `<span class="err">${GLW.count(bad.size, "grade")} ${bad.size === 1 ? "is" : "are"} not saved yet.</span>` : "Every grade is saved as you go."}` + keptNote(held);
   exams.forEach((ex, j) => { const g = grades[ex] || { items: [] }, c = $("c" + j); if (!c) return;
     const sc = rubScore(rub, g.items); $("sc" + j).textContent = sc == null ? (takesOff(rub) ? Q[held].points : "–") : sc; c.classList.toggle("untouched", sc == null);      // untouched, a rubric that takes off stands at full marks
-    c.classList.toggle("graded", sc != null);
+    c.classList.toggle("graded", sc != null && !bad.has(ex)); c.classList.toggle("unsaved", bad.has(ex));
     if (sc != null && g.how === "by_hand") c.setAttribute("data-graded-by", "you"); else c.removeAttribute("data-graded-by");   // G5: graded by you, never touched
     const sug = aiShown() && sugg(ai[ex]) && !unsure(ai[ex]) ? (ai[ex].met.length ? ai[ex].met : ["none"]) : [];
     c.querySelectorAll("[data-it]").forEach(b => { b.classList.toggle("on", g.items.includes(b.dataset.it)); b.setAttribute("aria-pressed", g.items.includes(b.dataset.it)); b.classList.toggle("sug", sug.includes(b.dataset.it)); }); });

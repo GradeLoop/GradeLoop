@@ -416,11 +416,11 @@ function nextStep(i, nr, ns, old) {
 }
 function table() {
   $("qrows").innerHTML = Q.map(b => {
-    if (b.people_only) return `<tr><td><input type="checkbox" disabled title="Graded by people only"></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
+    if (b.people_only) return `<tr><td><input type="checkbox" disabled aria-label="${esc(b.name)}" title="Graded by people only"></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
       <td colspan="4" class="muted">Graded by people only: its answers are never sent to an AI provider, to read or to suggest.</td></tr>`;
     const A = AI[b.i].answers, nr = exams.filter(ex => isRead(A[ex])).length, ns = exams.filter(ex => isSugg(A[ex])).length;
     const old = ns && AI[b.i].suggest && AI[b.i].suggest.rubric !== rubStamp(RUB[b.i]);
-    return `<tr><td><label><input type="checkbox" data-q="${b.i}" data-req="qTick"></label></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
+    return `<tr><td><label><input type="checkbox" data-q="${b.i}" data-req="qTick" aria-label="${esc(b.name)}"></label></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
       <td class="${nr === exams.length || isTyped(b.i) ? "ok" : ""}">${isTyped(b.i) ? "typed: no reading needed" : `${nr}/${exams.length}`}</td>
       <td class="${ns === exams.length && !old ? "ok" : ""}">${ns}/${exams.length}${old ? ' <span class="warn">(rubric changed since; suggest again)</span>' : ""}</td>
       <td>${rubWord(b.i)}</td>

@@ -1067,7 +1067,7 @@
     const red = pageRed("button.need"), field = red ? null : pageRed("input.need, select.need, textarea.need, label.need"), n = whereGo, there = here();
     const away = !red && (!onCheckin() || inView(document.getElementById("bContinue"))) && n && n.id !== "done" && n.href.split("#")[0] !== there && !document.body.hasAttribute("data-gl-busy");
     const text = red ? red.textContent.trim() : away ? "Continue: " + n.name : field ? sayOf(field) || (n && n.id !== "done" ? n.name : "") : "";
-    el.classList.toggle("hide", !text); if (el.textContent !== text) el.textContent = text;
+    el.classList.toggle("hide", !text); if (text && el.textContent !== text) el.textContent = text;      // hidden, it keeps its last words: a button is never without a name
     el.classList.toggle("quiet", !away); el.classList.toggle("need", !!away); el.dataset.does = away ? "continue" : red ? "red" : field ? "field" : "";
   }
   function whereGoNow() {
@@ -1093,7 +1093,7 @@
     if ((!here() && !onCheckin()) || document.getElementById("glwBtn")) return;
     const btn = document.createElement("button"); btn.id = "glwBtn"; btn.className = "hide"; btn.type = "button"; btn.textContent = "Where am I?"; btn.setAttribute("aria-controls", "glwPanel");
     const pan = document.createElement("aside"); pan.id = "glwPanel"; pan.setAttribute("aria-label", "Where am I: this exam's steps");
-    pan.innerHTML = `<div class="glw-top"><div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><p class="glw-links"><a href="GradeLoop_checkin.html#exams">Your exams</a> <a href="GradeLoop_checkin.html#board">This exam's board</a></p><div class="glw-loop loop"></div><p class="glw-act"><button type="button" id="glwGo" class="hide"></button></p></div><div class="glw-body">Reading the exam folder…</div>`;
+    pan.innerHTML = `<div class="glw-top"><div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><p class="glw-links"><a href="GradeLoop_checkin.html#exams">Your exams</a> <a href="GradeLoop_checkin.html#board">This exam's board</a></p><div class="glw-loop loop"></div><p class="glw-act"><button type="button" id="glwGo" class="hide">Continue</button></p></div><div class="glw-body">Reading the exam folder…</div>`;
     document.body.append(pan, btn);
     const set = open => { whereSet(open); whereRefresh().then(() => { const t = open ? pan.querySelector(".glw-x") : btn; if (inView(t)) t.focus({ preventScroll: true }); }); };
     btn.onclick = () => set(true); pan.querySelector(".glw-x").onclick = () => set(false); pan.querySelector("#glwGo").onclick = whereGoNow;

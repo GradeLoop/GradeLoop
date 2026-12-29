@@ -20,6 +20,7 @@
 - **A typed answer is no longer sent to the AI provider to be read:** its text is already here. Suggest sends that text where a handwritten answer's reading stands. Grade shows a typed answer once.
 - **Take in student files makes the class list at once** from the gradebook export you choose.
 - **Let in** opens once a student and a reason are chosen, and stands in green once the decision is saved.
+- **A grade the disk refuses is never counted as graded:** the page says it is not saved, and why, until it is.
 
 ### Exams and homework alike
 

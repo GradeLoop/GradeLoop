@@ -19,7 +19,7 @@
   .file { overflow-wrap:anywhere; }
   .steps4 { margin:8px 0; padding-left:24px; } .steps4 li { padding:2px 0; color:var(--muted); } .steps4 li.now { color:var(--fg); font-weight:700; } .steps4 li.done { color:var(--ok); } .steps4 li.done::after { content:" \2713"; }
   /* Let in green, Keep out plain with a red outline, well apart (ruling of 26 December, item 5) */
-  button.letin:not([aria-disabled="true"]) { background:var(--ok); border-color:var(--ok); color:#fff; } button.keepout { margin-left:56px; } button.keepout:not([aria-disabled="true"]) { background:transparent; border:2px solid var(--bad); color:var(--fg); }
+  button.keepout { margin-left:56px; } button.keepout:not([aria-disabled="true"]) { background:transparent; border:2px solid var(--bad); color:var(--fg); }
   .reasons { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-top:10px; padding-left:12px; border-left:3px solid var(--line); } .reasons button { text-align:left; } .outrow { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; }
   .letins { list-style:none; padding:0; margin:6px 0 0; } .letins li { margin:6px 0; } .letsaved { display:inline-block; background:var(--ok); color:var(--bg); font-weight:600; border-radius:8px; padding:3px 12px; font-size:14px; }
 </style>
@@ -160,7 +160,7 @@ const WORDS = {
   "33 assignment": "The published assignment",
   "29 short row": "{number}, {unit}: {w} of {N} words"
 };
-const W = (key, vals = {}) => (WORDS[key] || "").replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "");
+const W = (key, vals = {}) => (WORDS[key] || "").replace(/\{(\w+)\}/g, (_, k) => k in vals ? vals[k] : "").replace(/([?!])\.(?=\s|$)/g, "$1");      // a reason that ends in ? or ! keeps its own mark
 const heldFor = (code, n) => n ? W("26 " + code) : code === "unit" ? W("26 no answers") : W("26 " + code).replace(/:$/, ".");       // nothing listed below it: no colon; "unit" lists nothing only when the file has no answers section
 const reason = e => String(e && e.message ? e.message : e).trim().replace(/\.$/, "");       // 24 stopped brings its own full stop
 document.querySelectorAll("[data-w]").forEach(e => { e.textContent = W(e.dataset.w); });
@@ -184,6 +184,8 @@ const listOf = async dir => { const out = []; if (dir) for await (const [n, h] o
 const dirOr = async (dir, ...path) => { try { for (const p of path) dir = await dir.getDirectoryHandle(p); return dir; } catch (e) { return null; } };
 GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("work").classList.contains("hide"), onOpen: openAssignment });
 
+// a comma-separated file: text, whose first line has at least two columns. Another kind of file renamed to .csv is not (an Excel file starts PK)
+const looksCsv = t => !/^\uFEFF?\s*(PK\x03|%PDF|<|\{)/.test(t) && !t.includes("\0") && (GLW.csvRows(t)[0] || []).length > 1;
 let chosenExport = null, chosenIn = null;      // the export chosen on this visit, and for which assignment
 // The transformer that makes a class list from the learning system's export: the check-in's own; null for another learning system
 async function classlister() {
@@ -230,7 +232,7 @@ async function openAssignment(h) {
   item(!!exportFile, W("21 export"), exportFile ? `<code>${esc(exportFile.name)}</code> <button type="button" class="linkish" id="pickExport">${esc(W("21 choose"))}</button>` : `<button type="button" class="${roster.size ? "quiet small" : "small need"}" id="pickExport">${esc(W("21 choose"))}</button>`);
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
   if ($("pickExport")) $("pickExport").onclick = async () => { const [f] = await GLW.pick("file", { id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }) || []; if (!f) return; $("err").textContent = "";
-    if (!/\.csv$/i.test(f.name)) { $("err").textContent = W("21 not csv"); return; }
+    if (!/\.csv$/i.test(f.name) || !looksCsv(await (await f.getFile()).slice(0, 65536).text())) { $("err").textContent = W("21 not csv"); return; }
     if (canvas && !(await makeClassList(f, canvas))) return;
     chosenExport = f; chosenIn = h; await openAssignment(h); };
   if (!ready) return;
