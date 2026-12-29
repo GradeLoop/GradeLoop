@@ -112,7 +112,7 @@ async function render() {
     $("near" + j).querySelectorAll("[data-sid]").forEach(b => b.onclick = () => { $("sid" + j).value = b.dataset.sid; check(j); });
     $("sid" + j).oninput = () => check(j);
     $("ok" + j).onclick = () => confirm_(j);
-    $("later" + j).onclick = () => { $("c" + j).style.opacity = .5; };
+    $("later" + j).onclick = () => { $("c" + j).style.background = "var(--card)"; const im = $("img" + j); if (im) im.style.opacity = .5; };
     $("offbtn" + j).onclick = () => $("off" + j).classList.toggle("hide");
     $("offok" + j).onclick = () => confirmOff(j);
   }

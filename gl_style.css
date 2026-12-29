@@ -1,7 +1,7 @@
 /* GradeLoop: the styles every page shares (To-Do item 9). Each page links this file before its own style block;
    a page's own block holds only what that page alone has. Values settled in docs/STYLESHEET_INVENTORY.md. */
-:root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --gold:#FFBF00; --card:#f5f6f8; --line:#E5E5E5; --names:#7B1FA2; --nonames:#A9C1D6; --none:#b8c0c9; --ring:#FFBF00; --bad:#C10230; --track:#e6e6e6; --ok:#266041; --part:#A35400; --warn:#8a5a00; --sel:#FFF2CC; --c-full:#022851; --c-part:#3F6A99; --c-none:#6B7480; --c-unsure:#7B1FA2; }
-@media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --names:#C98BEF; --nonames:#4B6E8F; --none:#5c6670; --bad:#ff8a80; --track:#333; --ok:#6fd38e; --part:#ffb454; --warn:#ffcf66; --sel:#3a3420; --c-full:#B3C1D1; --c-part:#7FA3CC; --c-none:#8d97a1; --c-unsure:#C98BEF; } }
+:root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --gold:#FFBF00; --card:#f5f6f8; --line:#E5E5E5; --names:#7B1FA2; --nonames:#A9C1D6; --none:#b8c0c9; --ring:#FFBF00; --bad:#C10230; --track:#e6e6e6; --ok:#266041; --part:#A35400; --warn:#8a5a00; --later:#6b6b6b; --sel:#FFF2CC; --c-full:#022851; --c-part:#3F6A99; --c-none:#6B7480; --c-unsure:#7B1FA2; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --names:#C98BEF; --nonames:#4B6E8F; --none:#5c6670; --bad:#ff8a80; --track:#333; --ok:#6fd38e; --part:#ffb454; --warn:#ffcf66; --later:#9a9a9a; --sel:#3a3420; --c-full:#B3C1D1; --c-part:#7FA3CC; --c-none:#8d97a1; --c-unsure:#C98BEF; } }
 * { box-sizing:border-box; }
 /* One content width for every page: the door, the check-in, every step page and Help (addendum 5, C4; takes in addendum 2, A16) */
 body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Arial, sans-serif; max-width:1100px; margin:0 auto; padding:0 20px 24px; }
@@ -59,13 +59,12 @@ summary { cursor:pointer; color:var(--muted); }
 pre { background:var(--card); padding:12px; border-radius:8px; white-space:pre-wrap; font-size:13px; }
 @media (prefers-color-scheme: dark) { button:not(.quiet), .steps span.now { color:#022851; } }
 .glsteps { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 16px; font-size:15px; }
-.glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid #022851; color:#022851; text-decoration:none; background:transparent; }
+.glsteps a, .glsteps span { padding:4px 12px; border-radius:16px; border:1px solid var(--accent); color:var(--accent); text-decoration:none; background:transparent; }
 .glsteps a:hover { background:#e8edf3; }
 p.herel { color:var(--fg); }      /* "You are here" is a state: neither gold, orange nor red (the coordinator, 26 December 2026) */
 .heldact { display:flex; flex-direction:column; align-items:flex-start; gap:2px; margin:4px 0 12px; } .heldact .muted, .heldact .partline { font-size:14px; }
 .heldshown { margin-top:8px; max-height:420px; overflow:auto; }
 .glsteps [aria-current], .glsteps [aria-current]:hover { background:transparent !important; border:3px solid var(--fg) !important; color:var(--fg) !important; font-weight:700; }
-@media (prefers-color-scheme: dark) { .glsteps a { border-color:#B3C1D1; color:#B3C1D1; } }
 @media (prefers-color-scheme: dark) { .glsteps a:hover { background:#24303d; } }
 h3 { font-size:16px; margin:14px 0 6px; }
 button.small { padding:3px 10px; font-size:14px; }
@@ -101,13 +100,12 @@ pre.prompt { white-space:pre-wrap; background:var(--bg); border:1px solid var(--
 .bar > div { height:100%; width:0; background:var(--accent); }
 .thumb { border:2px solid var(--line); border-radius:6px; padding:4px; background:var(--bg); cursor:pointer; }
 .thumb img { width:100%; display:block; }
-.thumb.out { border-color:var(--bad); opacity:.55; }
+.thumb.out { border-color:var(--bad); } .thumb.out img { opacity:.55; }
 .thumb .lab { font-size:13px; display:flex; justify-content:space-between; }
 #log { font:12px/1.4 Consolas, Menlo, monospace; white-space:pre-wrap; max-height:200px; overflow:auto; color:var(--muted); }
 code { font-size:90%; }
-.nexttodo { color:#C10230; font-weight:600; }
+.nexttodo { color:var(--bad); font-weight:600; }
 .nextdone { color:var(--ok); font-weight:600; }
-@media (prefers-color-scheme: dark) { .nexttodo { color:#ff8a80; } }
 /* One colour rule on every page (André Knoesen, 26 December 2026, 10:20; G2): red is the one thing to do now, orange (--part)
    is started and not finished, green is done, and nothing else uses these three. "You are here" and a choice made are navy. */
 /* Red until done, then green; grey: not possible yet (work order of 16 December 2026, 22:00; the rule of 21:37). One set for the
@@ -134,9 +132,9 @@ button + .whyline { display:inline-block; margin:0 0 0 8px; } button + .whyline:
 .fromci { color:var(--muted); font-size:13px; margin-left:6px; }
 /* the note goes with its field: a hidden field's note is hidden too (addendum 7, E7) */
 .hide + .fromci, [hidden] + .fromci { display:none; }
-.needline { color:#C10230; font-weight:600; font-size:14px; }
-.doneline { color:#266041; font-weight:600; font-size:14px; }
-@media (prefers-color-scheme: dark) { .needline { color:#ff8a80; } .doneline { color:#6fd38e; } button.need, button.isdone, button.partly { color:#151515; } button.need.notnow, button.linkish { color:var(--accent); } button[aria-disabled="true"] { background:#5c6670; border-color:#5c6670; color:#fff; } .req, .essential { color:#151515 !important; } }
+.needline { color:var(--bad); font-weight:600; font-size:14px; }
+.doneline { color:var(--ok); font-weight:600; font-size:14px; }
+@media (prefers-color-scheme: dark) { button.need, button.isdone, button.partly { color:#151515; } button.need.notnow, button.linkish { color:var(--accent); } button[aria-disabled="true"] { background:#5c6670; border-color:#5c6670; color:#fff; } .req, .essential { color:#151515 !important; } }
 .boardlink { margin-left:10px; font-weight:600; }
 .lead { font-size:17px; margin:0 0 10px; }
 .gatelab { margin:4px 0 8px; font-weight:700; color:var(--accent); border-left:5px solid var(--gold); padding:2px 10px; }      /* the gate this screen is, at its top (1.5.2) */

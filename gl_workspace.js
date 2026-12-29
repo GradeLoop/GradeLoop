@@ -458,12 +458,11 @@
   const CSS = `.glws { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin:6px 0 14px; }
     .glws-hint { flex-basis:100%; font-size:14px; color:var(--muted, #555); } .glws-hint:empty, .glws-msg:empty { display:none; }
     .glws-msg { flex-basis:100%; } .glws-err { color:var(--bad, #b00020); font-weight:600; } .glws-on span { font-size:15px; }
-    .youdo { border-left:5px solid #C10230; background:rgba(193,2,48,.07); border-radius:6px; padding:8px 12px; margin:10px 0; }
-    .youdo::before { content:"You do this"; display:block; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#C10230; margin-bottom:2px; }
-    .youdo.done { border-left-color:#266041; background:rgba(38,96,65,.08); }
-    .youdo.done::before { content:"Done ✓"; color:#266041; }
-    .youdo .youdo-tick { display:block; margin-top:6px; font-size:14px; font-weight:600; }
-    @media (prefers-color-scheme: dark) { .youdo::before { color:#ff8a80; } .youdo.done::before { color:#6fd38e; } }`;
+    .youdo { border-left:5px solid var(--bad); background:rgba(193,2,48,.07); border-radius:6px; padding:8px 12px; margin:10px 0; }
+    .youdo::before { content:"You do this"; display:block; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--bad); margin-bottom:2px; }
+    .youdo.done { border-left-color:var(--ok); background:rgba(38,96,65,.08); }
+    .youdo.done::before { content:"Done ✓"; color:var(--ok); }
+    .youdo .youdo-tick { display:block; margin-top:6px; font-size:14px; font-weight:600; }`;
   if (BROWSER) { const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st); }
 
   // Writes a file in a folder. Windows refuses to replace a file that another program has open (Excel keeps a .csv locked,
@@ -719,7 +718,7 @@
         <div class="heldact"><button type="button" class="small ${out ? "quiet" : "partly"}" data-clear="${id}" aria-pressed="${!out}">${out ? "Clear: a false alarm" : "Cleared"}</button><span class="${out ? "muted" : "partline"}">${out ? "The answer goes to the AI and is graded as usual." : CLEARED_LINE}</span></div></td></tr>`; }).join("")}</tbody></table>
       <p class="muted" style="font-size:14px;margin:8px 0 0">A held answer is not sent, to read or to suggest; it is graded from ${o.noun === "exam" ? "the handwriting" : "the student's answer"}. Anything known about it stays on this computer.</p>`;
     // the answer itself, only when asked for (ruling of 26 December 2026, item 7); it never leaves this page
-    el.querySelectorAll("[data-show]").forEach(btn => btn.onclick = async () => { const box = btn.nextElementSibling, open = btn.getAttribute("aria-expanded") === "true"; btn.setAttribute("aria-expanded", String(!open)); box.classList.toggle("hide", open); box.innerHTML = ""; if (open) return;
+    el.querySelectorAll("[data-show]").forEach(btn => btn.onclick = async () => { const box = btn.nextElementSibling, open = btn.getAttribute("aria-expanded") === "true"; btn.setAttribute("aria-expanded", String(!open)); box.classList.toggle("hide", open); box.innerHTML = ""; box.tabIndex = open ? -1 : 0; if (open) return;
       const [i, ex] = btn.dataset.show.split("|"), c = await o.picture(+i, ex); if (btn.getAttribute("aria-expanded") !== "true") return; if (c) { c.style.cssText = "max-width:100%;height:auto;border:1px solid var(--line)"; box.replaceChildren(c); } else box.textContent = "The picture of this answer could not be opened."; });
     const on = (sel, key, clear) => el.querySelectorAll(sel).forEach(btn => btn.onclick = () => { if (btn.getAttribute("aria-pressed") === "true") return; const [i, ex] = btn.dataset[key].split("|"); return o.onSwitch(+i, ex, clear); });
     on("[data-out]", "out", false); on("[data-clear]", "clear", true);
@@ -1180,47 +1179,43 @@
     #glwBtn { position:fixed; right:0; top:120px; z-index:900; writing-mode:vertical-rl; background:#022851; color:#fff; border:2px solid #fff; border-right:0; border-radius:10px 0 0 10px; padding:14px 7px; font:600 15px/1.2 "Proxima Nova", Arial, sans-serif; box-shadow:-2px 2px 8px rgba(0,0,0,.2); cursor:pointer; }
     #glwBtn.hide { display:none; } #glwBtn:hover { background:#ffd24d; }
     #glwBtn.glw-dot::after { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; background:#C10230; margin-top:8px; }
-    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(340px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid #022851; box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-x:hidden; overflow-y:auto; overflow-wrap:anywhere; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
+    #glwPanel { position:fixed; top:0; right:0; bottom:0; width:min(340px, 100vw); z-index:950; background:var(--bg, #fff); color:var(--fg, #1d1d1f); border-left:3px solid var(--accent); box-shadow:-4px 0 16px rgba(0,0,0,.18); transform:translateX(105%); transition:transform .18s ease-out; overflow-x:hidden; overflow-y:auto; overflow-wrap:anywhere; font:15px/1.45 "Proxima Nova", Arial, sans-serif; }
     #glwPanel.open { transform:none; } html.glw-dock #glwPanel { box-shadow:none; transition:none; }
     html.glw-dock { padding-right:340px; } html.glw-dock #zoom { right:340px; }
-    .glw-top { position:sticky; top:0; z-index:1; background:var(--bg, #fff); border-bottom:1px solid #E5E5E5; padding:0 14px 8px; } .glw-top p { margin:6px 0 0; }
+    .glw-top { position:sticky; top:0; z-index:1; background:var(--bg, #fff); border-bottom:1px solid var(--line); padding:0 14px 8px; } .glw-top p { margin:6px 0 0; }
     .glw-loop svg { max-width:250px; margin:0 auto; } .loop-mini .seg { stroke-width:20; } .loop-mini .st .t, .loop-mini .st .d, .loop-mini .st .you { display:none; } .loop-mini .st.mine circle { stroke:var(--accent); stroke-width:18; }
-    #glwGo { width:100%; padding:8px 12px; } .glw-links { display:flex; flex-wrap:wrap; gap:6px; } .glw-links a { flex:1 1 40%; box-sizing:border-box; padding:7px 8px; border:1px solid #022851; border-radius:8px; color:#022851; font-size:14px; font-weight:600; text-align:center; text-decoration:none; } .glw-links a:hover { background:#ffd24d; color:#022851; }
-    .glw-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0 4px; font-size:16px; font-weight:600; color:#022851; }
-    .glw-head b { font-weight:400; color:#4C4C4C; margin-left:6px; }
-    .glw-x { background:none; border:0; font-size:26px; line-height:1; cursor:pointer; color:#022851; padding:0 4px; }
+    #glwGo { width:100%; padding:8px 12px; } .glw-links { display:flex; flex-wrap:wrap; gap:6px; } .glw-links a { flex:1 1 40%; box-sizing:border-box; padding:7px 8px; border:1px solid var(--accent); border-radius:8px; color:var(--accent); font-size:14px; font-weight:600; text-align:center; text-decoration:none; } .glw-links a:hover { background:#ffd24d; color:#022851; }
+    .glw-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0 4px; font-size:16px; font-weight:600; color:var(--accent); }
+    .glw-head b { font-weight:400; color:var(--muted); margin-left:6px; }
+    .glw-x { background:none; border:0; font-size:26px; line-height:1; cursor:pointer; color:var(--accent); padding:0 4px; }
     .glw-body { padding:8px 14px 16px; } .glw-body p { margin:8px 0; }
-    .glw-nextline { font-weight:700; color:#1d1d1f; } .glw-nextline .glw-on { font-weight:400; font-size:13.5px; color:#4C4C4C; } .glw-nextline a { color:#022851; } .glw-alldone { color:#266041; }
+    .glw-nextline { font-weight:700; color:var(--fg); } .glw-nextline .glw-on { font-weight:400; font-size:13.5px; color:var(--muted); } .glw-nextline a { color:var(--accent); } .glw-alldone { color:var(--ok); }
     .glw-list { list-style:none; padding:0; margin:6px 0; } .glw-list > li { display:flex; gap:8px; padding:7px 6px; border-radius:6px; border-left:4px solid transparent; }
     .glw-list > li > div { min-width:0; flex:1; } .glw-list > li + li { margin-top:2px; } .glw-i { width:16px; flex:none; text-align:center; font-weight:700; }
     .glw-list a { color:inherit; font-weight:600; text-decoration:none; } .glw-list a:hover { text-decoration:underline; }
-    .glw-steph { display:block !important; padding:8px 6px 2px !important; font-size:12.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#022851; }
+    .glw-steph { display:block !important; padding:8px 6px 2px !important; font-size:12.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); }
     .glw-step { display:inline-block; min-width:20px; padding:0 5px; border-radius:9px; background:#022851; color:#fff; font-size:12px; text-align:center; }
-    .glw-d { font-size:13.5px; color:#4C4C4C; } .glw-d code { font-size:12.5px; }
-    .glw-done .glw-i, .glw-done a { color:#266041; } .glw-done .glw-step { background:#266041; }
-    .glw-next, .glw-task { background:rgba(193,2,48,.07); border-left-color:#C10230 !important; } .glw-next .glw-i, .glw-next a, .glw-task .glw-i, .glw-task a { color:#C10230; } .glw-next .glw-step { background:#C10230; }
-    .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#6b6b6b; } .glw-later .glw-step, .glw-opt .glw-step { background:#8a8a8a; }
-    .glw-info .glw-i { color:#022851; }
-    .glw-here { box-shadow:inset 0 0 0 2px #1d1d1f; }
-    .glw-tag { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#4C4C4C; border:1px solid #bbb; border-radius:8px; padding:0 5px; vertical-align:1px; display:inline-block; white-space:nowrap; }
+    .glw-d { font-size:13.5px; color:var(--muted); } .glw-d code { font-size:12.5px; }
+    .glw-done .glw-i, .glw-done a { color:var(--ok); } .glw-done .glw-step { background:#266041; }
+    .glw-next, .glw-task { background:rgba(193,2,48,.07); border-left-color:var(--bad) !important; } .glw-next .glw-i, .glw-next a, .glw-task .glw-i, .glw-task a { color:var(--bad); } .glw-next .glw-step { background:#C10230; }
+    .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:var(--later); } .glw-later .glw-step, .glw-opt .glw-step { background:#8a8a8a; }
+    .glw-info .glw-i { color:var(--accent); }
+    .glw-here { box-shadow:inset 0 0 0 2px var(--fg); }
+    .glw-tag { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); border:1px solid #bbb; border-radius:8px; padding:0 5px; vertical-align:1px; display:inline-block; white-space:nowrap; }
     .glw-tag-next { color:#fff; background:#C10230; border-color:#C10230; }
     .glw-tag-data { text-transform:none; font-weight:600; letter-spacing:0; }
     .glw-tag-names { color:#4a2370; border-color:#7B1FA2; background:#f3eefa; } .glw-tag-nonames { color:#2f4a63; border-color:#A9C1D6; background:#eef2f6; }
-    .glw-sub { list-style:none; padding:4px 0 0; margin:0; font-size:13.5px; } .glw-sub li { padding:1px 0; } .glw-sub .done, .glw-sub .done .glw-i { color:#266041 !important; } .glw-sub .later, .glw-sub .later .glw-i { color:#4C4C4C !important; } .glw-sub .glw-i { display:inline-block; width:16px; }
-    .glw-foot { font-size:13px; color:#4C4C4C; border-top:1px solid #E5E5E5; padding-top:8px; } .glw-foot a { color:#022851; }
-    @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a, .glw-links a { color:#B3C1D1; border-color:#B3C1D1; } .glw-top { border-color:#33363b; }
-      .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a { color:#ff8a80; } .glw-nextline, .glw-nextline a { color:#fff; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } 
-      .glw-steph, .glw-info .glw-i { color:#B3C1D1; } .glw-nextline .glw-on, .glw-tag:not(.glw-tag-next, .glw-tag-names, .glw-tag-nonames) { color:#aaa; } .glw-task .glw-i, .glw-task a { color:#ff8a80; } .glw-alldone { color:#6fd38e; } .glw-sub .done, .glw-sub .done .glw-i { color:#6fd38e !important; } .glw-sub .later, .glw-sub .later .glw-i { color:#aaa !important; } }
+    .glw-sub { list-style:none; padding:4px 0 0; margin:0; font-size:13.5px; } .glw-sub li { padding:1px 0; } .glw-sub .done, .glw-sub .done .glw-i { color:var(--ok) !important; } .glw-sub .later, .glw-sub .later .glw-i { color:var(--muted) !important; } .glw-sub .glw-i { display:inline-block; width:16px; }
+    .glw-foot { font-size:13px; color:var(--muted); border-top:1px solid var(--line); padding-top:8px; } .glw-foot a { color:var(--accent); }
     @media print { #glwBtn, #glwPanel { display:none; } html.glw-dock { padding-right:0; } }`;
   if (BROWSER) { const wst = document.createElement("style"); wst.textContent = WCSS; document.head.appendChild(wst); }
-  const PCSS = `#glwProj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:15px; color:#022851; }
+  const PCSS = `#glwProj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:15px; color:var(--accent); }
     .glsteps #glwProj { flex-basis:100%; margin:0 0 2px; } #glwProj.hide { display:none !important; } #glwProj b { font-weight:700; }
-    #glwProj em { font-style:normal; } #glwProj .glw-pl { color:#4C4C4C; } #glwProj .glw-sug { font-size:12px; color:#8A532F; border:1px solid #d9b38c; border-radius:8px; padding:0 5px; }
-    #glwProj button { font:inherit; font-size:13px; padding:2px 10px; border-radius:12px; border:1px solid #022851; background:transparent; color:#022851; cursor:pointer; }
+    #glwProj em { font-style:normal; } #glwProj .glw-pl { color:var(--muted); } #glwProj .glw-sug { font-size:12px; color:var(--warn); border:1px solid #d9b38c; border-radius:8px; padding:0 5px; }
+    #glwProj button { font:inherit; font-size:13px; padding:2px 10px; border-radius:12px; border:1px solid var(--accent); background:transparent; color:var(--accent); cursor:pointer; }
     #glwProj input { font:inherit; font-size:15px; padding:3px 6px; width:min(340px, 70vw); }
-    #glwProj .glw-pnote { flex-basis:100%; font-size:12.5px; color:#4C4C4C; }
-    .home #glwProj { margin:0 0 8px; }
-    @media (prefers-color-scheme: dark) { #glwProj, #glwProj button { color:#B3C1D1; border-color:#B3C1D1; } #glwProj .glw-pl, #glwProj .glw-pnote { color:#aaa; } #glwProj .glw-sug { color:#f0c060; border-color:#8a6a3a; } }`;
+    #glwProj .glw-pnote { flex-basis:100%; font-size:12.5px; color:var(--muted); }
+    .home #glwProj { margin:0 0 8px; }`;
   if (BROWSER) { const pst = document.createElement("style"); pst.textContent = PCSS; document.head.appendChild(pst); }
   // every page: 3 Check for names in the step bar, and a plain badge under it saying what kind of data the page holds
   function stepsDecorate() {

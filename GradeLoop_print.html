@@ -1261,7 +1261,7 @@ async function questionGate() {
   const cur = await currentQuestions();
   return QC.gate(await readCheck(), await QC.fingerprints(cur.questions, shaText), cur.source, boxState());
 }
-const FLAG = { firm: '<b class="err">firm</b>', soft: '<b style="color:#B35C00">soft</b>', none: '<span class="ok">none</span>' };
+const FLAG = { firm: '<b class="err">firm</b>', soft: '<b style="color:var(--part)">soft</b>', none: '<span class="ok">none</span>' };
 async function questionCheck() {
   // T1 of 22:20: the back button names the screen before it from the first moment the screen shows. Root cause: it was set
   // only after the questions were read (an await), so for that time the screen showed the page's default, "Back to
@@ -1876,13 +1876,13 @@ async function figureScreen(pre, unboxed = []) {
   $("aFigs").innerHTML = `${sel}<div id="fsBar" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)">
     <div id="fsNow" style="font-size:19px;margin-bottom:6px"></div><div id="fsChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
     <p id="fsWarn" class="err" style="margin:6px 0 0"></p><button id="fsUndo" class="quiet" style="padding:3px 10px;margin-top:6px" aria-disabled="true" data-why="Nothing to undo yet: draw a rectangle first.">Undo the last rectangle</button>
-    ${pre ? `<span style="margin-left:14px">Figure for question <input id="fsQn" style="width:4em;padding:3px" inputmode="numeric"> part <input id="fsPart" style="width:4em;padding:3px" placeholder="(none)">
-    <button id="fsAdd" style="padding:3px 10px">Add a figure</button></span>` : `<span style="margin-left:14px">A figure in your exam not listed here? <select id="fsAddWhere" style="font:inherit;padding:3px">${AU.R.questions.flatMap(q => (q.parts.length && q.parts[0].label !== null ? q.parts.map((p, i) => [q.qn, i, p.name]) : [[q.qn, -1, "Question " + q.qn]])).map(([qn, pi, nm]) => `<option value="${qn}|${pi}|${esc(nm)}">${esc(nm)}</option>`).join("")}</select>
+    ${pre ? `<span style="margin-left:14px"><label>Figure for question <input id="fsQn" style="width:4em;padding:3px" inputmode="numeric"></label> <label>part <input id="fsPart" style="width:4em;padding:3px" placeholder="(none)"></label>
+    <button id="fsAdd" style="padding:3px 10px">Add a figure</button></span>` : `<span style="margin-left:14px"><label>A figure in your exam not listed here? <select id="fsAddWhere" style="font:inherit;padding:3px">${AU.R.questions.flatMap(q => (q.parts.length && q.parts[0].label !== null ? q.parts.map((p, i) => [q.qn, i, p.name]) : [[q.qn, -1, "Question " + q.qn]])).map(([qn, pi, nm]) => `<option value="${qn}|${pi}|${esc(nm)}">${esc(nm)}</option>`).join("")}</select></label>
     <button id="fsAdd" class="quiet" style="padding:3px 10px">Add a figure there</button></span>`}
     <div><p id="fsLeft" style="margin:8px 0 4px"></p>
     <p style="margin:0 0 6px"><label><input type="checkbox" id="fsAll" style="width:auto"> I went through every page of my exam, and every figure in it has a rectangle${pre ? " (or it has none)" : ""}</label></p>
     <button id="fsUse" style="padding:6px 16px">Use these figures</button> <button id="fsNone" class="quiet hide" style="padding:6px 16px">My exam has no figures after all</button></div></div><div id="fsPages"></div>`;
-  const PALE = "#266041", CUR = "#022851";
+  const PALE = "#266041", CUR = "#022851";      // drawn on the page itself, which is white in both modes
   const chips = () => {
     $("fsNow").innerHTML = cur ? `Now drawing: the figure for <b>${esc(fq(cur))}</b> (${esc(cur)}). ${esc(fq(cur, true).replace(/^[^:]*: /, ""))}`
       : pending ? "A new rectangle (blue): type its question (and part) and press <b>Add a figure</b>."
@@ -1891,8 +1891,8 @@ async function figureScreen(pre, unboxed = []) {
       : !all.length ? (ckFigures() ? NONE_YET + " " : "") + "Drag a rectangle around each figure, then pick its question next to <b>Add a figure there</b> and press it."
       : "Every figure is marked. Check each green rectangle against your exam, then tick the box above and press <b>Use these figures</b>.";
     $("fsChips").innerHTML = all.map(n => { const st = rects[n] ? "marked" : pic(n) ? "your picture" : "not marked";
-      const col = n === cur ? CUR : rects[n] || pic(n) ? PALE : "#C10230";
-      return `<button class="quiet" data-fig="${esc(n)}" style="padding:3px 10px;border-color:${col};color:${col};${n === cur ? "background:#CDD6E0;font-weight:600" : ""}">${esc(n)} · ${esc(fq(n))} · ${st}</button>`; }).join("");
+      const col = `var(--${n === cur ? "accent" : rects[n] || pic(n) ? "ok" : "bad"})`;
+      return `<button class="quiet" data-fig="${esc(n)}" style="padding:3px 10px;border-color:${col};color:${col};${n === cur ? "background:var(--sel);font-weight:600" : ""}">${esc(n)} · ${esc(fq(n))} · ${st}</button>`; }).join("");
     document.querySelectorAll("[data-fig]").forEach(b => b.onclick = () => { cur = b.dataset.fig; $("fsWarn").textContent = ""; chips(); paintAll(); });
     const left = all.filter(n => !(rects[n] || pic(n))), any = all.some(n => rects[n] || pic(n));
     // a rectangle drawn for a new figure is never dropped (addendum 17, P1): until its question is given, Use these figures waits

@@ -614,8 +614,8 @@ $("lookBox").ontoggle = async () => {
       const tv = await answerView(i, w.ex); if (!tv) continue;
       const d = document.createElement("div"); d.className = "thumb"; d.dataset.q = i; d.dataset.ex = w.ex;
       d.innerHTML = `<img src="${tv.url}" alt="answer ${esc(w.ex)}"><div class="lab"><span>${esc(w.ex)}${tv.cut ? ` <span class="muted">${tv.cut === "blank" ? "(blank)" : "(trimmed)"}</span>` : ""}</span><span class="st">will be sent</span></div>`;
-      d.onclick = () => { d.classList.toggle("out"); d.querySelector(".st").textContent = d.classList.contains("out") ? "kept out" : "will be sent"; GLW.pressable(d, `${Q[i].name}, ${w.ex}: keep this answer out`, d.classList.contains("out")); if (plan === pl) drawWhat(); };
-      GLW.pressable(d, `${Q[i].name}, ${w.ex}: keep this answer out`, false);
+      d.onclick = () => { d.classList.toggle("out"); d.querySelector(".st").textContent = d.classList.contains("out") ? "kept out" : "will be sent"; named(); if (plan === pl) drawWhat(); };
+      const named = () => GLW.pressable(d, `${[...d.querySelectorAll(".lab > span")].map(x => x.textContent).join(" ")}: ${Q[i].name}, keep this answer out`, d.classList.contains("out")); named();      // the words on the card are in the name a screen reader says
       $("th" + i).appendChild(d);
     }
   }

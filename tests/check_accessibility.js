@@ -1,9 +1,12 @@
 // Every page against the WCAG 2.1 A and AA rules of axe-core 4.14.1 (E177 of 28 December 2026; 1.5.2). A failure stops a release.
 //
 //   npm install axe-core@4.14.1            (once, beside Playwright; it is a tool of this test and is not part of GradeLoop)
-//   node tests/check_accessibility.js      (Playwright, one worker; about 4 minutes)
+//   node tests/check_accessibility.js      (Playwright, one worker; about 9 minutes)
 //   node tests/check_accessibility.js GradeLoop_grade.html      one page, with every element that fails
 //
+//   AX7 Grade's table of rubrics and who grades with a rubric still to be written, in light and in dark
+//   AX6 the demo homework and the demo exam, each walked from its first page to its last: every screen on the way, in light and in dark
+//       (tests/axe_each_step.js, loaded before the walks of check_demo_homework.js, check_no_data_kept.js and check_grade_status.js)
 //   AX5 Check for names and AI assistance with a held answer cleared, in light and in dark; the orange of "Cleared" is at least 4.5 to 1 on white
 //       and on the pale grey box
 //   AX4 each GradeLoop page with the demo exam open, and with an invented homework open (a question being graded on Grade), in light and in dark, as it is and with
@@ -93,7 +96,16 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
           const said = L.textContent, on = ["--bg", "--card"].map(v => ratio(px("--part"), px(v))), r = await axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] });
           return { said, on, bad: r.violations.flatMap(v => v.nodes.map(x => v.id + ": " + x.target.join(" ") + " " + (x.any[0] || x.all[0] || x.none[0] || {}).message)) }; }, TAGS);
         check(`AX5 ${page}, ${colorScheme}, a held answer cleared: no failure, and its orange is at least 4.5 to 1 on white and on the grey box`, !saw.bad.length && saw.said === "Cleared: this answer will go to the AI." && saw.on.every(x => x >= 4.5), [saw.said, saw.on && saw.on.map(x => x.toFixed(2)).join(" and "), ...saw.bad].join("\n      ")); }
+      // Grade's table of rubrics and who grades, with a rubric still to be written: its words in red (order 0942)
+      for (const colorScheme of ["light", "dark"]) { await p.emulateMedia({ colorScheme }); await p.evaluate(async () => { const g = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("ax99_hw")).getDirectoryHandle("grading"); try { await (await g.getDirectoryHandle("rubric")).removeEntry("q01.json"); } catch (e) { /* gone already */ } });
+        await p.goto(B + "GradeLoop_grade.html?x=1"); await p.waitForTimeout(2500); await p.evaluate(AXE);
+        const saw = await p.evaluate(async tags => { const t = [...document.querySelectorAll("#plan .todo")].filter(e => e.getClientRects().length).map(e => e.textContent); return { t, bad: (await axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] })).violations.flatMap(v => v.nodes.map(x => v.id + ": " + x.target.join(" ") + " " + (x.any[0] || x.all[0] || x.none[0] || {}).message)) }; }, TAGS);
+        check(`AX7 Grade's table with a rubric still to be written, ${colorScheme}: its red words show, no failure`, saw.t.length > 0 && !saw.bad.length, [saw.t.join(", ") || "no red words on the page", ...saw.bad].join("\n      ")); }
       await ctx.close(); }
+    if (!only || only === "walk") for (const [walk, what, least] of [["check_demo_homework.js", "the demo homework", 60], ["check_no_data_kept.js", "the demo exam", 60], ["check_grade_status.js", "a question being graded, and the panel beside it", 25]]) {
+      const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "gl_axe_")), out = path.join(dir, "seen.jsonl"), r = await new Promise(done => { let t = ""; const c = require("child_process").spawn(process.execPath, ["-r", path.join(__dirname, "axe_each_step.js"), path.join(__dirname, walk)], { cwd: ROOT, env: { ...process.env, AXE_OUT: out } }); c.stdout.on("data", x => t += x); c.stderr.on("data", x => t += x); c.on("close", code => done({ code, t })); });
+      const L = fs.existsSync(out) ? fs.readFileSync(out, "utf8").trim().split("\n").map(x => JSON.parse(x)) : [], end = L.find(x => x.done) || {}, bad = L.filter(x => x.bad); fs.rmSync(dir, { recursive: true, force: true });
+      check(`AX6 ${what}, walked to its end: ${end.light || 0} screens in light and ${end.dark || 0} in dark, no failure`, r.code === 0 && !bad.length && end.states >= least && end.light === end.dark, [r.code ? `the walk ended with ${r.code}: ` + r.t.slice(-600) : "", ...bad.slice(0, 20).map(x => `${x.page}, ${x.colorScheme}: ${x.bad}`)].join("\n      ")); }
   } catch (e) { check("the run", false, (e.stack || String(e)).split("\n").slice(0, 4).join(" ")); }
   finally { await b.close(); srv.close(); }
   console.log(ok === n ? `\nPASS: ${n} checks` : `\nFAIL (${n - ok} of ${n} checks failed)`); process.exit(ok === n ? 0 : 1);

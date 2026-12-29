@@ -43,7 +43,7 @@
   /* a typed answer of an assignment: the student's own text, at reading size, beside the AI's reading (W30) */
   .grid.typedq { grid-template-columns:repeat(auto-fit, minmax(min(100%,600px),1fr)); }
   .pair { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; } .pair > * { flex:1 1 260px; min-width:0; margin-top:0; }
-  .typedans { background:#fff; color:#111; border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:16px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; overflow-x:auto; }
+  .typedans { --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --ok:#266041; --bad:#C10230; --part:#A35400; --warn:#8a5a00; --line:#E5E5E5; background:#fff; color:#111; border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:16px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; overflow-x:auto; }
   .typedans .lab { font-size:12px; color:#555; display:block; margin-bottom:2px; } .typedans .asis { border:1px dashed #555; padding:0 2px; } .typedans .katex-display { text-align:left; margin:.4em 0; } .typedans .katex-display > .katex { text-align:left; }
   .reading .lab, .aisug .lab { font-size:12px; color:var(--muted); display:block; margin-bottom:2px; }
   .aisug { margin-top:8px; padding:6px 8px; border:1px dashed var(--accent); border-radius:6px; font-size:14px; }
@@ -69,13 +69,13 @@
   .sth { margin:0 0 6px; font-size:17px; color:var(--accent, #022851); } .youdo.stage::before { display:none; }
   .stn { display:inline-block; min-width:24px; height:24px; line-height:24px; border-radius:12px; background:#022851; color:#fff; text-align:center; font-size:14px; margin-right:4px; }
   .youdo.stage .stn { background:#C10230; } .youdo.stage.done .stn { background:#266041; }
-  .figred { border-left:4px solid #C10230; background:rgba(193,2,48,.06); padding:4px 8px; border-radius:4px; margin:4px 0; }
-  .excard { border:1px solid var(--line, #ddd); border-left:5px solid #C10230; border-radius:6px; padding:8px 12px; margin:8px 0; background:var(--bg, #fff); }
-  .excard.ok { border-left-color:#266041; } .exqt { font-size:14px; color:var(--muted, #4C4C4C); margin:2px 0 6px; }
+  .figred { border-left:4px solid var(--bad); background:rgba(193,2,48,.06); padding:4px 8px; border-radius:4px; margin:4px 0; }
+  .excard { border:1px solid var(--line, #ddd); border-left:5px solid var(--bad); border-radius:6px; padding:8px 12px; margin:8px 0; background:var(--bg, #fff); }
+  .excard.ok { border-left-color:var(--ok); } .exqt { font-size:14px; color:var(--muted, #4C4C4C); margin:2px 0 6px; }
   .exa { margin:4px 0; } .exa .lab { font-weight:700; margin-right:6px; } .exs { font-size:14px; margin:4px 0 4px 8px; }
   .exck { display:inline-block; margin-top:6px; font-weight:600; }
   .exam-ai { border:2px solid var(--accent); border-radius:8px; padding:10px 14px; margin:12px 0; }
-  .youdo.stage.locked { opacity:.6; }
+  .youdo.stage.locked { background:var(--card); border-left-color:var(--none); } .youdo.stage.locked .stn { background:#5c6670; }      /* a part that waits: grey, with its words as dark as everywhere */
   /* the rubric page, one thing at a time: a finished stage folds to its title, a one-line summary and Change */
   .stage .ssum, .stage .sopen { display:none; } .stage.folded .sbody { display:none; } .stage.folded { padding-top:6px; padding-bottom:6px; }
   .stage.folded .ssum { display:inline; font-size:15px; font-weight:400; color:var(--fg, #1d1d1f); margin-left:6px; } .stage.folded .sopen { display:inline; font-size:14px; font-weight:400; margin-left:8px; }
@@ -91,10 +91,10 @@
   #sUnfold { display:none; margin:6px 0 0; } .sfolded #sUnfold { display:inline-block; } .sfolded #sBox { display:none; }
   .aidraft h4.aih { margin:2px 0 4px; font-size:15px; color:var(--accent, #022851); }
   .aidraft summary { cursor:pointer; } .aidraft .aih { margin:2px 0 4px; font-size:17px; color:var(--accent, #022851); } a.btnlink { display:inline-block; font-size:14px; padding:4px 10px; border:1px solid var(--accent, #022851); border-radius:6px; color:var(--accent, #022851); text-decoration:none; cursor:pointer; }
-  .dbad { border-left:5px solid #C10230; background:rgba(193,2,48,.07); border-radius:6px; padding:8px 12px; margin:8px 0; }
-  .dgood { border-left:5px solid #266041; background:rgba(38,96,65,.08); border-radius:6px; padding:8px 12px; margin:8px 0; }
+  .dbad { border-left:5px solid var(--bad); background:rgba(193,2,48,.07); border-radius:6px; padding:8px 12px; margin:8px 0; }
+  .dgood { border-left:5px solid var(--ok); background:rgba(38,96,65,.08); border-radius:6px; padding:8px 12px; margin:8px 0; }
   .answerkey { margin-top:8px; padding:8px 10px; border-left:4px solid var(--ok, #266041); background:rgba(38,96,65,.07); border-radius:4px; }
-  .todo { color:#C10230; font-weight:600; } .done2 { color:var(--ok, #266041); font-weight:600; }
+  .todo { color:var(--bad); font-weight:600; } .done2 { color:var(--ok, #266041); font-weight:600; }
   .pkbox { margin-top:16px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card, transparent); }
   .pkbox .row { display:flex; gap:8px; align-items:center; margin:8px 0; }
   /* the grading status, fixed at the right: the page makes room for it from 1280 px; narrower, it is a tab that opens over the page */
@@ -1378,7 +1378,7 @@ function showQ() {
   $("qText").innerHTML = lab + (qImg ? `<img id="qImg" src="${qImg}" alt="The question ${esc(b.name)} as printed" title="Click it to enlarge">` + (b.text ? `<details><summary>show as text</summary>${esc(b.text)}</details>` : "")
     : b.text ? esc(b.text) : `<span class="muted">The question is not in this grading folder; see the exam paper.</span>`) +
     (rub.answer ? `<div class="answerkey"><span class="lab">The final answer, from the rubric</span>${esc(rub.answer).replace(/\n/g, "<br>")}${rub.solution ? `<details style="margin-top:4px"><summary>Worked solution</summary>${esc(rub.solution).replace(/\n/g, "<br>")}</details>` : ""}</div>` : `<div class="answerkey muted" style="font-size:13px">No final answer in the rubric: the instructor adds one with <i>Change the rubric</i>.</div>`);
-  if ($("qImg")) $("qImg").onclick = () => { $("zimg").src = qImg; $("zcap").textContent = "The question, " + b.name; $("zoom").classList.remove("hide"); };
+  if ($("qImg")) $("qImg").onclick = () => { $("zimg").src = qImg; zcap("The question, " + b.name); $("zoom").classList.remove("hide"); };
   const counts = {}; if (aiShown()) exams.forEach(ex => { const c = cat(ex); if (c) counts[c] = (counts[c] || 0) + 1; });
   let prevCat = null;
   $("grid").innerHTML = exams.map((ex, j) => {
@@ -1401,7 +1401,7 @@ function showQ() {
       <div class="row"><input type="text" style="flex:1" placeholder="comment for the student (optional)" aria-label="Comment for the student, ${ex} (optional)" data-cm="${j}" value="${esc(g.comment || "")}"></div></div>`;
   }).join("");
   document.querySelectorAll(".card").forEach(c => c.onclick = () => select(+c.dataset.j));
-  document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { const [mx, mk] = (im.dataset.more || "").split("|"); $("zimg").src = (im.dataset.more ? more[mx][+mk].full : cropsFull[im.dataset.ex]) || im.src; $("zcap").textContent = im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name; $("zoom").classList.remove("hide"); });
+  document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { const [mx, mk] = (im.dataset.more || "").split("|"); $("zimg").src = (im.dataset.more ? more[mx][+mk].full : cropsFull[im.dataset.ex]) || im.src; zcap(im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name); $("zoom").classList.remove("hide"); });
   $("grid").classList.toggle("typedq", Object.keys(typedText).length > 0 && readShown());      // wide enough for the two side by side
   document.querySelectorAll("[data-it]").forEach(btn => btn.onclick = () => toggle(+btn.closest(".card").dataset.j, btn.dataset.it));
   document.querySelectorAll("[data-cm]").forEach(inp => inp.onchange = () => set(+inp.dataset.cm, undefined, inp.value));
@@ -1998,6 +1998,7 @@ try { $("readFirst").checked = localStorage.getItem("gl-readfirst") !== "0"; } c
 $("readFirst").onchange = () => { try { localStorage.setItem("gl-readfirst", $("readFirst").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
 $("readOn").onchange = () => { try { localStorage.setItem("gl-read", $("readOn").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
 let zoomBack = null;      // the picture the full screen was opened from, with the keyboard
+function zcap(t) { $("zcap").textContent = t; $("zoom").setAttribute("aria-label", t + ": Close the full-screen picture"); }      // the caption on the screen is in the name a screen reader says
 $("zoom").onclick = () => { $("zoom").classList.add("hide"); if (zoomBack && zoomBack.isConnected) zoomBack.focus(); zoomBack = null; };
 $("zoom").onkeydown = e => { if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); e.stopPropagation(); $("zoom").onclick(); } };
 const setCols = n => { document.documentElement.style.setProperty('--cols', n); try { localStorage.setItem('gl-cols', n); } catch (e) {} };
