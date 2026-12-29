@@ -62,11 +62,11 @@ const TEXT = { 1: "It was testgiv2 and I together.", 2: "As Testfam3 said, the g
     const open = async (page, dir = HW, kind = "exam") => { await p.goto(B + page + "?noauto=1&k=" + Math.random()); await p.waitForTimeout(500); await p.evaluate(async ([dir, kind]) => { let h = await (await navigator.storage.getDirectory()).getDirectoryHandle(dir); if (kind === "grading") h = await h.getDirectoryHandle("grading"); await openFolder(h, kind); }, [dir, kind]); await until(() => !document.body.hasAttribute("data-gl-busy")); await p.waitForTimeout(200); };
     const run = async (again = false) => { await p.evaluate(a => { document.getElementById("localMsg").textContent = ""; document.getElementById(a ? "checkAgain" : "goLocal").click(); }, again); await until(() => { const e = document.getElementById("localMsg"); return /^Checked|^Every answer has/.test(e.textContent) || (e.className === "err" && e.textContent); }); await p.waitForTimeout(200); return p.textContent("#localMsg"); };
     const answers = async () => (await read(HW, "grading/ai/q00.json") || { answers: {} }).answers, heldNow = async () => Object.entries(await answers()).filter(([, a]) => a.held).map(([k]) => k).join();
-    // Read, as a person presses it: what the page said, and how many requests went out
+    // A typed answer goes out only with Suggest (E47 (4), 1.5.2), which asks about each twice; the exam's handwritten ones with Read. As a person presses it: what the page said, and how many requests went out
     const tryRead = async dir => { await open("GradeLoop_reader.html", dir); await until(() => document.querySelectorAll("[data-q]").length > 0); const was = online.length; await p.fill("#key", "INVENTED-NOT-A-KEY-0000"); await p.evaluate(() => document.querySelectorAll("[data-q]").forEach(x => { x.checked = true; x.dispatchEvent(new Event("change", { bubbles: true })); }));
-      await p.evaluate(() => document.getElementById("goRead").click()); await p.waitForTimeout(500); const said = (await p.textContent("#err2")).trim(), third = await p.isVisible("#v3");
+      await p.evaluate(go => { document.getElementById("again").checked = true; document.getElementById(go).click(); }, dir === HW ? "goSuggest" : "goRead"); await p.waitForTimeout(500); const said = (await p.textContent("#err2")).trim(), third = await p.isVisible("#v3");
       if (third) { await p.evaluate(() => { document.getElementById("cOk").checked = true; document.getElementById("cOk").dispatchEvent(new Event("change", { bubbles: true })); document.getElementById("lookBox").open = true; }); await p.waitForTimeout(1500); await p.evaluate(() => document.getElementById("send").click()); await p.waitForTimeout(2500); }
-      return { said, sent: online.length - was }; };
+      return { said, sent: (online.length - was) / (dir === HW ? 2 : 1) }; };
 
     // ---------------------------------------------------------------- the two folders
     await p.goto(B + "GradeLoop_names.html?noauto=1"); await p.waitForTimeout(600);
@@ -77,6 +77,7 @@ const TEXT = { 1: "It was testgiv2 and I together.", 2: "As Testfam3 said, the g
       await put(dir, "checkin.json", ck); await put(dir, "classlist/classlist.csv", CLASS);
       await put(dir, "grading/exam/exam.json", J({ code: "TN99", course: "DEMO 101", kind, pages: 1, identity: [], crops: "crops", boxes: [{ name: "1(a)", points: 10, page: 1, rect_mm: [15, 20, 200, 180], region_id: "q00", unit_id: "q00", people_only: false, ...(kind === "homework" ? { answer_type: "typed" } : {}) }] }));
       for (const k of Object.keys(TEXT)) { await put(dir, `grading/crops/${k}/q00.png`, { png: PIC }); if (kind === "homework") await put(dir, `submissions/typed/${k}.json`, J({ gradeloop_answers: 1, number: k, text: { q00: TEXT[k] } })); }
+      if (kind === "homework") await put(dir, "grading/rubric/q00.json", J({ question: "1(a)", points: 10, mode: "add", answer: "invented", status: "approved", approved_by: "A. Tester99", approved_at: "2026-12-26T08:00:00Z", items: [{ id: "i1", text: "invented item", pts: 10 }, { id: "none", text: "Nothing worth credit", pts: 0 }] }));
       await put(dir, "grading/ai/name_check.json", J({ required: false, changed_at: "2026-12-26T09:00:00Z", history: [] })); await put(dir, "grading/ai/blank.json", J({ boxes: [], confirmed: { by: "A. Tester99", at: "2026-12-26T09:00:00Z", choice: "looked", unmarked: [] } }));
     }
 

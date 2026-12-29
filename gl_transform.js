@@ -130,9 +130,9 @@ def _glt_run(path, argv, work):
     async function inputBox(C) {
       const ex = o.exports ? await o.exports() : [];
       exportFile = ex.length === 1 ? ex[0] : null;
-      const want = esc(wants(C, o.work)), give = `<br><span class="muted">It takes ${want}.</span>`;
+      const want = esc(wants(C, o.work)), give = `<br><span class="muted">${o.kind === "grades" && /canvas/i.test(M.lms || "") ? "The gradebook export you download from Canvas, so the grades file matches your class." : `It takes ${want}.`}</span>`;
       if (ex.length > 1) {
-        $(".glt-in").innerHTML = `From: <select class="glt-ex">${ex.map((f, k) => `<option value="${k}">${esc(f.name)}</option>`).join("")}</select>${give}`;
+        $(".glt-in").innerHTML = `From: <select class="glt-ex" aria-label="From">${ex.map((f, k) => `<option value="${k}">${esc(f.name)}</option>`).join("")}</select>${give}`;
         exportFile = ex[0]; $(".glt-ex").onchange = e => { exportFile = ex[+e.target.value]; };
       } else if (exportFile) {
         $(".glt-in").innerHTML = `From: <code>${esc(exportFile.name)}</code>${give}`;

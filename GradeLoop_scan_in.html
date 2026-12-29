@@ -22,7 +22,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Sort and match</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#sort-and-match" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Sort and match</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#sort-and-match" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <div class="steps"><span id="s1" class="now">1 Start</span><span id="s2">2 Reading</span><span id="s3">3 Your calls</span><span id="s4">4 Done</span></div>
 <p id="routeIntro" style="margin:4px 0 14px;padding:8px 12px;border-left:4px solid var(--accent, #022851);background:rgba(2,40,81,.05);border-radius:4px">At the end you choose where this exam is graded: <b>in GradeLoop</b> (Check for names to Return), or <b>in Gradescope</b> (GradeLoop makes the upload files, one PDF per student with a printed cover).</p>
@@ -421,7 +421,7 @@ function calls() {
         <div class="muted" style="margin-top:6px">Closest on the class list:</div>
         <div class="chips" id="near_${k}"></div>
       </div>
-      <div class="row" style="align-items:center">Student name or number: <input id="sid_${k}" data-sid="${k}" autocomplete="off" placeholder="type part of the name or number" style="font-size:16px;padding:4px 8px;width:18em"></div>
+      <div class="row" style="align-items:center">Student name or number: <input id="sid_${k}" aria-label="Student name or number for booklet ${k}" data-sid="${k}" autocomplete="off" placeholder="type part of the name or number" style="font-size:16px;padding:4px 8px;width:18em"></div>
       <div class="chips" id="who_${k}"></div>
       <div class="row"><button id="ok_${k}" data-k="${k}" data-d="name" data-req="okCall" aria-disabled="true" data-why="${esc(GLS.rowOf("scan", "okCall").why)}">Confirm this student</button>
         <button class="quiet" data-k="${k}" data-d="keep">For the instructor: student not known</button>
@@ -429,8 +429,8 @@ function calls() {
         <button class="quiet" data-off="${k}">Not on the class list</button></div>
       <div id="off_${k}" class="hide card" style="margin-top:8px">
         <div class="muted">For a student who is not on this quarter's class list (for example, finishing an incomplete). Type the name and student ID as written on the front page. The exam is set aside for the instructor: it is not put in the Gradescope files or the grading folder.</div>
-        <div class="row" style="align-items:center">Name: <input id="offn_${k}" autocomplete="off" style="font-size:16px;padding:4px 8px;width:16em">
-          Student ID: <input id="offs_${k}" autocomplete="off" inputmode="numeric" style="font-size:16px;padding:4px 8px;width:9em"></div>
+        <div class="row" style="align-items:center">Name: <input id="offn_${k}" aria-label="Name" autocomplete="off" style="font-size:16px;padding:4px 8px;width:16em">
+          Student ID: <input id="offs_${k}" aria-label="Student ID" autocomplete="off" inputmode="numeric" style="font-size:16px;padding:4px 8px;width:9em"></div>
         <div class="row"><button data-k="${k}" data-d="off">Confirm: this student, not on the class list</button> <span id="offmsg_${k}"></span></div>
       </div>
       <div id="f_${k}" class="hide">
@@ -447,7 +447,7 @@ function calls() {
     <div class="muted">Most are separator sheets or blank pages. A page whose code is torn, covered or badly scanned may be an answer page: if it is, choose which exam page it is (only pages not in the scan are offered). Click a page to see it larger. Pages not claimed go into one file for the instructor, <code>kept\\pages_without_QR.pdf</code> in the exam folder.</div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">${noqr.map((q, j) => `<div style="width:200px"><canvas id="qimg_${j}" data-qbig="${j}" style="width:100%;border:1px solid var(--line);border-radius:4px;cursor:zoom-in"></canvas>
       <div class="muted" style="font-size:13px">${esc(srcs[q.s].name)}, page ${q.i + 1}</div>
-      <select id="qsel_${j}" data-q="${j}" style="width:100%;font-size:14px">${qOpts(j)}</select>
+      <select id="qsel_${j}" aria-label="Which exam page is ${esc(srcs[q.s].name)}, page ${q.i + 1}?" data-q="${j}" style="width:100%;font-size:14px">${qOpts(j)}</select>
       <button class="quiet" data-qturn="${j}" style="padding:2px 8px;margin-top:4px">Turn 180°</button></div>`).join("")}</div>
     <div id="qbig" class="hide"><canvas id="qbigimg" style="width:100%;max-width:760px;border:1px solid var(--line);border-radius:6px;margin-top:8px"></canvas></div></div>`;
   const drawPage = async (q, c, dpi) => {
@@ -455,7 +455,7 @@ function calls() {
     c.width = Math.round(vp.width); c.height = Math.round(vp.height); const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
   };
-  const drawQs = async () => { for (const [j, q] of noqr.entries()) { const c = $("qimg_" + j); if (c) await drawPage(q, c, 40); } };
+  const drawQs = async () => { for (const [j, q] of noqr.entries()) { const c = $("qimg_" + j); if (c) { GLW.pressable(c, `${srcs[q.s].name}, page ${q.i + 1}: show it larger`); await drawPage(q, c, 40); } } };
   const placeCard = ex => {                   // a booklet's card, new or redrawn; the review waits until it is decided
     const r = document.getElementById("review"); if (r) r.remove();
     const old = document.getElementById("c_" + ex), h = card(ex);
@@ -972,6 +972,7 @@ async function write() {
 }
 </script>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>
 </html>

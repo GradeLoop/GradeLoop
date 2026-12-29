@@ -63,7 +63,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Check-in</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Check-in</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
 <div id="booklet" class="booklet hide" role="img" aria-label=""></div>
 <div id="banner" class="banner hide" role="status"></div>
 <p id="msg" class="muted" role="status" aria-live="polite"></p>
@@ -209,7 +209,7 @@
       <span>Paper size</span><b id="paperSays">GradeLoop prints on Legal paper.</b>
       <span class="muted" id="whyLegal" style="grid-column:-2 / -1">Why Legal: GradeLoop's exam pages are 8.5 x 13 inches with a staple strip, so every answer box is full size. If the file is printed on Letter with fit to page, every box shrinks by about 15 percent each way, and students lose almost 30 percent of their writing room.</span>
       <span class="hide" id="letterWas" style="grid-column:-2 / -1" role="status">Letter is not available yet: GradeLoop prints on Legal paper.</span>
-      <span>GradeLoop prints</span><b id="e_booklets" aria-label="GradeLoop prints"></b>
+      <span>GradeLoop prints</span><b id="e_booklets"></b>
     </div>
   </div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="exam" role="status"></span></div>
@@ -219,15 +219,11 @@
 <section id="v-before" data-view data-section="before">
   <span class="essential">Essential</span>
   <h1 tabindex="-1">Before you run Scan in</h1>
-  <p class="muted">Two jobs for you. Scan in stops if either is missing, and GradeLoop cannot do them for you.</p>
+  <p class="muted">One job for you. Scan in stops if the scans are missing, and GradeLoop cannot do it for you.</p>
   <div class="youdo" data-auto id="ydScans"><b>The scans.</b> Your job, after the exam: put every scan in this folder, inside the exam folder. GradeLoop looks for scans here and nowhere else.
     <br><code id="locScans"></code><br><button class="small" data-select="scans" data-req="scans">Select this folder</button>
     <span class="muted">A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b></span><br><span data-selmsg="scans"></span>
     <br><span class="muted">If your scanner saves somewhere else, move the files here when you finish.</span></div>
-  <div class="youdo" data-auto id="ydClass"><b>The class list.</b> Your job: move the class list into this folder, inside the exam folder. Then delete every other copy.
-    <br><code id="locClass"></code><br><button class="small" data-select="classlist" data-req="classlist">Select this folder</button>
-    <span class="muted">A window opens at the class list folder. <b>Add nothing now: just press Select Folder.</b></span><br><span data-selmsg="classlist"></span>
-    <br><span class="muted">The gradebook export from Canvas works as it is.</span></div>
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next id="bGotIt">Got it, next</button><span class="whyline" data-problems="before" role="status"></span></div>
 </section>
 
@@ -242,7 +238,7 @@
       <div class="box grid2">
         <label for="gs_c">Gradescope course</label><input type="text" id="gs_c" data-p="grading.gradescope.course" data-req="grading.gradescope.course">
         <label for="gs_a">Gradescope assignment</label><input type="text" id="gs_a" data-p="grading.gradescope.assignment" data-req="grading.gradescope.assignment">
-        <span id="lab_up">Upload folder</span><span><button class="quiet small" id="bUpload" aria-labelledby="lab_up">Choose the upload folder</button> <span id="upName" class="muted"></span></span>
+        <span id="lab_up">Upload folder</span><span><button class="quiet small" id="bUpload" aria-labelledby="lab_up bUpload">Choose the upload folder</button> <span id="upName" class="muted"></span></span>
       </div>
       <p class="muted">A folder on this computer that is not synced to the cloud.</p>
     </div>
@@ -305,11 +301,11 @@
   <p id="boardDue" class="hide"><label>Due date in Canvas: <input type="date" id="b_due"></label> <span class="muted" id="dueNow"></span></p>
   <div id="boardTasks"></div>
   <p class="needs" id="bdNeeds"></p>
-  <div class="actions"><button class="big" id="bContinue"></button></div>
+  <div class="actions"><button class="big" id="bContinue">Continue</button></div>
   <p class="muted" id="contLine">Opens on this exam. Nothing to choose.</p>
   <details id="contract"><summary>Your agreement</summary>
     <div class="box"><h3>GradeLoop will</h3><ul id="bdWill"></ul><h3>You will</h3><ul id="bdYou"></ul>
-      <div class="tokrow" id="bdTokens" aria-label="Your answers that set the path"></div>
+      <div class="tokrow" id="bdTokens" role="group" aria-label="Your answers that set the path"></div>
       <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open the signed agreement</button></div></details>
   <details id="folderInfo"><summary>What is in it?</summary>
     <div class="box"><p><b>One folder for each exam: the exam folder.</b> GradeLoop makes every folder inside it, and every step opens it by itself.</p>
@@ -382,7 +378,7 @@
 // as the exam folder's own handle is): the answers live in this page until the exam folder exists, then in checkin.json.
 const $ = id => document.getElementById(id), esc = GLC.esc;
 let C = GLC.blank(), dir = null, parent = null, view = "which", mode = "new", examFile = null, filledFrom = null, taken = [], returnTo = null, proposed = null;
-let ui = { created: false, scans: false, classlist: false }, exams = [], startFromPicked = null, status = null, earlier = [];
+let ui = { created: false, scans: false }, exams = [], startFromPicked = null, status = null, earlier = [];
 
 function say(t, err) { $("msg").textContent = t || ""; $("msg").className = err ? "err" : "muted"; }
 const routeNow = () => GLC.route(C);
@@ -543,14 +539,14 @@ function refresh() {
   for (const id of ["e_folder", "f_folder"]) $(id).disabled = !!dir;
   for (const id of ["bCreate", "bFCreate"]) { setText($(id), dir ? "Registered" : "Register the exam"); if ($(id).disabled !== !!dir) $(id).disabled = !!dir; }
   const fn = dir ? dir.name : C.exam.folder_name || "the exam folder";
-  setText($("locScans"), `${fn} › scans`); setText($("locClass"), `${fn} › classlist`);
+  setText($("locScans"), `${fn} › scans`);
   drawBooklet(GLC.booklet(C, view));
   // Red until done, green when done, nothing when nothing asks; Next held while anything on the page is red. Every
   // colour and Next come from one object, GLC.pageState (the Certifier's T22b), and from nothing else.
   for (const sec of document.querySelectorAll("section[data-section]")) {
     const pg = sec.dataset.section, st = GLC.pageState(C, pg, ui);
     for (const el of sec.querySelectorAll("[data-req]")) { const k = st.state(el.dataset.req); GLW.need(el, k === "red" ? "need" : k === "green" ? "isdone" : ""); }
-    if (pg === "before") { GLW.done($("ydScans"), st.state("scans") === "green"); GLW.done($("ydClass"), st.state("classlist") === "green"); }
+    if (pg === "before") { GLW.done($("ydScans"), st.state("scans") === "green"); }
     const btn = sec.querySelector("[data-next]") || (pg === "format" ? $("bFSave") : null);
     if (btn) GLW.hold(btn, GLC.holdLine(st.reds), sec.querySelector(`[data-req="${(st.reds[0] || {}).key}"]`));
   }
@@ -596,7 +592,7 @@ async function readCheckin(h) { const text = await (await (await h.getFileHandle
 // was writing is finished in its own folder, and the new check-in is left alone.
 let turn = 0;
 async function openExam(x) {
-  const me = ++turn, r = await readCheckin(x.h); if (me !== turn) return; C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; ui.letterWas = GLC.saidLetter(r.text); ui.classNames = await classNames(); if (me !== turn) return; await rememberExamFolder(dir); if (me !== turn) return;
+  const me = ++turn, r = await readCheckin(x.h); if (me !== turn) return; C = r.c; dir = x.h; mode = "exam"; filledFrom = null; ui = { created: true, scans: false }; ui.letterWas = GLC.saidLetter(r.text); ui.classNames = await classNames(); if (me !== turn) return; await rememberExamFolder(dir); if (me !== turn) return;
   GLW.where({ folder: dir });
   let st = null; try { st = await GLW.examStatus(dir); } catch (e) {} if (me !== turn) return; status = st;
   // G16: an exam approved before the check-in asked who solved and who drafted has the two in its record: not asked again
@@ -607,7 +603,7 @@ async function openExam(x) {
 }
 // an exam made before the check-in (no checkin.json): its board, from the exam folder's own state; no agreement
 async function openLegacy(x) {
-  const me = ++turn; C = GLC.blank(); dir = x.h; mode = "legacy"; filledFrom = null; ui = { created: true, scans: false, classlist: false }; await rememberExamFolder(dir); if (me !== turn) return;
+  const me = ++turn; C = GLC.blank(); dir = x.h; mode = "legacy"; filledFrom = null; ui = { created: true, scans: false }; await rememberExamFolder(dir); if (me !== turn) return;
   let st = null; try { st = await GLW.examStatus(dir); } catch (e) {} if (me !== turn) return; status = st;
   drawBoard(); go("board"); GLW.where({ folder: dir });
 }
@@ -708,7 +704,7 @@ $("bNo").onclick = () => door(true);
 // as the browser forgets it (GLW.setExamsFolder), so Where am I? no longer shows it.
 async function takeParent(h) {
   const other = await GLW.setExamsFolder(h); parent = h;
-  if (other && dir && !(await GLW.insideFolder(h, dir))) { turn++; C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null; fill(); }
+  if (other && dir && !(await GLW.insideFolder(h, dir))) { turn++; C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false }; startFromPicked = null; fill(); }
   await readTaken();
 }
 // Change: the browser's folder window at once, never the remembered folder (E127); closed without a choice, nothing changes
@@ -732,7 +728,7 @@ for (const b of document.querySelectorAll("[data-select]")) b.onclick = async ()
   const got = await GLW.pick("folder", { startIn: want, id: "gradeloop-select-" + which }); if (!got) return;
   ui[which] = await GLC.folderConfirmed(got, want);
   m.className = ui[which] ? "doneline" : "needline";
-  m.textContent = ui[which] ? `Done: you know where the ${which === "scans" ? "scans go" : "class list goes"}.` : `That is ${got.name}, not this exam's ${which} folder. Select this folder again and press Select Folder at ${dir.name} › ${which}.`;
+  m.textContent = ui[which] ? "Done: you know where the scans go." : `That is ${got.name}, not this exam's ${which} folder. Select this folder again and press Select Folder at ${dir.name} › ${which}.`;
   refresh();
 };
 
@@ -754,7 +750,7 @@ document.addEventListener("click", async e => {
 // exam when None is chosen, as the design's Persona says); the exam's own file, folder and printing numbers start empty.
 $("bNew").onclick = () => startNew();
 function startNew() {
-  turn++; C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false, classlist: false }; startFromPicked = null;
+  turn++; C = GLC.blank(); dir = null; examFile = null; filledFrom = null; mode = "new"; ui = { created: false, scans: false }; startFromPicked = null;
   earlier = exams.slice();
   $("startFrom").innerHTML = `<option value="">None: a new check-in</option>` + earlier.map((x, i) => `<option value="${i}">${esc(GLC.examChoice(x))}</option>`).join("");
   fill(); go("services");
@@ -771,7 +767,7 @@ async function applyStartFrom() {
 $("bFormat").onclick = () => {
   const me = ++turn; C = GLC.blank(); C.services = { format_only: true, print: false, ai_solutions: false, ai_rubrics: false, scan_in: false, grade: false, ai_grading: false, return: false };
   if (exams[0]) readCheckin(exams[0].h).then(r => { if (me !== turn) return; C.persona = GLC.load(r.text).persona; fill(); }).catch(() => {});
-  dir = null; examFile = null; filledFrom = null; mode = "format"; ui = { created: false, scans: false, classlist: false }; fill(); go("format");
+  dir = null; examFile = null; filledFrom = null; mode = "format"; ui = { created: false, scans: false }; fill(); go("format");
 };
 $("bFSave").onclick = async () => { if (!(await save())) return; status = null; drawBoard(); go("board"); };
 $("bToChange").onclick = () => go("change");
@@ -822,7 +818,7 @@ async function drawAgreement() {
   const li = x => `<li id="agreeLine-${++nLine}"${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(opens(x.page))} ›</button>` : ""}${x.step ? stepLink(x.step) : ""}</li>`;
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
   $("agName").textContent = C.persona.name; $("agree").checked = false;
-  const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true, classlist: true }));
+  const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true }));
   $("agMissing").textContent = miss.length ? "Still to do: " + [...new Set(miss.map(m => m.text))].join("; ") : ""; signHold();
   $("agStale").textContent = C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
 }
@@ -909,7 +905,7 @@ function drawLegacyBoard() {
 // hands this exam to its page and opens it
 $("bContinue").onclick = async () => {
   if (!boardB || !boardB.continueTo) return;
-  if (boardB.continueTo === "checkin") { mode = "change"; returnTo = null; fill(); const pg = GLC.route(C).find(p => GLC.reds(C, p, { ...ui, scans: true, classlist: true }).length); go(pg || "agreement"); return; }
+  if (boardB.continueTo === "checkin") { mode = "change"; returnTo = null; fill(); const pg = GLC.route(C).find(p => GLC.reds(C, p, { ...ui, scans: true }).length); go(pg || "agreement"); return; }
   await rememberExamFolder(dir); location.href = boardB.page;
 };
 // the signed agreement (agreement.html, as signed), from the exam folder (it holds no script)
@@ -950,6 +946,7 @@ for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("cl
   go("welcome");
 })();
 </script>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>
 </html>

@@ -45,7 +45,7 @@ const FAKE_KEY = "sk-ant-api03-MADEUPKEY-for-the-retention-test-0000";
 // the keys of IndexedDB gradeloop/handles (VERIFYING.md, claim 4; tools/check_privacy.py, IDB_KEYS): the folder that holds
 // the exams, and the exam folder, Print's folder and the grader package chosen last, these three also per tab (<key>@<tab id>)
 const EXPECTED_IDB = /^(exams-parent|(exam-folder|print-root|grade-package)(@[0-9a-z]+-[0-9a-z]+)?)$/;
-const EXPECTED_LOCAL = [/^gl-grader$/, /^gl-cols$/, /^gl-ai$/, /^gl-read$/, /^gl-readfirst$/, /^gl-reader$/, /^glt:/, /^gl-youdo:/];
+const EXPECTED_LOCAL = [/^gl-grader$/, /^gl-cols$/, /^gl-ai$/, /^gl-read$/, /^gl-readfirst$/, /^gl-reader$/, /^glt:/, /^gl-youdo:/, /^gl-status$/, /^gl-howto$/];
 
 function serve() {   // GradeLoop's own files, to this computer only, GET and HEAD only, nothing written
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",

@@ -15,7 +15,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Return</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#return" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Return</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#return" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <p class="lead">Return joins names to grades again, and makes each student's graded PDF and the grades file. <b>Press Make the returns.</b></p>
 <p class="muted">Gives each student their graded <span data-work="assignment">exam</span> back: their own pages with the score and comment on every answer, a cover with the total, and GradeLoop's grades file, <code>grades.csv</code>, which a transformer turns into the file your learning system (Canvas or another) imports. This is the only step that puts names back on the work, so its files go into the <span data-work="assignment">exam</span> folder's <code>return</code> folder, apart from the graders'.</p>
@@ -42,6 +42,8 @@
 <section id="done" class="hide" data-gl-screen="return-done">
   <h2 id="doneHead">Ready to return</h2>
   <p id="doneText"></p>
+  <p id="savedLine"></p>
+  <p id="gradesLine" class="hide"></p>
   <h2>To your learning system</h2>
   <p class="muted">A transformer turns <code>return\grades.csv</code> into the file your learning system imports, and writes it into <code>return</code>. It runs in this page: nothing is sent anywhere. Then you import that file yourself, in your learning system.</p>
   <div id="lmsOut"></div>
@@ -96,6 +98,7 @@ const csvq = s => /[",\n]/.test(s) ? '"' + String(s).replace(/"/g, '""') + '"' :
 // the same rule as grading: start from 0 (add) or full marks (subtract), apply the items, stay between 0 and the points
 function rubScore(rub, items) {
   if (!rub || !items) return null;
+  if (items.includes("zero")) return 0;      // "Zero" on a rubric that takes off (1.5.2)
   const by = Object.fromEntries(rub.items.map(it => [it.id, it])), ok = items.filter(id => by[id]);
   if (!ok.length) return null;
   let s = rub.mode === "subtract" ? rub.points : 0;
@@ -227,7 +230,7 @@ function drawAgain() {
   const nm = s => (roster.find(r => r.sid === s) || {}).name || s, by = ($("againBy") || {}).value || "", ta = ($("againTa") || {}).value || "";
   box.innerHTML = `<h2>Hand in again (${wait.length})</h2><p class="muted">A ready email for each student. GradeLoop sends nothing: copy it into your own email.</p>
     <p><label>Hand in again by <input type="text" id="againBy" placeholder="date and time" autocomplete="off"></label> <label>TA contact <input type="text" id="againTa" autocomplete="off"></label></p>
-    ${wait.map((a, i) => `<details class="card" data-again="${esc(a.student_id)}"><summary><b>${esc(nm(a.student_id))}</b>: ${esc(a.why)}</summary><textarea readonly rows="22" style="width:100%;font:inherit" data-mail="${i}"></textarea><p><button type="button" class="small" data-copy="${i}">Copy the email</button> <span class="muted" data-said="${i}"></span></p></details>`).join("")}`;
+    ${wait.map((a, i) => `<details class="card" data-again="${esc(a.student_id)}"><summary><b>${esc(nm(a.student_id))}</b>: ${esc(a.why)}</summary><textarea readonly rows="22" style="width:100%;font:inherit" data-mail="${i}" aria-label="The email to ${esc(nm(a.student_id))}"></textarea><p><button type="button" class="small" data-copy="${i}">Copy the email</button> <span class="muted" data-said="${i}"></span></p></details>`).join("")}`;
   $("againBy").value = by; $("againTa").value = ta;
   const write = () => wait.forEach((a, i) => { const m = GLU.againEmail({ course: exam.course || exam.code, assignment: exam.title || exam.code, name: nm(a.student_id), why: a.why, by: $("againBy").value, ta: $("againTa").value, instructor: ME }); box.querySelector(`[data-mail="${i}"]`).value = `Subject: ${m.subject}\n\n${m.body}`; });
   let ME = ""; write(); GLW.checkin(root).then(c => { ME = (c && c.persona && c.persona.name) || ""; if (box.querySelector("[data-mail]")) write(); });
@@ -253,14 +256,21 @@ async function sentDraw(ret) {
     await sentDraw(ret); GLW.where({});
   };
 }
+// Where the graded PDFs and the file for the learning system are (1.5.2). The browser tells a page no path above the folder it was given.
+const pathIn = (at, atName) => GLW.shownPath(root, ...atName.split("\\").filter(Boolean));
+async function whereSaved(at, atName) {
+  let n = 0, imp = ""; for await (const [k, h] of at.entries()) if (h.kind === "file") { if (/\.pdf$/i.test(k)) n++; else if (/_grades_import\.csv$/.test(k)) imp = k; }
+  $("savedLine").innerHTML = `<b>${n} graded PDF${n === 1 ? "" : "s"} saved in</b> <code>${esc(await pathIn(at, atName))}</code><br><span class="muted">Open this folder in File Explorer (Finder on a Mac) to attach the PDFs in your learning management system.</span>`;
+  $("gradesLine").classList.toggle("hide", !imp); $("gradesLine").innerHTML = imp ? `<b>Canvas grades file:</b> <code>${esc(imp)}</code>, in <code>${esc(await pathIn(at, atName))}</code>` : "";
+}
 async function lmsOut(ret, again = null) {      // again: the folder of the students who handed in again, when the last returns were theirs
   const at = again || ret, atName = again ? "return\\" + again.name + "\\" : "return\\";
   CKR = GLS.prefill("ret", await GLW.checkin(root));     // the check-in's answers (design phase 2, Return row)
-  sentDraw(ret);
+  sentDraw(ret); whereSaved(at, atName);
   GLT.panel($("lmsOut"), { kind: "grades", work: isWork(), key: exam.code, prefer: CKR.transformer,
     files: async () => ({ "grades.csv": await readText(at, "grades.csv") }),
     pdfNames: async () => { const n = []; for await (const [k, h] of at.entries()) if (h.kind === "file" && /\.pdf$/i.test(k)) n.push(k); return n; },
-    write: async (name, bytes) => { await GLW.writeFile(at, name, bytes); log("written by the transformer: " + atName + name); } });
+    write: async (name, bytes) => { await GLW.writeFile(at, name, bytes); log("written by the transformer: " + atName + name); if (/_grades_import\.csv$/.test(name)) whereSaved(at, atName); } });
 }
 
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "ret")
@@ -346,12 +356,13 @@ async function makeReturns() {
   if (some) await GLW.writeFile(ret, "again.json", JSON.stringify({ gradeloop_again: 1, at: new Date().toISOString(), folder: to.name, students: toReturn.length }, null, 1) + "\n"); else await ret.removeEntry("again.json").catch(() => {});
   $("prog").classList.add("hide"); $("done").classList.remove("hide");
   $("doneHead").textContent = PARTLY ? `${toReturn.length} returns made (partly graded)` : "Ready to return";
-  $("doneText").innerHTML = `<span class="ok">${toReturn.length} ${isWork() ? "graded assignments" : "graded exams"}</span> in <code>${some ? "return\\" + to.name : "return"}</code>, one PDF per student, named by student number and name, plus <code>grades.csv</code>: ${count.graded} graded, ${count.partial} partly graded, ${count.no_exam} ${isWork() ? "with no file handed in" : "with no exam"}.`; if (some) { ONLY = null; $("againLine").classList.add("hide"); } RETALL = false;
+  $("doneText").innerHTML = `<span class="ok">One PDF per student</span>, named by student number and name, plus <code>grades.csv</code>: ${count.graded} graded, ${count.partial} partly graded, ${count.no_exam} ${isWork() ? "with no file handed in" : "with no exam"}.`; if (some) { ONLY = null; $("againLine").classList.add("hide"); } RETALL = false;
   log(`returns written: ${toReturn.length}; grades.csv rows ${people.length} (${count.graded} graded, ${count.partial} partial, ${count.no_exam} ${isWork() ? "not handed in" : "no exam"})`);
   lmsOut(ret, some ? to : null);
 }
 </script>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>
 </html>

@@ -15,8 +15,9 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Check for names</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Check for names</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
+<p class="gatelab">Gate 3: submission PII check</p>
 
 <!-- 1 the grading folder -->
 <section id="v1" data-gl-screen="names-folder">
@@ -27,8 +28,8 @@
 
 <!-- the switch, or for a homework or a lab the line that there is none: in view from the first screen (N12) -->
 <div class="box gatebox hide" id="gateBox">
-  <div class="gaterow"><b style="font-size:18px">Check for names before anything is sent</b>
-    <label class="tog" id="gateTog"><input type="checkbox" id="gate" role="switch" aria-describedby="gateText"><span class="tog-t" aria-hidden="true"></span><span class="tog-w" id="gateWord"></span></label></div>
+  <div class="gaterow"><b id="gateName" style="font-size:18px">Check for names before anything is sent</b>
+    <label class="tog" id="gateTog"><input type="checkbox" id="gate" role="switch" aria-labelledby="gateName gateWord" aria-describedby="gateText"><span class="tog-t" aria-hidden="true"></span><span class="tog-w" id="gateWord"></span></label></div>
   <div id="gateText" style="margin:8px 0 0"></div>
   <p class="hide" id="gateCk" style="margin:8px 0 0"><button id="gateConfirm">Confirm: Off, as your check-in says</button> <span class="fromci">From your check-in: the check stays on until you confirm.</span></p>
 </div>
@@ -177,7 +178,7 @@ async function blankPageNow() {
   $("blankList").innerHTML = found.map(f => `<div class="thumb" data-gl-box="${esc(f.id)}"><img src="${f.url}" alt="answer ${esc(f.id)}"><div class="lab"><span>${esc(f.id)}</span>
     <label><input type="checkbox" data-has-writing="${esc(f.id)}"> This box has writing</label></div></div>`).join("");
   const was = BLANKJ; BLANKJ = { ...was, confirmed: { unmarked: [] } }; estimate($("blankEstimate")); BLANKJ = was;
-  blankReady = true; GLW.need($("blankLook"), found.length ? "need" : ""); GLW.need($("blankGo"), found.length ? "" : "need");      // one red button (G8): with no blank box there is nothing to look over
+  blankReady = true; GLW.need($("blankLook"), "need"); GLW.need($("blankGo"), "");      // one red button (G8): Look them over, always (1.5.2)
 }
 async function blankConfirm(choice) {
   if (!blankReady || !BLANKJ || !Array.isArray(BLANKJ.boxes)) return;   // F6: never without the box list
@@ -310,9 +311,11 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, IDNUM = /(?<![\d
 function nameCheck(i, ex) {
   const a = AI[i].answers[ex]; if (!a) return;
   const why = (a.local && a.local.found || []).map(GLW.sawWords);
-  if (isRead(a)) {
-  const t = a.reading.replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
-  if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the AI marked a name, ID or email");
+  // the text the check that follows a reading looks at: the reading, and for a typed answer, which is not read (E47 (4)), its own text
+  const own = GLW.typedBox(Q[i]) && CLASS && (CLASS.text[ex] || {})[Q[i].unit_id] || "", read = isRead(a) ? a.reading : "";
+  if (own || isRead(a)) {
+  const t = (own + "\n" + read).replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
+  if ((a.reading_flags || []).includes("identity") || MARK.test(read)) why.push("the AI marked a name, ID or email");
   if (EMAIL.test(t)) why.push("an email address");
   if (IDNUM.test(t)) why.push("a number shaped like a student ID");
   }
@@ -493,6 +496,7 @@ async function runCheck(again) {
 $("stopLocal").onclick = () => { localStop = true; };
 window.addEventListener("beforeunload", e => { if (localRun) { e.preventDefault(); e.returnValue = ""; } });
 </script>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>
 </html>

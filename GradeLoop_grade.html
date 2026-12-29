@@ -51,7 +51,7 @@
   button.sug { outline:2px dashed var(--accent); outline-offset:1px; }
   .card.cat-full { border-left:6px solid var(--c-full); } .card.cat-part { border-left:6px solid var(--c-part); }
   .card.cat-none { border-left:6px solid var(--c-none); } .card.cat-unsure { border-left:6px solid var(--c-unsure); }
-  .chip { font-size:12px; font-weight:600; padding:1px 8px; border-radius:10px; color:#fff; margin-left:8px; }
+  .chip { font-size:12px; font-weight:600; padding:1px 8px; border-radius:10px; color:var(--bg); margin-left:8px; }
   .chip.cat-full { background:var(--c-full); } .chip.cat-part { background:var(--c-part); } .chip.cat-none { background:var(--c-none); } .chip.cat-unsure { background:var(--c-unsure); }
   .ghead { grid-column:1 / -1; font-weight:600; margin:10px 0 0; padding-bottom:4px; border-bottom:2px solid var(--line); }
   .ghead.cat-full { border-color:var(--c-full); } .ghead.cat-part { border-color:var(--c-part); } .ghead.cat-none { border-color:var(--c-none); } .ghead.cat-unsure { border-color:var(--c-unsure); }
@@ -97,13 +97,25 @@
   .todo { color:#C10230; font-weight:600; } .done2 { color:var(--ok, #266041); font-weight:600; }
   .pkbox { margin-top:16px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card, transparent); }
   .pkbox .row { display:flex; gap:8px; align-items:center; margin:8px 0; }
+  /* the grading status, fixed at the right: the page makes room for it from 1280 px; narrower, it is a tab that opens over the page */
+  #gs { position:fixed; top:0; right:0; bottom:0; width:min(290px, 100vw); z-index:950; overflow-y:auto; background:var(--bg); border-left:3px solid var(--accent); padding:10px 16px 16px; font-size:15px; }
+  #gs p { margin:8px 0; } #gs h3 { margin:12px 0 0; } .gs-head { display:flex; justify-content:space-between; align-items:center; } .gs-head h2 { margin:0; color:var(--accent); font-size:17px; }
+  .gs-x { background:none; border:0; color:var(--accent) !important; font-size:26px; line-height:1; padding:0 6px; } #gsNext { width:100%; }
+  button.gs-count { background:none; border:1px solid var(--accent); color:var(--accent); padding:4px 10px; font-weight:600; } button.gs-count.all { border-color:var(--ok); color:var(--ok); cursor:default; }
+  .gs-uns, .unsurelab { display:inline-block; background:#FFBF00; color:#1d1d1f; font-weight:700; border-radius:6px; padding:2px 8px; font-size:14px; } .gs-uns:empty { display:none; }
+  #gsList { list-style:none; margin:6px 0; padding:0; } #gsList li { padding:6px 0; border-top:1px solid var(--line); } #gsList li.now { border-left:4px solid var(--accent); padding-left:8px; } #gsList .all { color:var(--ok); font-weight:600; } #gsList .gs-uns { font-size:13px; padding:0 6px; }
+  #gsTab { position:fixed; right:0; top:120px; z-index:900; writing-mode:vertical-rl; border-radius:10px 0 0 10px; padding:14px 7px; font-weight:600; }
+  html.gs-dock { padding-right:290px; } html.gs-dock #zoom { right:290px; }
+  body.grading #glStepBar { display:none; }
+  .notyet { margin:6px 0 0; font-weight:600; color:var(--bad); } .card.graded .notyet { display:none; } .card.untouched [id^="sc"] { color:var(--muted) !important; }
+  @media print { #gs, #gsTab { display:none; } html.gs-dock { padding-right:0; } }
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Grade</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#grade" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Grade</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#grade" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 
-<div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
+<div class="tasks" id="taskStrip" role="group" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 <div id="openLine" class="hide"></div>
 <p class="muted hide" id="routeLine"></p>
 <div id="notSaved" class="box hide"></div>
@@ -146,7 +158,8 @@
 </section>
 
 <section id="v3" data-gl-screen="grade-question" class="hide">
-  <p class="lead">Grade every answer to this question. <b>Then press Done: hand this question back.</b></p>
+  <details id="howTo" class="box" style="margin-top:0"><summary><b>How to grade</b></summary><p id="howText" style="margin:6px 0 0"></p></details>
+  <p class="lead">Grade every answer to this question.</p>
   <div class="banner"><span id="holdText"></span><button id="handBack">Done: hand this question back</button></div>
   <div id="loading" class="hide"><div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct"></div></div><div class="muted" id="loadText"></div></div>
   <h2 id="qTitle"></h2>
@@ -155,9 +168,24 @@
   <div class="youdo hide" data-auto id="aiBar"></div>
   <p class="muted">Size: <button class="small quiet" data-size="1">One per row</button> <button class="small quiet" data-size="2">Two per row</button> <button class="small quiet" data-size="3">Three per row</button> · click an answer twice to see it full screen</p>
   <div class="grid" id="grid"></div>
-  <div id="zoom" class="hide" title="click to close"><img id="zimg" alt=""><div id="zcap"></div></div>
+  <div id="zoom" class="hide" role="button" tabindex="0" aria-label="Close the full-screen picture" title="click to close"><img id="zimg" alt=""><div id="zcap"></div></div>
   <p class="muted" style="margin-top:14px"><kbd>←</kbd> <kbd>→</kbd> move between answers · <kbd>1</kbd>–<kbd>9</kbd> apply or remove rubric item 1 to 9 · <kbd>A</kbd> accept the AI suggestion · <kbd>Enter</kbd> next answer</p>
 </section>
+
+<!-- the grading status (E181): on the right of Grade while questions are graded, in place of Where am I? -->
+<aside id="gs" class="hide" aria-label="Grading status" data-gl-screen="grade-status">
+  <div class="gs-head"><h2>Grading status</h2><button type="button" class="gs-x" id="gsFold" aria-label="Fold the grading status">×</button></div>
+  <p id="gsHere"></p>
+  <p id="gsBad" class="err hide" role="alert"></p>
+  <p id="gsGo" class="hide"><button type="button" id="gsNext">Next student</button></p>
+  <div id="gsQ" class="hide"><h3 id="gsQn"></h3><p><button type="button" class="gs-count" id="gsLeftQ">Not graded yet</button> <span id="gsUnsQ" class="gs-uns"></span></p>
+    <p id="gsFirstP"><label><input type="checkbox" id="unsFirst"> Show unsure answers first</label></p></div>
+  <h3 id="gsAll"></h3><p><button type="button" class="gs-count" id="gsLeftA">Not graded yet</button></p>
+  <ul id="gsList"></ul>
+  <p id="gsBack"><a href="GradeLoop_checkin.html#board">Back to the exam's board</a></p>
+</aside>
+<button type="button" id="gsTab" class="hide" aria-controls="gs">Grading status</button>
+<p class="sr" id="gsSay" role="status"></p>
 
 <section id="v5" data-gl-screen="grade-rubric" class="hide">
   <h2 id="rTitle"></h2>
@@ -179,7 +207,7 @@
           <datalist id="chatNames"><option value="ChatGPT"><option value="Claude"><option value="Gemini"><option value="Copilot"></datalist><datalist id="chatNamesD"></datalist></li>
         <li><button id="sCopy">Copy the solve prompt</button> <span id="sCopyMsg" class="muted"></span>
           <details style="margin-top:6px"><summary>See or change the prompt before copying</summary>
-            <textarea id="sPrompt" rows="12" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px"></textarea></details></li>
+            <textarea id="sPrompt" aria-label="The solve prompt" rows="12" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px"></textarea></details></li>
         <li class="figstep"><b>In that chat, paste (Ctrl+V).</b> <span class="fignote"></span> <span class="figbtns hide"><button class="small" data-copyimg>Copy the question image</button> <a class="btnlink small" data-saveimg>Save it as a file</a> <span class="imgmsg muted"></span></span> <b>Then send.</b></li>
         <li><b>Copy the chat's whole reply</b>, paste it here, and press <b>Use this solution</b>. The final answer and the worked solution are filled in.<br>
           <textarea id="sReply" rows="5" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px;margin-top:4px" placeholder="the AI's whole reply, from @@SOLUTION to @@END"></textarea><br>
@@ -218,7 +246,7 @@
         <li class="dwho"><label><b>Which chat assistant will you use?</b> <input type="text" id="dWho" class="who" list="chatNamesD" placeholder="for example Claude" style="width:200px"></label><span class="whohint" data-who="dWho"></span></li>
         <li><button id="dCopy">Copy the draft prompt</button> <span id="dCopyMsg" class="muted"></span>
           <details style="margin-top:6px"><summary>See or change the prompt before copying</summary>
-            <textarea id="dPrompt" rows="14" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px"></textarea>
+            <textarea id="dPrompt" aria-label="The draft prompt" rows="14" style="width:100%;font:13px/1.4 ui-monospace,Consolas,monospace;padding:6px"></textarea>
             <button class="small quiet" id="dRebuild">Make the prompt again from the fields above</button></details></li>
         <li class="figstep"><b>In the chat assistant, paste (Ctrl+V).</b> <span class="fignote"></span> <span class="figbtns hide"><button class="small" data-copyimg>Copy the question image</button> <a class="btnlink small" data-saveimg>Save it as a file</a> <span class="imgmsg muted"></span></span> <b>Then send.</b></li>
         <li><b>Copy the chat's whole reply</b>, paste it here, and press <b>Use this draft</b>.<br>
@@ -289,7 +317,7 @@ let shown = 1, rubOk = null;
 const SCREEN_OF = { 1: "v1", 2: "grading", 3: "grading", 4: "grading", 5: "solutions" };
 function taskLine() { const sc = shown === 6 ? (rubOk ? "grading" : "solutions") : SCREEN_OF[shown];
   GLS.tasks("grade", sc, { skip: mode === "package" || (rubOk && sc !== "solutions") ? ["solutions"] : [], open: rubOk ? [] : ["solutions"] }); }
-const show = n => { for (let i = 1; i <= 6; i++) $("v" + i).classList.toggle("hide", i !== n); $("openLine").classList.toggle("hide", n === 1 || !root); shown = n; taskLine(); };
+const show = n => { for (let i = 1; i <= 6; i++) $("v" + i).classList.toggle("hide", i !== n); $("openLine").classList.toggle("hide", n === 1 || !root); shown = n; taskLine(); gsPaint(); };
 
 // Timing of the checkout. A grading folder shared through a cloud drive takes a few seconds to carry a
 // file from one grader's computer to another's; SETTLE is how long a new checkout then waits for assistant graders' claims to
@@ -319,8 +347,12 @@ const qid = i => "q" + String(i).padStart(2, "0");
 async function readRubric(dir, i) {
   try { return JSON.parse(await (await (await (await dir.getDirectoryHandle("rubric")).getFileHandle(qid(i) + ".json")).getFile()).text()); } catch (e) { return null; }
 }
+// "Zero", beside "Nothing to take off": one click, on a rubric that takes off. Kept in the results as this word in the items column,
+// which no rubric item can have (their keys are i1, i2, ... and none); Return and the exam's status read it the same way.
+const ZERO = "zero", takesOff = r => !!r && r.mode === "subtract";
 function rubScore(rub, items) {
   if (!rub || !items) return null;
+  if (items.includes(ZERO)) return 0;
   const by = Object.fromEntries(rub.items.map(it => [it.id, it])), ok = items.filter(id => by[id]);
   if (!ok.length) return null;
   let s = rub.mode === "subtract" ? rub.points : 0;
@@ -455,7 +487,7 @@ async function openFolderNow(h, kind) {
   log(`grading folder: ${exam.code}, ${GLW.count(exams.length, noun())}, ${GLW.count(Q.length, "question")}; you are ${me}` + (pkg ? `; assistant grader package for ${GLW.count(pkg.questions.length, "question")}` : ""));
   $("toPlan").classList.toggle("hide", mode !== "instructor");
   document.querySelector("header.top .links a").href = "help.html#" + (mode === "package" ? "for-assistant-graders" : "grade");     // Help opens at the reader's own part (RN4, E103)
-  GLW.where({ off: mode === "package" });     // graders working from a package do not get the instructor's punch list
+  GLW.where({ off: mode === "package" });     // graders working from a package do not get the exam's steps
   const fixedExam = mode !== "package" && !!examRoot && !!(await GLW.checkin(examRoot));     // an exam with a check-in: no Change (addendum 7, E4)
   $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Assistant grader package for <b>${esc(me)}</b>` : `${noun() === "exam" ? "Exam" : "Assignment"} folder: <b>${esc((examRoot || root).name)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
   if ($("openChange")) $("openChange").onclick = () => { if (held !== null) { $("openMsg").textContent = "Hand back the question you have checked out first."; return; } show(1); wsBar.then(b => b.reset()); };
@@ -1119,7 +1151,7 @@ async function board(msg) {
   $("boardLead").textContent = ONE ? "Choose a question to grade it." : "Check out a question to grade it.";
   document.querySelectorAll("[data-rub]").forEach(b => b.onclick = () => checkout(+b.dataset.rub, rubricQ));
   document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openQ(+b.dataset.open));
-  show(2);
+  show(2); gsLoad();
   boardTimer = setInterval(() => { if (!$("v2").classList.contains("hide")) board(); }, 10000);
 }
 
@@ -1272,7 +1304,7 @@ async function openQ(i) {
   grades = was; resultFile = rf;
   if (empty) await append("exam_number,question,score,out_of,comment,grader,time,items,how,ai_differs\n");
   if (gone()) return;
-  showQ();
+  howTo(); showQ(); gsLoad();
 }
 
 // results\qNN.csv is written only by the grader who holds the question, one line at a time, in order
@@ -1287,7 +1319,7 @@ async function writeLines(i, s = "", file = null) {
 }
 function append(s) {
   const i = held, file = resultFile, grade = !s.startsWith("exam_number,");
-  writing = writing.catch(() => {}).then(() => writeLines(i, s, file)).then(() => UNSAVED.drop(i), e => { log("NOT SAVED: " + s.trim() + " (" + (e.message || e) + ")"); UNSAVED.about(["grade", "grades"], () => {}); if (grade) UNSAVED.add(i, 1); });
+  writing = writing.catch(() => {}).then(() => writeLines(i, s, file)).then(() => { UNSAVED.drop(i); gsBad(""); }, e => { gsBad(e); log("NOT SAVED: " + s.trim() + " (" + (e.message || e) + ")"); UNSAVED.about(["grade", "grades"], () => gsBad("")); if (grade) UNSAVED.add(i, 1); });
   return writing;
 }
 
@@ -1329,6 +1361,7 @@ function showQ() {
   // with AI suggestions on: grouped by the AI's category, like answers together; otherwise exam-number order
   const rank = { full: 0, part: 1, none: 2, unsure: 3 };
   exams.sort((x, y) => {
+    if ($("unsFirst").checked) { const ux = aiUnsure(x), uy = aiUnsure(y); if (ux !== uy) return ux ? -1 : 1; }
     if (aiShown() && Object.keys(ai).length) {
       const cx = cat(x), cy = cat(y);
       if (cx !== cy) return (rank[cx] ?? 9) - (rank[cy] ?? 9);
@@ -1336,6 +1369,7 @@ function showQ() {
     }
     return x < y ? -1 : 1;
   });
+  { const all = exams.length > 0 && exams.every(ex => ex in typedText); $("readOnL").classList.toggle("hide", all); $("readFirst").closest("label").classList.toggle("hide", all); }      // no reading to show or to put first
   $("qTitle").innerHTML = `${esc(b.name)} <span class="tag">rubric: ${rub.mode === "subtract" ? "start from full marks, subtract" : "start from zero, add"}</span>${aiOld && aiShown() ? ` <span class="tag" style="color:var(--bad)">AI suggestions were made against an earlier version of this rubric; check them, or suggest again in AI assistance</span>` : ""}`;
   const lab = `<span class="lab">${qImg ? "" : sidePts(b)}The question</span>`;
   $("qText").innerHTML = lab + (qImg ? `<img id="qImg" src="${qImg}" alt="The question ${esc(b.name)} as printed" title="Click it to enlarge">` + (b.text ? `<details><summary>show as text</summary>${esc(b.text)}</details>` : "")
@@ -1350,17 +1384,18 @@ function showQ() {
     const head = c && c !== prevCat ? `<div class="ghead cat-${c}">AI: ${CATS[c]} (${counts[c]})</div>` : ""; prevCat = c || prevCat;
     const older = hasTyped(b) && !(ex in typedText) && mode === "instructor" && !!examRoot;      // taken in before the typed text was kept
     const hn = GLW.heldNote(ai[ex]);   // W30: beside the answer itself
-    return head + `<div class="card ${c ? "cat-" + c : ""}" id="c${j}" data-j="${j}">
+    return head + `<div class="card ${c ? "cat-" + c : ""}" id="c${j}" data-j="${j}" tabindex="-1" role="group" aria-label="Answer of ${ex}">
       ${hn ? `<p class="heldnote warn" data-held-note="${esc(ex)}" style="margin:0 0 6px"><b>${esc(hn)}</b></p>` : ""}
       ${older ? `<p class="warn" data-gl-older style="margin:0 0 6px"><b>This answer was taken in before GradeLoop kept typed text. Open <a href="GradeLoop_submissions.html">Take in student files</a> once, then come back.</b></p>` : ""}
       ${ex in typedText ? typedBlock(ex) : (b.pieces || []).length > 1 ? `<div class="muted" style="font-size:12px" data-piece="1">${pieceName(b, b.pieces[0])}</div>` : ""}
       ${ex in typedText ? "" : readFirst() ? readBlock(ex) + `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}" style="margin-top:8px">` : `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}">` + readBlock(ex)}
       ${trimmed[ex] && !(ex in typedText) ? `<div class="muted" style="font-size:12px">${trimmed[ex] === "blank" ? "Nothing written in the box, as far as GradeLoop can see." : "Blank space below the writing is not shown."} Double-click the answer to see the whole box.</div>` : ""}
       ${moreBlock(ex)}
-      <div class="row"><span class="who">${ex}${c ? `<span class="chip cat-${c}">AI: ${CATS[c]}</span>` : ""}</span><b id="sc${j}">–</b>&nbsp;/ ${b.points}${aiShown() && sugg(ai[ex]) ? `<span class="v" title="the AI's suggestion: the outlined checkpoints">&nbsp;· AI ${aiScore(ex)}</span>` : ""}</div>
-      <div class="row">${rub.items.map((it, k) => `<button class="small quiet" data-it="${it.id}" title="key ${k + 1}">${k < 9 ? k + 1 + ". " : ""}${md(it.text)} (${fmtPts(+it.pts)})</button>`).join("")}</div>
+      <div class="row"><span class="who">${ex}${aiUnsure(ex) ? ` <span class="unsurelab" data-gl-unsure>AI unsure: check this</span>` : c ? `<span class="chip cat-${c}">AI: ${CATS[c]}</span>` : ""}</span><b id="sc${j}">–</b>&nbsp;/ ${b.points}${aiShown() && sugg(ai[ex]) ? `<span class="v" title="the AI's suggestion: the outlined checkpoints">&nbsp;· AI ${aiScore(ex)}</span>` : ""}</div>
+      <div class="row">${rub.items.map((it, k) => `<button class="small quiet" data-it="${it.id}" title="key ${k + 1}">${k < 9 ? k + 1 + ". " : ""}${md(it.text)} (${fmtPts(+it.pts)})</button>`).join("")}${takesOff(rub) ? `<button class="small quiet" data-it="${ZERO}">Zero</button>` : ""}</div>
+      <p class="notyet" data-gl-notyet>${NOTYET()}</p>
       ${aiBlock(ex, j)}
-      <div class="row"><input type="text" style="flex:1" placeholder="comment for the student (optional)" data-cm="${j}" value="${esc(g.comment || "")}"></div></div>`;
+      <div class="row"><input type="text" style="flex:1" placeholder="comment for the student (optional)" aria-label="Comment for the student, ${ex} (optional)" data-cm="${j}" value="${esc(g.comment || "")}"></div></div>`;
   }).join("");
   document.querySelectorAll(".card").forEach(c => c.onclick = () => select(+c.dataset.j));
   document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { const [mx, mk] = (im.dataset.more || "").split("|"); $("zimg").src = (im.dataset.more ? more[mx][+mk].full : cropsFull[im.dataset.ex]) || im.src; $("zcap").textContent = im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name; $("zoom").classList.remove("hide"); });
@@ -1369,8 +1404,67 @@ function showQ() {
   document.querySelectorAll("[data-cm]").forEach(inp => inp.onchange = () => set(+inp.dataset.cm, undefined, inp.value));
   if (window.renderMathInElement) renderMathInElement($("qText"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
   if (window.renderMathInElement) renderMathInElement($("grid"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }, { left: "\\[", right: "\\]", display: true }], ignoredClasses: ["typedans"], throwOnError: false });
-  marks(); select(0, false); aiBar();
+  marks(); { const at = document.activeElement, keep = at && at.matches("#v3 input[type=checkbox], #gs input") ? at : null, first = exams.findIndex(ex => !isGraded(ex)); select(Math.max(first, 0), first > 0); if (keep) keep.focus({ preventScroll: true }); } aiBar();
+  document.querySelectorAll("#v3 .card img, #qImg").forEach(im => { im.tabIndex = 0; im.setAttribute("role", "button"); im.setAttribute("aria-label", im.alt + ": open full screen"); im.onkeydown = e => { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); e.stopPropagation(); (im.ondblclick || im.onclick)(); zoomBack = im; $("zoom").focus(); }; });
 }
+// ---- the grading status, on the right of Grade (E181): where you are, what is not graded yet, what the AI is unsure of, and the one
+// button that goes on. It counts from the files (every question) and, for the question open now, from the page as it is graded.
+// It changes nothing: every grade is written by set(), and nothing here is sent anywhere.
+const NOTYET = () => takesOff(rub) ? "Not graded yet: click Nothing to take off, or pick what to take off" : "Not graded yet: click what the answer earns, or Nothing worth credit";
+const HOWTO = () => takesOff(rub) ? "Read the answer. Click what to take off, or Nothing to take off, or Zero. When every part is green, go on with the button on the right."
+  : "Read the answer. Click what the answer earns, or Nothing worth credit. When every part is green, go on with the button on the right.";
+let GS = [];      // one entry a question on the board: { i, left, uns, other } (other: given to an assistant grader)
+// An answer the AI was unsure of is said to be so whether or not its suggestions are shown (the coordinator, 29 December 2026, 04:45).
+// An assistant grader not shown the suggestions has none of this: viewStrip took it out before the page read it.
+const aiUnsure = ex => sugg(ai[ex]) && unsure(ai[ex]);
+const gsUnsure = A => Object.values(A).filter(a => sugg(a) && unsure(a)).length, gsNowAi = () => Object.fromEntries(exams.map(ex => [ex, ai[ex]]));
+async function gsLoad() {
+  const asg = mode === "instructor" ? await readAssign() : {}, out = [];
+  for (const b of Q) { const q = qid(b.i); if (pkg && !pkg.questions.includes(q)) continue;
+    const g = await readResults(b.i), r = await readRubric(root, b.i), list = examsOf(q); let A = {};
+    try { A = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(q + ".json")).getFile()).text()).answers || {}; } catch (e) { /* no AI file */ }
+    if (forGrader()) for (const ex in A) A[ex] = viewStrip(A[ex]);
+    out.push({ i: b.i, left: list.filter(ex => !(g[ex] && rubScore(r, g[ex].items) != null)).length, A: Object.fromEntries(Object.entries(A).filter(([ex]) => list.includes(ex))), ready: rubReady(r), other: asg[q] || "" }); }
+  GS = out; gsPaint();
+}
+// the next question to grade after the one open: the first of this grader's own with an answer still to grade
+function gsNextQ() { const at = held === null ? -1 : GS.findIndex(x => x.i === held), ord = [...GS.slice(at + 1), ...GS.slice(0, Math.max(at, 0))]; return ord.find(x => x.left && x.ready && !x.other) || null; }
+const gsReady = () => held !== null && Object.keys(crops).length > 0 && !!$("c0");      // the question's answers are on the page
+const gsStatusOf = n => n ? `Not graded yet: ${n}` : "All graded";
+function gsPaint() {
+  const on = (shown === 2 || shown === 3) && !!Q.length, wide = on && GSW.matches, open = on && (wide ? gsPref() : gsOver);
+  document.body.classList.toggle("grading", shown === 3);      // a question open for grading has the room of the loop drawing (E181)
+  $("gs").classList.toggle("hide", !open); $("gsTab").classList.toggle("hide", !on || open); $("gsTab").setAttribute("aria-expanded", open ? "true" : "false");
+  document.documentElement.classList.toggle("gs-dock", open && wide); if (!on) return;
+  const now = gsReady() ? held : null, me1 = GS.find(x => x.i === now); if (me1) me1.left = exams.filter(ex => !isGraded(ex)).length;
+  const count = (el, n) => { el.textContent = gsStatusOf(n); el.classList.toggle("all", !n); if (n) el.removeAttribute("aria-disabled"); else el.setAttribute("aria-disabled", "true"); };
+  $("gsQ").classList.toggle("hide", now === null); $("gsGo").classList.toggle("hide", now === null);
+  $("gsHere").innerHTML = now === null ? "You are here: <b>Questions</b>" : `You are here: <b>${esc(Q[now].name)}</b>, answer ${sel + 1} of ${exams.length}`;
+  if (now !== null) { const left = me1 ? me1.left : 0, uns = gsUnsure(gsNowAi());
+    $("gsQn").textContent = Q[now].name; count($("gsLeftQ"), left);
+    $("gsUnsQ").textContent = uns ? `AI unsure: ${uns}` : ""; $("gsFirstP").classList.toggle("hide", !uns);
+    const nq = gsNextQ(); $("gsNext").textContent = left ? "Next student" : nq ? "Next question" : "Done: hand this question back"; $("gsNext").dataset.does = left ? "student" : nq ? "question" : "back";
+    GLW.need($("gsNext"), left ? "" : "need"); }
+  $("gsAll").textContent = noun() === "exam" ? "This exam" : "This assignment"; count($("gsLeftA"), GS.reduce((s, x) => s + x.left, 0));
+  $("gsList").innerHTML = GS.map(x => { const u = gsUnsure(x.i === now ? gsNowAi() : x.A); return `<li${x.i === now ? ' class="now" aria-current="true"' : ""} data-gs="${x.i}"><b>${esc(Q[x.i].name)}</b>: <span${x.left ? "" : ' class="all"'}>${gsStatusOf(x.left)}</span>${u ? ` <span class="gs-uns">AI unsure: ${u}</span>` : ""}</li>`; }).join("");
+  $("gsBack").classList.toggle("hide", mode !== "instructor");      // a package has no board
+}
+// a grade the disk refused: said in the panel, which is always in view, until it is saved
+function gsBad(e) { $("gsBad").textContent = e ? "Not saved: " + GLW.saveWhy(e) : ""; $("gsBad").classList.toggle("hide", !e); if (e && $("gs").classList.contains("hide") && shown === 3) { gsOver = true; try { localStorage.setItem("gl-status", "open"); } catch (x) { /* not kept */ } gsPaint(); } }
+// to the next answer not graded yet, after the one selected; from the last, round to the first
+function gsJump() { for (let k = 1; k <= exams.length; k++) { const j = (sel + k) % exams.length; if (!isGraded(exams[j])) { select(j); gsSay(); return; } } }
+const gsSay = () => { $("gsSay").textContent = `${exams[sel]}, answer ${sel + 1} of ${exams.length}`; };
+async function gsQuestion() { const t = gsNextQ(); if (!t) return; if (held !== null) await $("handBack").onclick(); if (held === null) await checkout(t.i); }
+$("gsNext").onclick = async () => { const d = $("gsNext").dataset.does; if (d === "student") { if (sel < exams.length - 1) { select(sel + 1); gsSay(); } else gsJump(); } else if (d === "question") await gsQuestion(); else await $("handBack").onclick(); };
+$("gsLeftQ").onclick = () => { if (gsReady()) gsJump(); };
+$("gsLeftA").onclick = async () => { if (gsReady() && exams.some(ex => !isGraded(ex))) gsJump(); else await gsQuestion(); };
+$("unsFirst").onchange = () => { if (gsReady()) showQ(); };
+const GSW = window.matchMedia("(min-width: 1280px)"); let gsOver = false;      // gsOver: opened over the page, on a narrow window
+function gsPref() { try { return localStorage.getItem("gl-status") !== "folded"; } catch (e) { return true; } }
+function gsSet(open) { if (GSW.matches) { try { localStorage.setItem("gl-status", open ? "open" : "folded"); } catch (e) { /* not kept */ } } else gsOver = open; gsPaint(); $(open ? "gsFold" : "gsTab").focus(); }
+$("gsFold").onclick = () => gsSet(false); $("gsTab").onclick = () => gsSet(true); GSW.addEventListener("change", () => gsPaint());
+// "How to grade": open the first time a question is graded in this browser, folded after
+function howTo() { let seen = false; try { seen = localStorage.getItem("gl-howto") === "1"; localStorage.setItem("gl-howto", "1"); } catch (e) { /* not kept */ } $("howTo").open = !seen; $("howText").textContent = HOWTO(); }
 const aiShown = () => $("aiOn").checked, readShown = () => $("readOn").checked, readFirst = () => $("readFirst").checked;
 // struck-out words in a reading: \cancel{...} outside the maths shows as struck-out text
 const strike = t => t.split("$").map((seg, k) => k % 2 ? seg : seg.replace(/\\cancel\{([^{}]*)\}/g, "<s>$1</s>")).join("$");
@@ -1404,8 +1498,8 @@ let more = {};
 let typedText = {};
 const hasTyped = b => !!(b.pieces && b.pieces.length && b.pieces[0].kind === "typed");
 const typedOfExam = async ex => { try { return JSON.parse(await (await (await (await (mode === "package" ? root.getDirectoryHandle("answers") : examRoot.getDirectoryHandle("submissions").then(d => d.getDirectoryHandle("typed")))).getFileHandle(ex + ".json")).getFile()).text()).text; } catch (e) { return null; } };
-const typedBlock = ex => { const own = `<div class="typedans" data-typed="${esc(ex)}" data-piece="1"><span class="lab">Typed answer</span>${typedText[ex].trim() ? GLB.answerHTML(typedText[ex].replace(/\s+$/, "")) : `<span class="muted">Nothing typed.</span>`}</div>`, r = readBlock(ex);
-  return `<div class="pair">${readFirst() ? r + own : own + r}</div>`; };
+const typedBlock = ex => { const own = `<div class="typedans" data-typed="${esc(ex)}" data-piece="1"><span class="lab">Typed answer</span>${typedText[ex].trim() ? GLB.answerHTML(typedText[ex].replace(/\s+$/, "")) : `<span class="muted">Nothing typed.</span>`}</div>`;
+  return own; };      // once: a typed answer has no reading (1.5.2)
 const morePieces = b => (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).slice(1);
 const pieceName = (b, x) => { const pics = b.pieces.filter(y => y.kind === "image").length; return x.kind === "image" ? `Image ${x.k} of ${pics}` : "Typed answer"; };
 async function cutPiece(doc, x) {
@@ -1426,6 +1520,7 @@ const doubtfulReading = a => !!a && (a.reading_flags || []).some(f => SERIOUS.in
 // the reading of a typed answer of an assignment: the coordinator's words of 24 December 2026, 23:30; an exam's as they were
 const typedNow = () => held !== null && /^typed\b/.test((Q[held] || {}).answer_type || "");
 function readBlock(ex) {
+  if (ex in typedText) return "";
   const a0 = ai[ex];
   if (readShown() && a0 && a0.reading && doubtfulReading(a0))
     return `<details class="reading"><summary class="lab">${typedNow() ? "The AI's reading of this answer is doubtful: grade from the answer itself (click to show the reading anyway)" : "The typed reading of this answer is doubtful: grade from the handwriting (click to show it anyway)"}</summary>${strike(esc(a0.reading))}</details>`; const a = ai[ex]; return readShown() && a && a.reading ? `<div class="reading"><span class="lab">${typedNow() ? "AI reading of the typed answer (check it against the answer itself)" : "Typed reading (AI transcription; check it against the handwriting)"}</span>${strike(esc(a.reading))}</div>` : ""; }
@@ -1437,23 +1532,26 @@ function marks() {
   paintGrade({ questionGraded: n === exams.length && n > 0, questionStarted: n > 0 });
   $("holdText").innerHTML = `You have <b>${esc(Q[held].name)}</b>: ${n} of ${exams.length} graded. No one else can open it until you hand it back. Every grade is saved as you go.` + keptNote(held);
   exams.forEach((ex, j) => { const g = grades[ex] || { items: [] }, c = $("c" + j); if (!c) return;
-    const sc = rubScore(rub, g.items); $("sc" + j).textContent = sc == null ? "–" : sc;
+    const sc = rubScore(rub, g.items); $("sc" + j).textContent = sc == null ? (takesOff(rub) ? Q[held].points : "–") : sc; c.classList.toggle("untouched", sc == null);      // untouched, a rubric that takes off stands at full marks
     c.classList.toggle("graded", sc != null);
     if (sc != null && g.how === "by_hand") c.setAttribute("data-graded-by", "you"); else c.removeAttribute("data-graded-by");   // G5: graded by you, never touched
     const sug = aiShown() && sugg(ai[ex]) && !unsure(ai[ex]) ? (ai[ex].met.length ? ai[ex].met : ["none"]) : [];
-    c.querySelectorAll("[data-it]").forEach(b => { b.classList.toggle("on", g.items.includes(b.dataset.it)); b.classList.toggle("sug", sug.includes(b.dataset.it)); }); });
+    c.querySelectorAll("[data-it]").forEach(b => { b.classList.toggle("on", g.items.includes(b.dataset.it)); b.setAttribute("aria-pressed", g.items.includes(b.dataset.it)); b.classList.toggle("sug", sug.includes(b.dataset.it)); }); });
+  gsPaint();
 }
 function select(j, scroll = true) {
   sel = Math.max(0, Math.min(exams.length - 1, j));
-  document.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", +c.dataset.j === sel));
-  if (scroll) $("c" + sel).scrollIntoView({ block: "nearest", behavior: "smooth" });
+  document.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", +c.dataset.j === sel)); gsPaint();
+  const c = $("c" + sel); if (scroll) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (!c.contains(document.activeElement)) c.focus({ preventScroll: true });      // the keys act on the answer that has the focus
 }
-// "Nothing worth credit" (none) and the other items exclude each other; keys no longer in the rubric (an earlier version's) are dropped
+// "Nothing worth credit" (none), "Zero" and the other items exclude each other; keys no longer in the rubric (an earlier version's) are dropped
 function toggle(j, id) {
   const g = grades[exams[j]] || { items: [], comment: "" }, live = new Set(rub.items.map(it => it.id));
+  if (takesOff(rub)) live.add(ZERO);
   let cur = g.items.filter(x => live.has(x));
   if (cur.includes(id)) cur = cur.filter(x => x !== id);
-  else cur = id === "none" ? ["none"] : [...cur.filter(x => x !== "none"), id];
+  else cur = id === "none" || id === ZERO ? [id] : [...cur.filter(x => x !== "none" && x !== ZERO), id];
   set(j, cur);
 }
 async function set(j, items, comment, quiet, how = "by_hand") {
@@ -1469,7 +1567,9 @@ async function set(j, items, comment, quiet, how = "by_hand") {
 }
 document.addEventListener("keydown", e => {
   if ($("v3").classList.contains("hide") || (e.target.tagName === "INPUT" && e.target.type !== "checkbox") || !Object.keys(crops).length) return;
-  const b = Q[held];
+  // the keys act only while an answer has the focus (WCAG 2.1.4), and never take Enter from a button or a link (2.1.1)
+  const at = e.target.closest(".card, #gs"); if (e.ctrlKey || e.metaKey || e.altKey || (e.target !== document.body && !at) || (e.key === "Enter" && e.target.closest("button, a, summary, img"))) return;
+  if (/^[1-9aA]$/.test(e.key) && !e.target.closest(".card")) return;
   if (e.key === "ArrowRight" || e.key === "Enter") { select(sel + 1); e.preventDefault(); }
   else if (e.key === "ArrowLeft") { select(sel - 1); e.preventDefault(); }
   else if (/^[1-9]$/.test(e.key) && rub.items[+e.key - 1]) { toggle(sel, rub.items[+e.key - 1].id); e.preventDefault(); }
@@ -1531,8 +1631,8 @@ function rRows() {
   const e = rEdit, b = Q[e.i];
   $("rPtsHead").textContent = e.mode === "add" ? "Points (a minus number takes off)" : "Takes off (points)";
   $("rRows").innerHTML = e.items.map((it, k) => `<tr><td>${k < 9 ? k + 1 : ""}</td>
-    <td><input type="text" data-rt="${k}" value="${esc(it.text)}" placeholder="type it here, for example: correct formula for the field"></td>
-    <td><input type="number" step="0.5" data-rp="${k}" value="${esc(it.pts)}" placeholder="points"></td>
+    <td><input type="text" data-rt="${k}" aria-label="Item ${k + 1}: what it says" value="${esc(it.text)}" placeholder="type it here, for example: correct formula for the field"></td>
+    <td><input type="number" step="0.5" data-rp="${k}" aria-label="Item ${k + 1}: points" value="${esc(it.pts)}" placeholder="points"></td>
     <td class="muted">${e.used[it.id] ? e.used[it.id] + " answer" + (e.used[it.id] === 1 ? "" : "s") : ""}</td>
     <td><button class="small quiet" data-rx="${k}">Remove</button></td></tr>`).join("") +
     `<tr class="muted"><td>${e.items.length < 9 ? e.items.length + 1 : ""}</td><td>${e.mode === "add" ? "Nothing worth credit: the answer scores 0" : "Nothing to take off: full marks"} <span class="muted">(always there, so every answer can be marked)</span></td><td>0</td><td>${e.used.none ? e.used.none + " answer" + (e.used.none === 1 ? "" : "s") : ""}</td><td></td></tr>`;
@@ -1865,7 +1965,9 @@ $("rBack").onclick = () => rLeave(`Nothing was changed in the rubric for ${esc(Q
 $("handBack").onclick = async () => {
   if (held === null) return;      // pressed twice: handed back already
   const i = held, name = Q[i].name; opening++; openFor = null;     // an opening still loading its answers stops (F13)
-  await writing; clearInterval(beatTimer); await dropClaim(i);
+  await writing; if (LEFT.has(i)) await (writing = writing.then(() => writeLines(i)).then(() => { UNSAVED.drop(i); gsBad(""); }, e => gsBad(e)));      // one more try before the question is let go
+  if (LEFT.has(i)) { openFor = i; return; }      // not saved: the question and its grades stay on the screen, and the page says why
+  clearInterval(beatTimer); await dropClaim(i);
   log(`${name}: handed back`); held = null; crops = {};
   board(`<span class="ok">${esc(name)} handed back; your grades are saved.</span>`);
 };
@@ -1892,12 +1994,15 @@ $("aiOn").onchange = () => { try { localStorage.setItem("gl-ai", $("aiOn").check
 try { $("readFirst").checked = localStorage.getItem("gl-readfirst") !== "0"; } catch (e) {}
 $("readFirst").onchange = () => { try { localStorage.setItem("gl-readfirst", $("readFirst").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
 $("readOn").onchange = () => { try { localStorage.setItem("gl-read", $("readOn").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
-$("zoom").onclick = () => $("zoom").classList.add("hide");
+let zoomBack = null;      // the picture the full screen was opened from, with the keyboard
+$("zoom").onclick = () => { $("zoom").classList.add("hide"); if (zoomBack && zoomBack.isConnected) zoomBack.focus(); zoomBack = null; };
+$("zoom").onkeydown = e => { if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); e.stopPropagation(); $("zoom").onclick(); } };
 const setCols = n => { document.documentElement.style.setProperty('--cols', n); try { localStorage.setItem('gl-cols', n); } catch (e) {} };
 document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => setCols(+b.dataset.size));
 try { setCols(+(localStorage.getItem('gl-cols') || 2)); } catch (e) { setCols(2); }
 </script>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>
 </html>

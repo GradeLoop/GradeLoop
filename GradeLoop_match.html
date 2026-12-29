@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Name kept exams</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#name-kept-exams" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Name kept exams</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#name-kept-exams" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <p class="lead">Name each exam GradeLoop could not match to a student. <b>Read its front page and pick the student.</b></p>
 <p class="muted">Sort and match keeps an exam when it cannot tell whose it is. Here you look at its front page and name the student. Until you do, the exam is graded with the others but not returned.</p>
@@ -86,12 +86,12 @@ async function render() {
     html += `<div class="card" id="c${j}"><b>${esc(ex)}</b> <span class="muted">bubbled number as read: ${esc(partial || "(none)")}</span>
       <div class="youdo" data-auto id="yd${j}">Read the handwritten name and number on the front page below (click it to see it at full size). Then <b>click the student it matches</b>, or type part of the name or number, and press <b>Confirm</b>.</div>
       <div class="near" id="near${j}"></div>
-      <div class="row"><input type="text" id="sid${j}" placeholder="part of the name or number" autocomplete="off"> <span id="who${j}" class="muted"></span></div>
+      <div class="row"><input type="text" id="sid${j}" aria-label="Student name or number for exam ${esc(ex)}" placeholder="part of the name or number" autocomplete="off"> <span id="who${j}" class="muted"></span></div>
       <div class="near" id="hits${j}"></div>
       <div class="row"><button id="ok${j}" data-req="okKept">Confirm</button><button class="quiet" id="later${j}">Leave for later</button><button class="quiet" id="offbtn${j}">Not on the class list</button></div>
       <div id="off${j}" class="hide" style="margin:8px 0">
         <div class="muted">For a student who is not on this quarter's class list (for example, finishing an incomplete). Type the name and student ID as written on the front page. The exam stays with you, the instructor: it is not graded or returned with the others.</div>
-        <div class="row">Name: <input type="text" id="offn${j}" autocomplete="off"> Student ID: <input type="text" id="offs${j}" autocomplete="off" inputmode="numeric"></div>
+        <div class="row">Name: <input type="text" id="offn${j}" aria-label="Name" autocomplete="off"> Student ID: <input type="text" id="offs${j}" aria-label="Student ID" autocomplete="off" inputmode="numeric"></div>
         <div class="row"><button id="offok${j}">Confirm: this student, not on the class list</button> <span id="offmsg${j}"></span></div>
       </div>
       <img class="front" id="img${j}" alt="front page of ${esc(ex)}">
@@ -106,7 +106,7 @@ async function render() {
       const fh = await (await idDir.getDirectoryHandle("fronts")).getFileHandle(ex + ".png");
       $("img" + j).src = URL.createObjectURL(await fh.getFile());
     } catch (e) { $("img" + j).replaceWith(Object.assign(document.createElement("p"), { className: "bad", textContent: "No saved front page for this exam: look at the paper booklet." })); }
-    if ($("img" + j)) $("img" + j).onclick = e => e.target.classList.toggle("full");
+    if ($("img" + j)) { const im = $("img" + j); im.onclick = () => GLW.pressable(im, `Front page of ${ex}: show it larger`, im.classList.toggle("full")); GLW.pressable(im, `Front page of ${ex}: show it larger`, false); }
     const near = nearest(r[1] || "");
     $("near" + j).innerHTML = near.length ? `<span class="muted">Closest on the class list, not yet matched: click to choose</span><br>` + near.map(s => `<button class="quiet" data-sid="${esc(s.sid)}">${esc(s.sid)} ${esc(s.name)}</button>`).join("") : "";
     $("near" + j).querySelectorAll("[data-sid]").forEach(b => b.onclick = () => { $("sid" + j).value = b.dataset.sid; check(j); });
@@ -165,6 +165,7 @@ async function confirm_(j) {
 }
 </script>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>
 </html>

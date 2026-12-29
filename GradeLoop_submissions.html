@@ -21,10 +21,11 @@
   /* Let in green, Keep out plain with a red outline, well apart (ruling of 26 December, item 5) */
   button.letin:not([aria-disabled="true"]) { background:var(--ok); border-color:var(--ok); color:#fff; } button.keepout { margin-left:56px; } button.keepout:not([aria-disabled="true"]) { background:transparent; border:2px solid var(--bad); color:var(--fg); }
   .reasons { display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin-top:10px; padding-left:12px; border-left:3px solid var(--line); } .reasons button { text-align:left; } .outrow { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; }
+  .letins { list-style:none; padding:0; margin:6px 0 0; } .letins li { margin:6px 0; } .letsaved { display:inline-block; background:var(--ok); color:var(--bg); font-weight:600; border-radius:8px; padding:3px 12px; font-size:14px; }
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Take in student files</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Take in student files</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <p class="lead" data-w="19 sentence"></p>
 <div id="wsBar"></div>
@@ -65,6 +66,7 @@
 <script src="gl_typeset.js"></script>
 <script src="gl_transform.js"></script>
 <script src="gl_intake.js"></script>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 <script src="gl_submissions.js"></script>
 <script src="gl_submission_pages.js"></script>
@@ -95,6 +97,8 @@ const WORDS = {
   "20 fourth": "Let in or keep out each held file.",
   "21 export": "Canvas's gradebook export (CSV)",
   "21 choose": "Choose the gradebook export",
+  "21 not csv": "This is not a CSV file. Choose the gradebook export you downloaded from Canvas.",
+  "21 class list": "Class list: {n}",
   "21 first": "Choose the gradebook export first. GradeLoop uses it only to match each file to a student.",
   "22": "These files carry no student numbers, because anonymous grading was on for this assignment in Canvas. Turn anonymous grading off, download again, and choose the new download.",
   "23 not published": "Nothing has been published for this assignment yet, so GradeLoop cannot tell which files belong to the assignment.",
@@ -138,7 +142,7 @@ const WORDS = {
   "27 ask again": "Ask to hand in again",
   "27 name first": "Enter your name first.",
   "27 reason first": "Give a reason first.",
-  "27 student first": "Choose the student first.",
+  "27 let in first": "Choose the student and the reason first.",
   "27 cannot let in": "Nothing in this file can be read, so the file can only be kept out.",
   "27 means student": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
   "27 means ending": "Let in: GradeLoop uses what can be read, and lists the answers it cannot place.",
@@ -180,6 +184,21 @@ const listOf = async dir => { const out = []; if (dir) for await (const [n, h] o
 const dirOr = async (dir, ...path) => { try { for (const p of path) dir = await dir.getDirectoryHandle(p); return dir; } catch (e) { return null; } };
 GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("work").classList.contains("hide"), onOpen: openAssignment });
 
+let chosenExport = null, chosenIn = null;      // the export chosen on this visit, and for which assignment
+// The transformer that makes a class list from the learning system's export: the check-in's own; null for another learning system
+async function classlister() {
+  const want = GLS.prefill("scan", CK).transformer; if (want === "") return null;
+  const L = await GLT.list(), x = L.find(t => t.file === want) || L[0]; if (!x) return null;
+  return { file: x.file, text: await (await fetch("transformers/" + x.file, { cache: "no-store" })).text() };
+}
+// classlist\classlist.csv from the export f, at once. A file that gives no student changes nothing, and the page says why.
+async function makeClassList(f, t) {
+  try {
+    const r = await GLT.run(await python(), t.file, t.text, ["classlist", "lms_export.csv", "-o", "classlist.csv"], { "lms_export.csv": await (await f.getFile()).text() }), out = r.outputs["classlist.csv"];
+    if (r.code !== 0 || !out || GLW.csvRows(new TextDecoder().decode(out)).filter(x => x.some(Boolean)).length < 2) throw new Error(r.out.trim().split("\n").pop() || "classlist.csv");
+    await GLW.writeFile(await sub(root, "classlist"), "classlist.csv", out); log(`classlist.csv made from ${f.name}`); return true;
+  } catch (e) { $("err").textContent = W("24 stopped", { why: reason(e) }); log("no class list from " + f.name + ": " + (e && e.message ? e.message : e)); return false; }
+}
 async function openAssignment(h) {
   root = h; exam = ASG = REC = exportFile = null; roster = new Map(); $("err").textContent = ""; $("choose").classList.add("hide"); $("result").classList.add("hide");
   CK = await GLW.checkin(h); if (CK && CK.persona && CK.persona.name) GLW.nameFromCheckin($("by"), CK.persona.name);
@@ -194,6 +213,10 @@ async function openAssignment(h) {
   else { ready = false; item(false, W("33 assignment"), W("23 not published")); }
   // the class list, and the learning system's export that joins its numbers to the students
   const cdir = await dirOr(root, "classlist"), csvs = (await listOf(cdir)).filter(([n]) => /\.csv$/i.test(n)), mine = csvs.find(([n]) => n.toLowerCase() === "classlist.csv"), others = csvs.filter(x => x !== mine).map(x => x[1]);
+  // Canvas's gradebook export makes the class list by itself: the one already in the folder, or the one chosen below (E178). The
+  // transformer box stays for another learning system, and for a folder with several files, where the person says which.
+  const canvas = await classlister();
+  if (!mine && canvas && others.length === 1 && await makeClassList(others[0], canvas)) return openAssignment(h);
   $("lmsIn").classList.toggle("hide", !!mine || !others.length);
   if (!mine && others.length) GLT.panel($("lmsInBox"), { kind: "classlist", key: exam ? exam.code : "", prefer: GLS.prefill("scan", CK).transformer, getPy: python,
     exports: async () => Promise.all(others.map(async x => ({ name: x.name, text: await (await x.getFile()).text() }))),
@@ -202,12 +225,14 @@ async function openAssignment(h) {
     const rows = GLW.csvRows(await (await mine[1].getFile()).text()), head = (rows[0] || []).map(x => x.trim().toLowerCase()), iS = head.indexOf("student_id"), iN = head.indexOf("name");
     if (iS >= 0 && iN >= 0) for (const r of rows.slice(1)) if ((r[iS] || "").trim() && (r[iN] || "").trim()) roster.set(r[iS].trim(), r[iN].trim());
   }
-  if (roster.size) item(true, "Class list", GLW.count(roster.size, "student")); else { ready = false; item(false, "Class list", "<code>classlist\\classlist.csv</code>"); }
-  if (others.length === 1) exportFile = others[0];
-  item(!!exportFile, W("21 export"), exportFile ? `<code>${esc(exportFile.name)}</code>` : `<button type="button" class="quiet small" id="pickExport">${esc(W("21 choose"))}</button>`);
+  if (roster.size) item(true, esc(W("21 class list", { n: GLW.count(roster.size, "student") })), ""); else { ready = false; item(false, "Class list", canvas ? "" : "<code>classlist\\classlist.csv</code>"); }
+  if (h === chosenIn && chosenExport) exportFile = chosenExport; else if (others.length === 1) exportFile = others[0];
+  item(!!exportFile, W("21 export"), exportFile ? `<code>${esc(exportFile.name)}</code> <button type="button" class="linkish" id="pickExport">${esc(W("21 choose"))}</button>` : `<button type="button" class="${roster.size ? "quiet small" : "small need"}" id="pickExport">${esc(W("21 choose"))}</button>`);
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide");
-  if ($("pickExport")) $("pickExport").onclick = async () => { const [f] = await GLW.pick("file", { id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }) || []; if (!f) return;
-    exportFile = f; $("pickExport").closest("li").innerHTML = `<span class="okmark">✓</span><b>${esc(W("21 export"))}</b><span><code>${esc(f.name)}</code></span>`; paint(); };
+  if ($("pickExport")) $("pickExport").onclick = async () => { const [f] = await GLW.pick("file", { id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }) || []; if (!f) return; $("err").textContent = "";
+    if (!/\.csv$/i.test(f.name)) { $("err").textContent = W("21 not csv"); return; }
+    if (canvas && !(await makeClassList(f, canvas))) return;
+    chosenExport = f; chosenIn = h; await openAssignment(h); };
   if (!ready) return;
   REC = (await readJSON(root, "identity", "submissions.json")) || { gradeloop_submissions: 1, takes: [], files: [] };
   $("choose").classList.remove("hide"); paint(); if (REC.files.length) { draw(); await typedBeside(); }
@@ -401,28 +426,34 @@ function draw() {
       <p>${esc(heldFor(at, spots.length))}</p>${spots.length ? `<ul>${spots.map(x => `<li class="file">${esc(spot(x))}</li>`).join("")}</ul>` : ""}
       ${at === "student" ? `<div class="row"><select data-sid aria-label="${esc(W("27 student"))}"><option value="">${esc(W("27 student"))}</option>${[...roster].map(([s, n]) => `<option value="${esc(s)}">${esc(n)} (${esc(s)})</option>`).join("")}</select></div>` : ""}
       <p class="muted">${esc(W(GLU.CANNOT_LET_IN.has(at) ? "27 cannot let in" : "27 means " + at))}</p>
+      ${GLU.CANNOT_LET_IN.has(at) ? "" : `<div class="row"><select data-whyin aria-label="${esc(W("27 let in"))}: ${esc(W("27 reason"))}"><option value="">${esc(W("27 reason"))}</option>${GLU.REASONS.let_in.map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("")}</select><input data-otherin class="hide" type="text" autocomplete="off" size="40" aria-label="${esc(W("27 reason"))}"></div>`}
       <div class="row">${GLU.CANNOT_LET_IN.has(at) ? "" : `<button class="letin" data-do="let_in">${esc(W("27 let in"))}</button>`}<button class="keepout" data-do="kept_out">${esc(W("27 keep out"))}</button></div>
       <div data-why class="hide"></div></div>`; }).join("");
   $("heldBox").querySelectorAll("[data-held]").forEach(card => {
     const f = REC.files[+card.dataset.held], sid = card.querySelector("[data-sid]"), box = card.querySelector("[data-why]");
-    const ready = () => card.querySelectorAll("[data-do]").forEach(b => { const why = !$("by").value.trim() ? W("27 name first") : b.dataset.do === "let_in" && sid && !sid.value ? W("27 student first") : ""; GLW.need(b, why ? "grey" : "", why); });
-    if (sid) sid.onchange = () => { box.classList.add("hide"); ready(); }; $("by").addEventListener("input", ready); ready();
-    // the button opens its own list of reasons; a reason picked saves the decision, and "Other" is typed first
+    const whyIn = card.querySelector("[data-whyin]"), otherIn = card.querySelector("[data-otherin]"), noReason = () => !whyIn.value || (whyIn.value === "other" && !otherIn.value.trim());
+    // Let in is grey until a student and a reason are chosen (1.5.2); a grey button says, pressed, what comes first
+    const ready = () => card.querySelectorAll("[data-do]").forEach(b => { const inn = b.dataset.do === "let_in", why = !$("by").value.trim() ? W("27 name first") : inn && ((sid && !sid.value) || noReason()) ? W("27 let in first") : ""; GLW.need(b, why ? "grey" : "", why); });
+    if (sid) sid.onchange = () => { box.classList.add("hide"); ready(); }; $("by").addEventListener("input", ready);
+    if (whyIn) { whyIn.onchange = () => { otherIn.classList.toggle("hide", whyIn.value !== "other"); if (whyIn.value === "other") otherIn.focus(); ready(); }; otherIn.oninput = ready; } ready();
+    // Let in saves the decision with the reason chosen above. Keep out opens its own list of reasons; a reason picked saves the decision, and "Other" is typed first
     card.querySelectorAll("[data-do]").forEach(b => b.onclick = () => { if (b.getAttribute("aria-disabled") === "true") return; const what = b.dataset.do, go = (pick, text) => decide(f, what, $("by").value, pick, text, sid ? sid.value : f.student_id);
+      if (what === "let_in") return go(whyIn.value, otherIn.value);
       box.className = "reasons"; box.dataset.for = what; box.innerHTML = `<b>${esc(W(what === "let_in" ? "27 let in" : "27 keep out"))}: ${esc(W("27 reason"))}</b>` + GLU.REASONS[what].map(([k, t]) => `<button type="button" class="small quiet" data-pick="${k}">${esc(t)}</button>`).join("");
       box.querySelectorAll("[data-pick]").forEach(x => x.onclick = () => { if (x.dataset.pick !== "other") return go(x.dataset.pick, "");
         if (box.querySelector("[data-reason]")) return; x.insertAdjacentHTML("afterend", `<div class="row"><input data-reason type="text" autocomplete="off" size="40" aria-label="${esc(W("27 reason"))}"><button type="button" class="small" data-save>${esc(W("27 save"))}</button></div>`);
         const t = box.querySelector("[data-reason]"), s = box.querySelector("[data-save]"), can = () => GLW.need(s, t.value.trim() ? "" : "grey", W("27 reason first")); t.oninput = can; can(); t.focus(); s.onclick = () => { if (t.value.trim()) return go("other", t.value); }; }); });
   });
   const again = GLU.handAgain(REC.files), out = of("kept_out");
-  $("outBox").innerHTML = (out.length ? `<div class="card" data-list="kept out"><b>${esc(W("25 out list"))} (${out.length})</b>${out.map(f => { const i = REC.files.indexOf(f), d = f.decisions.filter(x => x.what === "kept_out").at(-1) || {};
+  const letIn = of("let_in");      // each with the button's words in green: the decision is saved (1.5.2)
+  $("outBox").innerHTML = (letIn.length ? `<div class="card" data-list="let in list"><b>${esc(W("25 let in list"))} (${letIn.length})</b><ul class="letins">${letIn.map(f => { const d = f.decisions.filter(x => x.what === "let_in").at(-1) || {}; return `<li><span class="letsaved">✓ ${esc(W("27 let in"))}</span> <span class="file">${esc(who(f))}: ${esc(d.reason || "")}</span></li>`; }).join("")}</ul></div>` : "") + (out.length ? `<div class="card" data-list="kept out"><b>${esc(W("25 out list"))} (${out.length})</b>${out.map(f => { const i = REC.files.indexOf(f), d = f.decisions.filter(x => x.what === "kept_out").at(-1) || {};
       return `<p class="outrow" data-out="${i}"><span class="file">${esc(who(f) || f.file)}: ${esc(d.reason || "")}</span><button type="button" class="linkish hide" data-undo>${esc(W("27 undo"))}</button>${d.pick === "damaged" && !f.ask_again && f.student_id ? `<button type="button" class="linkish" data-ask>${esc(W("27 ask again"))}</button>` : ""}</p>`; }).join("")}</div>` : "")
     + (again.length ? `<div class="card" data-list="hand in again"><b>${esc(W("25 again list"))} (${again.length})</b><ul>${again.map(a => `<li class="file">${esc(roster.get(a.student_id) || a.student_id)}: ${esc(a.why)}${a.again ? ` (${esc(W("25 again done"))}, ${a.again})` : ""}</li>`).join("")}</ul></div>` : "");
   $("outBox").querySelectorAll("[data-out]").forEach(p => { const f = REC.files[+p.dataset.out]; p.querySelector("[data-undo]").onclick = () => undo(f, $("by").value); const a = p.querySelector("[data-ask]"); if (a) a.onclick = () => askAgain(f, $("by").value); });
   gradingBegun().then(b => { if (!b) $("outBox").querySelectorAll("[data-undo]").forEach(x => x.classList.remove("hide")); });
   const list = (key, rows) => rows.length ? `<details class="card" data-list="${key.slice(3)}"><summary>${esc(W(key))} (${rows.length})</summary><ul>${rows.map(r => `<li class="file">${esc(r)}</li>`).join("")}</ul></details>` : "";
   $("notes").innerHTML = list("28 being graded", of("not_used").filter(f => f.why === "being_graded").map(who)) + list("25 late list", inn.filter(f => f.late).map(who)) + list("29 short", inn.flatMap(f => f.short.map(s => W("29 short row", { number: f.number, unit: unit(s.unit), w: s.words, N: s.asked }))))
-    + list("25 typed unchecked", inn.filter(f => f.typed_unchecked).map(who)) + list("25 earlier version", inn.filter(f => f.earlier).map(f => `${who(f)}: ${f.version}`)) + list("25 let in list", of("let_in").map(who)) + list("25 dropped", inn.flatMap(f => f.dropped.map(d => `${f.number}: ${d.key || d.entry}`))) + list("25 no file list", gone.map(x => x[1]));
+    + list("25 typed unchecked", inn.filter(f => f.typed_unchecked).map(who)) + list("25 earlier version", inn.filter(f => f.earlier).map(f => `${who(f)}: ${f.version}`)) + list("25 dropped", inn.flatMap(f => f.dropped.map(d => `${f.number}: ${d.key || d.entry}`))) + list("25 no file list", gone.map(x => x[1]));
   if (GLW.aiOff(CK)) { const pt = GLW.stepPath(CK.services || {}, true, true, true), nx = pt[pt.indexOf("scan") + 1];      // E167: with AI off the next step is the path's, not Check for names
     document.querySelector('[data-w="32 done"]').textContent = W("32 done").replace("Next: Check for names. ", nx ? `Next: ${GLW.stepOf({ work: true }, nx).name}. ` : ""); }
   $("nextBox").classList.toggle("hide", !inn.length); if (inn.length) GLW.continueBar($("subNext"), root).then(() => { if (of("held").length && $("stepNext")) GLW.need($("stepNext"), ""); }); paint();      // not the next step while a file waits for a decision

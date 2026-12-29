@@ -4,7 +4,7 @@
 //
 //   QF1 a part: one line starts with its label, its words follow at once, its points stand once, at the side; no heading, no caption
 //   QF2 a question without parts: the same
-//   QF3 a question with parts: the words they share under the question's own label, with no total; no shared words, no line
+//   QF3 a question with parts: the words they share under the question's own label, with the question's total once at its side (E180); with one part only, no total
 //   QF4 an "(n points)" of the instructor's own stays in the words of a prepared exam, with no message; an Author exam is still stopped
 //   QF5 the student package: only the label and the points Bring in read come off a paragraph part
 //   QF6 an answer space over a page of a prepared exam is a stop, never a smaller box
@@ -36,7 +36,7 @@ const PARTS = HEAD + "## Question 1\nlabel: 1\n\nShared words.\n\n### (a)\nlabel
     const r = await print(PARTS, true), k = r.blocks || [];
     check("QF1 a part prints as one line, its label and then its words, with its points once at the side; no heading and no caption", k.length === 4 && J(k[2]) === J({ lines: ["7(a) Complete the exercise."], side: ["7 points"] }), J(r));
     check("QF2 a question without parts: the same", J(k[3]) === J({ lines: ["8 Stands alone."], side: ["4 points"] }), J(k[3]));
-    check("QF3 the words the parts share stand under the question's label, with no total; the first part follows on a line of its own", k[0] && J(k[0].lines) === J(["1 Shared words.", "1(a) First part (2 points for the sign)."]) && J(k[0].side) === J(["6 points"]), J(k[0]));
+    check("QF3 the words the parts share stand under the question's label, with its total once at the side; the first part follows, with its own on a line of its own", k[0] && J(k[0].lines) === J(["1 Shared words.", "1(a) First part (2 points for the sign)."]) && J(k[0].side) === J(["7 points", "6 points"]), J(k[0]));
     const author = await print(PARTS, false);
     check("QF4 the instructor's own \"(n points)\" stays in a prepared exam, a repeat at the end too, with no message; on the Author route the repeat is still a stop", k[1] && J(k[1]) === J({ lines: ["1(b) Second part. (1 point)"], side: ["1 point"] }) && author.problems.length === 1 && /repeats its points/.test(author.problems[0]), J([k[1], author.problems]));
     const big = PARTS.replace("answer space: 5 cm\n\nComplete", "answer space: 40 cm\n\nComplete"), b40 = await print(big, true);

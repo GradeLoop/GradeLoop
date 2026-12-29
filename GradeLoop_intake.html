@@ -17,9 +17,9 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Bring in your exam</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#typeset" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Bring in your exam</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#typeset" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
-<div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
+<div class="tasks" id="taskStrip" role="group" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 <div id="wsBar"></div>
 <p id="route" class="muted"></p>
 <div id="intakeNext" class="hide"></div>
@@ -30,7 +30,7 @@
   <h2>Your prepared folder</h2>
   <p class="lead">Choose the folder that holds your exam, solutions and rubric. <b>GradeLoop checks it and keeps a copy in this exam's folder.</b></p>
   <p class="muted">Go into the folder, then press <b>Select Folder</b>.</p>
-  <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button> <input type="file" id="zipPick" accept=".zip" class="hide"></div>
+  <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button> <input type="file" id="zipPick" accept=".zip" aria-label="A zip file" class="hide"></div>
   <p><button type="button" class="linkish" data-zip-pick>Or choose a zip GradeLoop gave you</button></p>
   <ol id="zipCheckFolder" class="hide"></ol>
   <p class="muted" data-gl-oneline>GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
@@ -42,6 +42,7 @@
 </section>
 
 <section id="sGate" data-gl-screen="intake-gate" class="hide">
+  <p class="gatelab">Gate 1: question PII check</p>
   <h2>Checking your folder</h2>
   <p class="lead" id="gateLead"></p>
   <div class="row" id="gateButtons"><button type="button" id="gateContinue" class="hide">Continue</button><button type="button" id="gateAgain">Check the folder again</button><button type="button" class="linkish hide" id="gateOther">Choose a different folder</button><button type="button" class="quiet" id="gateCopy">Copy the list for a chat assistant</button><span id="gateCopied" class="muted"></span></div>
@@ -407,23 +408,23 @@ async function refreshFrozen() {
 }
 function drawUnits() {
   if ($("unitsBody").querySelector("[data-typed]")) return;   // a value being typed is never wiped by a redraw; its own change redraws
-  const sel = (f, cur, opts) => `<select data-f="${f}">${opts.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+  const sel = (f, cur, opts, who = "") => `<select data-f="${f}"${who ? ` aria-label="${who}"` : ""}>${opts.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`).join("")}</select>`;
   $("labelsChoice").value = draft.labels;
   $("unitsDeep").classList.toggle("hide", !draft.deep); $("unitsDeep").textContent = draft.deep ? draft.deep.text : "";
   document.querySelectorAll(".aiCol").forEach(e => e.classList.toggle("hide", !showAi()));
   document.querySelectorAll("#sUnits [data-show-exam]").forEach(e => e.classList.toggle("hide", isWork())); document.querySelectorAll("#sUnits [data-show-work]").forEach(e => e.classList.toggle("hide", !isWork()));
   // an assignment's unit: its type, the words asked for and the images taken, in place of an answer space and a form
   const count = (u, f, on, top, name) => `<td>${on ? `<input type="number" min="1" max="${top}" step="1" data-f="${f}" value="${u[f] ?? ""}" aria-label="${name} for ${esc(u.name)}">` : ""}</td>`;
-  const workCells = u => `<td>${sel("arrives", u.arrives, [["typed", "Typed"], ["image", "An image"], ["typed_and_image", "Typed and image"]])}${u.arrives_set_by === "default" ? ' <span class="muted" data-defaulted-type>GradeLoop\'s value</span>' : ""}</td>
+  const workCells = u => `<td>${sel("arrives", u.arrives, [["typed", "Typed"], ["image", "An image"], ["typed_and_image", "Typed and image"]], "How the answer arrives for " + esc(u.name))}${u.arrives_set_by === "default" ? ' <span class="muted" data-defaulted-type>GradeLoop\'s value</span>' : ""}</td>
     ${count(u, "min_words", GLI.takesText(u.arrives), GLI.MAX.words, "Words")}${count(u, "max_images", GLI.takesImage(u.arrives), GLI.MAX.images, "Images")}
-    <td class="aiCol${showAi() ? "" : " hide"}">${GLI.takesText(u.arrives) ? `<label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> ` : ""}<span class="muted" data-line>${GLI.takesImage(u.arrives) ? "Image: graded by people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`;
+    <td class="aiCol${showAi() ? "" : " hide"}">${GLI.takesText(u.arrives) ? `<label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""} aria-label="AI may read ${esc(u.name)}"> AI</label> ` : ""}<span class="muted" data-line>${GLI.takesImage(u.arrives) ? "Image: graded by people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`;
   $("unitsBody").innerHTML = draft.units.map(u => `<tr data-unit="${u.n}" data-name="${esc(u.name)}" data-question="${esc(u.question)}" data-part="${esc(u.part || "")}" data-sub="${esc(u.sub || "")}"${u.level4 ? ` data-level4="${esc(u.level4)}"` : ""} data-label-generic="${esc(u.label_generic)}" data-label-as-written="${esc(u.label_as_written)}">
     <td><b>${M(u.label_generic)}</b></td><td>${M(u.label_as_written)}</td>
     <td><input type="number" min="0" step="any" data-f="points" value="${u.points ?? ""}" aria-label="Points for ${esc(u.name)}"></td>
     ${isWork() ? workCells(u) : `<td><input type="number" min="0" step="any" data-f="space_cm" value="${u.space_cm}"${u.space_defaulted ? " data-defaulted" : ""} aria-label="Answer space for ${esc(u.name)}">${u.space_defaulted ? ' <span class="muted">GradeLoop\'s value</span>' : ""}</td>
-    <td data-arrives="${u.arrives}">${u.arrives === "handwritten" ? "Handwritten" : sel("arrives", u.arrives, [["handwritten", "Handwritten"], [u.arrives, u.arrives === "image" ? "An image" : "Typed"]])}</td>
-    <td>${sel("form", u.form, [["written", "A written box"], ["mc", "Marks one choice" + (u.choices && u.choices.length ? " (" + u.choices.join(" ") + ")" : "")], ["draw_on_figure", "Draws on the figure" + (u.figure ? " " + u.figure : "")]])}</td>
-    <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""}> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`}`).join("");
+    <td data-arrives="${u.arrives}">${u.arrives === "handwritten" ? "Handwritten" : sel("arrives", u.arrives, [["handwritten", "Handwritten"], [u.arrives, u.arrives === "image" ? "An image" : "Typed"]], "How the answer arrives for " + esc(u.name))}</td>
+    <td>${sel("form", u.form, [["written", "A written box"], ["mc", "Marks one choice" + (u.choices && u.choices.length ? " (" + u.choices.join(" ") + ")" : "")], ["draw_on_figure", "Draws on the figure" + (u.figure ? " " + u.figure : "")]], "How the student answers for " + esc(u.name))}</td>
+    <td class="aiCol${showAi() ? "" : " hide"}"><label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""} aria-label="AI may read ${esc(u.name)}"> AI</label> <span class="muted" data-line>${u.arrives === "image" && !u.ai ? "An image answer starts as people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`}`).join("");
   const sum = draft.units.reduce((a, u) => a + (Number(u.points) || 0), 0);
   $("unitsTotal").textContent = `${GLW.count(draft.units.length, "answer unit")}, ${Math.round(sum * 1000) / 1000} points in all.`;
   $("unitsBody").querySelectorAll("input[type=number]").forEach(el => { el.oninput = () => el.setAttribute("data-typed", ""); el.onblur = () => el.removeAttribute("data-typed"); });
@@ -932,6 +933,7 @@ async function writeVersion(v) {
 }
 </script>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>
 </html>

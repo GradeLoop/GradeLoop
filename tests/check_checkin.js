@@ -90,11 +90,11 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && C.show.learningSystem(filled()) && !C.show.learningSystem(v(c => c.services.return = false)));
 
   // 3. Red until done; Next held while anything is red; Paper starts on Legal
-  const b0 = C.blank(), ui0 = {}, uiAll = { created: true, scans: true, classlist: true };
+  const b0 = C.blank(), ui0 = {}, uiAll = { created: true, scans: true };
   const keys = (c, pg, u) => C.reds(c, pg, u).map(x => x.key).join(",");
-  check("3a a new check-in: Name red on Persona, and the chat assistants (AI help with solutions and rubrics needs two, ruling of 16:52); the exam file, Create, students and extra copies red on Exam Profile; both Select this folder red on Before Scan in; Paper on Legal",
+  check("3a a new check-in: Name red on Persona, and the chat assistants (AI help with solutions and rubrics needs two, ruling of 16:52); the exam file, Create, students and extra copies red on Exam Profile; Select this folder red on Before Scan in, for the scans only: nothing asks about a class list (E178); Paper on Legal",
     keys(b0, "persona", ui0) === "persona.name,persona.chat_assistants" && keys(b0, "services", ui0) === "exam.kind" && keys(b0, "exam", ui0) === "exam.source,exam.printing.students,exam.printing.extra_copies,create" && keys({ ...b0, exam: { ...b0.exam, source: "author" } }, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
-    && keys(b0, "before", ui0) === "scans,classlist" && b0.exam.printing.paper === "legal" && !/<option value=""><\/option>/.test(page));
+    && keys(b0, "before", ui0) === "scans" && !/<b>The class list\.<\/b>|data-select="classlist"|locClass/.test(page) && b0.exam.printing.paper === "legal" && !/<option value=""><\/option>/.test(page));
   // 3a2 (André Knoesen, 18:36): 1.2's behaviour pinned. A check-in from before this release has no exam.source: it loads as
   // Author and an exam, shows exactly 1.2's reds on the exam page, and its agreement's AI line is 1.2's, word for word.
   { const old = JSON.parse(C.serialize(C.settle(C.blank()), { now: NOW })); delete old.exam.source; delete old.exam.kind; delete old.grading.ai_use;
@@ -166,8 +166,8 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("4d Select this folder: green for this exam's own folder, never for another folder of the same name or the other job's folder",
     await C.folderConfirmed(scans, scans) && !(await C.folderConfirmed(other, scans)) && !(await C.folderConfirmed(cls, scans)) && !(await C.folderConfirmed(null, scans))
     && /ui\[which\] = await GLC\.folderConfirmed\(got, want\)/.test(page) && /GLW\.pick\("folder", \{ startIn: want/.test(page));
-  check("4e Before Scan in: Select this folder replaces Copy this location and Open the folder; Got it, next held until both rows are green",
-    (page.match(/>Select this folder</g) || []).length === 2 && !/Copy this location|Open the folder/.test(page) && page.includes("A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b>"));
+  check("4e Before Scan in: Select this folder replaces Copy this location and Open the folder; Got it, next held until it is green",
+    (page.match(/>Select this folder</g) || []).length === 1 && !/Copy this location|Open the folder/.test(page) && page.includes("A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b>"));
 
   // 5. Graders: changed on purpose (E106). The check-in asks nothing about them; Who grades, on Bring in your exam, does
   const old14 = n => { const o = JSON.parse(C.serialize(filled(), { now: NOW })); o.grading.graders = { count: n, instructor_grades: true }; o.grading.graders_see = "reading"; return o; };
@@ -319,9 +319,8 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("F6 Instructions for students has left Your exam; the check-in no longer writes it, and a file that holds it keeps it on save",
     !/Instructions for students|e_ins|exam\.page2\.instructions/.test(page) && !("instructions" in C.blank().exam.page2) && !("instructions" in JSON.parse(C.serialize(filled(), { now: NOW })).exam.page2)
     && kept.exam.page2.instructions === "Show your work.");
-  check("F7 the line beside each Select this folder, word for word, with \"Add nothing now: just press Select Folder.\" in bold (H4)",
-    page.includes('<span class="muted">A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b></span>')
-    && page.includes('<span class="muted">A window opens at the class list folder. <b>Add nothing now: just press Select Folder.</b></span>'));
+  check("F7 the line beside Select this folder, word for word, with \"Add nothing now: just press Select Folder.\" in bold (H4)",
+    page.includes('<span class="muted">A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b></span>'));
   const fnBody = n => (page.match(new RegExp("async function " + n + "\\([^)]*\\) \\{[\\s\\S]*?\\n\\}")) || [""])[0];
   check("F8 the check-in hands its exam folder to the step pages: exam-folder set (and grade-package cleared) after Create, the format-only Create and opening an exam",
     /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\); await GLW\.DB\.set\("grade-package", null\); \}/.test(page)
@@ -364,10 +363,10 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && C.pageState(C.blank(), "exam", {}).state("exam.title") === "none");
 
   // 9. GradeLoop's own parts (rule 1), and the page's structure
-  check("9a the one header (addendum 5, C4): GradeLoop Check-in, the line, Help; no numbered step bar and no Home on the check-in (the board and its loop lead on)", /<header class="top"><h1 class="word">GradeLoop Check-in<\/h1><span class="links"><span class="muted">[^<]*<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(page)
+  check("9a the one header (addendum 5, C4): GradeLoop Check-in, the line, Help; no numbered step bar and no Home on the check-in (the board and its loop lead on)", /<header class="top"><h1 class="word">GradeLoop Check-in<\/h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(page)
     && !/<nav class="glsteps"/.test(page) && !/>Home</.test(page));
   check("9b gl_workspace.js's You do this boxes (red until done, green) driven by the page, its switch, its buttons and messages; no tick boxes kept in the browser",
-    (page.match(/class="youdo" data-auto/g) || []).length >= 3 && !/class="youdo"(?! data-auto)/.test(page) && /GLW\.done\(\$\("ydScans"\), st\.state\("scans"\) === "green"\)/.test(page) && /class="tog/.test(page)
+    (page.match(/class="youdo" data-auto/g) || []).length >= 2 && !/class="youdo"(?! data-auto)/.test(page) && /GLW\.done\(\$\("ydScans"\), st\.state\("scans"\) === "green"\)/.test(page) && /class="tog/.test(page)
     && /<script src="gl_workspace\.js"><\/script>/.test(page) && !/sessionStorage/.test(page)
     // 1.4 (E61): the browser keeps only the model list AI assistance fetched, read here; nothing else
     && (page.match(/localStorage\.[a-zA-Z]+\(/g) || []).length === (page.match(/localStorage\.getItem\("gradeloop\.models\." \+ v\)/g) || []).length);

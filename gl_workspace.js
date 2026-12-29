@@ -178,7 +178,7 @@
     const at = o.here || (S ? hereStep(S, path) : null), idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
     const order = STEPS.map(x => x.id);
     const drawn = x => !(S && S.noAi && (x.id === "names" || x.id === "reader"));      // E167: with AI off the loop leaves these two out
-    const pts = STEPS.filter(drawn).map(x => stepOf(S, x.id)).map(st => {
+    const pts = STEPS.filter(drawn).map(x => stepOf(S, x.id)).map((st, nth, all) => {
       const [x, y, r, lx0, ly0, anchor0, small0] = LOOP_AT[st.id], small = (S && S.work && LOOP_WORK_SMALL[st.id]) || small0, [lx, ly, anchor] = (st.name === BRING && LOOP_BRING_LABEL[mode]) || (mode === "step" && ((S && S.work && LOOP_WORK_LABEL[st.id]) || LOOP_STEP_LABEL[st.id])) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
       // an exam with no check-in has no path: every step on it, in the table's order (as 1.1)
       const j = path ? i : order.indexOf(st.id), k = path ? idx : at === "done" ? order.length : order.indexOf(at);
@@ -187,11 +187,13 @@
       const state = mode === "door" || noCheckin ? "lit" : !on ? "off" : !S ? "lit" : j < k ? "done" : j === k ? "next" : "later";
       const start = mode === "door" && st.id === "checkin", mine = (mode === "step" || mode === "mini") && st.id === o.page;
       const name = start ? "Start here" : st.name, link = mode !== "door" && on && st.page;
-      const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` + (state === "done" ? `<text class="n" x="${x}" y="${y}">✓</text>` : "") +
-        `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>` + (noCheckin ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">not used</text>` : small && mode !== "step" ? `<text class="d" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +   // G11: an exam made before the check-in
-        (mine ? `<text class="you" x="${lx}" y="${ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
-      return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc((S && S.work && LOOP_WORK_HOVER[st.id]) || LOOP_HOVER[st.id])}"${mine ? ' aria-current="page"' : ""}>` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
-        (link ? `<a href="${st.page}">${inner}</a>` : inner) + `</g>`;
+      const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` +
+        `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>`, beside = (state === "done" ? `<text class="n" aria-hidden="true" x="${x}" y="${y}">✓</text>` : "") + (noCheckin ? `<text class="d" aria-hidden="true" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">not used</text>` : small && mode !== "step" ? `<text class="d" aria-hidden="true" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +   // G11: an exam made before the check-in
+        (mine ? `<text class="you" aria-hidden="true" x="${lx}" y="${ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
+      // read as steps: each its name and where it stands, in words; the drawing itself is a list (E177)
+      const said = `Step ${nth + 1} of ${all.length}, ${name}${mine ? ": you are here" : ""}${noCheckin || state === "off" ? ": not used" : state === "done" ? ": done" : state === "next" ? ": next" : ""}${small && mode !== "step" && !noCheckin ? ": " + small : ""}`;
+      return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc((S && S.work && LOOP_WORK_HOVER[st.id]) || LOOP_HOVER[st.id])}" role="listitem" aria-label="${esc(said)}"${mine ? ' aria-current="page"' : ""}>` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
+        (link ? `<a href="${st.page}"><title>${esc(said)}</title>${inner}</a>` : inner) + beside + `</g>`;
     }).join("\n  ");
     const mid = mode === "door" ? `<b>Every exam or assignment starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
       : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
@@ -199,7 +201,7 @@
       : `<b>${loopName(S)}</b><span>${at === "done" ? doneLine(S) : "You are here: " + esc(stepOf(S, at).name)}</span>`;
     const title = STEPS.filter(drawn).map(x => stepOf(S, x.id).name).join(", then ") + ", and back to the students";
     const box = t => mode === "mini" ? t.replace('viewBox="-150 -44 1110 464"', 'viewBox="36 12 790 366"') : t;   // the panel's small copy: no words, so the track fills it
-    return box(`<svg viewBox="-150 -44 1110 464" role="img" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
+    return box(`<svg viewBox="-150 -44 1110 464" role="list" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
   <path class="seg none" d="M200,60 L420,60"/>
   <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
   <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
@@ -207,9 +209,9 @@
   <path class="seg next" d="M70,190 A130,130 0 0 1 200,60"/>
   ${mode === "step" || mode === "mini" ? "" : `<defs><marker id="loopArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--names)"/></marker></defs>
   ${S && S.work ? "" : `<path class="fork" d="M652,33 C656,0 640,-14 600,-14 L170,-14 C60,-14 18,70 34,150 L42,170" marker-end="url(#loopArrow)"/>
-  <text class="mark" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>`}
-  <text class="mark" x="40" y="204" text-anchor="end">${S && S.work ? "graded assignments" : "graded exams"}</text>
-  <text class="mark" x="40" y="224" text-anchor="end">back to students</text>`}
+  <text class="mark" aria-hidden="true" x="420" y="-22" text-anchor="middle">or grade in Gradescope: upload files, with names; they go back to the students from there</text>`}
+  <text class="mark" aria-hidden="true" x="40" y="204" text-anchor="end">${S && S.work ? "graded assignments" : "graded exams"}</text>
+  <text class="mark" aria-hidden="true" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
   ${mode === "step" || mode === "mini" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
 </svg>`) + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>${S && S.work ? "numbers only, no names" : "booklet numbers only"}: what ${S && S.noAi ? "" : "the AI provider and "}assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
@@ -300,6 +302,9 @@
   // remembered from the old one (the browser's and this tab's, here and on Typeset) is forgotten, unless it lies inside the
   // new one. Another tab's own exam is never touched. The same folder again, or a first folder, forgets nothing. Returns
   // true when the folder is a different one. Root cause of F1: nothing but the remembered folder was ever offered.
+  // Where a folder is, as far as a page can know: from the exams folder down (the browser never tells a page the rest of the path)
+  async function shownPath(h, ...rest) { let up = [h.name]; const top = await raw.get("exams-parent").catch(() => null);
+    if (top) try { const p = await top.resolve(h); if (p) up = [top.name, ...p]; } catch (e) { /* the folder's own name */ } return [...up, ...rest].join("\\"); }
   async function insideFolder(parent, h) { try { return (await parent.resolve(h)) !== null; } catch (e) { return false; } }
   async function setExamsFolder(h) {
     const was = await raw.get("exams-parent"); let same = !was;
@@ -849,7 +854,7 @@
     const cl = await dirOf(ex, "classlist"), sc = await dirOf(ex, "scans");
     const clNames = cl ? (await names(cl)).map(([n]) => n) : [], hasList = clNames.some(n => n.toLowerCase() === "classlist.csv"), hasExport = !hasList && clNames.some(n => /\.csv$/i.test(n));
     const nCsv = hasList ? 1 : 0, nPdf = sc ? (await names(sc)).filter(([n]) => /\.pdf$/i.test(n)).length : 0;
-    if (S.work) add({ id: "inputs", step: "", you: true, href: PAGES.subs, done: nCsv > 0, title: "You: the class list", detail: "put the class list, or your learning system's gradebook export, in <code>classlist</code>" });
+    if (S.work) add({ id: "inputs", step: "", you: true, href: PAGES.subs, done: nCsv > 0, title: "You: the class list", detail: "choose the latest gradebook export from Canvas on Take in student files" });
     else add({ id: "inputs", step: "", you: true, href: PAGES.scan, done: nCsv > 0 && nPdf > 0,
       title: nCsv && !nPdf ? "You: scan the booklets" : !nCsv && nPdf ? "You: the class list" : "You: print, give the exam, scan the booklets",
       detail: nCsv && nPdf ? `class list and ${nPdf} scan file${nPdf === 1 ? "" : "s"} in the exam folder`
@@ -895,16 +900,17 @@
       // Root cause of F11: they were counted against every exam, so a question with any blank, held or people-only answer
       // could never be read in full, AI assistance was never done, and every Continue named it again after a full reading.
       const send = boxes[i].people_only ? [] : exams.filter(e => !keptOut(A[e]) && !blank.has(`${e}/${boxes[i].name}`)), nSend = send.length,
-        nRead = send.filter(e => A[e] && typeof A[e].reading === "string").length, nSugg = send.filter(e => A[e] && Array.isArray(A[e].met)).length;
+        nRead = typedBox(boxes[i]) ? nSend : send.filter(e => A[e] && typeof A[e].reading === "string").length,      // a typed answer is not read (E47 (4))
+         nSugg = send.filter(e => A[e] && Array.isArray(A[e].met)).length;
       const rf = await fileOf(g, "results", q + ".csv"); let nGraded = 0;
       if (rf) { lastResult = Math.max(lastResult, rf.lastModified); const last = {};
         for (const r of csvRows(await rf.text()).slice(1)) if (r[0]) last[r[0]] = (r[7] || "").split(" ").filter(Boolean);
-        const ids = new Set(rub && rub.items ? rub.items.map(it => it.id) : []);
+        const ids = new Set(rub && rub.items ? [...rub.items.map(it => it.id), "zero"] : []);      // zero: Grade's "Zero"
         nGraded = exams.filter(e => last[e] && last[e].some(id => ids.has(id))).length; }
       const who = asg[q] || "", pk = who ? made.filter(m => m.grader === who && m.questions.includes(q) && !m.replaced_by).pop() : null;
       const hasAns = !!(rub && String(rub.answer || "").trim()), hasItems = !!(rub && rub.items && rub.items.some(it => it.id !== "none" && String(it.text || "").trim()));
       const state = clash ? "draft the items again, in a different chat assistant" : !rub || !hasAns ? "no final answer yet" : rub.solved && !rub.solved.checked_by ? `final answer from ${rub.solved.chat || "a chat assistant"}: not yet checked` : !hasItems ? "final answer in; items to write or draft" : "items in: check and approve";
-      Qs.push({ q, name: boxes[i].name || q, ok, draft: !!rub && !ok, approvedNoAns: !!(rub && rub.status === "approved" && !ok && !clash), state, nSend, nRead, nSugg, nGraded, who, pk });
+      Qs.push({ q, name: boxes[i].name || q, typed: typedBox(boxes[i]), ok, draft: !!rub && !ok, approvedNoAns: !!(rub && rub.status === "approved" && !ok && !clash), state, nSend, nRead, nSugg, nGraded, who, pk });
     }
     const N = exams.length, Qn = Qs.length;
     // 3 Check for names: on unless the instructor switched it off (grading\ai\name_check.json)
@@ -916,11 +922,13 @@
     const readOn = kOn("reading"), suggOn = kOn("categorizing") || kOn("suggesting");
     // the ruling of 00:15 (G12: Suggest optional within the reader): the step is done once every sendable answer is
     // read; Suggest stays offered in the reader's table. With reading off, once every sendable answer is suggested.
-    const qDone = x => readOn ? x.nRead === x.nSend : (!suggOn || x.nSugg === x.nSend);
+    // A typed answer needs no reading (E47 (4)): the step is there for its suggestions, so it is done once they are made.
+    const qDone = x => x.typed ? !suggOn || x.nSugg === x.nSend : readOn ? x.nRead === x.nSend : (!suggOn || x.nSugg === x.nSend);
     const allRead = Qn && Qs.every(qDone);
     add({ id: "reader", step: "4", title: "AI assistance", optional: !(S.path && S.path.includes("reader")) || (N * Qn > 0 && Qs.every(x => x.nGraded === N)), href: PAGES.reader, done: !!allRead,
-      detail: !Qn ? "reads every answer, then suggests rubric items" : `${Qs.filter(x => x.nRead === x.nSend).length} of ${count(Qn, "question")} read, ${Qs.filter(x => x.nSugg === x.nSend).length} suggested`,
-      sub: Qs.map(x => ({ name: x.name, done: qDone(x), detail: `${x.nRead}/${x.nSend} read, ${x.nSugg}/${x.nSend} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
+      detail: !Qn ? "reads every answer, then suggests rubric items" : Qs.every(x => x.typed) ? `${Qs.filter(x => x.nSugg === x.nSend).length} of ${count(Qn, "question")} suggested`
+        : `${Qs.filter(x => !x.typed && x.nRead === x.nSend).length} of ${count(Qs.filter(x => !x.typed).length, "question")} read, ${Qs.filter(x => x.nSugg === x.nSend).length} suggested`,
+      sub: Qs.map(x => ({ name: x.name, done: qDone(x), detail: `${x.typed ? "" : `${x.nRead}/${x.nSend} read, `}${x.nSugg}/${x.nSend} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
     const noRub = Qs.filter(x => !x.ok);
     add({ id: "rubric", step: "5a", title: "Rubrics and final answers approved", href: PAGES.grade, done: Qn > 0 && !noRub.length,
       detail: !Qn ? "one for each question" : noRub.length ? `${Qn - noRub.length} of ${Qn} approved; still to do: ${noRub.map(x => esc(x.name)).join(", ")}` : Qn === 1 ? "approved" : `all ${Qn} approved`,
@@ -996,17 +1004,6 @@
     return `<ol class="glw-list">${stages.filter(st => !(S.work && st === "solutions") || has(st)).map(st => `<li class="glw-steph" data-gl-stage="${st}"${st === at ? ' data-gl-here="true"' : ""}>${esc(stageName(st, S))}</li>`
       + S.items.filter(it => !it.same && panelStage(it, path) === st).map(line).join("")).join("")}</ol>`;
   }
-  // The header's line, in one place (rulings of 20 December 2026, W2 and (b)): with no exam open (the door, Help, the
-  // check-in before an exam exists) the page's own line, HEADER_LINE; with an exam open, when the header also carries
-  // Where am I?, the shorter HEADER_LINE_EXAM, so the header stays one line. Each page's HTML holds HEADER_LINE
-  // (tests/check_step_pages.js checks it against this constant); a page with a line of its own (AI assistance) keeps it.
-  const HEADER_LINE = "Runs on this computer. Only AI assistance sends answers out, with no names.";
-  const HEADER_LINE_EXAM = "Only AI assistance sends answers out, with no names.";
-  function headerLine(examOpen) {
-    const el = BROWSER && document.querySelector("header.top .links > .muted");
-    if (!el || (el.textContent !== HEADER_LINE && el.textContent !== HEADER_LINE_EXAM)) return;
-    const want = examOpen ? HEADER_LINE_EXAM : HEADER_LINE; if (el.textContent !== want) el.textContent = want;
-  }
   // the button and the panel beside the page
   let whereOff = false, whereTimer = null, whereH = null;
   // The check-in shows Where am I? on every page (finding 10), for the exam it has open, and for none before one is open
@@ -1035,8 +1032,7 @@
     if (!btn || document.readyState === "loading") return;     // the page's other scripts come after this one, and the list needs them
     projDraw();
     const f = whereOff ? null : await whereFolder();
-    headerLine(!!f);   // an exam is open: the short line
-    const open = whereShow(!!f); if (!f) { whereGo = null; return; }
+    const open = whereShow(!!f && here() !== PAGES.grade); if (!f) { whereGo = null; return; }      // never on Grade: its right side is the grading status (E181); the steps at the top stay
     const body = pan.querySelector(".glw-body"), put = (el, html) => { if (el.dataset.drawn !== html) { el.dataset.drawn = html; el.innerHTML = html; } };   // drawn again only when it changed: a link in use keeps the focus
     if (f.closed) { btn.classList.remove("glw-dot"); whereGo = null; put(pan.querySelector(".glw-loop"), ""); whereButton();
       if (open) put(body, `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`);
@@ -1406,6 +1402,13 @@
   // page; the colours are .need, .isdone and [aria-disabled] in gl_style.css. state: "need" (red: required and possible now),
   // "isdone" (green: done), "part" (orange: started, not finished), "grey" (not possible yet: the button stays pressable, and the line beside it says why, at once: N19, 27 December 2026),
   // or "" (plain). A tick box is coloured on its label.
+  // A picture or a box that is pressed with the mouse, for the keyboard too: it takes the focus, says what it is, and Enter or Space
+  // presses it as a click does (WCAG 2.1.1). on: whether it is pressed in now, or undefined for one that only opens something.
+  function pressable(el, name, on) {
+    el.tabIndex = 0; el.setAttribute("role", "button"); if (name) el.setAttribute("aria-label", name); if (on !== undefined) el.setAttribute("aria-pressed", on ? "true" : "false");
+    if (el.dataset.pressable) return el; el.dataset.pressable = "1";
+    el.addEventListener("keydown", e => { if (e.target !== el || (e.key !== "Enter" && e.key !== " ")) return; e.preventDefault(); e.stopPropagation(); el.click(); }); return el;
+  }
   function need(el, state, why = "") {
     if (!el) return;
     const tick = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type), t = tick ? (el.closest("label") || el) : el;
@@ -1593,7 +1596,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES, HEADER_LINE, HEADER_LINE_EXAM, headerLine };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

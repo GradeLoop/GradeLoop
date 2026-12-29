@@ -12,8 +12,9 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop AI assistance</h1><span class="links"><span class="muted">Runs on this computer. Sends only the cut-out answers you confirm.</span><a href="help.html#ai-assistance" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop AI assistance</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#ai-assistance" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
+<p class="muted" id="sendsLine">Runs on this computer. Only AI assistance sends answers out, with no names. Sends only the cut-out answers you confirm.</p>
 
 <!-- 1 the grading folder -->
 <div id="notSaved" class="box hide"></div>
@@ -74,6 +75,7 @@
 
 <!-- 3 before sending: the prompt in full, what is sent, a look at the answers -->
 <section id="v3" class="hide" data-gl-screen="reader-confirm">
+  <p class="gatelab">Gate 4: send gate</p>
   <h2 id="cTitle"></h2>
   <p class="lead">Read what will be sent. <b>Tick the box, then press Send.</b></p>
   <div class="box" id="cWhat"></div>
@@ -155,8 +157,19 @@ const show = n => { [1, 2, 3, 4].forEach(k => $("v" + k).classList.toggle("hide"
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null, examFolder = null, SOL_OK = true;   // SOL_OK: the gate on Suggest (S4, narrowed by S6)   // examFolder: null when a grading folder is opened on its own
 const noun = () => exam && exam.kind && exam.kind !== "exam" ? "assignment" : "exam";     // homework or a lab, as Publish wrote it in exam.json
 const isWork = () => !!(exam && exam.kind && exam.kind !== "exam");   // homework or a lab, as Publish wrote it in exam.json
-// Read's prompt for an assignment's typed answer is its own file with its own SHA-256 (E144); every other box's is read.md
-const promptOf = (step, b) => step === "read" && /^typed\b/.test(b.answer_type || "") ? "read_typed" : step;
+// A typed answer is never sent to be read (E47 (4), R9): the student's own text is already here, in submissions\typed\<number>.json, written
+// when the file was taken in. Suggest sends that text where a handwritten answer's reading stands. { question: { number: text } }
+let TYPED = {};
+const isTyped = i => GLW.typedBox(Q[i]);
+const wordsOf = (i, ex) => isTyped(i) ? (TYPED[i] || {})[ex] : (AI[i].answers[ex] || {}).reading;      // what Suggest sends beside the picture; undefined: not here yet
+const hasWords = (i, ex) => typeof wordsOf(i, ex) === "string";
+async function typedLoad() {
+  TYPED = {}; const qs = Q.filter(b => isTyped(b.i)); if (!qs.length || !examFolder) return;
+  let d; try { d = await (await examFolder.getDirectoryHandle("submissions")).getDirectoryHandle("typed"); } catch (e) { return; }
+  for (const ex of exams) { const j = await readJSON(d, ex + ".json"), t = (j && j.text) || {}; for (const b of qs) if (typeof t[b.unit_id] === "string") (TYPED[b.i] = TYPED[b.i] || {})[ex] = t[b.unit_id]; }
+  // the check that follows a reading, an email address or a number shaped like a student ID, is made of the text itself, before anything is sent
+  for (const b of qs) { let n = 0; for (const ex of exams) { const a = AI[b.i].answers[ex], was = a && a.held; if (!a) continue; nameCheck(b.i, ex); if (a.held !== was) n++; } if (n) await saveAI(b.i).catch(e => log("NOT SAVED: " + e.message)); }
+}
 let AI = {}, RUB = {}, PROMPT = {}, job = null, stopping = false;
 
 // ---------------------------------------------------------------- files
@@ -210,10 +223,11 @@ async function openFolderNow(h, kind) {
     AI[b.i].answers = AI[b.i].answers || {};
     try { RUB[b.i] = await readJSON(await root.getDirectoryHandle("rubric"), qid(b.i) + ".json"); } catch (e) { RUB[b.i] = null; }
   }
-  for (const k of ["read", "read_typed", "suggest"]) {
+  for (const k of ["read", "suggest"]) {
     const t = await (await fetch(`prompts/${k}.md`, { cache: "no-store" })).text();
     PROMPT[k] = { text: t, sha: await sha256(t) };
   }
+  await typedLoad();
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${GLW.count(exams.length, noun())}, ${GLW.count(Q.length, "question")}.`;
   // the gate (S4, narrowed by S6): reading the handwriting runs at once; Suggest (AI assistance) waits for the approved solutions and rubrics
   { const G = await GLW.solutionsGate(examFolder); SOL_OK = G.ok; if (!G.ok) { $("err1").innerHTML = `<span class="muted"><b>Read</b> runs now. <b>Suggest</b> waits: ${esc(G.line)}</span>`; log("Suggest waits: " + G.line); } }
@@ -275,7 +289,7 @@ async function call(svc, system, content, max) {
   let wait = 2000;
   for (let attempt = 1; ; attempt++) {
     let r, txt = "";
-    try { r = await fetch(svc.url, { method: "POST", headers: svc.headers, body: JSON.stringify(svc.body(system, content, max)) }); txt = await r.text(); }
+    try { [r, txt] = await GLNET.sendingTo(svc.prov, async () => { const a = await fetch(svc.url, { method: "POST", headers: svc.headers, body: JSON.stringify(svc.body(system, content, max)) }); return [a, await a.text()]; }); }
     catch (e) { if (attempt >= 5) throw new Error("the AI provider could not be reached (" + e.message + "). Check the connection and that the AI provider allows calls from a browser."); await new Promise(res => setTimeout(res, wait)); wait *= 2; continue; }
     if (r.ok) { const j = JSON.parse(txt); return { text: (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""), usage: j.usage || {}, status: r.status, stop: j.stop_reason }; }
     if ((r.status === 429 || r.status >= 500) && attempt < 6) { const ra = +r.headers.get("retry-after"); await new Promise(res => setTimeout(res, ra > 0 && ra < 120 ? ra * 1000 : wait)); wait *= 2; continue; }
@@ -343,7 +357,8 @@ function bedrockProfiles(j) {
   const idOf = p => String((p && p.inferenceProfileId) || ((p && p.inferenceProfileArn) || "").split("inference-profile/")[1] || "").trim();
   return [...new Set(list.filter(p => p && String(p.status || "").toUpperCase() === "ACTIVE" && (!p.type || p.type === "SYSTEM_DEFINED")).map(idOf).filter(id => /^us\./.test(id)))];
 }
-async function fetchModels(svc) {
+const fetchModels = svc => GLNET.sendingTo(svc.prov, () => fetchModelsNow(svc));      // the model list is asked of the provider too
+async function fetchModelsNow(svc) {
   const key = keyFor(svc.prov);
   if (svc.prov === "anthropic") {
     const ids = []; let after = null;
@@ -390,9 +405,10 @@ const rubStamp = r => r ? (r.edited_at || r.approved_at || "") : "";
 // what this question needs next, in words: red while something is to do, green when done
 function nextStep(i, nr, ns, old) {
   const A = AI[i].answers, live = exams.filter(ex => !GLW.keptOut(A[ex]) && !BLANK.has(`${ex}/${Q[i].name}`)), n = live.length;   // an answer kept out, or a blank box, is not counted
-  nr = live.filter(ex => isRead(A[ex])).length; ns = live.filter(ex => isSugg(A[ex])).length;
+  nr = live.filter(ex => hasWords(i, ex)).length; ns = live.filter(ex => isSugg(A[ex])).length;
   const todo = t => `<span class="nexttodo">${t}</span>`;
   if (GATE && !COUNT().done) return todo(`<a href="GradeLoop_names.html">Check for names first</a>`);      // nothing is read before every answer is checked (N13)
+  if (nr < n && isTyped(i)) return todo(`Open <a href="GradeLoop_submissions.html">Take in student files</a> once, then come back`);
   if (nr < n) return todo(nr ? "Read the rest" : "Read it");
   if (!rubOk(i)) return todo(RUB[i] && RUB[i].status === "approved" ? `Add the final answer first (<a href="GradeLoop_grade.html">Grade</a>)` : `Write the rubric first (<a href="GradeLoop_grade.html">Grade</a>)`);
   if (ns < n || old) return todo(old ? "Suggest again" : "Suggest");
@@ -405,7 +421,7 @@ function table() {
     const A = AI[b.i].answers, nr = exams.filter(ex => isRead(A[ex])).length, ns = exams.filter(ex => isSugg(A[ex])).length;
     const old = ns && AI[b.i].suggest && AI[b.i].suggest.rubric !== rubStamp(RUB[b.i]);
     return `<tr><td><label><input type="checkbox" data-q="${b.i}" data-req="qTick"></label></td><td><b>${esc(b.name)}</b> <span class="muted">${b.points} pts</span></td>
-      <td class="${nr === exams.length ? "ok" : ""}">${nr}/${exams.length}</td>
+      <td class="${nr === exams.length || isTyped(b.i) ? "ok" : ""}">${isTyped(b.i) ? "typed: no reading needed" : `${nr}/${exams.length}`}</td>
       <td class="${ns === exams.length && !old ? "ok" : ""}">${ns}/${exams.length}${old ? ' <span class="warn">(rubric changed since; suggest again)</span>' : ""}</td>
       <td>${rubWord(b.i)}</td>
       <td>${nextStep(b.i, nr, ns, old)}</td></tr>`;
@@ -502,7 +518,7 @@ function planWork(step, qs, again) {
     const A = AI[i].answers;
     if (Q[i].people_only) { skipped.push(`${Q[i].name}: graded by people only: its answers are never sent to an AI provider`); continue; }
     // G4: reading is for handwritten answers only (an answer typed or given as an image is not read)
-    if (step === "read" && Q[i].arrives && Q[i].arrives !== "handwritten") { skipped.push(`${Q[i].name}: its answers are not handwritten, so they are not read`); continue; }
+    if (step === "read" && (isTyped(i) || (Q[i].arrives && Q[i].arrives !== "handwritten"))) { skipped.push(`${Q[i].name}: its answers are not handwritten, so they are not read`); continue; }
     if (step === "suggest" && !rubOk(i)) { skipped.push(`${Q[i].name}: the rubric is not ready (approved, with its final answer): finish it on the grading page`); continue; }
     for (const ex of exams) {
       const a = A[ex];
@@ -511,15 +527,16 @@ function planWork(step, qs, again) {
       if (a && a.held && !a.cleared) continue;   // held for a possible name: nothing about it is sent again, to Read or Suggest, until a person decides
       if (step === "read" && isRead(a) && !again) continue;
       if (step === "suggest") {
-        if (!isRead(a)) continue;
+        if (!hasWords(i, ex)) continue;
         if (isSugg(a) && !again && AI[i].suggest && AI[i].suggest.rubric === rubStamp(RUB[i])) continue;
       }
       work.push({ i, ex });
     }
     { const nh = exams.filter(ex => A[ex] && A[ex].held && !A[ex].cleared).length; heldN += nh;
       if (nh) skipped.push(`${Q[i].name}: ${GLW.count(nh, "answer")} held back for a possible name; clear them on the page before this one to include them`); }
-    if (step === "suggest") { const nu = exams.filter(ex => !isRead(A[ex])).length;
-      if (nu) skipped.push(`${Q[i].name}: ${GLW.count(nu, "answer")} not read yet`); }
+    if (step === "suggest") { const nu = exams.filter(ex => !hasWords(i, ex)).length;
+      if (nu && isTyped(i)) skipped.push(`${Q[i].name}: the typed text of ${GLW.count(nu, "answer")} is not here. Open Take in student files once, then come back`);
+      else if (nu) skipped.push(`${Q[i].name}: ${GLW.count(nu, "answer")} not read yet`); }
   }
   return { work, skipped, held: heldN };
 }
@@ -535,7 +552,7 @@ function drawWhat() {
     <p style="margin:0 0 6px"><b>Sent:</b> ${perQ}.</p>
     <p style="margin:0 0 6px" data-gl-stays><b>Stays on this computer:</b> ${stays.length ? stays.map(esc).join("; ") : "nothing else"}.</p>
     <p style="margin:0 0 6px" data-gl-cost><b>Estimated cost:</b> ${esc(cost)}.</p>
-    <p style="margin:0">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? "; its typed reading; the rubric" : ""}. No names, no ID numbers, no class list, ${isWork() ? "no submission numbers" : "no booklet numbers"}, no other answers.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
+    <p style="margin:0">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${step === "suggest" ? `; ${[...new Set(plan.qs.map(i => isTyped(i) ? "the student's own typed text" : "its typed reading"))].join(" or ")}; the rubric` : ""}. No names, no ID numbers, no class list, ${isWork() ? "no submission numbers" : "no booklet numbers"}, no other answers.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
 }
 // Dollars for one answer to each question, worked out before anything is sent: four characters to a token, a token for every
 // 750 pixels of an image, and a reply of usual length. The cost shown after the run is from what the provider counted.
@@ -544,8 +561,8 @@ async function costOf(pl) {
   const pixels = (w, h) => { const s = Math.min(1, LONG / Math.max(w, h)); return w * s * h * s / 750; };
   for (const i of pl.qs) {
     const b = Q[i], r = b.rect_mm, q = await questionImage(i), bm = q && await createImageBitmap(new Blob([q], { type: "image/jpeg" }));
-    const L = pl.work.filter(w => w.i === i).map(w => ((AI[i].answers[w.ex] || {}).reading || "").length), mean = pl.step === "suggest" && L.length ? L.reduce((a, x) => a + x, 0) / L.length : 0;
-    const tin = (PROMPT[promptOf(pl.step, b)].text.length + userText(pl.step, b, "", !!q).length + mean) / 4 + (bm ? pixels(bm.width, bm.height) : 0) + (r ? pixels((r[2] - r[0] + 4) * PX, (r[3] - r[1] + 4) * PX) : LONG);
+    const L = pl.work.filter(w => w.i === i).map(w => (wordsOf(i, w.ex) || "").length), mean = pl.step === "suggest" && L.length ? L.reduce((a, x) => a + x, 0) / L.length : 0;
+    const tin = (PROMPT[pl.step].text.length + userText(pl.step, b, "", !!q).length + mean) / 4 + (bm ? pixels(bm.width, bm.height) : 0) + (r ? pixels((r[2] - r[0] + 4) * PX, (r[3] - r[1] + 4) * PX) : LONG);
     if (bm) bm.close(); $of[i] = pl.runs * (tin * pr.input_per_mtok + (pl.step === "read" ? 150 : 260) * pr.output_per_mtok) / 1e6;
   }
   return $of;
@@ -574,10 +591,9 @@ async function prepare(step) {
     ...Q.filter(b => b.people_only).map(b => `graded by people only: ${b.name}`)];
   $("looks").innerHTML = ""; $("lookBox").open = false; looked = false;
   drawWhat(); { const pl = plan; costOf(pl).then(c => { pl.cost = c; if (plan === pl) drawWhat(); }, e => log("no estimate: " + (e.message || e))); }
-  const pk = [...new Set(plan.qs.map(i => promptOf(step, Q[i])))];   // an assignment may need both of Read's
-  $("cPrompt").textContent = pk.map(k => kindLine(step) + PROMPT[k].text).join("\n\n"); $("cSha").textContent = `(${pk.map(k => `prompts\\${k}.md, SHA-256 ${PROMPT[k].sha.slice(0, 12)}…`).join("; ")})`;
+  $("cPrompt").textContent = kindLine(step) + PROMPT[step].text; $("cSha").textContent = `(prompts\\${step}.md, SHA-256 ${PROMPT[step].sha.slice(0, 12)}…)`;
   const b = Q[plan.qs[0]];
-  $("cUser").textContent = userText(step, b, "(the typed reading of this answer)") + "\n\n[image: the question as printed]\n[image: one student's answer]";
+  $("cUser").textContent = userText(step, b, isTyped(b.i) ? "(the student's own typed text)" : "(the typed reading of this answer)") + "\n\n[image: the question as printed]\n[image: one student's answer]";
   $("cOk").checked = false; delete $("send").dataset.wait; GLW.done($("ydOk"), false); paintReader({ sent: false }); sendWhy(); show(3);
 }
 $("goRead").onclick = () => prepare("read");                // reading the handwriting evaluates nothing: it never waits for the rubric (S6)
@@ -598,7 +614,8 @@ $("lookBox").ontoggle = async () => {
       const tv = await answerView(i, w.ex); if (!tv) continue;
       const d = document.createElement("div"); d.className = "thumb"; d.dataset.q = i; d.dataset.ex = w.ex;
       d.innerHTML = `<img src="${tv.url}" alt="answer ${esc(w.ex)}"><div class="lab"><span>${esc(w.ex)}${tv.cut ? ` <span class="muted">${tv.cut === "blank" ? "(blank)" : "(trimmed)"}</span>` : ""}</span><span class="st">will be sent</span></div>`;
-      d.onclick = () => { d.classList.toggle("out"); d.querySelector(".st").textContent = d.classList.contains("out") ? "kept out" : "will be sent"; if (plan === pl) drawWhat(); };
+      d.onclick = () => { d.classList.toggle("out"); d.querySelector(".st").textContent = d.classList.contains("out") ? "kept out" : "will be sent"; GLW.pressable(d, `${Q[i].name}, ${w.ex}: keep this answer out`, d.classList.contains("out")); if (plan === pl) drawWhat(); };
+      GLW.pressable(d, `${Q[i].name}, ${w.ex}: keep this answer out`, false);
       $("th" + i).appendChild(d);
     }
   }
@@ -680,18 +697,18 @@ $("send").onclick = async () => {
   const save = () => { saving = saving.then(async () => { for (const i of [...dirty]) { const k = unsaved.get(i) || 0; dirty.delete(i); unsaved.set(i, 0);
     try { await saveAI(i); saved += k; } catch (e) { dirty.add(i); unsaved.set(i, unsaved.get(i) + k); throw e; } finally { tick(); } } }).catch(e => log("NOT SAVED: " + e.message)); return saving; };
   async function one({ i, ex }) {
-    const b = Q[i], qimg = await questionImage(i), u8 = await answerImage(i, ex), pk = promptOf(step, b), run = { ...run0, prompt: `prompts/${pk}.md`, prompt_sha256: PROMPT[pk].sha };
+    const b = Q[i], qimg = await questionImage(i), u8 = await answerImage(i, ex), run = { ...run0 };
     if (!u8) throw new Error(`${ex}: no answer image for ${b.name}`);
     const a = AI[i].answers[ex] || {};
     if (GATE && !GLW.checkedForNames(b, a)) throw new Error(`${ex}: not checked for names, so not sent`);      // the last look before a request, whatever let it into the plan
-    const text = userText(step, b, a.reading, !!qimg), content = [{ type: "text", text }];
+    const text = userText(step, b, wordsOf(i, ex), !!qimg), content = [{ type: "text", text }];
     if (qimg) content.push(imgPart(qimg)); content.push(imgPart(u8));
     const outs = [];
     for (let k = 0; k < runs; k++) {
-      const r = await call(svc, kindLine(step) + PROMPT[pk].text, content, step === "read" ? 4000 : 2000);
+      const r = await call(svc, kindLine(step) + PROMPT[step].text, content, step === "read" ? 4000 : 2000);
       tin += +(r.usage.input_tokens || 0); tout += +(r.usage.output_tokens || 0); outs.push(r);
       await callLog({ time: new Date().toISOString(), step, run: k + 1, question: b.name, exam_number: ex, name_check: GATE ? "on" : "off", name_checked_at: (a.local && a.local.at) || null, service: svc.prov, endpoint: svc.url, model: svc.model,
-        prompt_sha256: PROMPT[pk].sha, text_sent: text, question_image_sha256: qimg ? await sha256(qimg) : null, answer_image_sha256: await sha256(u8),
+        prompt_sha256: PROMPT[step].sha, text_sent: text, question_image_sha256: qimg ? await sha256(qimg) : null, answer_image_sha256: await sha256(u8),
         status: r.status, stop_reason: r.stop, input_tokens: r.usage.input_tokens, output_tokens: r.usage.output_tokens, reply: r.text });
     }
     if (step === "read") {
@@ -704,7 +721,8 @@ $("send").onclick = async () => {
       const s = outs.map(o => parseSuggest(o.text, RUB[i])), reasons = [...s[0].reasons];
       if (s.length > 1 && setKey(s[0].met) !== setKey(s[1].met)) reasons.push(`the two runs disagree: ${itemList(RUB[i], s[0].met)} in one, ${itemList(RUB[i], s[1].met)} in the other`);
       if (s.length > 1) reasons.push(...s[1].reasons.filter(r => !reasons.includes(r)));
-      reasons.push(...doubtWhy(a.reading_flags));
+      if (isTyped(i)) { if (reasons.some(r => /words addressed to/i.test(r))) { addressed++; log(`${b.name} ${ex}: ${DOUBT_WORDS}`); } }      // no reading of its own to flag them: Suggest's own review says it (E82)
+      else reasons.push(...doubtWhy(a.reading_flags));
       AI[i].answers[ex] = { ...a, met: s[0].met, verdicts: s[0].verdicts, needs_review: reasons.length > 0, review_reasons: reasons, suggested_at: new Date().toISOString() };
       if (reasons.length || s[0].verdicts.some(v => v.status === "partial")) unsureN++;
       AI[i].suggest = { ...run, rubric: rubStamp(RUB[i]), runs };
@@ -721,12 +739,12 @@ $("send").onclick = async () => {
       done++; tick(); save();      // after each answer: a page closed in the middle of a run loses as little as it can
     }
   }
-  tick(); log(`${step}: ${GLW.count(work.length, "answer")}, ${GLW.count(work.length * runs, "call")}, ${svc.label}, prompt SHA-256 ${[...new Set(work.map(w => PROMPT[promptOf(step, Q[w.i])].sha.slice(0, 12)))].join(" and ")}`);
+  tick(); log(`${step}: ${GLW.count(work.length, "answer")}, ${GLW.count(work.length * runs, "call")}, ${svc.label}, prompt SHA-256 ${PROMPT[step].sha.slice(0, 12)}`);
   await Promise.all(Array.from({ length: Math.min(PARALLEL, work.length) }, worker));
   await save();
   if (fatal) $("rErr").textContent = `Stopped: ${fatal.message}`;
   const lost = done - failed - saved;
-  const closing = () => `${step === "read" ? "Read" : "Suggested"}: ${saved} of ${GLW.count(work.length, "answer")}${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${done - failed - saved ? `, ${done - failed - saved} not saved` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.` : ""} The calls are listed in ai\\log\\${logName}.`;
+  const closing = () => `${step === "read" ? "Read" : "Suggested"}: ${saved} of ${GLW.count(work.length, "answer")}${failed ? `, ${failed} failed (they stay to do; send again to retry)` : ""}${done - failed - saved ? `, ${done - failed - saved} not saved` : ""}${stopping ? ", stopped by you" : ""}.${doubtful ? ` ${GLW.count(doubtful, "reading")} doubtful: the graders are told to grade those from the handwriting.${addressed ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""}${unsureN ? ` ${GLW.count(unsureN, "answer")} marked Unsure, with no suggestion.${addressed && step === "suggest" ? ` In ${addressed} of them ${DOUBT_WORDS}.` : ""}` : ""} The calls are listed in ai\\log\\${logName}.`;
   const msg = closing(); $("rText").textContent = msg; log(msg);
   if (lost) { UNSAVED.about(step === "read" ? ["reading", "readings"] : ["suggestion", "suggestions"], n => { saved += n; const t = closing(); $("rText").textContent = t; log(t); table(); GLW.where({}); paintReader({ [step === "read" ? "readDone" : "suggestDone"]: !failed && !fatal && saved === done }); });
     for (const i of dirty) UNSAVED.add(i, unsaved.get(i)); }
@@ -747,9 +765,10 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, IDNUM = /(?<![\d
 function nameCheck(i, ex) {
   const a = AI[i].answers[ex]; if (!a) return;
   const why = (a.local && a.local.found || []).map(GLW.sawWords);
-  if (isRead(a)) {
-  const t = a.reading.replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
-  if ((a.reading_flags || []).includes("identity") || MARK.test(a.reading)) why.push("the AI marked a name, ID or email");
+  const own = isTyped(i) ? wordsOf(i, ex) || "" : "", read = isRead(a) ? a.reading : "";      // a typed answer: the text itself, and a reading an earlier version made
+  if (own || isRead(a)) {
+  const t = (own + "\n" + read).replace(/\$[^$]*\$/g, " ");      // mathematics aside: an 8-digit number in an equation is not an ID
+  if ((a.reading_flags || []).includes("identity") || MARK.test(read)) why.push("the AI marked a name, ID or email");
   if (EMAIL.test(t)) why.push("an email address");
   if (IDNUM.test(t)) why.push("a number shaped like a student ID");
   }
@@ -782,5 +801,6 @@ function nameBox() {
 }
 window.addEventListener("beforeunload", e => { if (UNSAVED.count() || (!$("v4").classList.contains("hide") && $("rDone").classList.contains("hide"))) { e.preventDefault(); e.returnValue = ""; return; } $("key").value = ""; });   // calls in flight, or readings not saved: ask before leaving
 </script>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

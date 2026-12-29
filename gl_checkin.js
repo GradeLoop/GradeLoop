@@ -378,8 +378,8 @@
     return !!s && s === r && s !== ME && s !== EARLIER;
   }
   // Every red element on a page: missing answers, wrong answers, and the required buttons not yet pressed. ui: what
-  // only the page knows: { created } (Create pressed, or the exam folder already exists), { scans, classlist } (Select
-  // this folder confirmed the right folder). Next is available only when this list is empty (rule 6).
+  // only the page knows: { created } (Create pressed, or the exam folder already exists), { scans } (Select this
+  // folder confirmed the right folder). The check-in asks nothing about a class list (E178). Next is available only when this list is empty (rule 6).
   // ui.fileChosen: an exam file chosen and waiting to be copied by Create (exam.file is set by the copy). The exam folder
   // is the Create button's own red, so its name is not listed twice.
   // A refused save is red too (the Certifier's T6f): what rule 11 forbids (a key, a class-list name or ID, a full path
@@ -396,7 +396,6 @@
     if ((page === "exam" || page === "format") && !ui.created) out.push({ key: "create", text: "Register the exam" });
     if (page === "before") {
       if (!ui.scans) out.push({ key: "scans", text: "Select this folder: the scans" });
-      if (!ui.classlist) out.push({ key: "classlist", text: "Select this folder: the class list" });
     }
     return out;
   }
@@ -410,7 +409,7 @@
     const asks = new Set(REQUIRED.filter(([p, pg, , applies]) => pageOf(page).includes(pg) && applies(c)).map(([p]) => p));
     if (!ui.created) asks.delete("exam.folder_name");
     if (page === "exam" || page === "format") asks.add("create");
-    if (page === "before") { asks.add("scans"); asks.add("classlist"); }
+    if (page === "before") asks.add("scans");
     return { reds: R, next: R.length === 0, state: key => red.has(key) ? "red" : asks.has(key) ? "green" : "none" };
   }
   // The one line beside a held Next, and in the box that needs the change (N19): the first thing to do. A sentence is said as it is

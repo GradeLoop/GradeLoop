@@ -12,16 +12,16 @@
 </style>
 </head>
 <body>
-<header class="top"><h1 class="word">GradeLoop Typeset</h1><span class="links"><span class="muted">Runs on this computer. Only AI assistance sends answers out, with no names.</span><a href="help.html#typeset" target="_blank" rel="noopener">Help</a></span></header>
+<header class="top"><h1 class="word">GradeLoop Typeset</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#typeset" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
-<div class="tasks" id="taskStrip" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
+<div class="tasks" id="taskStrip" role="group" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 
 <section id="v1" data-gl-screen="print-folder" class="hide">
   <h2>Choose the exam folder</h2>
   <p class="lead">Choose this exam's folder. GradeLoop finds everything else in it.</p>
   <p class="muted"><b>New exam, with GradeLoop Author:</b> press the button below; in the window that opens, make a new folder for this exam (in Documents, never in a system folder such as AppData) and choose it. GradeLoop makes the folders it needs inside it, and everything for this exam stays in that one folder, through to Return: this is the <b>exam folder</b>, the only folder you ever choose. Every later step opens it by itself. Author takes you through each step, starting with your LLM chat assistant.</p>
   <p class="muted"><b>Or with your own exam pages:</b> the folder for this exam. Put your exam as a PDF in its <code>source</code> folder: your own questions, written in any tool, 8.5 x 13 in pages, nothing in the top 50 mm (it holds the page code) or within 10 mm of the other edges, every answer area a drawn rectangle at least 25 mm tall and 50 mm wide, and no front page of your own (GradeLoop adds it, with the page codes and the marks). Templates that follow these rules, for LaTeX and Word, are in the <code>templates</code> folder in the GradeLoop folder. Chrome asks once for permission to read and write in the folder.</p>
-  <button id="choose">Choose the exam folder</button> <button id="resume" class="hide" aria-disabled="true" data-why="Wait: GradeLoop is still loading its files."></button>
+  <button id="choose">Choose the exam folder</button> <button id="resume" class="hide" aria-disabled="true" data-why="Wait: GradeLoop is still loading its files.">Continue</button>
   <p id="err1" class="err"></p>
 </section>
 
@@ -37,7 +37,7 @@
   <div class="pages" id="aPages"></div>
   <div id="aApprove" class="hide">
     <p class="err hide" id="aPrinted"></p>
-    <div class="form" style="grid-template-columns:1fr"><div><label><b>Content checked by (your name):</b> every question word for word, the mathematics, the figures, the points and the box sizes.</label><input id="a_by" autocomplete="name"></div></div>
+    <div class="form" style="grid-template-columns:1fr"><div><label for="a_by"><b>Content checked by (your name):</b> every question word for word, the mathematics, the figures, the points and the box sizes.</label><input id="a_by" autocomplete="name"></div></div>
     <button id="aGo">Approve the content and continue</button>
   </div>
   <div id="aPaste" class="hide" style="margin:14px 0">
@@ -69,11 +69,11 @@
   </div>
   <h3>1. Exam details</h3>
   <div class="form">
-    <div><label>Exam title, as printed</label><input id="f_title"></div>
-    <div><label>Course, as the learning management system names it</label><input id="f_course"></div>
-    <div><label>Term</label><input id="f_term"></div>
-    <div><label>Exam code (letters and digits, up to 10; carried in every page code)</label><input id="f_code" maxlength="10"></div>
-    <div><label>Booklets to print (enrolled students plus spares)</label><input id="f_n" type="number" min="1" max="999"></div>
+    <div><label for="f_title">Exam title, as printed</label><input id="f_title"></div>
+    <div><label for="f_course">Course, as the learning management system names it</label><input id="f_course"></div>
+    <div><label for="f_term">Term</label><input id="f_term"></div>
+    <div><label for="f_code">Exam code (letters and digits, up to 10; carried in every page code)</label><input id="f_code" maxlength="10"></div>
+    <div><label for="f_n">Booklets to print (enrolled students plus spares)</label><input id="f_n" type="number" min="1" max="999"></div>
   </div>
   <p class="muted" id="tokHint"></p>
   <h3>2. Answer boxes</h3>
@@ -82,8 +82,8 @@
   <p class="muted" id="total"></p>
   <h3>3. Page 2 and the scratch page</h3>
   <div class="form" style="grid-template-columns:1fr">
-    <div><label>Instructions on page 2 (added by the instructor; leave empty for none)</label><textarea id="f_instr" rows="3"></textarea></div>
-    <div><label>Statement on page 2, signed by the student (the standard text; edit or replace it for this exam)</label><textarea id="f_statement" rows="6"></textarea></div>
+    <div><label for="f_instr">Instructions on page 2 (added by the instructor; leave empty for none)</label><textarea id="f_instr" rows="3"></textarea></div>
+    <div><label for="f_statement">Statement on page 2, signed by the student (the standard text; edit or replace it for this exam)</label><textarea id="f_statement" rows="6"></textarea></div>
     <div><label><input type="checkbox" id="f_scratch" checked style="width:auto"> Add a scratch page at the end (not graded)</label></div>
   </div>
   <p class="muted">The booklet: front page, page 2 (instructions, statement and signature, points table), your exam pages, your formula sheets (from <code>source\formula</code>), then the scratch page. Booklets are printed double-sided, so when the page count is odd a second scratch page is added: every page carries its code. Pages 1 and 2 carry the student's name and signature, so graders never see them.</p>
@@ -91,6 +91,7 @@
 </section>
 
 <section id="vQ" data-gl-screen="print-questions" class="hide">
+  <p class="gatelab">Gate 1: question PII check</p>
   <h2>Check the questions</h2>
   <p class="lead">Your chat assistant checks that no question asks students for personal information. <b>Paste its reply below; you confirm.</b></p>
   <p class="muted">A question that asks students for personal information (a name, an ID, an email address, a phone number, an address, or their health, family, money or where they live) puts that information into the answers. Before the print file is made, every question is checked: GradeLoop's rules first, then your own chat assistant, then you sign off on every question either check flags. <span id="qSource"></span></p>
@@ -108,7 +109,7 @@
     <h3>3. Your sign-off</h3>
     <p class="muted">Both checks side by side. For every flagged question, choose: <b>confirmed</b>, it asks for no personal information; <b>changed</b>, you will change it (then change it in your exam and press <b>Read the questions again</b>); or <b>keep the question, but never send its answers</b>: its answer boxes are graded by people only, and AI assistance never sends them.</p>
     <table><thead><tr><th>Item</th><th>First words</th><th>GradeLoop's rules</th><th>Chat assistant</th><th>Your decision</th></tr></thead><tbody id="qRows"></tbody></table>
-    <div class="form" style="grid-template-columns:1fr"><div><label><b>Questions checked by (your name):</b> every flagged question read and decided.</label><input id="q_by" autocomplete="name"></div></div>
+    <div class="form" style="grid-template-columns:1fr"><div><label for="q_by"><b>Questions checked by (your name):</b> every flagged question read and decided.</label><input id="q_by" autocomplete="name"></div></div>
     <p><button id="qSign">Sign off and save</button></p>
   </div>
   <p id="qStatus"></p>
@@ -121,7 +122,7 @@
   <p class="muted">Read every page. At the bottom, type your name and approve. The coloured labels show each box's wording, points and who grades it; they are on this proof only, not on the print file.</p>
   <p class="muted hide" data-gl-checked></p>
   <div class="pages" id="proof"></div>
-  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Print file approved by (your name):</b> every page above read, exactly as it will print.</label><input id="f_by" autocomplete="name"></div></div>
+  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label for="f_by"><b>Print file approved by (your name):</b> every page above read, exactly as it will print.</label><input id="f_by" autocomplete="name"></div></div>
   <p id="byStatus" class="err">Type your name above to approve.</p>
   <button id="approve">Approve and make the print file</button> <button id="back" class="quiet">Back to the boxes</button>
 </section>
@@ -140,7 +141,7 @@
   <p class="muted hide" data-gl-checked></p>
   <p id="pubBefore" class="hide" role="status"></p>
   <div class="pages" id="pubPages"></div>
-  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label><b>Your name, as the record of who published:</b></label><input id="p_by" autocomplete="name"></div></div>
+  <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label for="p_by"><b>Your name, as the record of who published:</b></label><input id="p_by" autocomplete="name"></div></div>
   <button id="publish">Publish the student file</button> <button id="pubBack" class="quiet">Back to choosing the folder</button>
   <p class="err hide" id="pubStop" role="alert"></p>
   <div id="pubDone" class="hide" role="status"><p id="pubSaid"></p><p id="pubNext"></p></div>
@@ -678,7 +679,6 @@ const GLA = (() => {
 
   // the blocks, in reading order, with the page-start rule of the prototype: each question starts a new page, except
   // multiple-choice questions that follow one another; a question's heading and stem stay with its first part
-  const SHOW_TOTAL = false;      // a question with parts: its total beside the shared words (E170, held for André Knoesen; interim: not shown)
   function blocks(R, ctx) {
     const out = []; let prevMC = false;
     // E170 (André Knoesen, 27 December 2026): the question just starts. Its label, then its words at once, and its points once, at the side.
@@ -697,7 +697,7 @@ const GLA = (() => {
           html: start(escH(p.printLabel || q.label || `Question ${q.qn}`), p.points, md(words, ctx)) + box });
         prevMC = isMC; continue;
       }
-      const total = q.parts.reduce((s, p) => s + p.points, 0);
+      const total = q.parts.length > 1 ? q.parts.reduce((s, p) => s + p.points, 0) : null;      // E180: once, on its first line; one part alone has its own points, the same number
       prevMC = false;
       q.parts.forEach((p, k) => {
         ctx.name = p.name;
@@ -707,7 +707,7 @@ const GLA = (() => {
         else box = answerBox(p, ctx);
         const nm = `${q.qn}(${p.label})`;
         // the words the parts share, under the question's own label; no words, no line
-        const shared = k === 0 ? (ctx.name = `Question ${q.qn}`, md(q.stem, ctx)) : "", head = shared || (k === 0 && SHOW_TOTAL) ? start(escH(q.label || `Question ${q.qn}`), SHOW_TOTAL ? total : null, shared) : "";
+        const shared = k === 0 ? (ctx.name = `Question ${q.qn}`, md(q.stem, ctx)) : "", head = shared || (k === 0 && total !== null) ? start(escH(q.label || `Question ${q.qn}`), total, shared) : "";
         ctx.name = p.name;
         out.push({ newPage: k === 0 && out.length > 0, gap: k === 0 ? 5 : 2.5, name: p.name, boxes: 1,
           html: head + start(escH(p.printLabel || (nm + " " + p.title).trim()), p.points, md(words, ctx)) + box });
@@ -977,7 +977,7 @@ async function drawPages(el, bytes, pages, pxPerMM, labels, offsetMM = 0, pageFi
       ctx.fillRect(L.x0 * pxPerMM, (L.y0 + offsetMM) * pxPerMM, w, 18); ctx.fillStyle = "#fff"; ctx.fillText(t, L.x0 * pxPerMM + 5, (L.y0 + offsetMM) * pxPerMM + 13);
     }
     c.title = "Click to enlarge; click again to shrink"; c.style.cursor = "zoom-in";
-    c.onclick = () => { const big = c.classList.toggle("big"); c.style.cursor = big ? "zoom-out" : "zoom-in"; };
+    c.onclick = () => { const big = c.classList.toggle("big"); c.style.cursor = big ? "zoom-out" : "zoom-in"; GLW.pressable(c, `Page ${i}: show it larger`, big); }; GLW.pressable(c, `Page ${i}: show it larger`, false);
     const fig = document.createElement("figure"); fig.appendChild(c);
     const cap = document.createElement("figcaption"); cap.textContent = "Page " + i; fig.appendChild(cap); el.appendChild(fig);
   }
@@ -1009,9 +1009,9 @@ async function prepare() {
   // the prepared-folder route: each box's people only is its unit's AI tick in the exam record, not changed here (section 2)
   if (INTAKE) boxes.forEach((b, j) => { const u = INTAKE.rec.units[j]; if (u) b.people = !u.ai; });
   $("rows").innerHTML = boxes.map((b, j) => `<tr><td>${j + 1}</td><td>${b.page}</td>
-    <td><input type="text" data-j="${j}" data-f="name" value="${esc(b.name)}"></td>
-    <td><input type="text" data-j="${j}" data-f="wording" value="${esc(b.wording || b.name)}"></td>
-    <td><input type="number" min="0" step="0.5" data-j="${j}" data-f="points" value="${b.points ?? 10}"></td>
+    <td><input type="text" data-j="${j}" data-f="name" aria-label="Name of box ${j + 1}" value="${esc(b.name)}"></td>
+    <td><input type="text" data-j="${j}" data-f="wording" aria-label="Wording of box ${j + 1}" value="${esc(b.wording || b.name)}"></td>
+    <td><input type="number" min="0" step="0.5" data-j="${j}" data-f="points" aria-label="Points of box ${j + 1}" value="${b.points ?? 10}"></td>
     <td><label><input type="checkbox" data-j="${j}" data-f="people" ${b.people ? "checked" : ""}${INTAKE ? " disabled" : ""}> people only</label>${b.drawn ? ' <span class="muted">(drawing inside)</span>' : ""}${INTAKE ? ' <a href="GradeLoop_intake.html" target="_blank" rel="noopener">change it on the answer units</a>' : ""}</td></tr>`).join("");   // A2: a drawing is information, never a decision
   const base = (authorDetails.title ? authorDetails.course + " " + authorDetails.title : srcName.replace(/\.pdf$/i, ""));   // GradeLoop Author's exam details, else the file name
   const fromCk = CK ? GLW.fill(CKV, ["f_title", "f_course", "f_term", "f_code", "f_n"]) : [];     // the check-in's answers first (addendum A1)
@@ -1609,7 +1609,7 @@ function offerAuthor() {
 }
 async function copyText(t, el) {
   try { await navigator.clipboard.writeText(t); el.innerHTML = `<span class="ok">Copied. Paste it into the chat.</span>`; }
-  catch (e) { el.innerHTML = `Select all the text below and copy it:<textarea rows="6" readonly>${esc(t)}</textarea>`; el.querySelector("textarea").select(); }
+  catch (e) { el.innerHTML = `Select all the text below and copy it:<textarea rows="6" readonly aria-label="The text to copy">${esc(t)}</textarea>`; el.querySelector("textarea").select(); }
 }
 function showPaste(head, open) {
   $("aPasteHead").textContent = head; $("aPasteMsg").textContent = ""; $("aPasteText").value = ""; PF.saved = false; paintReq();
@@ -1776,7 +1776,7 @@ async function author(adir) {
   const names = [...new Set(R.figures.map(f => f.split("/").pop()))];
   if (names.length) {
     $("aFigs").innerHTML = `<h3 id="aFigHead" style="margin:14px 0 4px">Figures</h3><p class="muted">Each figure as it will print. Check that every figure in your exam is here (chat assistants sometimes miss one). If any is wrong or missing, press <b>Check, redraw or add figures</b>: your exam is shown with every figure's rectangle, and you redraw the wrong ones.</p><div class="pages">`
-      + names.map(n => `<figure style="margin:0"><img src="${figs[n] || ""}" style="max-height:140px;max-width:220px;border:1px solid var(--line);background:#fff;display:block"><figcaption>${esc(n)}, ${esc(figQuestion("figures/" + n))}</figcaption></figure>`).join("")
+      + names.map(n => `<figure style="margin:0"><img src="${figs[n] || ""}" alt="Figure ${esc(n)}" style="max-height:140px;max-width:220px;border:1px solid var(--line);background:#fff;display:block"><figcaption>${esc(n)}, ${esc(figQuestion("figures/" + n))}</figcaption></figure>`).join("")
       + `</div><button class="quiet" id="aRedraw">Check, redraw or add figures</button>`;
     $("aRedraw").onclick = () => figureScreen();
   } else if (AU.pdfs.length) {
@@ -2107,6 +2107,7 @@ $("aGo").onclick = () => authorApprove();
 $("a_by").oninput = paintBy;
 </script>
 <footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>
 </html>

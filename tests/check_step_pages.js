@@ -211,9 +211,9 @@ const LATER = new Set();
   check("W3 a finished Print ends with Continue: Exam day, and Your board beside it (A4); Continue opens the next step's page on this exam",
     at === "examday" && GLW.STEP[at].name === "Exam day" && GLW.continueStep(at) === "scan" && /await GLW\.continueBar\(\$\("printNext"\), root\)/.test(p)
     && /Continue: " \+ esc\(n\.name\)/.test(read("gl_workspace.js")) && /class="boardlink">Your board<\/a>/.test(read("gl_workspace.js")));
-  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="muted">${pg === "reader" ? "Runs on this computer. Sends only the cut-out answers you confirm." : "Runs on this computer. Only AI assistance sends answers out, with no names."}</span><a href="help.html#`)
+  const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html`)
     || !h.includes('<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>')).map(([pg]) => pg);
-  check("W4 every step page's header line says what it sends, and its top bar opens Your board, not Home", !hdr.length, hdr.join(", "));
+  check("W4 every step page's header says that nothing is sent (E186), and its top bar opens Your board, not Home", !hdr.length, hdr.join(", "));
   const one = C.blank(); one.persona.name = "A. Instructor"; one.persona.chat_assistants = ["Claude"];
   const two = JSON.parse(JSON.stringify(one)); two.persona.chat_assistants = ["Claude", "Gemini"];
   const off = JSON.parse(JSON.stringify(one)); off.services.ai_rubrics = false;
@@ -229,9 +229,14 @@ const LATER = new Set();
     && read("CHANGELOG.md").indexOf("## 1.2, ") < read("CHANGELOG.md").indexOf("## 1.1, "));
   const SECTIONS = { print: ["v1", "vA", "v2", "v3", "vQ", "v4", "v5"], scan: ["v1", "v2", "v3", "v4"], names: ["v2"], reader: ["v2", "v3", "v4"], grade: ["v6", "v2", "v3", "v5"] };
   const noLead = [];
-  for (const [pg, secs] of Object.entries(SECTIONS)) for (const sec of secs) { const m = pages[pg].match(new RegExp(`<section id="${sec}"[^>]*>\\n(?:\\s*<h2[^>]*>.*?</h2>\\n)?\\s*<p class="lead">([^\\n]+)</p>`)); if (!m || !/<b>|\./.test(m[1])) noLead.push(pg + " " + sec); }
+  for (const [pg, secs] of Object.entries(SECTIONS)) for (const sec of secs) { const m = pages[pg].match(new RegExp(`<section id="${sec}"[^>]*>\\n(?:\\s*<p class="gatelab">[^\\n]*\\n|\\s*<details id="howTo"[^\\n]*\\n)?(?:\\s*<h2[^>]*>.*?</h2>\\n)?\\s*<p class="lead">([^\\n]+)</p>`)); if (!m || !/<b>|\./.test(m[1])) noLead.push(pg + " " + sec); }
   for (const pg of ["match", "ret"]) if (!/<\/nav>\n<p class="lead">/.test(pages[pg])) noLead.push(pg);
   check("W8 each step on a step page opens with one plain line: what it is for and what to do, the key instruction in bold (rule 4)", !noLead.length, noLead.join(", "));
+  // 1.5.2, item 4a: three gates are named, each at the top of its screen; no page names gate 2, 5 or 6. Item 3: Look them over is the red one.
+  { const all = fs.readdirSync(ROOT).filter(f => /^(GradeLoop_\w+|index)\.html$|^gl_\w+\.js$/.test(f)).flatMap(f => [...read(f).matchAll(/Gate \d[^<`"\n]*/g)].map(m => `${f}: ${m[0]}`)).sort();
+    check("W8b the gates' names are on their screens, word for word, and no other gate is named", JSON.stringify(all) === JSON.stringify(["GradeLoop_intake.html: Gate 1: question PII check", "GradeLoop_names.html: Gate 3: submission PII check", "GradeLoop_print.html: Gate 1: question PII check", "GradeLoop_reader.html: Gate 4: send gate"])
+      && /data-gl-screen="intake-gate"[^>]*>\n\s*<p class="gatelab">/.test(read("GradeLoop_intake.html")) && /<section id="vQ"[^>]*>\n\s*<p class="gatelab">/.test(read("GradeLoop_print.html")) && /<\/nav>\n<p class="gatelab">/.test(read("GradeLoop_names.html")) && /<section id="v3"[^>]*>\n\s*<p class="gatelab">/.test(read("GradeLoop_reader.html")), all.join(" | "));
+    check("W8c on the submission PII check, Look them over is the red button, always, and Go ahead without looking a plain one", /GLW\.need\(\$\("blankLook"\), "need"\); GLW\.need\(\$\("blankGo"\), ""\);/.test(read("GradeLoop_names.html")) && /<button type="button" class="quiet" id="blankGo">Go ahead without looking<\/button>/.test(read("GradeLoop_names.html"))); }
   const ck = read("GradeLoop_checkin.html");
   check("W9 the check-in accepts photos of a handwritten draft (JPEG, PNG, HEIC) and combines them into one PDF for Author; HEIC the browser cannot read is refused with what to do, the easiest fix first: email the photos to yourself (ruling of 21:03; addendum 4, B7)",
     [".jpg", ".jpeg", ".png", ".heic"].every(x => Object.values(C.EXAM_FILE_TYPES).flat().includes(x)) && C.isPhoto("IMG_0001.HEIC") && !C.isPhoto("exam.pdf")
@@ -404,11 +409,11 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // addendum 5, C4: one header and one width, in gl_style.css, on the door, the check-in, Help and every step page
 {
   const W = require(path.join(ROOT, "gl_workspace.js")), css = read("gl_style.css"), ws = read("gl_workspace.js");
-  const HDR = /<header class="top"><(h1|p) class="word">GradeLoop[^<]*<\/\1><span class="links"><span class="muted">Runs on this computer\. (Only AI assistance sends answers out, with no names\.|Sends only the cut-out answers you confirm\.)<\/span>(<a href="help\.html[^"]*" target="_blank" rel="noopener">Help<\/a>)?<\/span><\/header>/;
+  const HDR = /<header class="top"><(h1|p) class="word">GradeLoop[^<]*<\/\1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent<\/span>(<a href="help\.html[^"]*" target="_blank" rel="noopener">Help<\/a>)?<\/span><\/header>/;      // the label of E186
   const pages = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && f !== "about.html");
-  const bad = pages.filter(f => { const h = read(f), m = h.match(HDR); return !m || (h.match(/<header[\s>]/g) || []).length !== 1 || (f !== "help.html" && !m[3]) || (m[2] !== "Only AI assistance sends answers out, with no names." && f !== "GradeLoop_reader.html"); });
+  const bad = pages.filter(f => { const h = read(f), m = h.match(HDR); return !m || (h.match(/<header[\s>]/g) || []).length !== 1 || (f !== "help.html" && !m[2]); });
   const own = pages.filter(f => /(^|[\s,}])(header|\.top|\.word)[\s.{,:]/.test((read(f).match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1]));
-  check("C4a one header on every page: GradeLoop and the page, the line \"Runs on this computer. Only AI assistance sends answers out, with no names.\" (AI assistance says what it sends), Help in a new tab; its style in gl_style.css only",
+  check("C4a one header on every page: GradeLoop and the page, the label \"Working on this computer: nothing sent\", Help in a new tab; its style in gl_style.css only",
     !bad.length && !own.length && /header\.top \{ display:flex;[^}]*position:sticky; top:0;/.test(css) && /header\.top \.word \{ font-size:22px; font-weight:800;/.test(css), [...bad, ...own].join(", "));
   check("C4b Where am I? is docked at the right of the page, not in the header (E145); one width for every page (gl_style.css's body, 1100px)",
     /document\.body\.append\(pan, btn\);/.test(ws) && !/links\.appendChild\(btn\)/.test(ws) && /\nbody \{[^}]*max-width:1100px;/.test(css) && pages.every(f => !/--page-width|steppage/.test(read(f))));
@@ -552,16 +557,10 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("G3 no page or document of GradeLoop says it is approved, certified or reviewed by any institution or office, or that it meets, complies with or conforms to a standard or policy", files.length > 30 && !said.length, said.join(" | "));
 }
 
-// H1 (ruling (b), 20 December 2026): the header's line is in one place, GLW.HEADER_LINE; every page's HTML holds it as
-// written there (AI assistance keeps its own line); with an exam open GLW.headerLine puts the shorter HEADER_LINE_EXAM
-// (tests/check_header_fit.js measures it in a browser)
+// H1 (E186, 29 December 2026): the header's line gave its place to the label; the sentence itself stays in Help and on AI assistance
 {
-  const W = require(path.join(ROOT, "gl_workspace.js"));
-  const pagesH = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && f !== "about.html" && f !== "GradeLoop_reader.html");
-  const off = pagesH.filter(f => !read(f).includes(`<span class="muted">${W.HEADER_LINE}</span>`));
-  check("H1 every page's header line is GLW.HEADER_LINE, and the exam-open line is its second sentence alone",
-    W.HEADER_LINE === "Runs on this computer. Only AI assistance sends answers out, with no names." && W.HEADER_LINE_EXAM === "Only AI assistance sends answers out, with no names."
-    && W.HEADER_LINE.endsWith(" " + W.HEADER_LINE_EXAM) && !off.length && /const f = whereOff \? null : await whereFolder\(\);\s*headerLine\(!!f\);/.test(read("gl_workspace.js")), off.join(", "));
+  const LINE = "Runs on this computer. Only AI assistance sends answers out, with no names.", has = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && read(f).includes(LINE)).sort();
+  check("H1 \"Runs on this computer. Only AI assistance sends answers out, with no names.\" is on Help and on AI assistance, below the header, and on no other page", JSON.stringify(has) === '["GradeLoop_reader.html","help.html"]' && has.every(f => !/<header[\s\S]*Runs on this computer[\s\S]*<\/header>/.test(read(f))), has.join(", "));
 }
 
 // G7 (S6 order, 18 December 2026): no shipped document names a step by a number, or the old Home page (1.2's steps have
@@ -645,7 +644,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const typed = pages.flatMap(f => OWN.filter(n => read(f).includes(n)).map(n => `${f}: "${n}"`));
   check("O1b no page states a task's name of its own: the names come from gl_steps.js only", !typed.length, typed.join("; "));
   const pp = read("GradeLoop_print.html"), gp = read("GradeLoop_grade.html");
-  const holds = h => /<div class="tasks" id="taskStrip" aria-label="Your tasks"><\/div><p class="tasknow" id="taskNow"><\/p>/.test(h) && !/<div class="steps">/.test(h) && /GLS\.tasks\("/.test(h);
+  const holds = h => /<div class="tasks" id="taskStrip" role="group" aria-label="Your tasks"><\/div><p class="tasknow" id="taskNow"><\/p>/.test(h) && !/<div class="steps">/.test(h) && /GLS\.tasks\("/.test(h);
   check("O1c Typeset, and Grade: the strip and the line are empty places that GLS.tasks fills; no page draws its own", holds(pp) && holds(gp));
   // every screen has a task line: each section of Print is a task's screen or opens the page (NO_TASK); Author's three screens name theirs
   const known = page => new Set([...GLS.TASKS.filter(t => t.page === page).flatMap(t => t.screens), ...(GLS.NO_TASK[page] || [])]);
