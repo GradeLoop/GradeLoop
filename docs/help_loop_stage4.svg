@@ -11,15 +11,16 @@
 </style>
 <defs><marker id="head" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
 <rect x="-150" y="-66" width="990" height="470" fill="var(--bg)"/>
-<path class="seg none" d="M200,60 L420,60"/>
+<defs><marker id="loopHere" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+  <path class="seg none" d="M200,60 L420,60"/>
   <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
   <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
   <path class="seg names" d="M200,320 A130,130 0 0 1 70,190"/>
   <path class="seg next" d="M70,190 A130,130 0 0 1 200,60"/>
   <g class="st dim"><circle cx="88" cy="64" r="28"/><text class="t" x="88" y="20" text-anchor="middle">Check-in</text></g>
-  <g class="st dim"><circle cx="200" cy="60" r="28"/><text class="t" x="200" y="116" text-anchor="middle">Typeset</text></g>
-  <g class="st dim"><circle cx="420" cy="60" r="20"/><text class="t" x="420" y="108" text-anchor="middle">Exam day</text></g>
-  <g class="st dim"><circle cx="640" cy="60" r="28"/><text class="t" x="640" y="116" text-anchor="middle">Sort and match</text></g>
+  <g class="st dim"><circle cx="200" cy="60" r="28"/><text class="t" x="200" y="116" text-anchor="middle">Hand out</text></g>
+  <g class="st dim"><circle cx="420" cy="60" r="20"/><text class="t" x="420" y="108" text-anchor="middle">Submission</text></g>
+  <g class="st dim"><circle cx="640" cy="60" r="28"/><text class="t" x="640" y="116" text-anchor="middle">Take in</text></g>
   <g class="st dim"><circle cx="770" cy="190" r="28"/><text class="t" x="728" y="196" text-anchor="end">Check for names</text></g>
   <g class="st on"><circle cx="640" cy="320" r="28"/><text class="t" x="640" y="374" text-anchor="middle">AI assistance</text></g>
   <g class="st on"><circle cx="420" cy="320" r="28"/><text class="t" x="420" y="374" text-anchor="middle">Grade</text></g>

@@ -7,10 +7,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GradeLoop Check-in</title>
 <!--
-  GradeLoop: the check-in. Your exams (page 0), How can GradeLoop help with your exam? (the services), Persona, Student privacy, Exam
+  GradeLoop: the check-in. Assessments in GradeLoop (page 0), How can GradeLoop help with your exam? (the services), Persona, Student privacy, Exam
   Profile, Before Scan in, Grading Profile, the agreement and the board; and Welcome, What the protections do, Only
   format an exam, Change a few entries and Review changes. Writes checkin.json (format 2) and agreement.html into the
-  exam folder. Step: the check-in, before 1 Typeset. Invariants: 1, 4, 6 and 9. Every rule is in gl_checkin.js
+  assessment folder. Step: the check-in, before 1 Typeset. Invariants: 1, 4, 6 and 9. Every rule is in gl_checkin.js
   (GLC); this page draws and saves. Design of record: docs\CHECKIN_DESIGN_v2_2026-12-15.md.
   The look is GradeLoop's own (design v2, rule 1): the header, step bar, buttons, boxes and colours of the step pages
   (GradeLoop_names.html), the "You do this" boxes of gl_workspace.js (red until done, then green), and its switch.
@@ -71,19 +71,19 @@
 <!-- a) Nothing handed over from the door: the door's two buttons (coordinator's ruling 5 of 16 December, 12:55) -->
 <section id="v-welcome" data-view data-gl-screen="checkin-welcome">
   <h1 tabindex="-1">Welcome to GradeLoop.</h1>
-  <p>GradeLoop keeps each exam in its own folder, inside one folder for all your exams.</p>
-  <h2>Do you have a folder for your exams and assignments?</h2>
+  <p>GradeLoop keeps its own copy of each assessment in an assessment folder, inside GradeLoop's working folder.</p>
+  <h2>Do you already have GradeLoop's working folder?</h2>
   <div class="actions"><button id="bYes">Yes: open it</button><button class="quiet" id="bNo">No: help me make one</button></div>
-  <p class="muted">No: a window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.</p>
+  <p class="muted">No: a window opens at Documents. Press New folder, name it, for example GradeLoop working folder, then press Select Folder.</p>
   <p class="err" id="refuse" role="alert"></p>
   <p class="muted">Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.</p>
 </section>
 
-<!-- 0 Your exams (design 2a, section 2) -->
+<!-- 0 Assessments in GradeLoop (design 2a, section 2) -->
 <section id="v-which" data-view data-gl-screen="checkin-which">
-  <h1 tabindex="-1">Your exams and assignments</h1>
-  <p>Your exams and assignments are in <b id="parentName"></b> <button class="quiet small" id="bChangeParent">Change</button> <span class="err" id="changeRefuse" role="alert"></span></p>
-  <div class="actions"><button class="big" id="bNew">A new exam</button></div>
+  <h1 tabindex="-1">Assessments in GradeLoop</h1>
+  <p>GradeLoop's working folder is <b id="parentName"></b> <button class="quiet small" id="bChangeParent">Change</button> <span class="err" id="changeRefuse" role="alert"></span></p>
+  <div class="actions"><button class="big" id="bNew">Check in an assessment</button></div>
   <div id="examList" class="exams"></div>
   <details id="beforeBox" class="hide"><summary>Exams made before the check-in</summary><div id="beforeList" class="exams"></div></details>
   <div class="actions"><button class="quiet" id="bFormat">Only format an exam</button></div>
@@ -192,7 +192,7 @@
     <label for="e_due">Due date in Canvas</label><span><input type="date" id="e_due" data-p="exam.due"> <span class="muted">Not set yet? Leave it empty; you can set or change it on the board.</span></span>
   </div>
   <div class="box grid2">
-    <label for="e_folder">Exam folder</label><span><input type="text" id="e_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bCreate" data-req="create">Register the exam</button></span>
+    <label for="e_folder">Assessment folder</label><span><input type="text" id="e_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bCreate" data-req="create">Register the exam</button></span>
     <span></span><span class="err" id="eCreateMsg" role="alert"></span>
   </div>
   </div>
@@ -220,7 +220,7 @@
   <span class="essential">Essential</span>
   <h1 tabindex="-1">Before you run Scan in</h1>
   <p class="muted">One job for you. Scan in stops if the scans are missing, and GradeLoop cannot do it for you.</p>
-  <div class="youdo" data-auto id="ydScans"><b>The scans.</b> Your job, after the exam: put every scan in this folder, inside the exam folder. GradeLoop looks for scans here and nowhere else.
+  <div class="youdo" data-auto id="ydScans"><b>The scans.</b> Your job, after the exam: put every scan in this folder, inside the assessment folder. GradeLoop looks for scans here and nowhere else.
     <br><code id="locScans"></code><br><button class="small" data-select="scans" data-req="scans">Select this folder</button>
     <span class="muted">A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b></span><br><span data-selmsg="scans"></span>
     <br><span class="muted">If your scanner saves somewhere else, move the files here when you finish.</span></div>
@@ -281,7 +281,7 @@
   <!-- With AI off, the words on the AI provider and Ollama are left out (E167; coordinator, 27 December 2026, 11:37).
        Before you sign (addendum 9, ruling of André Knoesen, 17 December 2026): what GradeLoop is and lacks, true whether or not an institution has reviewed it -->
   <div class="box beforesign" id="beforeSign"><h2>Before you sign.</h2>
-    <p>GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in <a href="help.html?doc=VERIFYING.md" target="_blank" rel="noopener">VERIFYING.md</a>, which anyone, including your campus security office, can check. <b>Whether your institution has reviewed GradeLoop<span data-show="privacyAll">, and whether the AI provider you use may receive student work,</span> is your institution's decision, not GradeLoop's.</b> <span data-show="privacyAll">It is good to check whether your institution has a policy on which AI providers may receive student work. </span>Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system<span data-show="privacyAll">, Ollama</span> and your browser kept up to date.</p>
+    <p>GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in <a href="help.html?doc=VERIFYING.md" target="_blank" rel="noopener">VERIFYING.md</a>, which anyone, including your campus security office, can check. <b>Whether your institution has reviewed GradeLoop<span data-show="privacyAll">, and whether the AI provider you use may receive student work,</span> is your institution's decision, not GradeLoop's.</b> <span data-show="privacyAll">It is good to check whether your institution has a policy on which AI providers may receive student work. </span>Because the assessment folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system<span data-show="privacyAll">, Ollama</span> and your browser kept up to date.</p>
     <p class="muted">More in <a href="help.html#security-reports-and-institutional-approval" target="_blank" rel="noopener">Help: Security reports and institutional approval</a>.</p></div>
   <div class="box grid2">
     <span>Signed by</span><b id="agName"></b>
@@ -308,7 +308,7 @@
       <div class="tokrow" id="bdTokens" role="group" aria-label="Your answers that set the path"></div>
       <p id="bdSig"></p><button class="quiet small" id="bAgreement">Open the signed agreement</button></div></details>
   <details id="folderInfo"><summary>What is in it?</summary>
-    <div class="box"><p><b>One folder for each exam: the exam folder.</b> GradeLoop makes every folder inside it, and every step opens it by itself.</p>
+    <div class="box"><p><b>One folder for each exam: the assessment folder.</b> GradeLoop makes every folder inside it, and every step opens it by itself.</p>
     <table class="folders">
       <tr><td><code>author</code>, <code>source</code>, <code>print</code>, <code>exam</code></td><td>Typeset: your exam, the print file, the exam's layout</td></tr>
       <tr><td><code>classlist</code>, <code>scans</code></td><td><b>You put in, after the exam:</b> the class list, or your learning system's gradebook export (.csv), and the scanner's PDFs</td></tr>
@@ -318,8 +318,8 @@
       <tr><td><code>handoff</code></td><td>Grade: packages for assistant graders, and their hand-back files (no names)</td></tr>
       <tr><td><code>return</code></td><td>Return: graded PDFs and the grades file (names)</td></tr>
     </table>
-    <p class="muted">Assistant graders never get the exam folder: they get a package from Grade. More in <a href="help.html#one-folder-for-each-exam" target="_blank" rel="noopener">Help: one folder for each exam</a>.</p></div></details>
-  <div class="actions"><button class="quiet small" id="bToChange">Update the agreement</button><button class="quiet small" data-go="which">Your exams</button></div>
+    <p class="muted">Assistant graders never get the assessment folder: they get a package from Grade. More in <a href="help.html#one-folder-for-each-exam" target="_blank" rel="noopener">Help: one folder for each exam</a>.</p></div></details>
+  <div class="actions"><button class="quiet small" id="bToChange">Update the agreement</button><button class="quiet small" data-go="which">Assessments in GradeLoop</button></div>
 </section>
 
 <!-- 7 Only format an exam -->
@@ -334,7 +334,7 @@
     <span></span><div class="box hide" id="fFileInfo" data-fileinfo role="note"></div>
   </div>
   <div class="box grid2">
-    <label for="f_folder">Exam folder</label><span><input type="text" id="f_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bFCreate" data-req="create">Register the exam</button></span>
+    <label for="f_folder">Assessment folder</label><span><input type="text" id="f_folder" size="40" data-req="exam.folder_name"> <button class="small" id="bFCreate" data-req="create">Register the exam</button></span>
     <span></span><span class="err" id="fCreateMsg" role="alert"></span>
   </div>
   <p class="muted" id="fCreatedLine"></p>
@@ -373,9 +373,9 @@
 <script src="lib/pdf-lib/pdf-lib.min.js"></script>
 <script>
 "use strict";
-// The page's state: the check-in being filled (C), the exam folder once created or opened (dir), the exams folder
+// The page's state: the check-in being filled (C), the assessment folder once created or opened (dir), the exams folder
 // (parent), and what only this page knows (ui). Nothing is kept in the browser beyond the exams folder's handle (GLW.DB,
-// as the exam folder's own handle is): the answers live in this page until the exam folder exists, then in checkin.json.
+// as the assessment folder's own handle is): the answers live in this page until the assessment folder exists, then in checkin.json.
 const $ = id => document.getElementById(id), esc = GLC.esc;
 let C = GLC.blank(), dir = null, parent = null, view = "which", mode = "new", examFile = null, filledFrom = null, taken = [], returnTo = null, proposed = null;
 let ui = { created: false, scans: false }, exams = [], startFromPicked = null, status = null, earlier = [];
@@ -435,7 +435,7 @@ function fill() {
   for (const el of document.querySelectorAll("[data-p]")) { const v = GLC.get(C, el.dataset.p); if (el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; }
   $("e_figs").value = C.exam.figures === true ? "yes" : C.exam.figures === false ? "no" : "";     // asked once here; Print's Author reads it (phase 2b)
   if (!dir) $("e_folder").value = $("f_folder").value = suggestedName(); else $("e_folder").value = $("f_folder").value = dir.name;
-  $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the exam folder's author folder when you press Register the exam)" : "");
+  $("fileName").textContent = $("fFileName").textContent = C.exam.file || (examFile ? examFile.name + " (copied into the assessment folder's author folder when you press Register the exam)" : "");
   refresh();
 }
 // P7 (E61): the model lists the check-in offers: the last list AI assistance fetched in this browser (model IDs only, never
@@ -481,8 +481,8 @@ document.addEventListener("change", e => { if (TYPED.has(e.target.type)) return;
 const PROT_TEXT = {
   check_questions: ["Before the exam can be printed, every question is checked for a request for personal information, by fixed rules and by your chat assistant, and you sign off on each flag.", "your chat assistant"],
   names_check: ["Before an answer goes to an AI provider, a small model on this computer looks at it for a name, student ID or email written inside.", "Ollama and qwen2.5vl:7b on this computer; a GPU makes it much faster"],
-  one_class_list: ["The class list lives in the exam folder only; you delete every other copy.", "nothing extra"],
-  keep_scans: ["The full scans stay in the exam folder for grade challenges. At Return, GradeLoop reminds you to delete them.", "nothing extra"],
+  one_class_list: ["The class list lives in the assessment folder only; you delete every other copy.", "nothing extra"],
+  keep_scans: ["The full scans stay in the assessment folder for grade challenges. At Return, GradeLoop reminds you to delete them.", "nothing extra"],
 };
 // a prepared folder's questions are checked once, at Bring in, by GradeLoop's rules alone (E166)
 const protText = k => k === "check_questions" && C.exam.source === "prepared_folder" ? ["At Bring in, every question is checked for a request for personal information, by fixed rules.", "nothing extra"] : PROT_TEXT[k];
@@ -533,12 +533,12 @@ function refresh() {
   for (const el of [$("badge"), $("agBadge")]) { el.textContent = ps.badge.text; el.style.background = ps.shade; }
   // the meter counts the protections on: full at Maximum (finding 6)
   $("meter").value = ps.onCount; $("meter").setAttribute("aria-valuetext", ps.meterText); $("meterText").textContent = ps.meterText;
-  // Registered: by name only, said once, under the Exam folder row (finding 7)
+  // Registered: by name only, said once, under the Assessment folder row (finding 7)
   const created = dir ? `Registered: ${dir.name}${parent ? " in " + parent.name : ""}` : "";
   setText($("createdLine"), created); setText($("fCreatedLine"), created);
   for (const id of ["e_folder", "f_folder"]) $(id).disabled = !!dir;
   for (const id of ["bCreate", "bFCreate"]) { setText($(id), dir ? "Registered" : "Register the exam"); if ($(id).disabled !== !!dir) $(id).disabled = !!dir; }
-  const fn = dir ? dir.name : C.exam.folder_name || "the exam folder";
+  const fn = dir ? dir.name : C.exam.folder_name || "the assessment folder";
   setText($("locScans"), `${fn} › scans`);
   drawBooklet(GLC.booklet(C, view));
   // Red until done, green when done, nothing when nothing asks; Next held while anything on the page is red. Every
@@ -558,13 +558,13 @@ $("g_model").onchange = () => { C.grading.ai.model = $("g_model").value === "tes
 $("g_mid").oninput = () => { C.grading.ai.model = $("g_mid").value.trim(); refresh(); };
 
 // ------------------------------------------------------------------ the exams folder, and the exams in it
-// The folder names already in the exams folder, so the suggested exam folder name avoids them (GLC.freeFolderName)
+// The folder names already in the exams folder, so the suggested assessment folder name avoids them (GLC.freeFolderName)
 async function readTaken() {
   taken = []; if (!parent) return;
   try { if (await parent.queryPermission({ mode: "readwrite" }) !== "granted") return; for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n); } catch (e) {}
 }
 const suggestedName = () => GLC.freeFolderName(GLC.folderName(C), taken);
-// Your exams: every exam folder with a checkin.json, by title and term, with the step it is at (GLC.yourExams), newest
+// Assessments in GradeLoop: every assessment folder with a checkin.json, by title and term, with the step it is at (GLC.yourExams), newest
 // first, read again every time the list is shown (finding 19); the exams made before the check-in under their closed box.
 let before = [];
 async function listExams() {
@@ -586,7 +586,7 @@ async function listExams() {
 // An exam made before the check-in opens on its board too (addendum 5, C2): no path, every step lit, as 1.1
 $("examList").addEventListener("click", async e => { const b = e.target.dataset.before; if (b != null) return openLegacy(before[+b]); const i = e.target.dataset.exam; if (i == null) return; await openExam(exams[+i]); });
 async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
-// c) back to an exam already started: its board, "you are here" from the exam folder's own state (GLW.examStatus)
+// c) back to an exam already started: its board, "you are here" from the assessment folder's own state (GLW.examStatus)
 // N34: which check-in this page is on. Every change to another one takes the next number. Work that waited for a file (a save, a signature,
 // an exam being opened) looks at it before it touches C, dir or the screen: when the person has gone on to another check-in, what it
 // was writing is finished in its own folder, and the new check-in is left alone.
@@ -601,7 +601,7 @@ async function openExam(x) {
   if (me !== turn) return;
   fill(); drawBoard(); go("board");
 }
-// an exam made before the check-in (no checkin.json): its board, from the exam folder's own state; no agreement
+// an exam made before the check-in (no checkin.json): its board, from the assessment folder's own state; no agreement
 async function openLegacy(x) {
   const me = ++turn; C = GLC.blank(); dir = x.h; mode = "legacy"; filledFrom = null; ui = { created: true, scans: false }; await rememberExamFolder(dir); if (me !== turn) return;
   let st = null; try { st = await GLW.examStatus(dir); } catch (e) {} if (me !== turn) return; status = st;
@@ -614,9 +614,9 @@ async function classNames(at = dir) {
   return out;
 }
 // a save the browser refused, said on the page in the words every page uses (coordinator, 27 December 2026, 18:30 and 18:52)
-function notSaved(what, e, again) { say(`${what}: GradeLoop could not save to the ${GLC.isWork(C) ? "assignment" : "exam"} folder (${GLW.saveWhy(e)}). Check that the folder can be written, then ${again}.`, true); GLW.saveSaid(); }
+function notSaved(what, e, again) { say(`${what}: GradeLoop could not save to the assessment folder (${GLW.saveWhy(e)}). Check that the folder can be written, then ${again}.`, true); GLW.saveSaid(); }
 async function save() {
-  if (!dir) return true;    // nothing is written before the exam folder exists
+  if (!dir) return true;    // nothing is written before the assessment folder exists
   const me = turn, at = dir; let text;      // written in the folder of the check-in it was asked for
   try { text = GLC.serialize(C, { classNames: await classNames() }); } catch (e) { say(e.message, true); return false; }
   // one writer per exam (addendum 6, D4): another tab writing this exam, nothing is saved here
@@ -666,15 +666,15 @@ $("bPrepared").onclick = async () => {
   fill();
 };
 // Create: GLC.createExam checks the answers first and makes nothing if they are refused
-// The check-in hands its exam folder to the step pages (ruling 11): the browser's remembered exam folder, exactly as
-// gl_workspace.js's folder bar sets it when an exam folder is chosen, so Print and Home offer to continue with it.
+// The check-in hands its assessment folder to the step pages (ruling 11): the browser's remembered assessment folder, exactly as
+// gl_workspace.js's folder bar sets it when an assessment folder is chosen, so Print and Home offer to continue with it.
 async function rememberExamFolder(h) { await GLW.DB.set("exam-folder", h); await GLW.DB.set("grade-package", null); }
-// Create's refusals appear in the Exam folder row, under its box, where the person pressed Create (the third Chrome run)
+// Create's refusals appear in the Assessment folder row, under its box, where the person pressed Create (the third Chrome run)
 function createSay(t) { for (const id of ["eCreateMsg", "fCreateMsg"]) $(id).textContent = t || ""; }
 for (const id of ["e_folder", "f_folder"]) $(id).addEventListener("input", () => createSay(""));
 async function create(nameInput) {
   createSay("");
-  if (!parent) { createSay("First choose the folder that holds your exams, on GradeLoop's first screen."); return; }
+  if (!parent) { createSay("First choose GradeLoop's working folder, on GradeLoop's first screen."); return; }
   const me = turn, given = GLC.isWork(C) && ui.prepared; let r; try { r = await GLC.createExam(parent, $(nameInput).value, C, examFile, { classNames: [], write: GLW.writeFile }); }
   catch (e) { $(nameInput === "f_folder" ? "fCreateMsg" : "eCreateMsg").textContent = e.message; return; }
   if (me !== turn) return;
@@ -746,7 +746,7 @@ document.addEventListener("click", async e => {
   }
   if (t.dataset.goto) { returnTo = "agreement"; go(t.dataset.goto); }
 });
-// A new exam: Services first; "Start from the answers of" an earlier exam fills the later pages (Persona from the newest
+// Check in an assessment: Services first; "Start from the answers of" an earlier exam fills the later pages (Persona from the newest
 // exam when None is chosen, as the design's Persona says); the exam's own file, folder and printing numbers start empty.
 $("bNew").onclick = () => startNew();
 function startNew() {
@@ -908,10 +908,10 @@ $("bContinue").onclick = async () => {
   if (boardB.continueTo === "checkin") { mode = "change"; returnTo = null; fill(); const pg = GLC.route(C).find(p => GLC.reds(C, p, { ...ui, scans: true }).length); go(pg || "agreement"); return; }
   await rememberExamFolder(dir); location.href = boardB.page;
 };
-// the signed agreement (agreement.html, as signed), from the exam folder (it holds no script)
+// the signed agreement (agreement.html, as signed), from the assessment folder (it holds no script)
 $("bAgreement").onclick = async () => {
   try { const t = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); window.open(URL.createObjectURL(new Blob([t], { type: "text/html" })), "_blank"); }
-  catch (e) { say("The signed agreement is not in the exam folder.", true); }
+  catch (e) { say("The signed agreement is not in the assessment folder.", true); }
 };
 
 // "What file to provide" (ruling 10): information only; it starts closed, and its button opens and closes it
@@ -919,8 +919,8 @@ for (const el of document.querySelectorAll("[data-fileinfo]")) el.innerHTML = GL
 for (const b of document.querySelectorAll("[data-info]")) b.addEventListener("click", () => { const box = $(b.dataset.info), open = box.classList.toggle("hide") === false; b.setAttribute("aria-expanded", open ? "true" : "false"); });
 
 // ------------------------------------------------------------------ coming in: the person's state decides (design v2)
-// Coming in: the door hands over the exams folder within this visit (#exams: Your exams; #new: the services for a new
-// exam); Where am I?'s "This exam's board" hands over the exam folder (#board). Opened with nothing handed over, or in a
+// Coming in: the door hands over the exams folder within this visit (#exams: Assessments in GradeLoop; #new: the services for a new
+// exam); Where am I?'s "This exam's board" hands over the assessment folder (#board). Opened with nothing handed over, or in a
 // new visit, the check-in shows the door's two buttons; a folder the browser still holds only names the first.
 (async () => {
   const want = location.hash.slice(1), allowed = async h => { try { return (await h.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { return false; } };

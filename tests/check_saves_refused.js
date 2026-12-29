@@ -31,7 +31,7 @@ const H = "(a) (5 points)", kit = word => ({
     const until = async (fn, arg, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(120); } return false; };
     const no = x => p.evaluate(x => { window.__no = x; }, x), idle = async () => { await p.waitForTimeout(500); await until(() => !document.querySelector("[data-gl-busy]") && !document.body.hasAttribute("data-gl-busy"), null, 6000); await p.waitForTimeout(500); };
     // what the page says of a refused save, on the screen, in the coordinator's sentence; the word of the work
-    const says = (what, again, work = "assignment") => p.evaluate(([what, again, work]) => { const t = document.body.innerText.replace(/\s+/g, " "), i = t.indexOf(`${what}: GradeLoop could not save to the ${work} folder (`); return i >= 0 && t.slice(i, i + 400).includes(`). Check that the folder can be written, then ${again}.`); }, [what, again, work]);
+    const says = (what, again) => p.evaluate(([what, again]) => { const t = document.body.innerText.replace(/\s+/g, " "), i = t.indexOf(`${what}: GradeLoop could not save to the assessment folder (`); return i >= 0 && t.slice(i, i + 400).includes(`). Check that the folder can be written, then ${again}.`); }, [what, again]);
     const quiet = () => p.evaluate(() => !/could not save|could not be saved/.test(document.body.innerText));
     const red = () => p.evaluate(() => [...document.querySelectorAll("button.need")].filter(e => e.checkVisibility() && !e.closest("#glwPanel")).map(e => e.textContent.trim()));
     // every file of a folder with its content; at: a folder, as a path
@@ -75,7 +75,7 @@ const H = "(a) (5 points)", kit = word => ({
 
     // ---- an exam: the word for its folder
     await toApprove("sr99_ex", "exam"); await no("^exam_record\\.json$"); await p.click("#intakeApprove"); await idle(); const wx = await says("Nothing was approved", APP, "exam"); await no(null); await p.click("#intakeApprove"); await idle();
-    check("A5 on an exam it says exam folder; pressed again, approved", wx && !!(await tree("sr99_ex"))["record/v1/exam_record.json"] && await quiet(), J([wx, await red()]));
+    check("A5 on an exam it says assessment folder; pressed again, approved", wx && !!(await tree("sr99_ex"))["record/v1/exam_record.json"] && await quiet(), J([wx, await red()]));
 
     // ---- stopped part-way, and version 1's record cannot be taken away again: approved is what the folder says, so all of it stays, and the steps follow with the next save
     await toApprove("sr99_st", "homework"); await no("^steps\\.json$"); await p.evaluate(() => { window.__stay = "v1"; }); await p.click("#intakeApprove"); await idle(); const t6 = await tree("sr99_st"), no6 = await p.evaluate(() => /Nothing was approved/.test(document.body.innerText)), said6 = await quiet(); await no(null); await p.evaluate(() => { window.__stay = null; });

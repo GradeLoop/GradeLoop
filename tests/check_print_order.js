@@ -5,7 +5,7 @@
 // Rulings register E11: the personal-information check comes right after the content check, before all of Proof (Print's
 // page check, Confirm and the proof). Fixtures, in the browser's private storage, removed at the end, pass or fail: an
 // invented check-in and the demo exam, once brought as a PDF (source\exam_pages.pdf) and once made in Author (the demo's
-// author input, its figure and its exam PDF). Driven with the mouse: Choose the exam folder (the folder picker answers
+// author input, its figure and its exam PDF). Driven with the mouse: Choose the assessment folder (the folder picker answers
 // with the fixture), the content approval, Continue on each screen.
 //   T1 For both kinds of exam the screens come in the order: (content check,) personal-information check, page check,
 //      Confirm. The questions check's back button names the screen before it.

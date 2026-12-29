@@ -2,16 +2,16 @@
 //
 // Step: 4 AI assistance, and Finishing an exam (6 Return). Invariants: 1, 2 and 7. The record of use is the instructor's
 // readable account of what GradeLoop sent, when, and to which service, and of every sign-off. It is built on demand,
-// from what GradeLoop already records in the exam folder, into record_of_use.html in the exam folder, and it stays on
+// from what GradeLoop already records in the assessment folder, into record_of_use.html in the assessment folder, and it stays on
 // the instructor's computer. GradeLoop reports to the instructor, and to no one else: it sends the record nowhere.
 //
 // The bug-report summary is the one part meant to leave the computer, copied by the instructor into a bug report.
 // It is built ONLY from the fields named in SUMMARY_FIELDS below: GradeLoop's version, the browser, and per run the
 // step, settings, counts, timings and error messages (with numbers and email addresses masked). Everything else the
-// record knows (answers, AI replies, names, booklet numbers, the exam folder's name and paths) is left out because it
+// record knows (answers, AI replies, names, booklet numbers, the assessment folder's name and paths) is left out because it
 // is not on the list, not because it was looked for. To add a field to the summary, add it to SUMMARY_FIELDS.
 //
-// What the record is built from, in the exam folder:
+// What the record is built from, in the assessment folder:
 //   grading\ai\log\*.jsonl         the AI assistance step's call log: a "run" line per run, one line per call, an "error" line
 //                                  per failed call (logs from 1.0.0 have the calls only: their held-back count says so)
 //   author\content_approval.json   Author's content approval;  exam\approval.json  Print's approval
@@ -120,7 +120,7 @@
       detail: `${(solutionsApproval.questions || []).length} questions${solutionsApproval.before_exam ? ", before the exam was given" : ", after the exam was scanned in"}` });
     for (const x of (solutionsApproval && solutionsApproval.after_edits) || [])     // E14: a question edited after it, approved again or not
       signoffs.push({ what: `Grade: ${x.question}'s rubric ${x.status === "approved" ? "approved again, after an edit" : "edited, no longer approved"}`, by: x.by, at: x.at, detail: "" });
-    // an exam folder where 1.4's AI assistance recorded the instructor's confirmation of the Bedrock setup keeps its line (E110); nothing writes one now
+    // an assessment folder where 1.4's AI assistance recorded the instructor's confirmation of the Bedrock setup keeps its line (E110); nothing writes one now
     const bedrock = bedrockChecklist && Array.isArray(bedrockChecklist.points) && bedrockChecklist.points.length === 5
       ? `Bedrock setup confirmed by ${bedrockChecklist.by}, ${humanDate(bedrockChecklist.at)}: five points.` : "";
     // what assistant graders see, as chosen under Who grades (E106); nothing when no plan is on record, or nobody was asked
@@ -155,10 +155,10 @@
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #ddd;padding:5px 7px;text-align:left;vertical-align:top}.m{color:#555}
 .note{background:#f5f6f8;border-left:4px solid #022851;padding:8px 12px}pre{background:#f5f6f8;padding:10px;white-space:pre-wrap;font-size:13px}</style></head><body>
 <h1>GradeLoop record of use${f.about.exam_code ? ": " + esc(f.about.exam_code) : ""}</h1>
-<p class="note">This record is yours. GradeLoop reports to you, and to no one else: the record stays on this computer, in the exam folder, and GradeLoop sends it nowhere. It holds booklet numbers, so keep it with the exam folder. Made ${esc(String(f.about.made_at).replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))} by GradeLoop ${esc(f.about.gradeloop_version)}, from the files GradeLoop keeps in the exam folder.</p>
+<p class="note">This record is yours. GradeLoop reports to you, and to no one else: the record stays on this computer, in the assessment folder, and GradeLoop sends it nowhere. It holds booklet numbers, so keep it with the assessment folder. Made ${esc(String(f.about.made_at).replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC"))} by GradeLoop ${esc(f.about.gradeloop_version)}, from the files GradeLoop keeps in the assessment folder.</p>
 <h2>What GradeLoop sent to an AI provider</h2>
 ${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><th>AI provider and model</th><th>Answers sent</th><th>Calls</th><th>Held back by Check for names</th><th>Failed calls</th></tr></thead><tbody>${runRows}</tbody></table>`
-  : "<p>Nothing: AI assistance has not sent anything from this exam folder.</p>"}
+  : "<p>Nothing: AI assistance has not sent anything from this assessment folder.</p>"}
 ${f.bedrock ? `<p id="bedrockLine">${esc(f.bedrock)}</p>` : ""}
 ${f.graderView ? `<p id="graderViewLine">${esc(f.graderView)}</p>` : ""}
 <p class="m">Each call carried the prompt, the question as printed, and one cut-out answer with no name, ID or booklet number on it or sent with it. The booklet numbers above are from GradeLoop's own log on this computer.</p>
@@ -205,13 +205,13 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
 
   // mount(el, getExamFolder, log): the "Your record of use" box, on the AI assistance page and the Return page.
   function mount(el, getExamFolder, log = () => {}) {
-    el.innerHTML = `<b>Your record of use.</b> What GradeLoop sent, when, and to which AI provider, and every sign-off, in one page in the exam folder (<code>record_of_use.html</code>). The record stays on this computer: GradeLoop sends it nowhere.
+    el.innerHTML = `<b>Your record of use.</b> What GradeLoop sent, when, and to which AI provider, and every sign-off, in one page in the assessment folder (<code>record_of_use.html</code>). The record stays on this computer: GradeLoop sends it nowhere.
       <p style="margin:8px 0 0"><button class="quiet" data-glr="make">Make the record of use</button> <button class="quiet" data-glr="copy">Copy for a bug report</button> <span data-glr="msg" class="muted"></span></p>
       <p class="muted hide" data-glr="zip" style="margin:6px 0 0"></p>`;
     const msg = t => { el.querySelector('[data-glr="msg"]').textContent = t; };
     const build = async () => {
       const dir = getExamFolder();
-      if (!dir) { msg("Open the exam folder first: the record is made from it."); return null; }
+      if (!dir) { msg("Open the assessment folder first: the record is made from it."); return null; }
       const all = await readAll(dir), f = facts({ ...all, version: pageVersion(), browser: navigator.userAgent, madeAt: new Date().toISOString() });
       return { dir, f, all };
     };
@@ -220,7 +220,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
       const html = recordHTML(b.f);
       const w = await (await b.dir.getFileHandle("record_of_use.html", { create: true })).createWritable(); await w.write(html); await w.close();
       window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank");
-      msg(`Written: record_of_use.html in the exam folder (${b.f.runs.length} ${b.f.runs.length === 1 ? "run" : "runs"}, ${b.f.signoffs.length} ${b.f.signoffs.length === 1 ? "sign-off" : "sign-offs"}).`); log("record of use written: record_of_use.html");
+      msg(`Written: record_of_use.html in the assessment folder (${b.f.runs.length} ${b.f.runs.length === 1 ? "run" : "runs"}, ${b.f.signoffs.length} ${b.f.signoffs.length === 1 ? "sign-off" : "sign-offs"}).`); log("record of use written: record_of_use.html");
     };
     el.querySelector('[data-glr="copy"]').onclick = async () => {
       const b = await build(); if (!b) return;

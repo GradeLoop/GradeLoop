@@ -5,7 +5,7 @@
 //   cd <the GradeLoop folder>
 //   node tests/check_grading_14.js         (Playwright, one worker)
 //
-// The fixture, in the browser's private storage, removed at the end, pass or fail: an invented exam folder (check-in signed
+// The fixture, in the browser's private storage, removed at the end, pass or fail: an invented assessment folder (check-in signed
 // by "A. Tester99", every protection on, Amazon Bedrock) whose grading folder holds cut-out answers (exam.crops) taken from
 // GradeLoop's own test set, tests/check_for_names: four invented booklets, 991 to 994, units Q1 to Q3, and Q4 graded by
 // people only. 991/Q1 and 992/Q2 are empty boxes of set 1 (blank); 993/Q3 is set 2's B01 (a planted name). No real call:
@@ -274,7 +274,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     await open("GradeLoop_grade.html");
     const gb = await p.evaluate(async n => { document.getElementById("grader").value = "A. Tester99"; const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n);
       const pr = openFolder(d, "exam"), during = document.body.getAttribute("data-gl-busy"); await pr; return [during, document.body.getAttribute("data-gl-busy")]; }, CASE);
-    check("busy: Grade carries data-gl-busy=\"1\" while it loads the exam folder, and loses it when loaded", gb[0] === "1" && gb[1] === null, JSON.stringify(gb));
+    check("busy: Grade carries data-gl-busy=\"1\" while it loads the assessment folder, and loses it when loaded", gb[0] === "1" && gb[1] === null, JSON.stringify(gb));
     await p.waitForTimeout(2500);
     const legend = await p.evaluate(() => document.getElementById("totLegend").textContent);
     check("G11 Totals so far explains the dash", legend === "– : not graded yet", legend);

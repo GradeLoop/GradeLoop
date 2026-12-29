@@ -20,14 +20,14 @@
 //     screen shows the answers it would send, but nothing is sent: Send is never pressed and no real key is used. The check for names gets staged replies in place of Ollama's (the page and
 //     everything it does with the replies are real), so the test needs no GPU and no Ollama.
 //  4. Reads everything the browser kept: local and session storage, IndexedDB, cookies, cache storage, service workers.
-//     It opens the exam the way a person does: the door, Yes, Your exams, the exam's board (phase 2b, addendum 5, C6).
+//     It opens the exam the way a person does: the door, Yes, Assessments in GradeLoop, the exam's board (phase 2b, addendum 5, C6).
 //  5. Closes the browser and searches every file of the profile for every name, student ID, SIS ID and login in the
 //     demo class list, and for the made-up key.
 //  6. Records the options of every call to pdf.js's getDocument in every page (Print's check of the exam PDF is opened
 //     last, on a copy of the demo exam's source folder), and fails unless each of the six pages that read PDFs made a
 //     call and every call passed isEvalSupported: false (1.2: pdf.js before 4.2.67 may run code built from a font
 //     inside a PDF; advisory GHSA-wgrm-67xf-hhpq). The recording wraps the library in the page; it keeps nothing.
-// The exam folder: a real exam folder is a folder on the instructor's disk. Here it is the browser's private file
+// The assessment folder: a real assessment folder is a folder on the instructor's disk. Here it is the browser's private file
 // system, the only place a test can give a page a folder without a person clicking; the test copies the demo exam
 // there (in a folder "GradeLoop exams", the folder that holds the exams), straight from disk, never through the browser's HTTP cache. That one folder is where student data belongs,
 // so the search in step 5 leaves it out.
@@ -43,7 +43,7 @@ const DEMO = path.join(ROOT, "demo", "DEMO101_exam");
 const FAKE_KEY = "sk-ant-api03-MADEUPKEY-for-the-retention-test-0000";
 // what GradeLoop keeps in the browser, by design (VERIFYING.md, claim 4)
 // the keys of IndexedDB gradeloop/handles (VERIFYING.md, claim 4; tools/check_privacy.py, IDB_KEYS): the folder that holds
-// the exams, and the exam folder, Print's folder and the grader package chosen last, these three also per tab (<key>@<tab id>)
+// the exams, and the assessment folder, Print's folder and the grader package chosen last, these three also per tab (<key>@<tab id>)
 const EXPECTED_IDB = /^(exams-parent|(exam-folder|print-root|grade-package)(@[0-9a-z]+-[0-9a-z]+)?)$/;
 const EXPECTED_LOCAL = [/^gl-grader$/, /^gl-cols$/, /^gl-ai$/, /^gl-read$/, /^gl-readfirst$/, /^gl-reader$/, /^glt:/, /^gl-youdo:/, /^gl-status$/, /^gl-howto$/];
 
@@ -117,15 +117,15 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   const setupDir = (folder, files, from) => { for (const f of files) { const t = path.join(PROF + "_setup", folder, f); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, from(f)); } };
 
   console.log("GradeLoop: the demo exam in a fresh browser, every outside request refused");
-  // the instructor's exam folder, copied in from demo/
+  // the instructor's assessment folder, copied in from demo/
   const demoFiles = filesUnder(DEMO);
   setupDir("DEMO101_exam", demoFiles, f => fs.readFileSync(path.join(DEMO, f)));
   await p.goto(B + "index.html" + V());
   await copyIn("DEMO101_exam", demoFiles);
 
   // the exam opened the way a person does (phase 2b, addendum 5, C6; About is removed, addendum 6, D1): the door, Yes
-  // (the folder that holds the exams), Your exams, and the demo exam, made before the check-in, opens on its board
-  step("The door: Yes, Your exams, the demo exam's board");
+  // (the folder that holds the exams), Assessments in GradeLoop, and the demo exam, made before the check-in, opens on its board
+  step("The door: Yes, Assessments in GradeLoop, the demo exam's board");
   await p.goto(B + "index.html" + V()); await p.waitForTimeout(800);
   await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }); window.showDirectoryPicker = async () => r; });
   await p.click("#bYes"); await p.waitForURL(/GradeLoop_checkin\.html#exams/, { timeout: 10000 }); await p.waitForTimeout(1500);
@@ -249,7 +249,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   kept.cookies = await b.cookies();
   await b.close(); srv.close();
 
-  // search the whole profile, except the stand-in exam folder, for every student string and the made-up key
+  // search the whole profile, except the stand-in assessment folder, for every student string and the made-up key
   const needles = new Set(); for (const r of rows) { const [fam, giv] = r[0].split(",").map(s => s.trim()); [fam, giv, r[1], r[2], r[3]].forEach(s => s && needles.add(s)); }
   needles.add("MADEUPKEY");
   const rx = n => /^\d+$/.test(n) ? new RegExp("(?<![0-9A-Za-z.])" + n + "(?![0-9A-Za-z])") : new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -276,7 +276,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
     ["No request to any address other than this computer was attempted", BLOCKED.length === 0 && outside.length === 0],
     ["The check for names held back the staged answer, and it was cleared by a person", held >= 1],
     ["The browser kept only the expected settings and IndexedDB keys (VERIFYING.md, claim 4)", unexpected.length === 0 && idbUnexpected.length === 0],
-    ["IndexedDB holds only the exam folder's handle, never its files", idbBad.length === 0],
+    ["IndexedDB holds only the assessment folder's handle, never its files", idbBad.length === 0],
     // session storage: only the tab's random id, gl-tab (addendum 6, D3; VERIFYING.md, claim 4)
     ["Session storage holds only the tab's id (gl-tab); no cookies, cache storage or service workers", Object.keys(kept.sessionStorage).every(k => k === "gl-tab" && /^[0-9a-z]+-[0-9a-z]+$/.test(kept.sessionStorage[k])) && !kept.cookies.length && !kept.cacheStorage.length && !kept.serviceWorkers && !kept.cookie],
     ["The API key was not kept (the reader kept the service and model only)", !/MADEUPKEY/.test(JSON.stringify(kept)) && !/key/i.test(Object.keys(JSON.parse(readerKept || "{}")).join(","))],
@@ -285,7 +285,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
     [`Every PDF opened with isEvalSupported: false, in each of the six pages that read PDFs (${PDFCALLS.length} calls: ${pdfBy})`, pdfOk],
   ];
   const record = { when: new Date().toISOString(), requests: { app: app.length, test_setup: NET.length - app.length, by_address: app.reduce((m, r) => { const u = new URL(r.url); const k = r.method + " " + (u.host || u.protocol); m[k] = (m[k] || 0) + 1; return m; }, {}), blocked: BLOCKED },
-    kept, pdf_calls: PDFCALLS, search: { students: rows.length, strings: needles.size, files: scanned, bytes, left_out: "Default/File System (the stand-in exam folder)", hits }, errors: ERRS,
+    kept, pdf_calls: PDFCALLS, search: { students: rows.length, strings: needles.size, files: scanned, bytes, left_out: "Default/File System (the stand-in assessment folder)", hits }, errors: ERRS,
     checks: checks.map(([c, ok]) => ({ check: c, ok })) };
   const out = PROF + "_record.json"; fs.writeFileSync(out, JSON.stringify(record, null, 1));
   console.log("\nRequests made by GradeLoop: " + app.length + ", by address: " + JSON.stringify(record.requests.by_address));

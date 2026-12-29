@@ -1,6 +1,6 @@
 // Check Who grades (rulings E105 to E107, 23 December 2026): asked once, on Bring in your exam, and carried out by Grade.
 //   WG1  a new exam: nothing is chosen in advance; the button says what is missing; what is saved, with who and when
-//   WG2  a 1.4 exam folder: read as it stands and never rewritten; a choice is carried forward only where it was made
+//   WG2  a 1.4 assessment folder: read as it stands and never rewritten; a choice is carried forward only where it was made
 //   WG3  not asked: an exam graded elsewhere; what assistant graders see, with no AI-assisted grading
 //   WG4  Grade carries the plan out: its words, no choosing there, no package without a plan
 //   WG5  the package and the assistant grader's page state the choice and carry only what was chosen; the record of use has its line
@@ -28,7 +28,7 @@ const J = JSON.stringify, SIG = "2026-12-21T09:00:00-08:00";
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); await ctx.route(u => !u.href.startsWith(B) && !/^(blob|data):/.test(u.href), r => r.abort());
     const p = await ctx.newPage(), errs = []; p.setDefaultTimeout(15000); p.on("pageerror", e => errs.push(e.message)); p.on("dialog", d => d.accept().catch(() => {}));
     const until = (fn, arg) => p.waitForFunction(fn, arg, { timeout: 20000 });
-    // an exam folder: graded in GradeLoop on Bedrock, scanned in, its three rubrics approved, read and suggested by the AI (invented)
+    // an assessment folder: graded in GradeLoop on Bedrock, scanned in, its three rubrics approved, read and suggested by the AI (invented)
     const make = (name, o = {}) => p.evaluate(async ([n, o, SIG]) => {
       const top = await navigator.storage.getDirectory(); try { await top.removeEntry(n, { recursive: true }); } catch (e) {}
       const d = await top.getDirectoryHandle(n, { create: true }), sub = async (x, ...ms) => { for (const m of ms) x = await x.getDirectoryHandle(m, { create: true }); return x; };
@@ -113,7 +113,7 @@ const J = JSON.stringify, SIG = "2026-12-21T09:00:00-08:00";
     { const d = await p.evaluate(() => [document.querySelector(".gldata").textContent, pkg.names_not_checked]); check("WG5d the package of an exam opens as Grade does: with the sentence it carries, or as before when it carries none", d[1] ? d[0].includes(d[1]) : /^No names on this page/.test(d[0]), J(d)); }
     check("WG5b the assistant grader's page says it at the top", await p.isVisible("#pkgView") && await p.textContent("#pkgView") === "The instructor chose what you see of the AI's work: The typed reading only.");
     const hp = await p.getAttribute("header.top .links a", "href"); await grade("wg99_new"); const hi = await p.getAttribute("header.top .links a", "href");
-    check("RN4 Grade opened on a package: Help opens at the part for assistant graders; on the exam folder, at Grade", hp === "help.html#for-assistant-graders" && hi === "help.html#grade" && /^## For assistant graders$/m.test(fs.readFileSync(path.join(ROOT, "HELP.md"), "utf8")), `${hp} ${hi}`);
+    check("RN4 Grade opened on a package: Help opens at the part for assistant graders; on the assessment folder, at Grade", hp === "help.html#for-assistant-graders" && hi === "help.html#grade" && /^## For assistant graders$/m.test(fs.readFileSync(path.join(ROOT, "HELP.md"), "utf8")), `${hp} ${hi}`);
     const rec = async n => p.evaluate(async n => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(n); if (!window.GLR) { const s = document.createElement("script"); s.src = "gl_record_of_use.js"; await new Promise(r => { s.onload = r; document.head.append(s); }); } const r = await GLR.readAll(d); return GLR.recordHTML(GLR.facts({ ...r, version: "test", browser: "x", madeAt: "2026-12-23T00:00:00Z" })); }, n);
     const r1 = await rec("wg99_new"); await who("wg99_one"); await save(); await home("GradeLoop_grade.html"); const r2 = await rec("wg99_one"), r3 = await rec("wg99_np");
     check("WG5c the record of use has its one line: the choice, by whom and on what day; none, when no one else grades; no line without a plan",

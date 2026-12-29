@@ -66,7 +66,7 @@
 <!-- E161: everything that is not needed now, in one place, closed -->
 <details id="more" data-gl-why><summary>Details</summary>
   <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to an AI provider (in AI assistance), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
-  <p id="worksOn">It works on the <code>grading</code> folder that Sort and match made inside the exam folder: the answers by booklet number only.</p>
+  <p id="worksOn">It works on the <code>grading</code> folder that Sort and match made inside the assessment folder: the answers by booklet number only.</p>
   <p id="namesWhy">It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus.</p>
   <p>It needs Ollama, with the model <code id="localModel"></code>, installed on this computer (<a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a>). On a computer with an NVIDIA graphics card it takes about a second an answer; on a laptop without one, about 40 seconds.</p>
   <p>It starts by itself once the blank boxes are confirmed.</p>
@@ -74,7 +74,7 @@
   <h3>Log</h3>
   <div id="log"></div>
 </details>
-<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 
 <script src="gl_workspace.js"></script>
 <script src="gl_record_of_use.js"></script>
@@ -97,7 +97,7 @@ const isRead = a => a && typeof a.reading === "string";
 let root, exam, Q = [], exams = [], bodyFiles = {}, cropDir = null, examDirH = null;
 const noun = () => exam && exam.kind && exam.kind !== "exam" ? "assignment" : "exam";     // homework or a lab, as Publish wrote it in exam.json
 const UNSAVED = GLW.unsaved($("notSaved"), i => saveAI(i));      // checks in the page and not on disk (order of 27 December 2026, 18:30)
-let AI = {}, localRun = false, examFolder = null, NF = {};   // NF: the page's facts for GLS.paint     // examFolder: the exam folder, when it was opened (not its grading folder alone)
+let AI = {}, localRun = false, examFolder = null, NF = {};   // NF: the page's facts for GLS.paint     // examFolder: the assessment folder, when it was opened (not its grading folder alone)
 
 // ---------------------------------------------------------------- files
 async function readJSON(dir, name) { try { return JSON.parse(await (await (await dir.getFileHandle(name)).getFile()).text()); } catch (e) { return null; } }
@@ -114,7 +114,7 @@ async function openFolderNow(h, kind) {
   $("err1").textContent = ""; UNSAVED.forget();
   examFolder = kind === "exam" ? h : null;
   GLW.notOnRoute($("routeLine"), examFolder ? await GLW.checkin(examFolder) : null, "names", "the check for names");     // design phase 2, rule 6
-  if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This exam folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
+  if (kind === "exam") { try { root = await h.getDirectoryHandle("grading"); } catch (e) { $("err1").innerHTML = "This assessment folder has no <code>grading</code> folder yet: run Sort and match and choose <b>In GradeLoop</b> first."; return; } }
   else root = h;
   AI = {};
   try {
@@ -126,7 +126,7 @@ async function openFolderNow(h, kind) {
     exams.sort(); if (!exams.length) throw new Error("no answers");
   } catch (e) { $("err1").textContent = "The grading folder is incomplete (it needs exam\\exam.json and the answers): run Sort and match again and choose In GradeLoop."; log("STOP: " + e.message); return; }
   // homework or a lab: exam.json, made by Publish, says which (words 1.0, the ruling of 24 December, 19:05)
-  if (exam.kind && exam.kind !== "exam") $("worksOn").innerHTML = "It works on the <code>grading</code> folder that Take in student files made inside the assignment folder: the answers by number only.";
+  if (exam.kind && exam.kind !== "exam") $("worksOn").innerHTML = "It works on the <code>grading</code> folder that Take in student files made inside the assessment folder: the answers by number only.";
   Q = exam.boxes.map((b, i) => ({ ...b, i }));
   for (const b of Q) { AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} }; AI[b.i].answers = AI[b.i].answers || {}; }
   $("examLine").innerHTML = `<b>${esc(exam.course || "")} ${esc(exam.code)}</b>: ${GLW.count(exams.length, noun())}, ${GLW.count(Q.length, "question")}, ${GLW.count(exams.length * Q.length, "answer")}.`;
@@ -208,7 +208,7 @@ document.addEventListener("change", async e => { const t = e.target; if (!t || !
   estimate(); summary();
   if (t.checked && !localRun) runCheck(false); });
 
-// ---------------------------------------------------------------- the switch: on unless the instructor turns it off; kept in the exam folder
+// ---------------------------------------------------------------- the switch: on unless the instructor turns it off; kept in the assessment folder
 // grading\ai\name_check.json: { required, changed_at, history }. AI assistance reads it: while it is on, Read and Suggest send only
 // answers checked here. history keeps every change, with its time and the page that made it, so the record shows when it was on.
 let GATEJ = null;
@@ -228,7 +228,7 @@ function gateDraw() {
   $("gateText").innerHTML = GLW.checkLocked(exam) ? `<p style="margin:0">For a homework or lab this check cannot be switched off. Each typed answer is also compared with your class list, on this computer.</p>${fileOff ? `<p class="warn" data-gl-fileoff style="margin:6px 0 0">The check-in's file had this switched off; GradeLoop kept it on.</p>` : ""}`
     : on
     ? `<p style="margin:0"><b>On (recommended):</b> every answer is checked on this computer before AI assistance sends it.</p>
-       <p class="muted" style="margin:6px 0 0;font-size:14px"><b>To skip this check, switch it Off.</b> Do this only if you decide that answers may go to the AI provider without it, for example when your institution allows that, or this computer cannot run the check. Your choice is recorded in the exam folder.</p>`
+       <p class="muted" style="margin:6px 0 0;font-size:14px"><b>To skip this check, switch it Off.</b> Do this only if you decide that answers may go to the AI provider without it, for example when your institution allows that, or this computer cannot run the check. Your choice is recorded in the assessment folder.</p>`
     : `<p style="margin:0"><b class="warn">Off:</b> answers will go to the AI provider without this check.${when ? ` Switched off by you on ${esc(when)}.` : ""} Switch it On again at any time.</p>`;
 }
 $("gate").onchange = async () => {
@@ -259,7 +259,7 @@ function summary() {
     ? `<span class="ok">${!$("gate").checked ? "The check is off." : "Every answer is checked."}</span>${held ? " A held answer is not sent until you clear it." : ""}`
     : `Next: check the ${GLW.count(tot - chk, "answer")} not yet checked, above. Until then AI assistance does not send them.`);
   // Continue: the step after this one, once this one is done (G12, F3: AI assistance whenever it is on the path), shown
-  // whether the exam folder or its grading folder was opened (examStatus reads the exam folder: not while the check runs)
+  // whether the assessment folder or its grading folder was opened (examStatus reads the assessment folder: not while the check runs)
   if (root && !localRun && done) { if (!$("namesNext")) $("nextLine").insertAdjacentHTML("afterend", '<p id="namesNext" style="margin:10px 0 0"></p>');
     GLW.continueAfter($("namesNext"), examFolder, "names").then(() => GLS.paint("names", NF)); }
   else if ($("namesNext")) $("namesNext").remove();
@@ -339,10 +339,10 @@ let CLASS = null, classWhy = "";
 const MATCHED = "matches the class list", LABEL = "has a label for a name";
 async function classLoad() {
   CLASS = null; classWhy = ""; if (!Q.some(GLW.typedBox)) return;
-  if (!examFolder) { classWhy = "Open the assignment folder, not its grading folder: the class list is needed for typed answers."; return; }
+  if (!examFolder) { classWhy = "Open the assessment folder, not its grading folder: the class list is needed for typed answers."; return; }
   let t = null; try { t = await (await (await (await examFolder.getDirectoryHandle("classlist")).getFileHandle("classlist.csv")).getFile()).text(); } catch (e) { /* missing or unreadable */ }
   const list = t === null ? null : GLN.parse(t);
-  if (!list) { classWhy = "The class list is missing, empty or cannot be read, so typed answers cannot be checked. Put it in the assignment folder's classlist folder and open Take in student files. Nothing is sent until then."; return; }
+  if (!list) { classWhy = "The class list is missing, empty or cannot be read, so typed answers cannot be checked. Put it in the assessment folder's classlist folder and open Take in student files. Nothing is sent until then."; return; }
   CLASS = { list, id: (await sha256(t)).slice(0, 12), text: {} };
   await classAgain();
 }

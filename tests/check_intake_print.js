@@ -4,7 +4,7 @@
 //
 // Step: 1 Typeset, the intake route (docs/INTAKE_INTERFACE.md, revision 9, sections 2, 3.1, 4.2, 9; N15).
 // The prepared folder is made from the repository's own demo files (tests/intake_demo.js): synthetic, no student data.
-// The exam folder is made as the check-in makes one (exam.source: prepared_folder; the question check off at the
+// The assessment folder is made as the check-in makes one (exam.source: prepared_folder; the question check off at the
 // check-in, so Print asks no chat assistant). A person drives the intake page (the folder, Continue, the answer spaces
 // 10, 6, 6, 10 and 10 cm set on screen, These are right, Approve), then Print (the folder, Continue, Make the proof,
 // the name, Approve and make the print file). The test reads what the pages show and the files they write.
@@ -83,7 +83,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       /everything is in place/.test(await p.textContent("#certSay")), await p.textContent("#certSay"));
     const intakeSeen = await p.evaluate(() => window.__seen);
 
-    // Print, on the same exam folder
+    // Print, on the same assessment folder
     await p.goto(B + "GradeLoop_print.html?noauto=1"); await p.waitForTimeout(1500);
     await p.evaluate(e => window.__pick.push(e), EXAM); await p.click("#choose");
     const reached = await until(() => !document.getElementById("v2").classList.contains("hide"), null, 90000);
@@ -116,7 +116,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("P6 the figure is the demo's Q3.png byte for byte; record\\steps.json records the proof and the print file, with the name and the time",
       fig && Buffer.compare(Buffer.from(fig), q3) === 0 && steps.some(x => x.step === "proof" && x.by === "A. Tester99") && steps.some(x => x.step === "print_file" && x.version === 1), JSON.stringify(steps.map(x => x.step)));
 
-    // B5d, section 5.4: the zip of a printed exam, chosen again in its exam folder: "Has this exam already been given to students?"
+    // B5d, section 5.4: the zip of a printed exam, chosen again in its assessment folder: "Has this exam already been given to students?"
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(800);
     await p.evaluate(e => window.__pick.push(e), EXAM); await p.click("[data-choose]");
     await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toWho.hide"));
@@ -147,8 +147,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       && Buffer.from(await readFile("exam/exam.json")).toString("utf8") === exBefore, JSON.stringify(st1.at(-1)));
     await pickZip(); await p.click('#givenToStudents [data-answer="yes"]'); await until(() => /restored/.test(document.getElementById("givenNext").textContent));
     const st2 = (await readJSON("record/steps.json")).steps, gy = await p.textContent("#givenNext");
-    check("G3 Yes: given_to_students (yes) recorded; the print record restored as the print; GradeLoop goes on at Exam day, and says \"Papers already given to students would no longer match a new print.\"",
-      st2.at(-1).step === "given_to_students" && st2.at(-1).result === "yes" && gy.includes("Papers already given to students would no longer match a new print.") && /Exam day/.test(gy)
+    check("G3 Yes: given_to_students (yes) recorded; the print record restored as the print; GradeLoop goes on at Submission, and says \"Papers already given to students would no longer match a new print.\"",
+      st2.at(-1).step === "given_to_students" && st2.at(-1).result === "yes" && gy.includes("Papers already given to students would no longer match a new print.") && /goes on at Submission/.test(gy)
       && Buffer.from(await readFile("exam/exam.json")).toString("utf8") === exBefore, gy);
     // another layout in the folder, and student work in: Yes and Keep that print write nothing (rulings of 27 December 2026)
     { const put = (rel, t) => p.evaluate(async ([f, rel, t]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle(f); const q = rel.split("/"); for (const x of q.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true }); if (t === null) return d.removeEntry(q.at(-1)); const w = await (await d.getFileHandle(q.at(-1), { create: true })).createWritable(); await w.write(t); await w.close(); }, [EXAM, rel, t]);
@@ -309,7 +309,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("RM1 a folder with reference text, a reference figure Q5_1 and a reference-sheet PDF: the gate passes; the version passes its check; the author input carries the text and figure, then \"## Reference sheets\" with pages 1-2 and the file, copied to author\\",
       gl2 === "" && /everything is in place/.test(await p.textContent("#certSay")) && /## Reference material \(optional\)\n\nA table of the standard capacitor values, for every question\.\n\n!\[\]\(figures\/Q5_1\.png\)\n\n## Reference sheets \(optional\)\n\npages: 1-2\nfile: formula_sheet\.pdf/.test(ai2.md)
       && !/handed out separately|REFERENCE SHEET/.test(ai2.md) && ai2.pdf, gl2 + " | " + ai2.md.slice(ai2.md.indexOf("## Reference")));
-    // Print, on that exam folder, to the print file
+    // Print, on that assessment folder, to the print file
     async function printIt(E, code) { await p.goto(B + "GradeLoop_print.html?noauto=1"); await p.waitForTimeout(1500);
       await p.evaluate(e => window.__pick.push(e), E); await p.click("#choose");
       if (!(await until(() => !document.getElementById("v2").classList.contains("hide") || !document.getElementById("intakeStop").classList.contains("hide"), null, 90000))) return "not reached";
@@ -346,7 +346,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("RM4 an answer space that cannot fit a page (40 cm): Print stops on Confirm with layout-failed, saying why (section 4.2)", lf === "stop:layout-failed" && /^Print cannot lay out this version: /.test(lfText), lf + " | " + lfText);
     await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EX2, PR2]);
 
-    // section 5.6: replay of the print record. The printed demo's zip, taken up in a new exam folder, printed again with
+    // section 5.6: replay of the print record. The printed demo's zip, taken up in a new assessment folder, printed again with
     // the same answers: the print record, field for field, the layout code included (1.4, P10; E42)
     const EX3 = "ip99_replay";
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(600);
@@ -364,10 +364,10 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const rp2 = await printIt(EX3, "IP99FN");
     const ex3 = rp2 !== "printed" ? {} : await p.evaluate(async E => JSON.parse(await (await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(E)).getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()), EX3);
     const orig = JSON.parse(exBefore), diff = [...new Set([...Object.keys(orig), ...Object.keys(ex3)])].filter(k => JSON.stringify(orig[k]) !== JSON.stringify(ex3[k]));
-    check("R2 replay (section 5.6): the demo's zip, taken up in a new exam folder and checked again there, printed again with the same answers gives the same print record, field for field, the layout code included (1.4, P10: it hashes what decides the layout, not the print file)",
+    check("R2 replay (section 5.6): the demo's zip, taken up in a new assessment folder and checked again there, printed again with the same answers gives the same print record, field for field, the layout code included (1.4, P10: it hashes what decides the layout, not the print file)",
       restoredOk && rp2 === "printed" && JSON.stringify(diff) === "[]" && /^[0-9a-f]{64}$/.test(ex3.layout) && ex3.layout_inputs && ex3.layout_inputs.version_fingerprint, JSON.stringify({ restoredOk, rp2, diff }));
     await p.evaluate(async E => { try { await (await navigator.storage.getDirectory()).removeEntry(E, { recursive: true }); } catch (e) {} }, EX3);
-    // F7 (ruling 2, E59): Print opened with the exam folder already allowed (no ?noauto) never draws the folder screen on the
+    // F7 (ruling 2, E59): Print opened with the assessment folder already allowed (no ?noauto) never draws the folder screen on the
     // prepared route: it is marked busy (data-gl-busy="1") until it shows its first screen, which is not print-folder
     await p.evaluate(async E => GLW.DB.set("exam-folder", await (await navigator.storage.getDirectory()).getDirectoryHandle(E)), EXAM);
     const p2 = await ctx.newPage(); p2.on("pageerror", e => errs.push(e.message)); await p2.route(u => !u.href.startsWith(B), r => { away.push(r.request().url()); r.abort(); });

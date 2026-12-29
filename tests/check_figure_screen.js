@@ -47,7 +47,7 @@ const CASES = ["fs99_p1nock", "fs99_modeA", "fs99_modeB", "fs99_p2", "fs99_p2old
     await p.route(u => !u.href.startsWith(B), r => r.abort());
     await p.goto(B + "GradeLoop_print.html?noauto=1"); await p.waitForTimeout(1500);
 
-    // a fresh exam folder in private storage: author\exam.pdf (the demo exam), the check-in's figures answer, optional files
+    // a fresh assessment folder in private storage: author\exam.pdf (the demo exam), the check-in's figures answer, optional files
     const setup = (name, figures, extra = {}) => p.evaluate(async ([name, figures, extra]) => {
       const o = await navigator.storage.getDirectory(); try { await o.removeEntry(name, { recursive: true }); } catch (e) {}
       const d = await o.getDirectoryHandle(name, { create: true }), a = await d.getDirectoryHandle("author", { create: true });

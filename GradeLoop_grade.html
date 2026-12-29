@@ -85,7 +85,7 @@
   .rtab input[type=text], .rtab input[type=number] { font:inherit; border:2px solid #7b8ea6; border-radius:6px; padding:6px 8px; background:#fff; color:#1d1d1f; }
   .rtab input:focus { outline:3px solid #FFBF00; outline-offset:0; }
   #dWrap > summary { font-size:16px; font-weight:600; color:var(--accent, #022851); }
-  #rBar { position:sticky; bottom:0; z-index:700; background:var(--bg, #fff); border-top:3px solid var(--accent); padding:8px 0 10px; margin-top:16px; }
+  #rBar { position:sticky; bottom:var(--foot); z-index:700; background:var(--bg, #fff); border-top:3px solid var(--accent); padding:8px 0 10px; margin-top:16px; }
   #rBar .rbtns { display:flex; flex-wrap:wrap; align-items:center; gap:8px; } #rNeed { margin:0 0 6px; font-weight:600; }
   #rMsg:empty { display:none; } #rMsg { margin-top:6px; }
   #sUnfold { display:none; margin:6px 0 0; } .sfolded #sUnfold { display:inline-block; } .sfolded #sBox { display:none; }
@@ -122,7 +122,7 @@
 <div id="notSaved" class="box hide"></div>
 
 <section id="v1" data-gl-screen="grade-folder">
-  <p class="muted">You check out a question, grade every student's answer to it, and hand it back. <b>Instructor:</b> open the exam folder; the answers are in its <code>grading</code> folder. <b>Assistant grader:</b> open the folder the package you were sent unzips to; it holds only the questions given to you, by exam number, with no names.</p>
+  <p class="muted">You check out a question, grade every student's answer to it, and hand it back. <b>Instructor:</b> open the assessment folder; the answers are in its <code>grading</code> folder. <b>Assistant grader:</b> open the folder the package you were sent unzips to; it holds only the questions given to you, by exam number, with no names.</p>
   <p><label>Your name <input type="text" id="grader" class="who" placeholder="as it should appear in the record"></label><span class="whohint" id="graderHint"></span> <span class="muted">(an assistant grader's package already carries the assistant grader's name)</span></p>
   <div id="wsBar"></div>
   <p id="err1" class="err"></p>
@@ -140,7 +140,7 @@
   <p id="hbAddMsg"></p>
   <p id="viewLine" class="hide"></p>
   <p><a id="whoLink" href="GradeLoop_intake.html#who">Change who grades</a></p></div>
-  <p id="copyRow"><button class="quiet" id="copyRub">Copy the rubrics from another exam folder…</button></p>
+  <p id="copyRow"><button class="quiet" id="copyRub">Copy the rubrics from another assessment folder…</button></p>
   <div id="copyBox"></div>
   <div id="exBox" data-gl-rubric-tools></div>
 </section>
@@ -322,7 +322,7 @@ const show = n => { for (let i = 1; i <= 6; i++) $("v" + i).classList.toggle("hi
 
 // Timing of the checkout. A grading folder shared through a cloud drive takes a few seconds to carry a
 // file from one grader's computer to another's; SETTLE is how long a new checkout then waits for assistant graders' claims to
-// arrive before it is sure. The exam folder and an assistant grader package are on one computer only: there the wait is one second. BEAT: how often a grader's page says "still here". STALE: a claim not renewed for
+// arrive before it is sure. The assessment folder and an assistant grader package are on one computer only: there the wait is one second. BEAT: how often a grader's page says "still here". STALE: a claim not renewed for
 // this long belongs to a closed page, and anyone may take the question over.
 const P = new URLSearchParams(location.search);
 const SETTLE = 1000 * +(P.get("settle") || 20), BEAT = 1000 * +(P.get("beat") || 60), STALE = 1000 * +(P.get("stale") || 600);
@@ -390,12 +390,12 @@ async function readResultsIn(dir, i) {
 }
 
 
-// what was opened: the instructor's exam folder (grading\ inside it), an assistant grader package, or a grading folder of an earlier version
+// what was opened: the instructor's assessment folder (grading\ inside it), an assistant grader package, or a grading folder of an earlier version
 let mode = "instructor", examRoot = null, pkg = null, pkgDrawn = false, pkgSig = "";
-// PRE: the exam folder before scan-in (no grading\exam\exam.json yet): only the solutions and rubrics, on the questions the print
+// PRE: the assessment folder before scan-in (no grading\exam\exam.json yet): only the solutions and rubrics, on the questions the print
 // file froze (exam\exam.json), into grading\rubric, which Sort and match keeps (addendum 18, Option A; rulings register E10)
 let PRE = false;
-taskLine();   // the page opens on the exam folder: the strip (O1)
+taskLine();   // the page opens on the assessment folder: the strip (O1)
 // What assistant graders see of the AI's work: chosen by the instructor under Who grades, on Bring in your exam, and read here
 // from the plan (GLW.whoGrades, record\who_grades.json, E106). A package carries only what was chosen, with the choice, who made
 // it and when, in package.json and in exam\grader_view.json, and the page of a grader working from a package obeys it.
@@ -424,13 +424,13 @@ const inDoubt = a => !!a && ((a.held && !a.cleared) || a.kept_out);
 // an assistant grader package: the answers to question i that the instructor kept back, said once beside the question
 const keptNote = i => { const k = pkg && pkg.withheld ? pkg.withheld.filter(w => w.q === qid(i)).length : 0;
   return k ? ` <span class="muted">${GLW.count(k, "answer")} to this question are not in your package: the instructor grades them.</span>` : ""; };
-const wsBar = GLW.bar($("wsBar"), { key: "grade-package", fallbackKey: "exam-folder", accept: ["exam", "package", "grading"], choose: "Choose the exam folder, or your assistant grader package",
+const wsBar = GLW.bar($("wsBar"), { key: "grade-package", fallbackKey: "exam-folder", accept: ["exam", "package", "grading"], choose: "Choose the assessment folder, or your assistant grader package",
   chooseOther: "Choose another folder", openLabel: "Grading", canChange: () => held === null, canAuto: () => !!$("grader").value.trim(),
   // after a check-in, Grade opens the exam by itself, with your name from the check-in (addendum 2, A8); an assistant grader package as before
   beforeAuto: async h => { const v = GLS.prefill("grade", await GLW.checkin(h)); if (!v.grader) return;
     if (GLW.fill(v, ["grader"]).length) $("grader").dispatchEvent(new Event("input"));
     try { if (localStorage.getItem("gl-ai") === null && GLW.fill(v, ["aiOn"]).length) $("aiOn").onchange(); } catch (e) {} },
-  hint: "The exam folder (instructor), or the folder your package unzipped to (assistant graders).", onOpen: openFolder });
+  hint: "The assessment folder (instructor), or the folder your package unzipped to (assistant graders).", onOpen: openFolder });
 // data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
 async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
 async function openFolderNow(h, kind) {
@@ -456,7 +456,7 @@ async function openFolderNow(h, kind) {
         throw new Error("this exam has no print file yet: make it in Typeset first. The solutions and rubrics are made on the questions it holds");
       PRE = true; }
     root = await h.getDirectoryHandle("grading", { create: PRE }).catch(() => null);
-    if (!root) throw new Error("this exam folder has no grading folder yet: run Sort and match and choose In GradeLoop"); }
+    if (!root) throw new Error("this assessment folder has no grading folder yet: run Sort and match and choose In GradeLoop"); }
   else if (kind === "package") { mode = "package"; root = h; pkg = pk; }
   else { mode = "folder"; root = h; }
   try {
@@ -490,7 +490,7 @@ async function openFolderNow(h, kind) {
   document.querySelector("header.top .links a").href = "help.html#" + (mode === "package" ? "for-assistant-graders" : "grade");     // Help opens at the reader's own part (RN4, E103)
   GLW.where({ off: mode === "package" });     // graders working from a package do not get the exam's steps
   const fixedExam = mode !== "package" && !!examRoot && !!(await GLW.checkin(examRoot));     // an exam with a check-in: no Change (addendum 7, E4)
-  $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Assistant grader package for <b>${esc(me)}</b>` : `${noun() === "exam" ? "Exam" : "Assignment"} folder: <b>${esc((examRoot || root).name)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
+  $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Assistant grader package for <b>${esc(me)}</b>` : `Assessment folder: <b>${esc((examRoot || root).name)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
   if ($("openChange")) $("openChange").onclick = () => { if (held !== null) { $("openMsg").textContent = "Hand back the question you have checked out first."; return; } show(1); wsBar.then(b => b.reset()); };
   await home();
 }
@@ -569,7 +569,7 @@ async function plan(msg) {
   else next = todo.length === 1 ? todo[0] : `Still to do:<ul style="margin:4px 0 0 0;padding-left:20px">${todo.map(t => `<li>${t}</li>`).join("")}</ul>`;
   if (PRE) {   // before the exam: the solutions and rubrics only (E10)
     next = noRub.length ? `<b>Make the solutions and rubrics for all ${GLW.count(Q.length, "question")}</b>, below, then approve them once. They are kept in <code>grading\\rubric</code>, and Sort and match keeps them when the exam is scanned in.`
-      : `The solutions and rubrics are approved for all ${GLW.count(Q.length, "question")}. Next: Exam day.`; done = !noRub.length; }
+      : `The solutions and rubrics are approved for all ${GLW.count(Q.length, "question")}. Next: Submission.`; done = !noRub.length; }
   for (const id of ["plan", "planEnd", "toGrade", "gradeNext"]) $(id).classList.toggle("hide", PRE);
   $("planNext").innerHTML = next; GLW.done($("planNext"), done);
   // the gate (addendum 18, S4; S6): grading and assistant grader packages need the approved solutions and rubrics (GLW.solutionsGate)
@@ -642,7 +642,7 @@ async function exDraw(info) {
   const qtext = {}; for (const x of info) qtext[x.b.i] = await dQuestion(x.b.i);
   const figs = arr => arr.filter(x => qtext[x.b.i] && /\[figure:/.test(qtext[x.b.i]));
   const figBtns = arr => figs(arr).length ? `<p class="figred" style="margin:6px 0">${figs(arr).map(x => esc(x.b.name)).join(", ")} ${figs(arr).length === 1 ? "has a figure" : "have figures"}: after pasting the prompt, paste ${figs(arr).length === 1 ? "its image" : "each image"} into the same message: ${figs(arr).map(x => `<button class="small" data-eximg="${x.b.i}">Copy ${esc(x.b.name)}'s image</button>`).join(" ")} <span class="muted" id="exImgMsg"></span></p>` : "";
-  // S3: before the exam, the instructor may put the stage off, recorded in the exam folder with who and when (E3)
+  // S3: before the exam, the instructor may put the stage off, recorded in the assessment folder with who and when (E3)
   let DEF = null; if (PRE && examRoot) try { DEF = JSON.parse(await (await (await examRoot.getFileHandle("solutions_deferred.json")).getFile()).text()); } catch (e) { /* not put off */ }
   const putOff = !!(DEF && DEF.by && DEF.deferred !== false);
   const deferHTML = !PRE ? "" : putOff
@@ -743,7 +743,7 @@ async function exDraw(info) {
   });
   box.querySelectorAll("input[name=exMode]").forEach(r => r.onchange = () => { exState.mode = r.value; });
   const copy = async (text, msgId, okText) => { try { await navigator.clipboard.writeText(text); $(msgId).innerHTML = `<span class="ok">Copied.</span> ${okText}`; return true; } catch (e) { $(msgId).innerHTML = '<span class="err">This browser did not allow copying. Open a question\'s rubric and copy from there.</span>'; return false; } };
-  const qblock = x => `Question ${x.b.name} (${x.b.points} points):\n<<<\n${qtext[x.b.i] || "(the question's text is not in the exam folder: the instructor attaches the question image)"}\n>>>\n`;
+  const qblock = x => `Question ${x.b.name} (${x.b.points} points):\n<<<\n${qtext[x.b.i] || "(the question's text is not in the assessment folder: the instructor attaches the question image)"}\n>>>\n`;
   if ($("exCopy1")) $("exCopy1").onclick = async () => {
     if (!$("exWho1").value.trim()) { $("exCopyMsg1").innerHTML = '<span class="err">Type which chat assistant you will use first.</span>'; $("exWho1").focus(); return; }
     { const why = chatRule("solve", $("exWho1").value.trim(), ecAll); if (why) { $("exCopyMsg1").innerHTML = `<span class="err">${esc(why)}.</span>`; $("exWho1").focus(); return; } }
@@ -795,7 +795,7 @@ function exBlocks(t) {      // the reply, one block for each question, by the na
   if (last) out[last.k] = t.slice(last.at).replace(/@@END\s*$/, "");
   return out;
 }
-// E14: after the whole-exam approval (solutions_approval.json in the exam folder), each later save of a question's rubric is
+// E14: after the whole-exam approval (solutions_approval.json in the assessment folder), each later save of a question's rubric is
 // added to that record, with name and time: "draft" (no longer approved) or "approved" (approved again). The record of use reads it.
 async function noteAfterApproval(question, status, by, at) {
   if (!examRoot) return;
@@ -1028,7 +1028,7 @@ async function makePackage(who, qs, btn) {
     log(`assistant grader package ${id}.zip: ${r.files} files, ${(r.bytes / 1048576).toFixed(1)} MB, for ${who}: ${qs.join(", ")}`);
     await plan();
     const wl = withheld.map(w => `${qName(w.q)} ${esc(w.ex)}`).join(", ");
-    msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the exam folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${GLW.count(qs.length, "question")}, no names).` +
+    msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the assessment folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${GLW.count(qs.length, "question")}, no names).` +
       (withheld.length ? `<div class="youdo"><b>You grade ${GLW.count(withheld.length, "answer")} yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Put <code>handoff\\${esc(id)}.zip</code> in a folder shared with ${esc(who)} only, in your institution's secure storage (such as Box); a package never goes by email. ${esc(who)} downloads and unzips the package and follows <code>START_HERE.txt</code> inside; the package carries ${esc(who)}'s name.</div>`);
   } catch (e) { msg(`<span class="err">The package was not made: ${esc(e.message || e)}</span>`); log("package failed: " + (e.stack || e)); }
   finally { if (btn) GLW.need(btn, ""); }
@@ -1710,7 +1710,7 @@ async function rSave(status) {
 // their own chat and pastes the reply back. GradeLoop calls no service for this; no student work is in the prompt.
 let DPROMPT = null;
 async function dTemplate() { if (!DPROMPT) DPROMPT = await (await fetch("prompts/rubric_draft.md", { cache: "no-store" })).text(); return DPROMPT; }
-let AUTHOR = undefined;     // the exam as written (author\author_input.md in the exam folder): the questions' text
+let AUTHOR = undefined;     // the exam as written (author\author_input.md in the assessment folder): the questions' text
 async function dQuestion(i) {
   if (AUTHOR === undefined) { AUTHOR = null; try { AUTHOR = await (await (await (await examRoot.getDirectoryHandle("author")).getFileHandle("author_input.md")).getFile()).text(); } catch (e) {} }
   if (!AUTHOR) return null;
@@ -1733,7 +1733,7 @@ async function dBuild(force) {
   if (!rEdit || (dEdited && !force)) return;
   const b = Q[rEdit.i], t = await dTemplate(), ans = $("rAns").value.trim();
   $("dPrompt").value = t.trimEnd() + "\n\n" +
-    `Question ${b.name} (${b.points} points):\n<<<\n${rEdit.qtext || "(the question's text is not in the exam folder: the instructor attaches the question image)"}\n>>>\n\n` +
+    `Question ${b.name} (${b.points} points):\n<<<\n${rEdit.qtext || "(the question's text is not in the assessment folder: the instructor attaches the question image)"}\n>>>\n\n` +
     `The instructor's final answer:\n<<<\n${ans || "(not typed yet)"}\n>>>\n\n` +
     `Scoring style: ${rEdit.mode === "subtract" ? "takes off" : "adds"}\nThe question's points: ${b.points}\n`;
   dEdited = false;
@@ -1789,7 +1789,7 @@ let SPROMPT = null;
 async function sBuild() {
   if (!SPROMPT) SPROMPT = await (await fetch("prompts/solve.md", { cache: "no-store" })).text();
   const b = Q[rEdit.i];
-  $("sPrompt").value = SPROMPT.trimEnd() + "\n\n" + `Question ${b.name} (${b.points} points):\n<<<\n${rEdit.qtext || "(the question's text is not in the exam folder: the instructor attaches the question image)"}\n>>>\n`;
+  $("sPrompt").value = SPROMPT.trimEnd() + "\n\n" + `Question ${b.name} (${b.points} points):\n<<<\n${rEdit.qtext || "(the question's text is not in the assessment folder: the instructor attaches the question image)"}\n>>>\n`;
 }
 
 $("sUnfold").onclick = ev => { ev.preventDefault(); $("ydAns").classList.remove("sfolded"); };
@@ -2005,7 +2005,7 @@ const setCols = n => { document.documentElement.style.setProperty('--cols', n); 
 document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => setCols(+b.dataset.size));
 try { setCols(+(localStorage.getItem('gl-cols') || 2)); } catch (e) { setCols(2); }
 </script>
-<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

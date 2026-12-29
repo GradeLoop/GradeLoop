@@ -9,7 +9,7 @@
 // GLT.panel(el, opts) draws the "from / to your learning system" box:
 //   kind        "classlist" or "grades"
 //   getPy       optional: async () => a Pyodide already loaded by the page
-//   exports     async () => [{ name, text }] the LMS export files already in the exam folder (classlist), or none
+//   exports     async () => [{ name, text }] the LMS export files already in the assessment folder (classlist), or none
 //   files       async () => { "grades.csv": text } files the command reads besides the export
 //   pdfNames    async () => [names] the per-student PDFs (for a transformer whose GRADELOOP.grades.pdfs is true)
 //   write       async (name, bytes) => void, where the transformer's output files go

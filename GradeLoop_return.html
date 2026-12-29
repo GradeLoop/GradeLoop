@@ -18,7 +18,7 @@
 <header class="top"><h1 class="word">GradeLoop Return</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#return" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
 <p class="lead">Return joins names to grades again, and makes each student's graded PDF and the grades file. <b>Press Make the returns.</b></p>
-<p class="muted">Gives each student their graded <span data-work="assignment">exam</span> back: their own pages with the score and comment on every answer, a cover with the total, and GradeLoop's grades file, <code>grades.csv</code>, which a transformer turns into the file your learning system (Canvas or another) imports. This is the only step that puts names back on the work, so its files go into the <span data-work="assignment">exam</span> folder's <code>return</code> folder, apart from the graders'.</p>
+<p class="muted">Gives each student their graded <span data-work="assignment">exam</span> back: their own pages with the score and comment on every answer, a cover with the total, and GradeLoop's grades file, <code>grades.csv</code>, which a transformer turns into the file your learning system (Canvas or another) imports. This is the only step that puts names back on the work, so its files go into the assessment folder's <code>return</code> folder, apart from the graders'.</p>
 
 <p><b>This step joins names to grades again.</b> Until now the answers travelled by booklet number only; the returns and the grades file hold names, and are student records.</p>
 <div id="wsBar"></div>
@@ -121,7 +121,6 @@ GLR.mount($("recordBox"), () => root, s => log(s));
 // the page's own words that say exam, on an assignment (coordinator, 24 December 2026, 23:30)
 function workWords() {
   for (const el of document.querySelectorAll("[data-work]")) { if (!el.dataset.exam) el.dataset.exam = el.textContent; el.textContent = isWork() ? el.dataset.work : el.dataset.exam; }
-  const t = document.querySelector("#wsBar .glws-on span"); if (t && isWork()) t.firstChild.nodeValue = "Assignment folder: ";
 }
 
 async function checkFolder() {
@@ -156,7 +155,7 @@ async function checkFolder() {
   } catch (e) { ready = false; item("badmark", "Class list", "no <code>classlist\\classlist.csv</code> (student_id, name): Sort and match makes it"); }
   try {
     // the graders' results: results\qNN.csv in the grading folder, one file per question; the last line for an answer is its grade
-    if (!gdir) { item("badmark", "Grades", "this exam folder has no <code>grading</code> folder: run Sort and match and choose <b>In GradeLoop</b>"); throw "shown"; }
+    if (!gdir) { item("badmark", "Grades", "this assessment folder has no <code>grading</code> folder: run Sort and match and choose <b>In GradeLoop</b>"); throw "shown"; }
     const ge = JSON.parse(await readText(await gdir.getDirectoryHandle("exam"), "exam.json"));
     if (exam && ge.code !== exam.code) { item("badmark", "Grades", `that grading folder is for ${ge.code}, not ${exam.code}`); throw "shown"; }
     const rdir = await gdir.getDirectoryHandle("results");
@@ -239,7 +238,7 @@ function drawAgain() {
 }
 
 // GradeLoop's grades.csv -> the learning system's import file, by a transformer, written into return
-// the last tick: return\sent_to_lms.json in the exam folder, read by Where am I?; making the returns again after it shows the line red again
+// the last tick: return\sent_to_lms.json in the assessment folder, read by Where am I?; making the returns again after it shows the line red again
 async function sentDraw(ret) {
   let s = null, g = null; try { s = JSON.parse(await readText(ret, "sent_to_lms.json")); } catch (e) {} try { g = await (await ret.getFileHandle("grades.csv")).getFile(); } catch (e) {}
   const ok = !!(s && g && Date.parse(s.at) >= g.lastModified - 2000);
@@ -361,7 +360,7 @@ async function makeReturns() {
   lmsOut(ret, some ? to : null);
 }
 </script>
-<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

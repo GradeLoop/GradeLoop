@@ -1,5 +1,5 @@
 // GradeLoop: the check-in, the pages an instructor fills in before GradeLoop does anything for an exam, and checkin.json,
-// the one file they write into the exam folder.
+// the one file they write into the assessment folder.
 //
 // Step: the check-in, before 1 Typeset. Invariants: 1, 4, 6 and 9. The design of record is
 // docs\CHECKIN_DESIGN_v2_2026-12-15.md (André Knoesen, 15 December 2026). Phase 1 builds the pages and the file; nothing
@@ -324,7 +324,7 @@
     ["exam.solved_by.who", "exam", WHO_WHY, c => show.whoAsk(c)], ["exam.solved_by.name", "exam", WHO_WHY, c => show.solvedOther(c)],
     ["exam.drafted_by.who", "exam", WHO_WHY, c => show.whoAsk(c)], ["exam.drafted_by.name", "exam", WHO_WHY, c => show.draftedOther(c)],
     ["exam.file", "exam", "Provide exam file", c => c.services.format_only || show.examFile(c)],
-    ["exam.folder_name", "exam", "Exam folder", () => true],
+    ["exam.folder_name", "exam", "Assessment folder", () => true],
     ["exam.printing.students", "exam", "Number of students", c => !c.services.format_only && show.printing(c)],
     ["exam.printing.extra_copies", "exam", "Number of extra copies", c => !c.services.format_only && show.printing(c)],
     ["grading.ai.model", "grading", "Model", c => !c.services.format_only && c.services.grade && show.model(c)],
@@ -378,12 +378,12 @@
     return !!s && s === r && s !== ME && s !== EARLIER;
   }
   // Every red element on a page: missing answers, wrong answers, and the required buttons not yet pressed. ui: what
-  // only the page knows: { created } (Create pressed, or the exam folder already exists), { scans } (Select this
+  // only the page knows: { created } (Create pressed, or the assessment folder already exists), { scans } (Select this
   // folder confirmed the right folder). The check-in asks nothing about a class list (E178). Next is available only when this list is empty (rule 6).
-  // ui.fileChosen: an exam file chosen and waiting to be copied by Create (exam.file is set by the copy). The exam folder
+  // ui.fileChosen: an exam file chosen and waiting to be copied by Create (exam.file is set by the copy). The assessment folder
   // is the Create button's own red, so its name is not listed twice.
   // A refused save is red too (the Certifier's T6f): what rule 11 forbids (a key, a class-list name or ID, a full path
-  // outside the exam folder) is red on the page whose field holds it, so Next cannot go on to a save that would refuse.
+  // outside the assessment folder) is red on the page whose field holds it, so Next cannot go on to a save that would refuse.
   const PAGE_OF_PREFIX = { persona: "persona", services: "services", privacy: "privacy", exam: "exam", grading: "grading" };
   function forbiddenOn(c, page, classNames = []) {
     return forbidden(c, { classNames }).filter(f => { const pg = (LABEL[f.path] || [])[1] || PAGE_OF_PREFIX[f.path.split(".")[0]]; return pg && pageOf(page).includes(pg); })
@@ -402,7 +402,7 @@
   const nextAvailable = (c, page, ui = {}) => reds(c, page, ui).length === 0;
   // The one state of a page (the Certifier's T22b; design v2, rule 6): its reds, whether Next is available, and, for
   // every element that can be red, "red", "green" or "none". Green means an action this page asks for now is done;
-  // "none" means nothing asks for it yet (an empty Exam folder box before a file is chosen is neither red nor green).
+  // "none" means nothing asks for it yet (an empty Assessment folder box before a file is chosen is neither red nor green).
   // The page takes every colour and Next from this one object, and from nothing else.
   function pageState(c, page, ui = {}) {
     const R = reds(c, page, ui), red = new Set(R.map(r => r.key));
@@ -450,7 +450,7 @@
   }
 
   // ------------------------------------------------------------------ never in checkin.json (design rule 11)
-  // An API key, anything from the class list or the scans, or a full path outside the exam folder. Checked on every
+  // An API key, anything from the class list or the scans, or a full path outside the assessment folder. Checked on every
   // save, on Create before anything is made, and on every reply pasted from a chat assistant.
   const KEY_PATTERNS = [
     [/sk-ant-[A-Za-z0-9_-]{8,}/, "an Anthropic API key"],
@@ -463,7 +463,7 @@
   const KEY_NAMES = /^(api_?key|key|secret|token|password|aws_secret_access_key|authorization)$/i;
   const PATH_FIELDS = new Set(["exam.file", "exam.folder_name", "grading.gradescope.upload_folder", "started_from.exam_folder"]);
   const HASH_FIELDS = new Set(["started_from.sha256", "agreement.sha256"]);
-  // classNames: names and IDs read from the class list in the page's memory, when the exam folder holds one (never written)
+  // classNames: names and IDs read from the class list in the page's memory, when the assessment folder holds one (never written)
   function forbidden(c, { classNames = [] } = {}) {
     const out = [], seen = new Set();
     const norm = s => String(s).toLowerCase().replace(/\s+/g, " ").trim();
@@ -477,7 +477,7 @@
       if (typeof v !== "string" || !v) return;
       if (!HASH_FIELDS.has(path)) for (const [re, what] of KEY_PATTERNS) if (re.test(v)) { out.push({ path, what }); break; }
       if (/^[A-Za-z]:[\\/]|^\\\\|^\/|^~[\\/]|(^|[\\/])\.\.([\\/]|$)/.test(v.trim()) && (PATH_FIELDS.has(path) || /[\\/]/.test(v)))
-        out.push({ path, what: "a full path outside the exam folder" });
+        out.push({ path, what: "a full path outside the assessment folder" });
       const n = norm(v);
       for (const p of people) if ((" " + n + " ").includes(" " + p + " ") || n === p) { out.push({ path, what: "a name or ID from the class list" }); break; }
     })(c, "");
@@ -520,10 +520,10 @@
   // Create: the answers are checked as a save checks them, with the folder name and the exam file's place as they will
   // be, BEFORE anything is made; only then the folder, its three subfolders, the copy and checkin.json (D4).
   const safeName = n => String(n || "").trim().replace(/[\\/:*?"<>|]/g, "_");
-  // Where the exam file goes (André Knoesen, 16 December 2026, 04:40): the exam folder's author folder, where Print's
+  // Where the exam file goes (André Knoesen, 16 December 2026, 04:40): the assessment folder's author folder, where Print's
   // Author looks for it. An .md file is the author input, so it is saved as author_input.md and Author opens it at the
   // review step; any other file (PDF, Word) keeps its own name, and Author's step 0 lists it. One rule, used by Create
-  // and by a file chosen after Create; exam.file names the place the file went. The exam folder's exam folder is
+  // and by a file chosen after Create; exam.file names the place the file went. The folder exam inside the assessment folder is
   // Print's own output, which Print makes when it writes there.
   const AUTHOR = "author";
   // The exam files the check-in accepts: only those Print's Author uses (ruling 10): a PDF or Word file, which Author's
@@ -553,9 +553,9 @@
   const authorPath = fileName => AUTHOR + "/" + authorName(fileName);
   async function createExam(parent, name, c, file, { classNames = [], now = new Date(), write } = {}) {
     name = safeName(name);
-    if (!name) throw new Error("Type a name for the exam folder.");
+    if (!name) throw new Error("Type a name for the assessment folder.");
     let exists = null; try { exists = await parent.getDirectoryHandle(name); } catch (e) { /* a new folder */ }
-    if (exists) { for await (const _ of exists.keys()) throw new Error(`${name} already exists in ${parent.name} and is not empty. Choose another name, or open it from Your exams.`); }
+    if (exists) { for await (const _ of exists.keys()) throw new Error(`${name} already exists in ${parent.name} and is not empty. Choose another name, or open it from Assessments in GradeLoop.`); }
     const next = clone(c), fileName = file ? authorName(file.name) : "";
     next.exam.folder_name = name;
     if (file) next.exam.file = authorPath(file.name);
@@ -601,7 +601,7 @@
     return settle(c);
   }
 
-  // Suggested exam folder: course, title, term, for example EEC1_Final_WQ2027. When the title already begins with the
+  // Suggested assessment folder: course, title, term, for example EEC1_Final_WQ2027. When the title already begins with the
   // course ("Engineering 6" and "Engineering 6 Final Examination"), the course is not written twice (finding 11).
   function termCode(term) {
     const t = String(term || "").trim(), m = t.match(/(Fall|Winter|Spring|Summer)\D*(\d{4})/i);
@@ -638,7 +638,7 @@
   }
   // The exam's name for people: the title, with the course first only when the title does not already begin with it.
   // The exam's name, the one name every page shows (addendum 17, D1): course and title (the title alone when it already
-  // starts with the course), then the term. examTitle: the same without the term (the board's heading, Your exams' rows).
+  // starts with the course), then the term. examTitle: the same without the term (the board's heading, Assessments in GradeLoop' rows).
   function examTitle(c) {
     const t = titleWithoutCourse(c.exam.course, c.exam.title);
     return String(t === String(c.exam.title || "").trim() ? [c.exam.course, c.exam.title].filter(Boolean).join(" ") : c.exam.title || "").trim();
@@ -666,7 +666,7 @@
     "exam.source": ["How does your exam come in?", "exam"], "exam.kind": ["What is it?", "services"], "exam.file": ["Provide exam file", "exam"],
     "exam.solved_by.who": ["Who solved the solutions?", "exam"], "exam.solved_by.name": ["Who solved the solutions? Their name", "exam"], "exam.drafted_by.who": ["Who drafted the rubric?", "exam"], "exam.drafted_by.name": ["Who drafted the rubric? Their name", "exam"],
     "exam.figures": ["Does your exam have figures?", "exam"], "exam.course": ["Course", "exam"], "exam.term": ["Term", "exam"], "exam.title": ["Title", "exam"],
-    "exam.folder_name": ["Exam folder", "exam"], "exam.page2.signed_statement": ["Signed statement", "exam"], "exam.page2.scratch_page": ["Scratch page", "exam"],
+    "exam.folder_name": ["Assessment folder", "exam"], "exam.page2.signed_statement": ["Signed statement", "exam"], "exam.page2.scratch_page": ["Scratch page", "exam"],
     "exam.printing.students": ["Number of students", "exam"],
     "exam.printing.extra_copies": ["Number of extra copies", "exam"], "exam.printing.paper": ["Paper size", "exam"], "exam.printing.booklets": ["GradeLoop prints", "exam"],
     "grading.grade_in": ["Grade in", "grading"], "grading.gradescope.course": ["Gradescope course", "grading"], "grading.gradescope.assignment": ["Gradescope assignment", "grading"],
@@ -767,7 +767,7 @@ My change:
     }
     if (s.return && g.grade_in !== "paper") will.push({ text: `Return one graded PDF per student${c.persona.learning_system !== "paper" ? `, and the grades file for ${LS_NAME(c)}` : ""}.`, page: "persona" });
     if (!aiOff(c)) will.push({ text: "Never send cover pages, answers marked never send, or student names to an AI provider.", page: null });
-    if (!aiOff(c)) will.push({ text: `Keep a record of use: record_of_use.html in the ${hw ? "assignment" : "exam"} folder, listing what was sent, to which AI provider, and when.`, page: null });
+    if (!aiOff(c)) will.push({ text: `Keep a record of use: record_of_use.html in the assessment folder, listing what was sent, to which AI provider, and when.`, page: null });
 
     if (s.scan_in && hw) you.push({ text: `After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder,${ps.on.one_class_list ? "" : " and"} take the submissions in on Take in student files${ps.on.one_class_list ? ", and delete every other copy of the gradebook export" : ""}.`, page: null, step: "scan" });
     else if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
@@ -797,7 +797,7 @@ ${aiOff(c) ? "" : `<p><span class="badge" style="background:${L.shade}">${esc(L.
 <ul>${L.will.map(li).join("\n")}</ul>
 <h2>You will</h2>
 <ul>${L.you.map(li).join("\n")}</ul>
-<p class="sig">Signed by <b>${esc(signed_by)}</b>, ${esc(humanDate(signed_at))}. ${isWork(c) ? "Assignment" : "Exam"} folder: ${esc(c.exam.folder_name)}.</p>
+<p class="sig">Signed by <b>${esc(signed_by)}</b>, ${esc(humanDate(signed_at))}. Assessment folder: ${esc(c.exam.folder_name)}.</p>
 <p class="m">Made by GradeLoop from the answers in checkin.json. Each line names the check-in page that set it.</p>
 </body></html>
 `;
@@ -826,7 +826,7 @@ ${aiOff(c) ? "" : `<p><span class="badge" style="background:${L.shade}">${esc(L.
 
   // ------------------------------------------------------------------ the board (design 2a, section 4)
   // The path: the step names on this exam's route (GLW.stepPath, the one table). "You are here": Check-in until the
-  // agreement is signed; then, with status (GLW.examStatus of the exam folder), the step of the first line still to do
+  // agreement is signed; then, with status (GLW.examStatus of the assessment folder), the step of the first line still to do
   // (GLW.hereStep, the same answer as Where am I?); signed without status: Typeset. Steps before it are done.
   const isWork = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam");   // homework or a lab: two steps have their own names
   const pathOf = c => GLW.stepPath(c.services, GLR.protectionsOn(c.privacy, c.exam).names_check, GLW.isOnline(c), aiOff(c));
@@ -850,8 +850,8 @@ ${aiOff(c) ? "" : `<p><span class="badge" style="background:${L.shade}">${esc(L.
       needs: here === "done" ? "" : GLW.stepOf({ work: isWork(c) }, here).needs, tokens };
   }
 
-  // ------------------------------------------------------------------ Your exams (design 2a, section 2)
-  // The exams in the exams folder: each exam folder holding a checkin.json, newest first by its last save, with its title,
+  // ------------------------------------------------------------------ Assessments in GradeLoop (design 2a, section 2)
+  // The exams in the exams folder: each assessment folder holding a checkin.json, newest first by its last save, with its title,
   // term and the step it is at ("done" when every step on its path is done); and the exam folders made before the
   // check-in (GradeLoop's folders, no checkin.json), by folder name, which open on About.
   async function yourExams(parent) {

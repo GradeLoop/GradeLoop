@@ -5,7 +5,7 @@
 <title>GradeLoop</title>
 <!--
   GradeLoop: the door, the first screen (design 2a, section 1: docs\drafts\CHECKIN_ENTRANCE_DESIGN_2026-12-16.md).
-  It asks one thing: the folder that holds the exams. It hands that folder to the check-in (Your exams, or the services
+  It asks one thing: GradeLoop's working folder, which holds every assessment. It hands that folder to the check-in (Assessments in GradeLoop, or the services
   for a new exam) within this visit; nothing here depends on the browser remembering (principle 2): a folder the browser
   still holds only names the first button. The rules are in gl_workspace.js (GLW.openExamsFolder, GLW.examsFolderRefusal).
   What About explained is in "What GradeLoop does" below and in Help (addendum 6, D1); about.html only forwards here.
@@ -27,12 +27,12 @@
 <main class="door">
   <h1>Exams and assignments, graded on your own computer.</h1>
   <figure class="loop" id="doorLoop" aria-label="The GradeLoop steps, as a loop: every exam starts at Check-in"></figure>
-  <h2>Do you have a folder for your exams and assignments?</h2>
+  <h2>Do you already have GradeLoop's working folder?</h2>
   <div class="choices"><button id="bYes">Yes: open it</button><button class="quiet" id="bNo">No: help me make one</button></div>
   <p class="err" id="refuse" role="alert"></p>
   <p class="muted">All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.</p>
-  <p class="muted">GradeLoop keeps each exam in its own folder, inside one folder for all your exams.</p>
-  <p class="muted">A window opens at Documents. Press New folder, name it, for example GradeLoop exams, then press Select Folder.</p>
+  <p class="muted">GradeLoop keeps its own copy of each assessment in an assessment folder, inside GradeLoop's working folder.</p>
+  <p class="muted">A window opens at Documents. Press New folder, name it, for example GradeLoop working folder, then press Select Folder.</p>
   <p class="muted">Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.</p>
   <details><summary>What GradeLoop does</summary>
     <ul>
@@ -48,7 +48,7 @@
 <script src="gl_workspace.js"></script>
 <script>
 "use strict";
-// The door: Yes opens the folder that holds the exams and goes to Your exams; No helps make one and goes to the services
+// The door: Yes opens the folder that holds the exams and goes to Assessments in GradeLoop; No helps make one and goes to the services
 // for a new exam. The folder is handed to the check-in within this visit (the browser's handle store, GLW.DB).
 const $ = id => document.getElementById(id);
 GLW.drawLoop($("doorLoop"), { mode: "door" });

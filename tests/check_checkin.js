@@ -50,13 +50,13 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // The door (design 2a, section 1) replaces state a's one button: nothing handed over shows the door's two buttons
   check("1a state a: nothing handed over from the door: Welcome, with the door's two buttons",
     /go\("welcome"\);\n\}\)\(\);/.test(page) && /<h1 tabindex="-1">Welcome to GradeLoop\.<\/h1>/.test(page) && /<button id="bYes">Yes: open it<\/button><button class="quiet" id="bNo">No: help me make one<\/button>/.test(page));
-  // Your exams (design 2a, section 2) replaces Which exam?: the list is GLC.yourExams, newest first (check_entrance Y1 to Y4)
-  check("1b state b: Your exams, with A new exam first, the list (read again each time it is shown, newest first), Only format an exam, the folder's name and Change",
-    page.indexOf('id="bNew">A new exam') < page.indexOf('id="examList"') && page.indexOf('id="examList"') < page.indexOf('id="bFormat">Only format an exam')
+  // Assessments in GradeLoop (design 2a, section 2) replaces Which exam?: the list is GLC.yourExams, newest first (check_entrance Y1 to Y4)
+  check("1b state b: Assessments in GradeLoop, with Check in an assessment first, the list (read again each time it is shown, newest first), Only format an exam, the folder's name and Change",
+    page.indexOf('id="bNew">Check in an assessment') < page.indexOf('id="examList"') && page.indexOf('id="examList"') < page.indexOf('id="bFormat">Only format an exam')
     && /if \(v === "which"\) listExams\(\);/.test(page) && /withCheckin\.sort\(\(a, b\) => b\.at - a\.at\)/.test(fs.readFileSync(path.join(ROOT, "gl_checkin.js"), "utf8")) && page.includes("No exams in this folder yet.")
-    && /Your exams and assignments are in <b id="parentName"><\/b> <button class="quiet small" id="bChangeParent">Change<\/button>/.test(page));
+    && /GradeLoop's working folder is <b id="parentName"><\/b> <button class="quiet small" id="bChangeParent">Change<\/button>/.test(page));
   // the board (design 2a, section 4) renames Change a few entries "Update the agreement"
-  check("1c state c: an exam with a checkin.json opens its board, you are here from the exam folder's state, with Update the agreement",
+  check("1c state c: an exam with a checkin.json opens its board, you are here from the assessment folder's state, with Update the agreement",
     /h\.getFileHandle\("checkin\.json"\)/.test(page) && /async function openExam[\s\S]*?GLW\.examStatus\(dir\)[\s\S]*?go\("board"\)/.test(page) && page.includes('id="bToChange">Update the agreement'));
   check("1d state d: Only format an exam is the one-page path", /\$\("bFormat"\)\.onclick[\s\S]*?format_only: true[\s\S]*?go\("format"\)/.test(page) && JSON.stringify(C.route(v(c => c.services.format_only = true))) === '["format"]');
 
@@ -156,7 +156,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const tryCreate = async (...a) => { try { return await C.createExam(...a); } catch (e) { return { error: e }; } };
   const p1 = new Dir("GradeLoop exams"), r1 = await tryCreate(p1, C.folderName(filled()), filled(), file("author_input.md", "# exam"), { now: NOW });
   const made = p1.items.get(r1.dir && r1.dir.name) || new Dir("none");
-  check("4a Create makes the folder with author, scans and classlist, the copy and checkin.json (format 2), and no exam folder", !r1.error && ["author", "scans", "classlist", "checkin.json"].every(n => made.items.has(n))
+  check("4a Create makes the folder with author, scans and classlist, the copy and checkin.json (format 2), and no assessment folder", !r1.error && ["author", "scans", "classlist", "checkin.json"].every(n => made.items.has(n))
     && !made.items.has("exam") && sub(made, "author").items.has("author_input.md") && JSON.parse(made.items.get("checkin.json").data).format === "gradeloop-checkin-2");
   const p2 = new Dir("GradeLoop exams"), r2 = await tryCreate(p2, "EEC1_Final_WQ2027", v(c => c.exam.title = "key: sk-ant-api03-" + "z".repeat(40)), file("final.tex", "x"), { now: NOW });
   check("4b answers that would be refused: Create makes no folder and copies nothing", !!r2.error && !!r2.error.forbidden && p2.items.size === 0);
@@ -217,7 +217,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && !refuse(c => c.exam.course = "EEC 001 A01", { classNames: names }) && !refuse(() => {}, { classNames: names }));
   const reply = `Here:\n\`\`\`json\n${JSON.stringify({ ...o, grading: { ...o.grading, ai: { ...o.grading.ai, key: "sk-ant-" + "y".repeat(30) } } })}\n\`\`\``;
   check("6c-reply a chat assistant's reply holding a key is refused before anything is shown", C.forbidden(C.parseReply(reply)).length > 0);
-  check("6d-path a full path outside the exam folder is refused", refuse(c => c.exam.file = "C:\\Users\\someone\\exam.tex") && refuse(c => c.exam.file = "../other/exam.tex") && !refuse(() => {}));
+  check("6d-path a full path outside the assessment folder is refused", refuse(c => c.exam.file = "C:\\Users\\someone\\exam.tex") && refuse(c => c.exam.file = "../other/exam.tex") && !refuse(() => {}));
   const same = v(c => { c.grading.solutions_by = "Claude"; c.grading.rubric_items_by = "Claude"; });
   check("2e-chat the two-chat rule: the same chat assistant for solutions and rubric items is red, \"Pick two different chat assistants.\"",
     C.twoChatClash(same) && !C.nextAvailable(same, "grading", uiAll) && C.problems(same, "grading").some(x => x.text === "Pick two different chat assistants."));
@@ -292,7 +292,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("E3 exam.file names the place the file went, on Create and on a file chosen after Create (one rule, GLC.authorPath)",
     fileOf(dA) === "author/author_input.md" && fileOf(dB) === "author/Final exam.pdf" && C.authorPath("Final exam.pdf") === "author/Final exam.pdf"
     && /const f = examFile; try \{ const au = [^\n]*GLW\.writeFile\(au, GLC\.authorName\(f\.name\), f\); \} catch \(e\) \{[^\n]*return; \} if \(me !== turn\) return; C\.exam\.file = GLC\.authorPath\(f\.name\);/.test(page)
-    && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the exam folder's author folder when you press Register the exam")      /* Create renamed Register the exam (design 2a, section 7) */);
+    && !/getDirectoryHandle\("exam"/.test(page) && !/"exam\/"/.test(page) && page.includes("copied into the assessment folder's author folder when you press Register the exam")      /* Create renamed Register the exam (design 2a, section 7) */);
 
   // F1 to F8: the work order of 05:50 and its addenda 1 to 5 (rulings 10 and 11)
   check("F1 the exam file window accepts exactly .pdf, .docx and .md, and photos of a handwritten draft (.jpg, .jpeg, .png, .heic; ruling of 21:03), on Your exam and the format-only page (one list, GLC.EXAM_FILE_TYPES)",
@@ -322,7 +322,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("F7 the line beside Select this folder, word for word, with \"Add nothing now: just press Select Folder.\" in bold (H4)",
     page.includes('<span class="muted">A window opens at the scans folder. <b>Add nothing now: just press Select Folder.</b></span>'));
   const fnBody = n => (page.match(new RegExp("async function " + n + "\\([^)]*\\) \\{[\\s\\S]*?\\n\\}")) || [""])[0];
-  check("F8 the check-in hands its exam folder to the step pages: exam-folder set (and grade-package cleared) after Create, the format-only Create and opening an exam",
+  check("F8 the check-in hands its assessment folder to the step pages: exam-folder set (and grade-package cleared) after Create, the format-only Create and opening an exam",
     /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\); await GLW\.DB\.set\("grade-package", null\); \}/.test(page)
     && /dir = r\.dir;[^\n]*await rememberExamFolder\(dir\);/.test(fnBody("create")) && /dir = x\.h;[^\n]*await rememberExamFolder\(dir\);/.test(fnBody("openExam"))
     && /\$\("bFCreate"\)\.onclick = \(\) => create\("f_folder"\);/.test(page) && /\$\("bCreate"\)\.onclick = \(\) => create\("e_folder"\);/.test(page));
@@ -358,7 +358,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const examSec = page.slice(page.indexOf('id="v-exam"'), page.indexOf("</section>", page.indexOf('id="v-exam"')));
   check("D9 Provide exam file appears once on Exam Profile, as the row's label; the button reads Choose", (examSec.match(/Provide exam file/g) || []).length === 1 && />Choose<\/button>/.test(examSec));
   // 6. An empty field that nothing asks for yet is neither red nor green
-  check("D10 the empty Exam folder box before Create is neither red nor green; after Create it is green",
+  check("D10 the empty Assessment folder box before Create is neither red nor green; after Create it is green",
     C.pageState(C.blank(), "exam", {}).state("exam.folder_name") === "none" && C.pageState(filled(), "exam", uiAll).state("exam.folder_name") === "green"
     && C.pageState(C.blank(), "exam", {}).state("exam.title") === "none");
 
@@ -371,7 +371,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     // 1.4 (E61): the browser keeps only the model list AI assistance fetched, read here; nothing else
     && (page.match(/localStorage\.[a-zA-Z]+\(/g) || []).length === (page.match(/localStorage\.getItem\("gradeloop\.models\." \+ v\)/g) || []).length);
   check("9c every row of the design has a control with its name", ["Name", "Institution", "Department", "Chat assistants you can use", "Students see grades in", "Level", "Provide exam file", "Course", "Term", "Title",
-    "Exam folder", "Signed statement", "Scratch page", "Number of students", "Number of extra copies", "Paper size", "GradeLoop prints", "Grade in", "Gradescope course",
+    "Assessment folder", "Signed statement", "Scratch page", "Number of students", "Number of extra copies", "Paper size", "GradeLoop prints", "Grade in", "Gradescope course",
     "Gradescope assignment", "Upload folder", "AI provider", "Region", "Model", "Rubric scoring", "Solutions solved by", "Rubric items drafted by", "I agree",
     "Copy the check-in details of"].every(t => page.includes(`>${t}<`) || page.includes(`"${t}"`) || page.includes(`>${t} `)));
   check("9d removed: Canvas course address and assignment name, the delete date and its calendar, the grader list", !/Canvas course address|Canvas assignment name|delete_scans_on|I will delete|Add reminder|\.ics/.test(page));
@@ -385,7 +385,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   // About (about.html) is removed (addendum 6, D1): it only forwards to the door, so 10c and H1 to H3, which read
   // About's "This exam" (Open the check-in), become one check: the door opens the check-in, for an exam or a new one
   const door = fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), about = fs.readFileSync(path.join(ROOT, "about.html"), "utf8");
-  check("10c the door opens the check-in (Your exams, or a new exam); about.html only forwards to the door",
+  check("10c the door opens the check-in (Assessments in GradeLoop, or a new exam); about.html only forwards to the door",
     /location\.href = "GradeLoop_checkin\.html#" \+ \(make \? "new" : "exams"\);/.test(door) && /<meta http-equiv="refresh" content="0; url=index\.html">/.test(about) && /<body><\/body>/.test(about));
   // H4 to H7: addendum 2, from the third Chrome run
   const FB = { name: "EEC1_Midterm_FQ2026", all: true }, end = " filled from EEC1_Midterm_FQ2026. Update anything that has changed.";
@@ -397,18 +397,18 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
     && ALL_VIEWS.filter(v => C.filledBanner({ name: "X", all: false }, v)).join() === "persona" && ALL_VIEWS.every(v => C.filledBanner(null, v) === "")
     && /\$\("banner"\)\.textContent = GLC\.filledBanner\(filledFrom, v\);/.test(page) && /\$\("banner"\)\.classList\.toggle\("hide", !GLC\.filledBanner\(filledFrom, view\) \|\| !show\)/.test(page)
     && !/banner = `|\bbanner = "/.test(page));
-  check("H5 the suggested exam folder name avoids a folder already in the exams folder: _2, then _3; any case",
+  check("H5 the suggested assessment folder name avoids a folder already in the exams folder: _2, then _3; any case",
     C.freeFolderName("EEC1_Final_WQ2027", []) === "EEC1_Final_WQ2027" && C.freeFolderName("EEC1_Final_WQ2027", ["EEC1_Final_WQ2027"]) === "EEC1_Final_WQ2027_2"
     && C.freeFolderName("EEC1_Final_WQ2027", ["eec1_final_wq2027", "EEC1_Final_WQ2027_2"]) === "EEC1_Final_WQ2027_3"
     && /const suggestedName = \(\) => GLC\.freeFolderName\(GLC\.folderName\(C\), taken\);/.test(page) && !/= GLC\.folderName\(C\)/.test(page)
     && /for await \(const \[n, h\] of parent\.entries\(\)\) if \(h\.kind === "directory"\) taken\.push\(n\);/.test(page));
   const createFn = (page.match(/async function create\(nameInput\) \{[\s\S]*?\n\}/) || [""])[0];
-  check("H6 a refused Create shows its message in the Exam folder row, under the box, on both pages, and nothing in the top line",
+  check("H6 a refused Create shows its message in the Assessment folder row, under the box, on both pages, and nothing in the top line",
     /<span class="err" id="eCreateMsg" role="alert"><\/span>/.test(page) && /<span class="err" id="fCreateMsg" role="alert"><\/span>/.test(page)
     && /catch \(e\) \{ \$\(nameInput === "f_folder" \? "fCreateMsg" : "eCreateMsg"\)\.textContent = e\.message; return; \}/.test(createFn)
     && !/say\([^)]*true\)/.test(createFn.split("catch (e)")[1].split("\n")[0]) && /createSay\(""\)/.test(createFn)
     && /\$\(id\)\.addEventListener\("input", \(\) => createSay\(""\)\)/.test(page)
-    /* "Registered: ..." said once, under the Exam folder row, not in the top line (design 2a, section 7, finding 7) */
+    /* "Registered: ..." said once, under the Assessment folder row, not in the top line (design 2a, section 7, finding 7) */
     && !/say\(/.test(createFn) && /const created = dir \? `Registered: \$\{dir\.name\}/.test(page));
   check("10d the page creates only through GLC.createExam", /GLC\.createExam\(parent,/.test(page) && !/parent\.getDirectoryHandle\(name, \{ create: true \}\)/.test(page));
 
@@ -424,15 +424,15 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("11c the copy counts are not asked for on homework, with Print booklets ticked or not; an exam's are",
     [true, false].every(t => { const c = kind("homework", "prepared_folder", x => { x.services.print = t; }); return !C.show.printing(c) && !C.reds(c, "exam", { created: true }).some(r => /printing/.test(r.key || r.path || "")); })
     && C.show.printing(kind("exam")) && C.reds(kind("exam"), "exam", { created: true }).filter(r => /printing\.(students|extra)/.test(r.key || r.path || "")).length === 2, JSON.stringify(C.reds(kind("exam"), "exam", { created: true })));
-  check("11d homework keeps its Hand in step without Print booklets; an exam without it has no Exam day, as before",
-    C.pathOf(kind("homework", "prepared_folder", x => { x.services.print = false; })).includes("examday") && C.board(kind("homework", "prepared_folder", x => { x.services.print = false; })).steps.some(s => s.name === "Hand in")
+  check("11d homework keeps its Submission step without Print booklets; an exam without it has none, as before",
+    C.pathOf(kind("homework", "prepared_folder", x => { x.services.print = false; })).includes("examday") && C.board(kind("homework", "prepared_folder", x => { x.services.print = false; })).steps.some(s => s.name === "Submission")
     && !C.pathOf(kind("exam", "prepared_folder", x => { x.services.print = false; })).includes("examday"));
   check("11e no line of a homework's agreement links to the page it does not have", (() => { const L = C.agreementLines(kind("homework")).you, x = L.find(y => y.step === "scan"); return L.every(y => y.page !== "before") && x && x.text === "After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder, take the submissions in on Take in student files, and delete every other copy of the gradebook export."; })() && C.agreementLines(kind("exam")).you.some(x => x.page === "before"));
 
   { const T = c => { const L = C.agreementLines(c); return L.will.map(x => x.text); }, hw = T(kind("homework")), on = T(kind("homework", "prepared_folder", x => { x.services.print = true; })), ex = T(kind("exam")), sg = { signed_by: "A. Tester99", signed_at: NOW.toISOString() };
     check("11f what the instructor signs for homework is true of homework: nothing printed, scanned or booked; an exam's lines are 1.4.2's",
-      ["Format the assignment.", "Check every question for personal information before the assignment can be published.", "Check each student file handed in, keep names apart, and lay out the answers by number, on this computer.", "Keep a record of use: record_of_use.html in the assignment folder, listing what was sent, to which AI provider, and when."].every(x => hw.includes(x) && on.includes(x)) && !hw.concat(on).some(x => /scan|booklet|print/i.test(x))
-      && ["Check every question for personal information before the exam can be printed.", "Put every scanned page back in its booklet and match each booklet to its student, on this computer.", "Keep a record of use: record_of_use.html in the exam folder, listing what was sent, to which AI provider, and when."].every(x => ex.includes(x))
+      ["Format the assignment.", "Check every question for personal information before the assignment can be published.", "Check each student file handed in, keep names apart, and lay out the answers by number, on this computer.", "Keep a record of use: record_of_use.html in the assessment folder, listing what was sent, to which AI provider, and when."].every(x => hw.includes(x) && on.includes(x)) && !hw.concat(on).some(x => /scan|booklet|print/i.test(x))
+      && ["Check every question for personal information before the exam can be printed.", "Put every scanned page back in its booklet and match each booklet to its student, on this computer.", "Keep a record of use: record_of_use.html in the assessment folder, listing what was sent, to which AI provider, and when."].every(x => ex.includes(x))
       && C.agreementHTML(kind("lab"), sg).includes("<h1>Your assignment's agreement:") && C.agreementHTML(kind("exam"), sg).includes("<h1>Your exam's agreement:"), JSON.stringify(hw)); }
   check("11h Typeset's line on the board, on homework", require("../gl_workspace.js").stepOf({ work: true }, "author").needs === "GradeLoop checks your prepared assignment and its answer units; you approve them and publish the student file." && /^GradeLoop lays out your prepared exam/.test(require("../gl_workspace.js").stepOf({}, "author").needs));
   check("11g the board's words at Check-in, on homework", C.board(kind("homework")).needs === "Answer the questions this assignment needs, then review and sign its agreement." && C.board(kind("exam")).needs === "Answer the questions this exam needs, then review and sign its agreement.");

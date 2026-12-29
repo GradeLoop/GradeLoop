@@ -4,7 +4,7 @@
 //
 // Step: 1 Typeset, the intake route (docs/INTAKE_INTERFACE.md, revision 8, sections 1, 2, 8, 11, 12).
 // The folders live in the browser's private storage (navigator.storage.getDirectory), as a person's folders would on disk:
-// the exam folder (made as the check-in makes one: author, scans, classlist, checkin.json) and the prepared folder (the
+// the assessment folder (made as the check-in makes one: author, scans, classlist, checkin.json) and the prepared folder (the
 // invented folder of tests/intake_fixture.js). Both are chosen through the folder window, which the test answers with
 // those folders (N1); private storage has no permission prompt, so the test says yes for the person. Nothing else is
 // touched: the test reads what the page shows and the files it writes (N4). Removed at the end, pass or fail.
@@ -47,7 +47,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.route(u => !u.href.startsWith(B), r => { away.push(r.request().url()); r.abort(); });
     await p.goto(B + "GradeLoop_intake.html?noauto=1"); await p.waitForTimeout(800);
 
-    // the exam folder, as the check-in makes it (exam.source: prepared_folder), and the prepared folder
+    // the assessment folder, as the check-in makes it (exam.source: prepared_folder), and the prepared folder
     await p.evaluate(async ([EXAM, PREP, B64]) => {
       const o = await navigator.storage.getDirectory();
       for (const nm of [EXAM, PREP]) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {}
@@ -77,10 +77,10 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const gateDone = () => until(() => document.querySelector("#gateList[data-gl-done]") && !document.querySelector("#sGate[data-gl-busy]"));
     const list = () => p.evaluate(() => [...document.querySelectorAll("#gateList li")].map(li => [li.dataset.kind, li.dataset.code, li.dataset.files, li.dataset.units, li.textContent]));
 
-    // B1: open the exam folder; the folder screen; choose the prepared folder
+    // B1: open the assessment folder; the folder screen; choose the prepared folder
     await p.evaluate(e => { window.__pick.push(e); }, EXAM);
     await p.click("[data-choose]");
-    check("I1 the exam folder opens on the folder screen: one main button, Choose your prepared folder; the one-line why; the details folded (U-1, N14)",
+    check("I1 the assessment folder opens on the folder screen: one main button, Choose your prepared folder; the one-line why; the details folded (U-1, N14)",
       await until(() => document.querySelector('section[data-gl-screen="intake-folder"]:not(.hide)')) && await marks()
       && (await p.textContent('[data-gl-screen="intake-folder"] [data-gl-primary]')).trim() === "Choose your prepared folder");
     check("I2 with no folder yet, the screen links the guide in prompts\\stage1, in a new tab (B6b)",
@@ -251,7 +251,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       && V4r.approval.by === "A. Grader99" && (await readJSON("record/certifications.json")).runs.at(-1).version === 4 && (await readJSON("record/certifications.json")).runs.at(-1).ok
       && q1.items[0].text === "R = V / I, with the units" && JSON.stringify(q1.exam_record) === '{"version":4}', JSON.stringify(V4r && V4r.changes));
 
-    // B5d, section 5: the zip. Student data planted in the exam folder must never reach it (section 5.3)
+    // B5d, section 5: the zip. Student data planted in the assessment folder must never reach it (section 5.3)
     await p.evaluate(async E => { const ex = await (await navigator.storage.getDirectory()).getDirectoryHandle(E);
       const put = async (d, n, t) => { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write(t); await w.close(); };
       await put(await ex.getDirectoryHandle("classlist"), "roster.csv", "id,name\n99000001,Planted Student99\n"); await put(await ex.getDirectoryHandle("scans"), "scan_99.pdf", "%PDF-1.4 planted");
@@ -301,7 +301,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       await until(() => document.querySelector("#zipCheck li[data-code]")); return p.evaluate(() => [...document.querySelectorAll("#zipCheck li")].map(li => li.dataset.code || "").join(",")); };
     let codes = await pick(z4.bytes);
     await until(() => document.querySelector('section[data-gl-screen="intake-approve"]:not(.hide)') && document.querySelector("#certList[data-gl-done]"));
-    check("S3 the zip just given, chosen again: zip-ok; GradeLoop resumes in this exam folder at version 4 (step resumed), nothing copied back, on the solutions and rubrics screen",
+    check("S3 the zip just given, chosen again: zip-ok; GradeLoop resumes in this assessment folder at version 4 (step resumed), nothing copied back, on the solutions and rubrics screen",
       codes === "zip-ok" && (await readJSON("record/steps.json")).steps.some(x => x.step === "resumed" && x.version === 4) && !(await readJSON("record/v5/exam_record.json")) && (await screenNow()) === "intake-approve", codes + " " + await screenNow());
     const rezip = (bytes, how) => p.evaluate(async ([b64, how]) => { const f = await GLI.readZip(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
       if (how === "exam") f["ZZ999_exam.md"] = new TextEncoder().encode(new TextDecoder().decode(f["ZZ999_exam.md"]) + "\nAn added line.\n");
@@ -342,13 +342,13 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       return { v5: await j("record", "v5", "exam_record.json"), v6: await j("record", "v6", "exam_record.json"), v1: await j("record", "v1", "exam_record.json"), runs: ((await j("record", "certifications.json")) || {}).runs || [],
         steps: ((await j("record", "steps.json")) || {}).steps || [], q01: await rd("grading", "rubric", "q01.json"), appr: await rd("solutions_approval.json") }; });
     const z5f = await unzip(z5.bytes);
-    check("S3b the zip chosen in a new exam folder: the exam record restored with its versions, certifications and steps; the rubric and approval files restored byte for byte (Z1, with Grade's edit); version 5 checked again on this computer and passing; no new version made",
+    check("S3b the zip chosen in a new assessment folder: the exam record restored with its versions, certifications and steps; the rubric and approval files restored byte for byte (Z1, with Grade's edit); version 5 checked again on this computer and passing; no new version made",
       !!(r2.v5 && r2.v5.version === 5 && r2.v1 && !r2.v6 && r2.runs.at(-1) && r2.runs.at(-1).version === 5 && r2.runs.at(-1).ok && r2.steps.some(x => x.step === "resumed" && x.result === "restored")
         && r2.q01 === z5f["gradeloop/rubric/q01.json"] && /R = V \/ I, with the units/.test(r2.q01) && r2.appr === z5f["gradeloop/solutions_approval.json"]),
       JSON.stringify([!!r2.v5, !!r2.v6, r2.runs.map(r => r.version + ":" + r.ok), r2.steps.slice(-3).map(x => x.step + ":" + x.result)]));
     await p.evaluate(async () => { try { await (await navigator.storage.getDirectory()).removeEntry("in99_exam2", { recursive: true }); } catch (e) {} });
 
-    // the Certifier's finding on 08b55b7 (03:17): an exam folder whose name says "as written", labels as written. The zip
+    // the Certifier's finding on 08b55b7 (03:17): an assessment folder whose name says "as written", labels as written. The zip
     // named its files from the folder, and the gate sets an "as written" name aside (input spec 0.6, section 1), so the
     // zip's own gate found no exam file. The zip now keeps the names the gate took the files by.
     const EXA = "in99_as_written", PRA = "in99_as_written_prep";
@@ -370,12 +370,12 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.evaluate(([i, v]) => { const e = document.getElementById(i); if (!e.readOnly) { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); } }, ["intakeBy", "A. Tester99"]); await p.click("#intakeApprove");
     await until(() => document.querySelector("#certList[data-gl-done]") && !document.querySelector("#toWho.hide"), null, 30000);
     // I14 trace: with I14_FORCE, the page's write of record\given_back.json waits until the test has begun removing the
-    // exam folder (the step after ZA1), so the two meet every time, as they do now and then by timing alone
+    // assessment folder (the step after ZA1), so the two meet every time, as they do now and then by timing alone
     if (process.env.I14_FORCE) await p.evaluate(() => { const o = FileSystemFileHandle.prototype.createWritable;
       FileSystemFileHandle.prototype.createWritable = async function (...a) { if (this.name === "given_back.json") { const t = Date.now(); while (!window.__removing && Date.now() - t < 12000) await new Promise(r => setTimeout(r, 5)); } return o.apply(this, a); }; });
     await zipScreen(); const wa = p.waitForEvent("download", { timeout: 20000 }).catch(() => null); await p.click("#zipSave"); const da = await wa;
     // I14: the download is offered before the zip is recorded; the folder is removed only once the page has recorded it
-    // (record\given_back.json and the step zip_given). Root cause of I14: the test removed the exam folder as soon as the
+    // (record\given_back.json and the step zip_given). Root cause of I14: the test removed the assessment folder as soon as the
     // download came, while the page was still writing given_back.json there.
     const zaRec = process.env.I14_NOFIX ? true : await until(() => !!(GLI.last && GLI.last.zip && GLI.last.zip.name === "in99_as_written_v1_gradeloop.zip"), null, 20000);
     if (!process.env.I14_NOFIX) {
@@ -388,11 +388,11 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     const said14 = await p.textContent("#zipSaid"), gb1 = await rdA("record/given_back.json");
     await p.evaluate(() => { FileSystemFileHandle.prototype.createWritable = window.__cw; });
     check("I14b a zip given whose record cannot be written: the page says the zip is in the downloads but not recorded, and to press Save again; no page error; the record is unchanged",
-      !!db && said14.startsWith("in99_as_written_v1_gradeloop.zip is in your downloads, but GradeLoop could not record it in the exam folder (") && said14.endsWith("Press Save your exam's zip again.")
+      !!db && said14.startsWith("in99_as_written_v1_gradeloop.zip is in your downloads, but GradeLoop could not record it in the assessment folder (") && said14.endsWith("Press Save your exam's zip again.")
       && errs.length === errs14 && JSON.stringify(gb0) === JSON.stringify(gb1), JSON.stringify({ said14, n: errs.length - errs14 }));
     }
     const za = da ? await unzip(fs.readFileSync(await da.path())) : {};
-    check("ZA1 an exam folder named \"as written\", labels as written: the zip is given (in99_as_written_v1_gradeloop.zip), its files keep the names the gate took them by (ZZ999_exam.md, ZZ999_solutions.md, ZZ999_rubric.md), and its own gate finds the exam",
+    check("ZA1 an assessment folder named \"as written\", labels as written: the zip is given (in99_as_written_v1_gradeloop.zip), its files keep the names the gate took them by (ZZ999_exam.md, ZZ999_solutions.md, ZZ999_rubric.md), and its own gate finds the exam",
       !!da && zaRec && da.suggestedFilename() === "in99_as_written_v1_gradeloop.zip" && ["ZZ999_exam.md", "ZZ999_solutions.md", "ZZ999_rubric.md"].every(k => k in za) && !Object.keys(za).some(k => /^in99_as_written_/.test(k)),
       da ? Object.keys(za).filter(k => !k.startsWith("gradeloop/")).join(" ") : await p.textContent("#zipCheck"));
     await p.evaluate(async names => { const o = await navigator.storage.getDirectory(); window.__removing = true; for (const nm of names) try { await o.removeEntry(nm, { recursive: true }); } catch (e) {} }, [EXA, PRA]);

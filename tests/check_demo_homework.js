@@ -9,6 +9,7 @@
 //                left out; no name on an answer page (S14, S15)
 //   DH11         Check for names: the typed name is held, and a picture is not looked at (S16; the model is a stand-in)
 //   DH12, DH13   Grade and Return, with the file for Canvas
+//   DH15         Sort and match, opened on it, says it is for exams and leads to Take in student files
 //   DH14         no page asked for anything outside this computer (S17)
 // The students' files are made here in the app's form, because the app is another project: its own offline run (S13) is the
 // app's test. DH7 on need Take in student files (GradeLoop_submissions.html).
@@ -119,6 +120,10 @@ const maker = f => cp.spawnSync(python[0], [...python[1], path.join(ROOT, "tools
       await p.evaluate(([h, c]) => { window.showOpenFilePicker = async () => [await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(h)).getDirectoryHandle("classlist")).getFileHandle(c)]; }, [HW, CSV]); await p.click("#lmsOut .glt-pick"); await p.waitForTimeout(300); await p.fill('#lmsOut [data-k="0"]', "Demo Homework 1"); await p.waitForTimeout(200); await p.click("#lmsOut .glt-go"); await until(() => /ritten|Could not/.test(document.querySelector("#lmsOut .glt-out").textContent), null, 60000);
       const imp = (await read(HW, "return/canvas_grades_import.csv") || "").trim().split(/\r?\n/), done = await p.textContent("#savedLine");
       check("DH13 Return makes three graded assignments, and the file for Canvas has 40 points for students 1, 2 and 4 and nobody else", /^3 graded PDFs saved in /.test(done) && imp.filter(l => /Testfam/.test(l)).length === 3 && [1, 2, 4].every(i => imp.some(l => l.startsWith(`"Testfam${i}, Testgiv${i}"`) && /,40(\.0)?$/.test(l))), [done, imp]);
+      // DH15 Sort and match, opened on it by mistake
+      const list = () => p.evaluate(async n => { const out = [], walk = async (d, at) => { for await (const [k, h] of d.entries()) { if (h.kind === "directory") { out.push(at + k + "/"); await walk(h, at + k + "/"); } else { const f = await h.getFile(); out.push(`${at}${k} ${f.size} ${f.lastModified}`); } } }; await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle(n), ""); return out.sort().join("\n"); }, HW), before = await list(), said = []; p.on("console", m => { if (m.type() === "error") said.push(m.text()); });
+      await openStep("GradeLoop_scan_in.html"); await p.click("#wsBar button"); await until(() => document.getElementById("toSubs").getClientRects().length > 0, null, 20000); await p.waitForTimeout(800); const s15 = await p.innerText("#v1"), same = await list() === before; await p.click("#toSubs"); await p.waitForURL(/GradeLoop_submissions\.html/);
+      check("DH15 Sort and match, opened on an assignment, says that it is for exams and leads to Take in student files; no checklist, no Start, no script error, nothing in the folder changed", s15.includes("Sort and match is for exams. For an assignment, use Take in student files.") && !/Cannot read|Class list|Start/.test(s15) && same && !said.length, [s15, same, said]);
     }
     check("DH14 nothing was asked for outside this computer, and no page had an error (S17)", !outside.length && !errs.length, [outside, errs]);
   } catch (e) { check("the run", false, e && e.stack); }

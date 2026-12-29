@@ -1,4 +1,4 @@
-// Another exams folder can be opened (1.4.2; F1, E127): Change on Your exams and the door's third button open the browser's
+// Another exams folder can be opened (1.4.2; F1, E127): Change on Assessments in GradeLoop and the door's third button open the browser's
 // folder window, and an exam remembered from the old folder is forgotten. Driven through the pages, as a person does it.
 //
 //   cd <the GradeLoop folder>
@@ -48,7 +48,7 @@ const STAND_IN = () => {
     await b.addInitScript(STAND_IN);
     const open = async page => { const p = await b.newPage(); p.on("pageerror", e => ERRS.push(e.message)); await p.goto(B + page); await p.waitForTimeout(700); return p; };
     const p = await open("index.html");
-    // two exams folders, one exam in each, and a third exams folder that holds the first one's exam folder inside it
+    // two exams folders, one exam in each, and a third exams folder that holds the first one's assessment folder inside it
     await p.evaluate(async exam => { const root = await navigator.storage.getDirectory();
       const put = async (at, text) => { const parts = at.split("/"); let d = root; for (const q of parts.slice(0, -1)) d = await d.getDirectoryHandle(q, { create: true });
         const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(text); await w.close(); };
@@ -68,7 +68,7 @@ const STAND_IN = () => {
     await set(p, { "test-pick": "Big/Exams A" });
     await p.click("#bYes"); await p.waitForURL(/GradeLoop_checkin\.html#exams/); await p.waitForTimeout(900);
     let L = await list(p);
-    check("X2 a first folder: Yes opens the folder window, and Your exams lists its exam", L.view === "v-which" && L.parent === "Exams A" && J(L.folders) === '["OLD_Quiz"]' && await opened(p) === 1, J(L));
+    check("X2 a first folder: Yes opens the folder window, and Assessments in GradeLoop lists its exam", L.view === "v-which" && L.parent === "Exams A" && J(L.folders) === '["OLD_Quiz"]' && await opened(p) === 1, J(L));
     await p.goto(B + "index.html"); await p.waitForTimeout(700);
     check("X3 the door with a folder remembered: Yes names it, then \"Yes: open a different folder\" (outlined), then No", J(await buttons(p, ".door .choices")) === J([["bYes", "Yes: open Exams A", ""], ["bOther", "Yes: open a different folder", "quiet"], ["bNo", "No: help me make one", "quiet"]]), J(await buttons(p, ".door .choices")));
     await set(p, { "test-pick": "Exams B" });
@@ -83,10 +83,10 @@ const STAND_IN = () => {
     check("X5 the folder window closed without a choice: nothing changes", /index\.html$/.test(p.url()) && await opened(p) === 2 && closed["exams-parent"] === "Exams A" && closed["exam-folder"] === "OLD_Quiz" && await p.evaluate(() => document.getElementById("refuse").textContent) === "", J(closed));
     await set(p, { "test-pick": "Exams B" }); await p.click("#bOther"); await p.waitForURL(/GradeLoop_checkin\.html#exams/); await p.waitForTimeout(900);
     L = await list(p); let K = await kept(p), S = await shared(p);
-    check("X6 Yes: open a different folder: the window opens at Documents to read and write, and Your exams lists the new folder's exam", await opened(p) === 3 && J(JSON.parse(await p.evaluate(() => localStorage.getItem("test-options")))) === J({ mode: "readwrite", startIn: "documents" }) && L.view === "v-which" && L.parent === "Exams B" && J(L.folders) === '["NEW_Quiz"]', J(L));
+    check("X6 Yes: open a different folder: the window opens at Documents to read and write, and Assessments in GradeLoop lists the new folder's exam", await opened(p) === 3 && J(JSON.parse(await p.evaluate(() => localStorage.getItem("test-options")))) === J({ mode: "readwrite", startIn: "documents" }) && L.view === "v-which" && L.parent === "Exams B" && J(L.folders) === '["NEW_Quiz"]', J(L));
     check("X7 the exam remembered from the old folder is forgotten, the browser's and this tab's, on the step pages and on Typeset; the assistant grader package stays", K["exams-parent"] === "Exams B" && K["exam-folder"] === null && K["print-root"] === null && S.exam === null && S.print === null && K["grade-package"] === "Big", J([K, S]));
 
-    // ---- Change on Your exams
+    // ---- Change on Assessments in GradeLoop
     await p.click("#examList button[data-before]"); await p.waitForTimeout(900);
     const inExam = await kept(p);
     await p.goto(B + "GradeLoop_checkin.html?v=2#exams"); await p.waitForTimeout(700);

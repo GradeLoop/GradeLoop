@@ -756,8 +756,8 @@
     L.push("END OF FILE", "");
     return L.join("\n");
   }
-  // the zip's own checks when it comes back (section 5.4): against its own list, then against this exam folder.
-  // here: { exam_id, given } for the exam folder it is chosen in (given: the last zip given back), or null for a new one.
+  // the zip's own checks when it comes back (section 5.4): against its own list, then against this assessment folder.
+  // here: { exam_id, given } for the assessment folder it is chosen in (given: the last zip given back), or null for a new one.
   async function zipChecks(files, here) {
     const out = [], m = (() => { try { return JSON.parse(new TextDecoder().decode(files["gradeloop/manifest.json"])); } catch (e) { return null; } })();
     if (!m || m.gradeloop_post_prepared !== 1) return { checks: [{ code: "zip-file-changed", ok: false, files: ["gradeloop/manifest.json"], text: "This zip has no GradeLoop manifest: it is not a zip GradeLoop gave you, or it was changed." }], manifest: null };

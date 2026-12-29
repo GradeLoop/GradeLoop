@@ -8,7 +8,7 @@
 //   cd <the GradeLoop folder>
 //   node tests/check_help_contents.js      (Playwright, one worker; under a minute)
 //
-// Serves this folder on http://127.0.0.1:8820, GET only. No exam folder is opened.
+// Serves this folder on http://127.0.0.1:8820, GET only. No assessment folder is opened.
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), http = require("http");

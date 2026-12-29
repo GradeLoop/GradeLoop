@@ -17,11 +17,11 @@
 <div class="tasks" id="taskStrip" role="group" aria-label="Your tasks"></div><p class="tasknow" id="taskNow"></p>
 
 <section id="v1" data-gl-screen="print-folder" class="hide">
-  <h2>Choose the exam folder</h2>
+  <h2>Choose the assessment folder</h2>
   <p class="lead">Choose this exam's folder. GradeLoop finds everything else in it.</p>
-  <p class="muted"><b>New exam, with GradeLoop Author:</b> press the button below; in the window that opens, make a new folder for this exam (in Documents, never in a system folder such as AppData) and choose it. GradeLoop makes the folders it needs inside it, and everything for this exam stays in that one folder, through to Return: this is the <b>exam folder</b>, the only folder you ever choose. Every later step opens it by itself. Author takes you through each step, starting with your LLM chat assistant.</p>
+  <p class="muted"><b>New exam, with GradeLoop Author:</b> press the button below; in the window that opens, make a new folder for this exam (in Documents, never in a system folder such as AppData) and choose it. GradeLoop makes the folders it needs inside it, and everything for this exam stays in that one folder, through to Return: this is the <b>assessment folder</b>, the only folder you ever choose. Every later step opens it by itself. Author takes you through each step, starting with your LLM chat assistant.</p>
   <p class="muted"><b>Or with your own exam pages:</b> the folder for this exam. Put your exam as a PDF in its <code>source</code> folder: your own questions, written in any tool, 8.5 x 13 in pages, nothing in the top 50 mm (it holds the page code) or within 10 mm of the other edges, every answer area a drawn rectangle at least 25 mm tall and 50 mm wide, and no front page of your own (GradeLoop adds it, with the page codes and the marks). Templates that follow these rules, for LaTeX and Word, are in the <code>templates</code> folder in the GradeLoop folder. Chrome asks once for permission to read and write in the folder.</p>
-  <button id="choose">Choose the exam folder</button> <button id="resume" class="hide" aria-disabled="true" data-why="Wait: GradeLoop is still loading its files.">Continue</button>
+  <button id="choose">Choose the assessment folder</button> <button id="resume" class="hide" aria-disabled="true" data-why="Wait: GradeLoop is still loading its files.">Continue</button>
   <p id="err1" class="err"></p>
 </section>
 
@@ -504,7 +504,7 @@ if (false && typeof module !== "undefined") module.exports = GL;
 <script>
 // ================================================================ GradeLoop Author (step 0 of Print)
 // The instructor's own chat assistant turns the exam into one Markdown file, the author input (see examples\PROMPT_author_input.md).
-// Author reads it from the exam folder's author folder, repairs small slips, lists what it cannot safely guess (worded so it
+// Author reads it from the assessment folder's author folder, repairs small slips, lists what it cannot safely guess (worded so it
 // can be pasted back to the chat assistant), takes the figures, lays out the exam pages and, once the instructor approves the content,
 // writes what Print reads into source: exam_pages.pdf, author_boxes.json, exam_details.json, instructions.txt,
 // honor_code.txt and formula\reference_sheets.pdf. The author's words are never changed; only layout is added.
@@ -881,8 +881,8 @@ $("recheck").onclick = () => check();
 
 // A folder that does not hold what Print needs: say exactly what was found and what is wanted, and go back to Choose.
 function refuse(msg) {
-  $("err1").innerHTML = `<b>This folder cannot be used:</b> ${msg}<br>Fix it in File Explorer, then press <b>Choose the exam folder</b> again.`;
-  $("choose").textContent = "Choose the exam folder again"; show(1); log("folder refused: " + msg.replace(/<[^>]+>/g, ""));
+  $("err1").innerHTML = `<b>This folder cannot be used:</b> ${msg}<br>Fix it in File Explorer, then press <b>Choose the assessment folder</b> again.`;
+  $("choose").textContent = "Choose the assessment folder again"; show(1); log("folder refused: " + msg.replace(/<[^>]+>/g, ""));
   offerAuthor();
 }
 async function check() {
@@ -895,10 +895,10 @@ async function check() {
   try { s = await root.getDirectoryHandle("source"); }
   catch (e) {
     if (root.name.toLowerCase() === "source" || root.name.toLowerCase() === "formula")
-      return refuse(`you chose the <code>${esc(root.name)}</code> folder itself. Choose the folder one level up, the exam folder that <i>contains</i> <code>source</code>.`);
+      return refuse(`you chose the <code>${esc(root.name)}</code> folder itself. Choose the folder one level up, the assessment folder that <i>contains</i> <code>source</code>.`);
     if (top.pdfs.length)
       return refuse(`it holds ${GLW.count(top.pdfs.length, "PDF")} (${top.pdfs.map(esc).join(", ")}) but no <code>source</code> folder. Make a folder named <code>source</code> inside it and move the exam PDF into it.`);
-    return refuse(`it has no <code>source</code> folder${top.dirs.length ? ` (it holds: ${top.dirs.map(esc).join(", ")})` : " (it is empty or holds no folders)"}. The exam folder must contain <code>source</code>, with the exam PDF in it.`);
+    return refuse(`it has no <code>source</code> folder${top.dirs.length ? ` (it holds: ${top.dirs.map(esc).join(", ")})` : " (it is empty or holds no folders)"}. The assessment folder must contain <code>source</code>, with the exam PDF in it.`);
   }
   const pdfs = [], others = [];
   for await (const [n, h] of s.entries()) { if (h.kind === "file" && /\.pdf$/i.test(n)) pdfs.push(h); else if (h.kind === "file") others.push(n); }
@@ -929,7 +929,7 @@ async function check() {
   try { authorHonor = (await (await (await s.getFileHandle("honor_code.txt")).getFile()).text()).trim(); } catch (e) { /* none: the standard text */ }
   try { authorBoxes = JSON.parse(await (await (await s.getFileHandle("author_boxes.json")).getFile()).text()); } catch (e) { /* none */ }
   try { authorInstr = (await (await (await s.getFileHandle("instructions.txt")).getFile()).text()).trim(); } catch (e) { /* none */ }
-  $("choose").textContent = "Choose the exam folder";
+  $("choose").textContent = "Choose the assessment folder";
   // the pages are read first; the page check (part of Proof) is shown after the personal-information check (E11, T1)
   $("choose").textContent = "Reading the exam pages: wait a moment"; $("checkTitle").textContent = "Checking " + srcName; $("problems").innerHTML = ""; $("pages").innerHTML = "";
   A = await GL.analyze(await GLW.pdfjs(), await GLW.openPdf({ data: srcBytes.slice() }));
@@ -942,7 +942,7 @@ async function check() {
   await drawPages($("pages"), srcBytes.slice(), A.pages, 1.6, null);
   $("toConfirm").classList.toggle("hide", !A.ok); $("recheck").classList.toggle("hide", A.ok); PF.confirmOpen = false; paintReq();
   log(`checked ${srcName}: ${A.pages.length} pages, ${nBoxes} boxes, ${probs.length} notes`);
-  $("choose").textContent = "Choose the exam folder";
+  $("choose").textContent = "Choose the assessment folder";
   // E11: the personal-information check, then Proof (the page check, Confirm, the proof). The question check names each
   // question's answer boxes, which come from these pages: a page that fails the check stops here, on the page check, until
   // it is fixed (the one dependency, reported to André Knoesen)
@@ -1005,7 +1005,7 @@ async function prepare() {
   else if (authorBoxes) log(`author_boxes.json lists ${authorBoxes.length} boxes but the PDF has ${boxes.length}: names and points not taken from it`);
   { let ex = null; try { ex = JSON.parse(await (await (await (await root.getDirectoryHandle("exam")).getFileHandle("exam.json")).getFile()).text()); } catch (e) { /* not printed yet */ }
     const back = restorePeople(boxes, ex, await readCheck());
-    if (back.length) log(`people only, as kept in the exam folder: ${back.join(", ")}`); }
+    if (back.length) log(`people only, as kept in the assessment folder: ${back.join(", ")}`); }
   // the prepared-folder route: each box's people only is its unit's AI tick in the exam record, not changed here (section 2)
   if (INTAKE) boxes.forEach((b, j) => { const u = INTAKE.rec.units[j]; if (u) b.people = !u.ai; });
   $("rows").innerHTML = boxes.map((b, j) => `<tr><td>${j + 1}</td><td>${b.page}</td>
@@ -1146,7 +1146,7 @@ $("approve").onclick = async () => {
   if (await GLW.layoutInUse(root, cfg.layout)) { release(); $("byStatus").className = "err"; $("byStatus").textContent = GLW.LAYOUT_IN_USE; log("approval refused: student work is in, in another layout"); return; }
   if (INTAKE) await intakeStep("proof", $("f_by").value.trim(), "approved");
   show(5);
-  GLW.busy(true); try {     // writing the print file into the exam folder: leaving now asks first (addendum 6, D2)
+  GLW.busy(true); try {     // writing the print file into the assessment folder: leaving now asks first (addendum 6, D2)
   const bar = f => { $("fill").style.width = (100 * f).toFixed(1) + "%"; $("pct").textContent = Math.floor(100 * f) + "%"; };
   $("buildTitle").textContent = `Making ${cfg.n} booklets`;
   built = await GL.build(PDFLib, qrcode, srcBytes.slice(), cfg, async f => { bar(f * 0.8); await new Promise(r => setTimeout(r)); });
@@ -1194,7 +1194,7 @@ $("approve").onclick = async () => {
   }
   key.setTitle(`${cfg.code} box map: not for students`);
   const keyBytes = await key.save();
-  $("buildTitle").textContent = "Writing into the exam folder";
+  $("buildTitle").textContent = "Writing into the assessment folder";
   const write = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
   const printDir = await root.getDirectoryHandle("print", { create: true }), examDir = await root.getDirectoryHandle("exam", { create: true });
   const printName = `print_${cfg.code}_LEGAL.pdf`, printSha = await sha(built.printBytes);
@@ -1238,7 +1238,7 @@ $("approve").onclick = async () => {
 // ---------------------------------------------------------------- the question check (step 4, Questions)
 // The rules, the prompt, the reply and the gate are in gl_question_check.js (QC); this is the screen and the files.
 const shaText = s => sha(new TextEncoder().encode(s));
-// The exam's questions now: from GradeLoop Author's input when the exam folder has one, else from the PDF's text layer.
+// The exam's questions now: from GradeLoop Author's input when the assessment folder has one, else from the PDF's text layer.
 async function currentQuestions() {
   let md = null;
   try { md = await (await (await (await root.getDirectoryHandle("author")).getFileHandle("author_input.md")).getFile()).text(); } catch (e) { /* no Author */ }
@@ -1321,7 +1321,7 @@ async function questionCheck() {
     PF.qGateOk = g.ok; paintReq();
   };
   await paintGate();
-  // a reply read before, kept in the exam folder (A2): shown again, with its result
+  // a reply read before, kept in the assessment folder (A2): shown again, with its result
   if (!$("qReply").value.trim()) { const kept = await GLW.pastedOf(root, "question_check_reply"); if (kept) $("qReply").value = kept; }
   if ($("qReply").value.trim()) $("qRead").onclick();
 }
@@ -1348,7 +1348,7 @@ const pubStop = (text, code) => { const el = $("pubStop"); el.textContent = text
 let PUBIMG = [];
 async function openPublish() {
   pubStop(""); $("pubDone").classList.add("hide"); show("P"); GLW.nameFromCheckin($("p_by"), CKV && CKV.f_by); PF.published = false; paintReq();
-  $("choose").textContent = "Choose the assignment folder"; PUBIMG = await questionImages(); $("pubPages").innerHTML = "";
+  $("choose").textContent = "Choose the assessment folder"; PUBIMG = await questionImages(); $("pubPages").innerHTML = "";
   PUBIMG.forEach((c, i) => { const f = document.createElement("figure"), name = INTAKE.rec.units[i] ? INTAKE.rec.units[i].name : ""; c.style.maxWidth = "100%"; c.setAttribute("role", "img"); c.setAttribute("aria-label", "Question " + name); f.dataset.unit = name; f.append(c); $("pubPages").append(f); });
   const before = await jsonAt("exam/publish.json"), last = Array.isArray(before) ? before.at(-1) : null;
   $("pubBefore").classList.toggle("hide", !last); $("pubBefore").textContent = last ? `Already published: ${last.file}, ${GLR.humanDate(last.published_at)}, version ${last.version}. Students who opened the earlier file can still hand in; GradeLoop records which version each student used.` : "";
@@ -1393,7 +1393,7 @@ async function publish() {
 $("publish").onclick = publish; $("p_by").oninput = () => paintReq();
 $("pubBack").onclick = () => show(1);
 // ---------------------------------------------------------------- Author: the screen (step 0 of Print)
-// Used when the exam folder holds an author folder with author_input.md (the chat assistant's file), the exam file it was made from,
+// Used when the assessment folder holds an author folder with author_input.md (the chat assistant's file), the exam file it was made from,
 // and, optionally, figures\ with the figures as pictures. Without an author folder, Print works as before from source\.
 let authorPassed = false, AU = null;
 screen("v1");   // the page opens on choosing the folder: the strip, and "Next: ..." (O1)
@@ -1465,7 +1465,7 @@ function insertFigure(text, qn, pi, line) {
   const ins = [line, ""]; if (L[at - 1] && L[at - 1].trim()) ins.unshift("");
   L.splice(at, 0, ...ins); return L.join("\n");
 }
-// the exam folder chosen last is remembered (GLW.DB: per tab, addendum 6, D3; the handle only, never its files): after a
+// the assessment folder chosen last is remembered (GLW.DB: per tab, addendum 6, D3; the handle only, never its files): after a
 // reload, Continue with <folder> asks Chrome for permission again and goes on from where the folder stands
 const sha8 = async b => (await sha(b)).slice(0, 16);
 const putFile = async (dir, name, data) => { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); };
@@ -1584,7 +1584,7 @@ async function intakeOpen(adir) {
   log(`intake: version ${INTAKE.k} laid out (${built.pages} pages, ${built.boxes.length} boxes); no Author screens on this route`);
   authorPassed = true; PF.contentApproved = true; await check();
 }
-// the folder choice: an author folder means Author; a new, empty exam folder gets one, and Author starts at step 0
+// the folder choice: an author folder means Author; a new, empty assessment folder gets one, and Author starts at step 0
 async function authorStart() {
   if (["author", "figures", "source", "formula"].includes(root.name.toLowerCase())) return false;   // refused by the check, one level up
   let a = null; try { a = await root.getDirectoryHandle("author"); } catch (e) { /* none */ }
@@ -2067,7 +2067,7 @@ const firstScreen = () => { GLW.pageBusy(false); if (VIEWS.every(v => $("v" + v)
   $("resume").onclick = async () => {
     $("err1").textContent = "";
     let ok = "denied"; try { ok = await h.requestPermission({ mode: "readwrite" }); } catch (e) { /* moved or deleted */ }
-    if (ok !== "granted") { $("err1").innerHTML = `<span class="err">Chrome could not open ${esc(h.name)} (moved, renamed or permission refused). Press <b>Choose the exam folder</b>.</span>`; return; }
+    if (ok !== "granted") { $("err1").innerHTML = `<span class="err">Chrome could not open ${esc(h.name)} (moved, renamed or permission refused). Press <b>Choose the assessment folder</b>.</span>`; return; }
     root = h; authorPassed = false; GLW.DB.set("exam-folder", root); GLW.DB.set("grade-package", null); await check();
   };
 })();
@@ -2106,7 +2106,7 @@ $("aAgain").onclick = async () => {
 $("aGo").onclick = () => authorApprove();
 $("a_by").oninput = paintBy;
 </script>
-<footer style="margin:36px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

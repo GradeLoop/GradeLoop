@@ -1,16 +1,16 @@
-// GradeLoop: the exam folder, remembered once and opened by every page.
+// GradeLoop: the assessment folder, remembered once and opened by every page.
 //
 // One folder per exam holds everything. The instructor chooses it once (in Print, or on any page);
 // every subfolder below is made and found by GradeLoop, never chosen by hand:
 //
-//   <exam folder>\author, source       Typeset: the exam as written
-//   <exam folder>\print, exam           Print: booklets, print file, the exam's layout (exam\exam.json)
-//   <exam folder>\classlist, scans      the instructor puts the class list (or the learning system's export) and the scanner's PDFs here
-//   <exam folder>\identity, output      Sort and match: who wrote which booklet (names: stays with the instructor)
-//   <exam folder>\grading               Sort and match: answers by booklet number only; rubric, AI readings, results
-//   <exam folder>\gradescope            Sort and match: one PDF per student for Gradescope (names)
-//   <exam folder>\handoff               Grade: packages for assistant graders, and their hand-back files
-//   <exam folder>\return                Return: graded PDFs and the gradebook file
+//   <assessment folder>\author, source       Typeset: the exam as written
+//   <assessment folder>\print, exam           Print: booklets, print file, the exam's layout (exam\exam.json)
+//   <assessment folder>\classlist, scans      the instructor puts the class list (or the learning system's export) and the scanner's PDFs here
+//   <assessment folder>\identity, output      Sort and match: who wrote which booklet (names: stays with the instructor)
+//   <assessment folder>\grading               Sort and match: answers by booklet number only; rubric, AI readings, results
+//   <assessment folder>\gradescope            Sort and match: one PDF per student for Gradescope (names)
+//   <assessment folder>\handoff               Grade: packages for assistant graders, and their hand-back files
+//   <assessment folder>\return                Return: graded PDFs and the gradebook file
 //
 // A grader who is not the instructor gets an assistant grader package (a zip, no names) and opens the folder it unzips to.
 // The browser keeps only the folder's handle (in IndexedDB), never its files, and asks for permission again in each session.
@@ -22,7 +22,7 @@
 // 1.2 upgrades pdf.js to 6.5.438, which has no such path and no longer reads the option; the opener still passes it, so
 // the path stays closed if an older pdf.js is ever put back. One opener, and one loader for pdf.js itself (pdfjs), for
 // every PDF; tests/check_pdf_open.js fails if any page or helper calls getDocument or loads pdf.js itself.
-// Invariants 1 and 5: code run from a PDF inside a page could read the exam folder and connect out; a PDF is data only.
+// Invariants 1 and 5: code run from a PDF inside a page could read the assessment folder and connect out; a PDF is data only.
 "use strict";
 (function () {
   // In the browser this file runs on every page; in Node (the tests) it loads without a page, for its rules only.
@@ -56,28 +56,25 @@
 
   // ------------------------------------------------------------------ the step names: one table, used everywhere
   // The steps of an exam, one name per step, the same on the board, the services' path, Where am I? and the loop
-  // (docs\drafts\CHECKIN_ENTRANCE_DESIGN_2026-12-16.md, "Step names"). page: the page the step opens (Exam day has none).
+  // (docs\drafts\CHECKIN_ENTRANCE_DESIGN_2026-12-16.md, "Step names"). page: the page the step opens (Submission has none).
+  // One set of names for an exam and for an assignment (E192, 29 December 2026); the pages inside a step keep their own titles.
   // needs: "What this step needs from you", on the board.
   const STEPS = [
     { id: "checkin", name: "Check-in", page: "GradeLoop_checkin.html", needs: "Answer the questions this exam needs, then review and sign its agreement." },
-    { id: "author", name: "Typeset", page: "GradeLoop_print.html", needs: "GradeLoop lays out your prepared exam with an answer box for every answer; you check the questions and approve the print file." },
-    { id: "examday", name: "Exam day", page: null, needs: "Print the booklets and give the exam. Afterwards, scan the booklets, and put the scans and the class list in their folders inside the exam folder." },
-    { id: "scan", name: "Sort and match", page: "GradeLoop_scan_in.html", needs: "The scans and the class list in their folders. You confirm any booklet GradeLoop cannot match to a student." },
+    { id: "author", name: "Hand out", page: "GradeLoop_print.html", needs: "GradeLoop lays out your prepared exam with an answer box for every answer; you check the questions and approve the print file." },
+    { id: "examday", name: "Submission", page: null, needs: "Print the booklets and give the exam. Afterwards, scan the booklets, and put the scans and the class list in their folders inside the assessment folder." },
+    { id: "scan", name: "Take in", page: "GradeLoop_scan_in.html", needs: "The scans and the class list in their folders. You confirm any booklet GradeLoop cannot match to a student." },
     { id: "names", name: "Check for names", page: "GradeLoop_names.html", needs: "Ollama and its model, installed on this computer. You clear any answer it holds back." },
     { id: "reader", name: "AI assistance", page: "GradeLoop_reader.html", needs: "Your AI provider's key, typed when asked and never saved. You see the request in full before anything is sent." },
     { id: "grade", name: "Grade", page: "GradeLoop_grade.html", needs: "An approved rubric for each question. You decide every score; assistant graders get a package of their own." },
     { id: "return", name: "Return", page: "GradeLoop_return.html", needs: "The grades file to import into your learning system, and each student's graded PDF to hand back. Then tick Done." },
   ];
   const STEP = Object.fromEntries(STEPS.map(s => [s.id, s]));
-  // Homework or a lab (S.work, E133) goes round the same loop; two steps have their own names. An exam reads STEP as ever.
+  // Homework or a lab (S.work, E133) goes round the same loop, with the same step names; only what a step needs is said differently. An exam reads STEP as ever.
   const WORK_STEP = { checkin: { needs: "Answer the questions this assignment needs, then review and sign its agreement." },
-    author: { name: "Publish", needs: "GradeLoop checks your prepared assignment and its answer units; you approve them and publish the student file." }, examday: { name: "Hand in", needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." }, scan: { name: "Take in student files" } };
+    author: { needs: "GradeLoop checks your prepared assignment and its answer units; you approve them and publish the student file." }, examday: { needs: "Upload the student file to the assignment in Canvas and let students hand in. Afterwards, download the submissions and the gradebook export from Canvas." } };
   // the intake of an assignment has a page and a sentence of its own, too
-  // N23 (27 December 2026): the step has the name of the page it is at, the same in the loop, on the board and in the page's title: Bring in your assignment
-  // until it is brought in and approved (and on that page), then Publish. Root cause: it had no name of its own here, so "You are here" said Typeset.
-  const BRING = "Bring in your assignment";
-  const bringing = S => { const pg = BROWSER ? here() : null; if (pg === PAGES.intake) return true; if (pg === PAGES.print) return false; const it = (S.items || []).find(x => x.id === "intake"); return !!it && !it.done; };
-  const stepOf = (S, id) => !(S && S.work && WORK_STEP[id]) ? STEP[id] : { ...STEP[id], ...WORK_STEP[id], ...(id === "author" && bringing(S) ? { name: BRING } : {}), ...(id === "scan" ? { page: PAGES.subs, needs: SUBS_LINE } : {}) };
+  const stepOf = (S, id) => !(S && S.work && (WORK_STEP[id] || id === "scan")) ? STEP[id] : { ...STEP[id], ...WORK_STEP[id], ...(id === "scan" ? { page: PAGES.subs, needs: SUBS_LINE } : {}) };
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
   // homework or a lab from a prepared folder: published for the Student Submission app, never printed or scanned (E133). One
   // made with Author stays on paper, as in 1.4.2. Before the check-in asks how it comes in, it counts as published.
@@ -159,7 +156,9 @@
   const LOOP_WORK_SMALL = { author: "one student file for all", examday: "students hand in their files", scan: "names kept apart" };   // an assignment's
   // the step pages' loop has no small lines and no centre text (addendum 7, E6): these labels move clear of their points
   const LOOP_STEP_LABEL = { checkin: [88, 20, "middle"], names: [728, 196, "end"] };
-  const LOOP_WORK_LABEL = { scan: [708, 118, "end"] }, LOOP_BRING_LABEL = { board: [223, 120, "middle"], step: [246, 146, "middle"] };   // the longest name: clear of the track and of Hand in   // an assignment's longer name, in the step pages' larger type, stops before the track (the Certifier's 1852)
+  // "You are here" on a step page (Y2, 29 December 2026): the words' x, y and anchor, clear of every label, and the arrow from them to the point
+  const LOOP_HERE = { checkin: [2, 71, "end", "M10,64 L46,64"], author: [200, -20, "middle", "M200,-11 L200,17"], examday: [420, -20, "middle", "M420,-11 L420,25"], scan: [640, -20, "middle", "M640,-11 L640,17"], names: [872, 112, "middle", "M856,122 L807,160"],
+    reader: [640, 238, "middle", "M640,247 L640,277"], grade: [420, 238, "middle", "M420,247 L420,277"], return: [200, 238, "middle", "M200,247 L200,277"] };
   const LOOP_HOVER = { checkin: "Your answers for this exam, and the agreement you sign, before anything else. No student work yet.",
     author: "Your exam becomes numbered booklets, one per student. Your chat assistant writes out the questions; you check them and approve a proof.",
     examday: "The students write the exam; afterwards the booklets are scanned.",
@@ -179,7 +178,7 @@
     const order = STEPS.map(x => x.id);
     const drawn = x => !(S && S.noAi && (x.id === "names" || x.id === "reader"));      // E167: with AI off the loop leaves these two out
     const pts = STEPS.filter(drawn).map(x => stepOf(S, x.id)).map((st, nth, all) => {
-      const [x, y, r, lx0, ly0, anchor0, small0] = LOOP_AT[st.id], small = (S && S.work && LOOP_WORK_SMALL[st.id]) || small0, [lx, ly, anchor] = (st.name === BRING && LOOP_BRING_LABEL[mode]) || (mode === "step" && ((S && S.work && LOOP_WORK_LABEL[st.id]) || LOOP_STEP_LABEL[st.id])) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
+      const [x, y, r, lx0, ly0, anchor0, small0] = LOOP_AT[st.id], small = (S && S.work && LOOP_WORK_SMALL[st.id]) || small0, [lx, ly, anchor] = (mode === "step" && LOOP_STEP_LABEL[st.id]) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
       // an exam with no check-in has no path: every step on it, in the table's order (as 1.1)
       const j = path ? i : order.indexOf(st.id), k = path ? idx : at === "done" ? order.length : order.indexOf(at);
       // an exam made before the check-in has no check-in to be done: its Check-in point plain (lit), neither done nor to do
@@ -189,7 +188,7 @@
       const name = start ? "Start here" : st.name, link = mode !== "door" && on && st.page;
       const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` +
         `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>`, beside = (state === "done" ? `<text class="n" aria-hidden="true" x="${x}" y="${y}">✓</text>` : "") + (noCheckin ? `<text class="d" aria-hidden="true" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">not used</text>` : small && mode !== "step" ? `<text class="d" aria-hidden="true" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +   // G11: an exam made before the check-in
-        (mine ? `<text class="you" aria-hidden="true" x="${lx}" y="${ly + 26}" text-anchor="${anchor}">You are here</text>` : "");
+        (mine ? (mode === "step" ? `<path class="to" d="${LOOP_HERE[st.id][3]}" marker-end="url(#loopHere)"/>` : "") + `<text class="you" aria-hidden="true" x="${LOOP_HERE[st.id][0]}" y="${LOOP_HERE[st.id][1]}" text-anchor="${LOOP_HERE[st.id][2]}">You are here</text>` : "");
       // read as steps: each its name and where it stands, in words; the drawing itself is a list (E177)
       const said = `Step ${nth + 1} of ${all.length}, ${name}${mine ? ": you are here" : ""}${noCheckin || state === "off" ? ": not used" : state === "done" ? ": done" : state === "next" ? ": next" : ""}${small && mode !== "step" && !noCheckin ? ": " + small : ""}`;
       return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc((S && S.work && LOOP_WORK_HOVER[st.id]) || LOOP_HOVER[st.id])}" role="listitem" aria-label="${esc(said)}"${mine ? ' aria-current="page"' : ""}>` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
@@ -202,6 +201,7 @@
     const title = STEPS.filter(drawn).map(x => stepOf(S, x.id).name).join(", then ") + ", and back to the students";
     const box = t => mode === "mini" ? t.replace('viewBox="-150 -44 1110 464"', 'viewBox="36 12 790 366"') : t;   // the panel's small copy: no words, so the track fills it
     return box(`<svg viewBox="-150 -44 1110 464" role="list" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
+  ${mode === "step" ? `<defs><marker id="loopHere" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>` : ""}
   <path class="seg none" d="M200,60 L420,60"/>
   <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
   <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
@@ -234,7 +234,7 @@
     el.querySelectorAll(".st").forEach(g => { const on = () => { if (m) m.innerHTML = `<b>${esc(g.dataset.t)}</b><span>${esc(g.dataset.d)}</span>`; }, off = () => { if (m) m.innerHTML = keep; };
       g.addEventListener("mouseenter", on); g.addEventListener("mouseleave", off); g.addEventListener("focusin", on); g.addEventListener("focusout", off); });
   }
-  // The page Continue opens for a step: Exam day has none, so its Continue goes on to Sort and match (coordinator, 12:55).
+  // The page Continue opens for a step: Submission has none, so its Continue goes on to Take in (coordinator, 12:55).
   const continueStep = id => id === "examday" ? "scan" : id;
   // Where a step's Continue goes, and what it is called (P1, E19, E25, E59). The authoring step's page depends on the
   // exam's route: on a prepared folder it is Bring in your exam until version 1 is certified, then Proof on Print; on the
@@ -246,7 +246,7 @@
       const it = ((S && S.items) || []).find(x => x.id === "intake");
       return it && it.done ? { page: "GradeLoop_print.html", name: S.work ? "Publish" : "Proof", screen: S.work ? "publish" : "proof" } : { page: "GradeLoop_intake.html", name: "Bring in your exam", screen: "intake-folder" };
     }
-    if (id === "scan" && S && S.work) return { page: PAGES.subs, name: SUBS_NAME, screen: "submissions" };
+    if (id === "scan" && S && S.work) return { page: PAGES.subs, name: stepOf(S, id).name, screen: "submissions" };
     return { page: STEP[id].page, name: stepOf(S, id).name, screen: CONTINUE_SCREEN[id] || id };
   }
   // the screen a step's page opens on, for data-gl-continue (interface section 0)
@@ -257,8 +257,8 @@
   // sees only a folder's name, so it also refuses by name the top of a drive and the system folders, the GradeLoop program
   // folder (it holds gl_workspace.js and a start_GradeLoop file), and one exam's folder.
   const DOOR = {
-    exam: "This is one exam's folder. Choose the folder that holds your exams.",
-    program: "This is the GradeLoop program folder. Choose the folder that holds your exams, not the one GradeLoop runs from.",
+    exam: "This is one assessment folder. Choose GradeLoop's working folder, the one that holds it.",
+    program: "This is the GradeLoop program folder. Choose GradeLoop's working folder, not the one GradeLoop runs from.",
     system: "This is a system folder. Choose a folder of your own, for example in Documents.",
     denied: "Your browser did not allow that folder. Choose it again and press Allow.",
   };
@@ -325,7 +325,7 @@
   }
 
   // The browser's handle store (IndexedDB "gradeloop", store "handles"): folder handles only, never files.
-  // Each tab carries its own exam (addendum 6, D3): the exam folder, Print's folder and Grade's assistant grader package are kept
+  // Each tab carries its own exam (addendum 6, D3): the assessment folder, Print's folder and Grade's assistant grader package are kept
   // per tab (key@tab, the tab's id in its session storage), and also as the browser's remembered folder (key), which a tab
   // reads only when it is opened fresh with nothing of its own. A tab that opens an exam tells the other tabs; a tab on
   // another exam stays on it and says so in one line.
@@ -383,7 +383,7 @@
   async function names(dir) { const n = []; try { for await (const [k, h] of dir.entries()) if (!k.startsWith(".")) n.push([k, h.kind]); } catch (e) {} return n; }
   const has = (n, name, kind) => n.some(([k, t]) => k.toLowerCase() === name && (!kind || t === kind));
 
-  // what a chosen folder is: "exam" (an exam folder), "package" (an assistant grader package), "grading" (a grading folder on its own),
+  // what a chosen folder is: "exam" (an assessment folder), "package" (an assistant grader package), "grading" (a grading folder on its own),
   // "empty", or "other"; and, for the folders GradeLoop knows, inside which folder the user probably meant to be
   async function kind(dir) {
     const n = await names(dir);
@@ -391,7 +391,7 @@
     if (has(n, "package.json", "file")) return { kind: "package" };
     if (["author", "source", "print", "classlist", "identity"].some(k => has(n, k, "directory"))) return { kind: "exam" };
     if (has(n, "exam", "directory") && (has(n, "bodies", "directory") || has(n, "results", "directory") || has(n, "checkout", "directory")))
-      return dir.name.toLowerCase() === "grading" ? { kind: "other", inside: "grading" } : { kind: "grading" };   // the exam folder's own grading folder: open the exam folder
+      return dir.name.toLowerCase() === "grading" ? { kind: "other", inside: "grading" } : { kind: "grading" };   // the assessment folder's own grading folder: open the assessment folder
     if (has(n, "exam", "directory")) return { kind: "exam" };
     const nm = dir.name.toLowerCase();
     const inside = { grading: "grading", gradescope: "gradescope", handoff: "handoff", returned: "returned", exam: "exam", print: "print", scans: "scans", classlist: "classlist", source: "source", author: "author", output: "output", identity: "identity" }[nm];
@@ -400,11 +400,11 @@
   // in words: what was chosen, and what to choose instead
   function wrongFolder(k, dir, want) {
     const nm = esc(dir.name);
-    if (k.inside) return `You chose <code>${nm}</code>, a folder <i>inside</i> an exam folder. Choose the exam folder itself, one level up (the one that holds <code>exam</code>, <code>classlist</code> and <code>scans</code>).`;
-    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes a new exam only in Typeset. Here, choose the exam folder Print made." : "Choose the exam folder, or the folder an assistant grader package was unzipped to."}`;
-    if (k.kind === "package") return `<code>${nm}</code> is an assistant grader package. Open it on the Grade page; here, choose the exam folder.`;
-    if (k.kind === "grading") return `<code>${nm}</code> is a grading folder made by an earlier version of GradeLoop, outside the exam folder. Choose the exam folder.`;
-    return `<code>${nm}</code> is not an exam folder: it holds none of <code>exam</code>, <code>classlist</code>, <code>scans</code>, <code>print</code>. Choose the folder Print made for this exam.`;
+    if (k.inside) return `You chose <code>${nm}</code>, a folder <i>inside</i> an assessment folder. Choose the assessment folder itself, one level up (the one that holds <code>exam</code>, <code>classlist</code> and <code>scans</code>).`;
+    if (k.kind === "empty") return `<code>${nm}</code> is empty. ${want === "exam" ? "An empty folder becomes an assessment only in Typeset. Here, choose the assessment folder Print made." : "Choose the assessment folder, or the folder an assistant grader package was unzipped to."}`;
+    if (k.kind === "package") return `<code>${nm}</code> is an assistant grader package. Open it on the Grade page; here, choose the assessment folder.`;
+    if (k.kind === "grading") return `<code>${nm}</code> is a grading folder made by an earlier version of GradeLoop, outside the assessment folder. Choose the assessment folder.`;
+    return `<code>${nm}</code> is not an assessment folder: it holds none of <code>exam</code>, <code>classlist</code>, <code>scans</code>, <code>print</code>. Choose the folder Print made for this exam.`;
   }
 
   async function permit(h, mode) {
@@ -420,7 +420,7 @@
     const render = (msg, cls) => {
       el.innerHTML = `<div class="glws">
         ${remembered ? `<button class="glws-open" data-open>Open ${esc(remembered.name)}</button>` : ""}
-        <button class="glws-choose${remembered ? " quiet" : ""}" data-choose>${esc(remembered ? opts.chooseOther || "Choose another folder" : opts.choose || "Choose the exam folder")}</button>
+        <button class="glws-choose${remembered ? " quiet" : ""}" data-choose>${esc(remembered ? opts.chooseOther || "Choose another folder" : opts.choose || "Choose the assessment folder")}</button>
         <div class="glws-hint">${opts.hint || ""}</div>
         <div class="glws-msg ${cls || ""}">${msg || ""}</div></div>`;
       const o = el.querySelector("[data-open]"); if (o) o.onclick = () => go(remembered, true);
@@ -430,18 +430,18 @@
       if (!(await permit(h, mode))) return render(`Chrome could not open <code>${esc(h.name)}</code> (moved, renamed, or permission not given). Choose it again.`, "glws-err");
       const k = await kind(h);
       if (!accept.includes(k.kind)) return render(opts.refuse ? opts.refuse(k, h) : wrongFolder(k, h, accept[0]), "glws-err");
-      // One exam folder for every page: choosing an exam folder anywhere makes it the one every page opens, the Grade page
+      // One assessment folder for every page: choosing an assessment folder anywhere makes it the one every page opens, the Grade page
       // included. Only the Grade page remembers a folder of its own, and only an assistant grader package (or an older grading folder),
-      // which is forgotten as soon as an exam folder is chosen anywhere.
+      // which is forgotten as soon as an assessment folder is chosen anywhere.
       remembered = h;
       if (k.kind === "exam" || key === "exam-folder") { await DB.set("exam-folder", h); await DB.set("grade-package", null); }
       else await DB.set(key, h);
       projH = h; projKind = k.kind; projDraw();
-      // an exam with a check-in: its folder's name, no Change; another exam is opened from Your exams (addendum 7, E4)
+      // an exam with a check-in: its folder's name, no Change; another exam is opened from Assessments in GradeLoop (addendum 7, E4)
       const fixed = k.kind === "exam" && !!(await checkin(h));
-      el.innerHTML = `<div class="glws glws-on"><span>${esc(opts.openLabel || "Exam folder")}: <b>${esc(h.name)}</b></span>${fixed ? "" : ` <button class="quiet small" data-change>Change</button>`}${opts.infoFor ? ` <button class="quiet small" data-info aria-expanded="false">What is in it?</button>` : ""}</div>`;
+      el.innerHTML = `<div class="glws glws-on"><span>${esc(opts.openLabel || "Assessment folder")}: <b>${esc(h.name)}</b></span>${fixed ? "" : ` <button class="quiet small" data-change>Change</button>`}${opts.infoFor ? ` <button class="quiet small" data-info aria-expanded="false">What is in it?</button>` : ""}</div>`;
       const ch = el.querySelector("[data-change]"); if (ch) ch.onclick = () => { if (!opts.canChange || opts.canChange()) render(); };
-      const ib = el.querySelector("[data-info]"), info = opts.infoFor && document.getElementById(opts.infoFor);   // the start page: what is in the exam folder, opened beside it
+      const ib = el.querySelector("[data-info]"), info = opts.infoFor && document.getElementById(opts.infoFor);   // the start page: what is in the assessment folder, opened beside it
       if (ib && info) { ib.onclick = () => { info.open = !info.open; ib.setAttribute("aria-expanded", info.open); ib.textContent = info.open ? "Hide what is in it" : "What is in it?"; }; }
       try { await opts.onOpen(h, k.kind); if (typeof whereRefresh === "function") whereRefresh(); } catch (e) { render(`Could not open <code>${esc(h.name)}</code>: ${esc(e.message || e)}`, "glws-err"); }
     }
@@ -528,13 +528,12 @@
   if (BROWSER) { if (document.body) startEnhance(); else document.addEventListener("DOMContentLoaded", startEnhance); }
 
 
-  // ------------------------------------------------------------------ "Where am I?": this exam's punch list, read from the exam folder
+  // ------------------------------------------------------------------ "Where am I?": this exam's punch list, read from the assessment folder
   // One list for the instructor, on every page: what is done (green), the one thing to do next (red), what comes later (grey).
-  // Everything is worked out from the files in the exam folder; nothing is stored for it. Graders working from a package never see it.
+  // Everything is worked out from the files in the assessment folder; nothing is stored for it. Graders working from a package never see it.
   const PAGES = { intake: "GradeLoop_intake.html", print: "GradeLoop_print.html", scan: "GradeLoop_scan_in.html", match: "GradeLoop_match.html", subs: "GradeLoop_submissions.html", names: "GradeLoop_names.html", reader: "GradeLoop_reader.html", grade: "GradeLoop_grade.html", ret: "GradeLoop_return.html" };
   const SUBS_NAME = "Take in student files";   // the assignment intake's name and sentence: the coordinator's words 19 (E107)
   const SUBS_LINE = "Bring in the files students handed in through Canvas. GradeLoop checks each file, keeps names apart, and lays out the answers for grading.";
-  const PAGE_NAME = { [PAGES.intake]: "Bring in your exam", [PAGES.print]: "Typeset", [PAGES.scan]: "Sort and match", [PAGES.match]: "Name kept exams", [PAGES.subs]: SUBS_NAME, [PAGES.names]: "Check for names", [PAGES.reader]: "AI assistance", [PAGES.grade]: "Grade", [PAGES.ret]: "Return" };     // no numbers (addendum 2, A19d)
   // The step each page belongs to (Name kept exams is part of Sort and match)
   const PAGE_STEP = { [PAGES.intake]: "author", [PAGES.print]: "author", [PAGES.scan]: "scan", [PAGES.match]: "scan", [PAGES.subs]: "scan", [PAGES.names]: "names", [PAGES.reader]: "reader", [PAGES.grade]: "grade", [PAGES.ret]: "return" };
   // what kind of data each page holds, in plain words: one place for the badge on every page and the tags in Where am I
@@ -546,8 +545,8 @@
     [PAGES.reader]: ["nonames", "No names on this page", "answers by booklet number only"], [PAGES.grade]: ["nonames", "No names on this page", "answers by booklet number only"],
     [PAGES.ret]: ["names", "This page holds names", "student records: this step joins names to grades again"] };
   const DATA_TAG = { [PAGES.scan]: "with names", [PAGES.match]: "with names", [PAGES.subs]: "with names", [PAGES.names]: "may hold names", [PAGES.reader]: "no names", [PAGES.grade]: "no names", [PAGES.ret]: "with names" };
-  const FINISHED_WORK = "<b>This assignment is finished:</b> the grades are in your learning system and every graded assignment is back with its student. The assignment folder holds student records: keep the folder where your campus requires, for as long as it requires, then delete it.";
-  const FINISHED = "<b>This exam is finished:</b> the grades are in your learning system and every graded exam is back with its student. The exam folder holds student records: keep it where your campus requires, for as long as it requires, then delete it.";
+  const FINISHED_WORK = "<b>This assignment is finished:</b> the grades are in your learning system and every graded assignment is back with its student. The assessment folder holds student records: keep the folder where your campus requires, for as long as it requires, then delete it.";
+  const FINISHED = "<b>This exam is finished:</b> the grades are in your learning system and every graded exam is back with its student. The assessment folder holds student records: keep it where your campus requires, for as long as it requires, then delete it.";
   async function dirOf(d, ...path) { try { for (const p of path) d = await d.getDirectoryHandle(p); return d; } catch (e) { return null; } }
   async function fileOf(d, ...path) { try { const dir = await dirOf(d, ...path.slice(0, -1)); return dir ? await (await dir.getFileHandle(path.at(-1))).getFile() : null; } catch (e) { return null; } }
   async function textOf(d, ...path) { const f = await fileOf(d, ...path); return f ? f.text() : null; }
@@ -624,7 +623,7 @@
   // ------------------------------------------------------------------ the solutions stage (addendum 18; rulings register
   // E2, E3, E10). One stage for the whole exam, right after Print file and before Exam day: its questions are exam\exam.json
   // (Print file freezes them), its files grading\rubric\qNN.json (Sort and match keeps them), approved once for the whole
-  // exam. An instructor may put it off (solutions_deferred.json in the exam folder: who and when), up to the AI's suggested
+  // exam. An instructor may put it off (solutions_deferred.json in the assessment folder: who and when), up to the AI's suggested
   // scores: those, grading and assistant grader packages wait until the solutions and rubrics are approved (S6).
   // solutionsState is the one reading of it, and solutionsGate the one check that the AI's suggested scores (the AI
   // reader's Suggest), grading and assistant grader packages make (S4, narrowed by S6: reading the handwriting and Check for names
@@ -640,7 +639,7 @@
   // graded in GradeLoop, by the check-in: the only exams the stage and its gate are for (others work as before)
   const gradedHere = ck => !!(ck && ck.services && ck.services.grade && ((ck.grading && ck.grading.grade_in) || "gradeloop") === "gradeloop");
   const GLSx = () => (typeof window !== "undefined" && window.GLS) || require("./gl_steps.js");   // the task names (gl_steps.js, O1)
-  // the gate: { ok, line }. ex: the exam folder; a page opened on a grading folder alone (an assistant grader package) has no gate here:
+  // the gate: { ok, line }. ex: the assessment folder; a page opened on a grading folder alone (an assistant grader package) has no gate here:
   // a package is made only once the stage is approved.
   // An exam made before the check-in (1.1), or one whose check-in grades outside GradeLoop, works as before: no gate.
   async function solutionsGate(ex) {
@@ -648,7 +647,7 @@
     if (!gradedHere(await jsonOf(ex, "checkin.json"))) return { ok: true, line: "" };
     const st = await solutionsState(ex);
     if (!st.printed || st.approved) return { ok: true, line: "", state: st };
-    return { ok: false, state: st, line: `${SOLUTIONS_NEEDED}. Not yet approved: ${st.missing.join(", ")}. Open Grade on this exam folder: the solutions and rubrics are made there, for the whole exam at once.` };
+    return { ok: false, state: st, line: `${SOLUTIONS_NEEDED}. Not yet approved: ${st.missing.join(", ")}. Open Grade on this assessment folder: the solutions and rubrics are made there, for the whole exam at once.` };
   }
   // ------------------------------------------------------------------ a held or kept-out answer (W30; E95; walk findings 30 and 21)
   // What is known about one answer, from its record in grading\ai: null when it was never held or kept out. The one reading
@@ -732,7 +731,7 @@
     delete a.cleared; if (why) why(); if (!a.held) { a.kept_out = true; a.kept_out_reason = "kept out by the instructor: " + (a.held_reason || ""); }
   }
   // ------------------------------------------------------------------ who grades (E105, E106): one plan, one reader and one writer
-  // <exam folder>\record\who_grades.json: who grades each question ("" is the instructor), what assistant graders see of the AI's
+  // <assessment folder>\record\who_grades.json: who grades each question ("" is the instructor), what assistant graders see of the AI's
   // work, who chose and saved it and when, with every earlier plan in history. It is kept outside grading\, which Sort and match
   // makes again. Written by Bring in your exam's Who grades screen only; Grade, Where am I? and the record of use read it here.
   const VIEWS = { both: "The typed reading and the suggested rubric items", reading: "The typed reading only", suggestions: "The suggested rubric items only", neither: "Neither: the handwriting only" };
@@ -856,7 +855,7 @@
     if (S.work) add({ id: "inputs", step: "", you: true, href: PAGES.subs, done: nCsv > 0, title: "You: the class list", detail: "choose the latest gradebook export from Canvas on Take in student files" });
     else add({ id: "inputs", step: "", you: true, href: PAGES.scan, done: nCsv > 0 && nPdf > 0,
       title: nCsv && !nPdf ? "You: scan the booklets" : !nCsv && nPdf ? "You: the class list" : "You: print, give the exam, scan the booklets",
-      detail: nCsv && nPdf ? `class list and ${nPdf} scan file${nPdf === 1 ? "" : "s"} in the exam folder`
+      detail: nCsv && nPdf ? `class list and ${nPdf} scan file${nPdf === 1 ? "" : "s"} in the assessment folder`
         : !nCsv && nPdf ? (hasExport ? "make classlist.csv from your learning system's export: Sort and match does it, with one button" : "put the class list, or your learning system's gradebook export, in <code>classlist</code>")
         : nCsv ? "put the scanner's PDFs in <code>scans</code>"
         : "put the class list (or your learning system's export) in <code>classlist</code>, and the scanner's PDFs in <code>scans</code>" });   // a part of its own, not a continuation of the title (addendum 17, L4)
@@ -977,7 +976,6 @@
   }
   function stageName(id, S) {
     if (id === "solutions") return GLSx().taskName("solutions");
-    if (id === "author" && S && S.route === "prepared_folder") return S.work ? "Bring in your assignment and Publish" : "Bring in your exam and Print";
     return stepOf(S, id).name;
   }
   // the stage a line is drawn under: as itemStep, except that the solutions line has a stage of its own until the exam
@@ -1034,7 +1032,7 @@
     const open = whereShow(!!f && here() !== PAGES.grade); if (!f) { whereGo = null; return; }      // never on Grade: its right side is the grading status (E181); the steps at the top stay
     const body = pan.querySelector(".glw-body"), put = (el, html) => { if (el.dataset.drawn !== html) { el.dataset.drawn = html; el.innerHTML = html; } };   // drawn again only when it changed: a link in use keeps the focus
     if (f.closed) { btn.classList.remove("glw-dot"); whereGo = null; put(pan.querySelector(".glw-loop"), ""); whereButton();
-      if (open) put(body, `<p>The exam folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`);
+      if (open) put(body, `<p>The assessment folder <b>${esc(f.h.name)}</b> is not open yet in this browser session. Open it on this page (its <b>Open ${esc(f.h.name)}</b> button), and the list appears here.</p>`);
       return; }
     let S; try { S = await examStatus(f.h); } catch (e) { return; }
     whereDraw(S, open);
@@ -1083,16 +1081,16 @@
   // step, and then the next one (finding 22 of 23 December); on the check-in, and for the board, the exam's own step.
   function hereLine(S, page = null) {
     const at = hereStep(S, S.path || null), mine = page && PAGE_STEP[page];
-    if (mine && at !== "done" && mine !== at) return `<p class="glw-nextline">You are here: <a href="${page}">${esc(PAGE_NAME[page])}</a> <span class="glw-on">(next: ${esc(targetOf(S).name)})</span></p>`;
+    if (mine && at !== "done" && mine !== at) return `<p class="glw-nextline">You are here: <a href="${page}">${esc(stageName(mine, S))}</a> <span class="glw-on">(next: ${esc(targetOf(S).name)})</span></p>`;
     if (at === "done") return `<p class="glw-nextline glw-alldone">${S.work ? FINISHED_WORK : FINISHED}</p>`;
-    const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), nm = S.work ? stepOf(S, at).name : stageName(at, S), pg = stepTarget(S, at).page;
+    const it = S.items.find(x => !x.done && itemStep(x, S.path || null) === at), nm = stageName(at, S), pg = stepTarget(S, at).page;
     return `<p class="glw-nextline">You are here: <a href="${pg}">${esc(nm)}</a>${it && it.title !== nm ? ` <span class="glw-on">(next: ${esc(it.id === "print" && targetOf(S).name === "Proof" ? "Proof" : it.title)})</span>` : ""}</p>`;      // the name the button has
   }
   function whereInit() {
     if ((!here() && !onCheckin()) || document.getElementById("glwBtn")) return;
     const btn = document.createElement("button"); btn.id = "glwBtn"; btn.className = "hide"; btn.type = "button"; btn.textContent = "Where am I?"; btn.setAttribute("aria-controls", "glwPanel");
     const pan = document.createElement("aside"); pan.id = "glwPanel"; pan.setAttribute("aria-label", "Where am I: this exam's steps");
-    pan.innerHTML = `<div class="glw-top"><div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><p class="glw-links"><a href="GradeLoop_checkin.html#exams">Your exams</a> <a href="GradeLoop_checkin.html#board">This exam's board</a></p><div class="glw-loop loop"></div><p class="glw-act"><button type="button" id="glwGo" class="hide">Continue</button></p></div><div class="glw-body">Reading the exam folder…</div>`;
+    pan.innerHTML = `<div class="glw-top"><div class="glw-head"><span>Where am I? <b></b></span><button type="button" class="glw-x" aria-label="Close">×</button></div><p class="glw-links"><a href="GradeLoop_checkin.html#exams">Assessments in GradeLoop</a> <a href="GradeLoop_checkin.html#board">This exam's board</a></p><div class="glw-loop loop"></div><p class="glw-act"><button type="button" id="glwGo" class="hide">Continue</button></p></div><div class="glw-body">Reading the assessment folder…</div>`;
     document.body.append(pan, btn);
     const set = open => { whereSet(open); whereRefresh().then(() => { const t = open ? pan.querySelector(".glw-x") : btn; if (inView(t)) t.focus({ preventScroll: true }); }); };
     btn.onclick = () => set(true); pan.querySelector(".glw-x").onclick = () => set(false); pan.querySelector("#glwGo").onclick = whereGoNow;
@@ -1107,7 +1105,7 @@
     whereTimer = setInterval(() => { if (document.visibilityState === "visible") whereRefresh(); }, 6000);
   }
   // ---- the project name: the instructor's own name for this exam, on every page and in the files GradeLoop writes.
-  // Kept in the exam folder (project.json), so it travels with the folder; until it is set, a name is suggested from the
+  // Kept in the assessment folder (project.json), so it travels with the folder; until it is set, a name is suggested from the
   // exam (course, title, term). An assistant grader package carries it in package.json. It must never hold student information.
   let projH = null, projKind = null, projEditing = false;
   const projBase = BROWSER ? document.title : "", titleOf = t => workSeen ? workText(t) : t;
@@ -1220,7 +1218,7 @@
   // every page: 3 Check for names in the step bar, and a plain badge under it saying what kind of data the page holds
   function stepsDecorate() {
     const nav = document.querySelector(".glsteps"); if (!nav || nav.dataset.decorated) return; nav.dataset.decorated = "1";
-    if (here()) stepBar(null);      // the steps, before the exam folder is read: every point lit (as 1.1, an exam with no path)
+    if (here()) stepBar(null);      // the steps, before the assessment folder is read: every point lit (as 1.1, an exam with no path)
     const d = DATA[here()]; if (!d) return;
     const b = document.createElement("div"); b.className = "gldata gldata-" + d[0]; b.setAttribute("role", "note");
     b.innerHTML = `<span class="gldata-t">${esc(d[1])}</span><span class="gldata-s">${esc(d[2])}</span>`; nav.after(b);
@@ -1231,28 +1229,27 @@
   // these, are shown as the table says, wherever a page draws them; an exam's pages are never touched. What a student or the
   // instructor wrote is not changed (OWN_WORDS), nor what is sent or written to a file.
   const WORK_WORDS = [
-    [/\bYour exams(?! and assignments)/g, "Your exams and assignments"], [/\bThis exam's board/g, "This assignment's board"], [/\bThe steps of this exam/g, "The steps of this assignment"],
+    [/\bThis exam's board/g, "This assignment's board"], [/\bThe steps of this exam/g, "The steps of this assignment"],
     [/\bthis exam's steps/g, "this assignment's steps"], [/\b([Bb])ring in your exam/g, "$1ring in your assignment"],
-    [/\bExam folder/g, "Assignment folder"], [/\bRegister the exam first \(Your exam\)/g, "Register the assignment first (Your assignment)"], [/\bRegister the exam/g, "Register the assignment"],
+    [/\bRegister the exam first \(Your exam\)/g, "Register the assignment first (Your assignment)"], [/\bRegister the exam/g, "Register the assignment"],
     [/\bOpens on this exam\./g, "Opens on this assignment."], [/\bTypeset: your exam, the print file, the exam's layout/g, "Publish: your assignment and the file students open"], [/^Typeset$/g, "Publish"], [/\bExam Profile/g, "Assignment details"],
     [/same answer units as the exam/g, "same answer units as the assignment"], [/what the print shop lays out/g, "what students see in the app"], [/\bLabels printed on the exam/g, "Labels students see"],
     [/one approval covers the whole exam/g, "one approval covers the whole assignment"], [/also after the print file is made/g, "also after the assignment is published"],
-    [/\bby booklet number/g, "by assignment number"], [/recorded in the exam folder/g, "recorded in the assignment folder"], [/in one page in the exam folder/g, "in one page in the assignment folder"],
+    [/\bby booklet number/g, "by assignment number"],
     [/Check each against the handwriting/g, "Check each against the student's answer"], [/graded from the handwriting/g, "graded from the student's answer"],
     [/Read the handwriting \(OCR\)/g, "Read the answers"], [/^ the handwriting \(OCR\)/g, " the answers"], [/each handwritten answer/g, "each answer"], [/ Blank space below the writing is not shown in the list; each answer is sent whole\./g, " Each answer is sent whole."],
     [/Nothing written in the box/g, "Nothing in the picture"], [/see the whole box/g, "see the whole picture"], [/\bGraded exams:/g, "Graded assignments:"], [/\bwith no exam\b/g, "with no file"], [/(\d) no exam\b/g, "$1 not handed in"],
-    [/\bKeep full scans safe for grade challenges/g, "Keep the files students handed in safe for grade challenges"], [/Because the exam folder holds student records/g, "Because the assignment folder holds student records"],
+    [/\bKeep full scans safe for grade challenges/g, "Keep the files students handed in safe for grade challenges"],
     // the check-in and the folder brought in (N18, N21, N22, N27, 27 December 2026)
     [/\bHow does your exam come in\?/g, "How does your assignment come in?"], [/^A prepared folder \(exam, solutions/g, "A prepared folder (assignment, solutions"], [/, into this exam's folder, under/g, ", into this assignment's folder, under"],
     [/\bholds your exam, (its )?solutions/g, "holds your assignment, $1solutions"], [/\bA different folder means a new exam\./g, "A different folder means a new assignment."],
     // the zip GradeLoop gives back (the coordinator's twelve rows, 25 December 2026)
     [/\b([Yy]our|this) exam's zip/g, "$1 assignment's zip"], [/it holds your exam as it now stands, with the print record, so/g, "it holds your assignment as it now stands, with the record of what you published, once you have published it, so"],
-    [/It holds your files, GradeLoop's records about this exam and booklet codes;/g, "It holds your files and GradeLoop's records about this assignment;"], [/could not record it in the exam folder/g, "could not record it in the assignment folder"],
+    [/It holds your files, GradeLoop's records about this exam and booklet codes;/g, "It holds your files and GradeLoop's records about this assignment;"],
     [/This zip is for another exam\./g, "This zip is for another assignment."], [/\bgave you for this exam\b/g, "gave you for this assignment"], [/This is the exam GradeLoop gave you, unchanged/g, "This is the assignment GradeLoop gave you, unchanged"],
-    [/The zip holds your exam, solutions and rubric/g, "The zip holds your assignment, solutions and rubric"], [/GradeLoop's records about this exam:/g, "GradeLoop's records about this assignment:"], [/never by copying the exam folder/g, "never by copying the assignment folder"],
+    [/The zip holds your exam, solutions and rubric/g, "The zip holds your assignment, solutions and rubric"], [/GradeLoop's records about this exam:/g, "GradeLoop's records about this assignment:"],
     [/the approval and the print record\./g, "the approval and, once you have published it, the record of what you published."], [/the zip's own exam, solutions and rubric again/g, "the zip's own assignment, solutions and rubric again"],
-    [/This exam folder already holds an exam record\. Register a new exam from the check-in/g, "This folder already holds an assignment. Register a new assignment from the check-in"],
-    [/(?<=save to the |heck that the )exam folder/g, "assignment folder"], [/^The exam$/g, "The assignment"], [/^Your exam$/g, "Your assignment"], [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/\bReading the exam folder/g, "Reading the assignment folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
+    [/^The exam$/g, "The assignment"], [/^Your exam$/g, "Your assignment"], [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
     [/\bRequired unless you switch it off there\./g, "Always on for a homework or lab."], [/\(required unless you switch it off there\)/g, "(always on for a homework or lab)"], [/it holds this exam's questions/g, "it holds this assignment's questions"],
   ];
   const workText = t => WORK_WORDS.reduce((s, [a, b]) => s.replace(a, b), t);
@@ -1296,7 +1293,7 @@
   let writing = 0;
   function busy(on) { writing = Math.max(0, writing + (on ? 1 : -1)); }
   const isWriting = () => writing > 0;
-  // One writer per exam (addendum 6, D4): a writing page holds a Web Lock named for its exam folder while it writes. A
+  // One writer per exam (addendum 6, D4): a writing page holds a Web Lock named for its assessment folder while it writes. A
   // second tab that tries to write the same exam does not start, and says so; reading it is allowed. Grade's checked-out
   // questions keep their own guard.
   const LOCKED = "This exam is being worked on in another tab. Finish there, or close that tab.";
@@ -1341,7 +1338,7 @@
   // unsaved), takes this line's place. Root cause: each save left it to its caller to say that it had failed, and many did not.
   const saveWhy = e => { const n = (e && e.name) || "", m = String((e && e.message) || e || ""); return n === "QuotaExceededError" ? "the disk is full" : n === "NotAllowedError" ? "the browser may not write there now" : n === "NotFoundError" ? "the folder or a file in it is no longer there"
     : /InvalidState|NoModificationAllowed|NotReadable/.test(n) || /open in another program/.test(m) ? "another program is holding the file" : m.replace(/[.\s]+$/, "") || "no reason given"; };
-  const cannotSave = (what, e, then) => `${what}: GradeLoop could not save to the exam folder (${saveWhy(e)}). Check that the folder can be written, then ${then}.`;
+  const cannotSave = (what, e, then) => `${what}: GradeLoop could not save to the assessment folder (${saveWhy(e)}). Check that the folder can be written, then ${then}.`;
   const failing = new Map();      // the files whose last save failed, by name
   let failWait = 0;
   function failLine() {
@@ -1365,7 +1362,7 @@
     const left = new Map(); let nouns = ["answer", "answers"], saved = () => {}, trying = false;
     const draw = () => { const n = [...left.values()].reduce((a, b) => a + b, 0); el.classList.toggle("hide", !n); if (!n) { el.innerHTML = ""; return; }
       if (!el.firstChild) { el.innerHTML = '<p class="err" role="alert"></p><p><button type="button" data-save-again>Try saving again</button></p>'; el.querySelector("button").onclick = again; }
-      el.firstChild.textContent = `${n} ${nouns[n === 1 ? 0 : 1]} ${n === 1 ? "is" : "are"} not saved yet. ${n === 1 ? "It stays" : "They stay"} on this page until you leave it. Press Try saving again. If it fails again, check that the exam folder can be written (free disk space; a sync program holding the file), then try again.`;
+      el.firstChild.textContent = `${n} ${nouns[n === 1 ? 0 : 1]} ${n === 1 ? "is" : "are"} not saved yet. ${n === 1 ? "It stays" : "They stay"} on this page until you leave it. Press Try saving again. If it fails again, check that the assessment folder can be written (free disk space; a sync program holding the file), then try again.`;
       need(el.querySelector("button"), "need"); };
     async function again() { if (trying) return; trying = true; let n = 0;
       try { for (const [i, k] of [...left]) try { await save(i); left.delete(i); n += k; } catch (e) { /* still in the page, and still said */ } } finally { trying = false; }
@@ -1452,7 +1449,7 @@
   if (BROWSER && typeof MutationObserver !== "undefined") { let due = false; const soon = () => { if (due) return; due = true; queueMicrotask(() => { due = false; oneRed(); }); };
     const start = () => { new MutationObserver(soon).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden", "disabled", "open", "style"] }); soon(); };
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start); }
-  // The check-in's answers for an exam folder (design phase 2, rule 1: the one reader): format 2, a format 1 file read as
+  // The check-in's answers for an assessment folder (design phase 2, rule 1: the one reader): format 2, a format 1 file read as
   // the check-in reads it; null when the folder has no checkin.json (an exam made with 1.1: every page works as in 1.1).
   // Read only: no page writes checkin.json but the check-in (rule 4).
   // asWritten: the file as it stands on disk, for the record of use alone, which says what stood in it (E121).
@@ -1464,7 +1461,7 @@
   }
   // Continue: <next step>, with Your board beside it, at the end of every finished step (work order of 22:00; addendum A4).
   // The next step is the one the board and Where am I? name (hereStep on the exam's path); Continue opens its page on this
-  // exam (the exam folder stays remembered), Exam day's on Sort and match (continueStep). Your board: this exam's board
+  // exam (the assessment folder stays remembered), Exam day's on Sort and match (continueStep). Your board: this exam's board
   // (the check-in's), for an exam made before the check-in too (addendum 5, C2).
   const BOARD = "GradeLoop_checkin.html#board";
   const nextStep = async dir => targetOf(await examStatus(dir));
@@ -1479,7 +1476,7 @@
   // exam made before the check-in, or a grading folder opened on its own), so after Check for names it names the AI
   // reader whenever the reader is on the path. Root cause of F3: Check for names used the board's answer (hereStep),
   // which names any earlier line still open and skips the optional AI assistance, and showed nothing at all when the page
-  // was opened on a grading folder (no exam folder to read).
+  // was opened on a grading folder (no assessment folder to read).
   // data-gl-busy="1" on <body> while a page works before showing its result (opening a folder, looking for blank boxes,
   // fetching a list), removed when it is done; nested work counts, so the mark goes only when the last piece ends.
   // Root of a regression found while building F7: a first version named this busy(), the name of the write counter

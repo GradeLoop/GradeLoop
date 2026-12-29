@@ -42,7 +42,7 @@ const NO_EXAM_PAGES = ["index.html", "help.html", "GradeLoop_checkin.html"];
       for (const pg of NO_EXAM_PAGES) { await p.goto(B + pg + "?noauto=1"); await p.waitForTimeout(900); const r = await head(); if (r.h !== 67 || r.line !== LONG || r.where) noExam.push(`${w} ${pg}: ${JSON.stringify(r)}`); } }
     check("H1 with no exam open (the door, Help, the check-in): one line, 67 px, \"Working on this computer: nothing sent\", at 1100, 1280 and 1366 px",
       !noExam.length, noExam.join(" | "));
-    // an exam open: the demo exam's exam.json in an exam folder, remembered as the open exam
+    // an exam open: the demo exam's exam.json in an assessment folder, remembered as the open exam
     await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.waitForTimeout(900);
     await p.evaluate(async name => { const o = await navigator.storage.getDirectory(); try { await o.removeEntry(name, { recursive: true }); } catch (e) {}
       const d = await o.getDirectoryHandle(name, { create: true }), e = await d.getDirectoryHandle("exam", { create: true });

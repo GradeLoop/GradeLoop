@@ -146,12 +146,12 @@ const B64 = Object.fromEntries(Object.entries(files).map(([k, v]) => [k, Buffer.
     check("F14 a value being typed while version 2 is made is not wiped, and becomes version 3", typed === "12" && vs.length === 3 && vs[2].units[1].space_cm === 12 && agrees(vs), typed + " " + brief(vs, await lastRun(E6)));
     });
 
-    // --- another exam folder opened while a change is being made into a version
+    // --- another assessment folder opened while a change is being made into a version
     await part(async () => {
     const E7 = "vc99_other", E8 = "vc99_first"; await certified(E7); const o7 = JSON.stringify(await versions(E7)); await certified(E8);
     await p.evaluate(async ex => { const f = document.querySelector('tr[data-unit="0"] [data-f="ai"]'); f.checked = false; f.dispatchEvent(new Event("change", { bubbles: true })); await window.__openOther(ex); }, E7);
     await still(E8); await still(E7); vs = await versions(E8);
-    check("F14 a change is written to its own exam folder: version 2 there, and nothing in another folder", vs.length === 2 && !vs[1].units[0].ai && JSON.stringify(await versions(E7)) === o7, brief(vs, await lastRun(E8)));
+    check("F14 a change is written to its own assessment folder: version 2 there, and nothing in another folder", vs.length === 2 && !vs[1].units[0].ai && JSON.stringify(await versions(E7)) === o7, brief(vs, await lastRun(E8)));
     });
 
     // --- GradeLoop's own check, on planted copies of a good version 2

@@ -35,7 +35,7 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
     p.on("dialog", d => d.accept().catch(() => {}));      // the browser's own question on leaving a question that is open
     const until = async (fn, arg, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(100); } return false; };
     const vis = id => { const e = document.getElementById(id); return !!e && !e.classList.contains("hide"); };
-    const openCase = async name => {      // Grade, opened afresh on the exam folder, as far as its question table
+    const openCase = async name => {      // Grade, opened afresh on the assessment folder, as far as its question table
       await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.waitForTimeout(800);
       await p.evaluate(async n => { document.getElementById("grader").value = "A. Tester99"; await openFolder(await (await navigator.storage.getDirectory()).getDirectoryHandle(n), "exam"); }, name);
       await until(vis, "v6"); };
@@ -122,7 +122,7 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
         !pe.length && /^Rubric: Q1( \(|$)/.test(rub.title) && rub.by === "A. Tester99" && rub.ans === "42" && again && g0.length === 1, JSON.stringify({ rub, again, g0, pe }));
       await p.click("#handBack"); await until(vis, "v2");
 
-      // ---- the exam folder used without a check-in's plan page: Change the rubric is on the row itself (the grading folder)
+      // ---- the assessment folder used without a check-in's plan page: Change the rubric is on the row itself (the grading folder)
       await p.goto(B + "GradeLoop_grade.html?noauto=1&settle=1"); await p.waitForTimeout(800);
       await p.evaluate(async n => { document.getElementById("grader").value = "A. Tester99"; await openFolder(await (await (await navigator.storage.getDirectory()).getDirectoryHandle(n)).getDirectoryHandle("grading"), "folder"); }, name);
       await until(() => !!document.querySelector('#board [data-rub="0"]')); await p.click('#board [data-rub="0"]');

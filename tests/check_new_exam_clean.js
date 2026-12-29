@@ -19,7 +19,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     await p.evaluate(async () => { const o = await (await navigator.storage.getDirectory()).getDirectoryHandle("exams", { create: true }); await GLW.DB.set("exams-parent", o);
       for (const [name, title] of [["zz99_first", "First Final"], ["zz99_second", "Second Final"]]) { const c = GLC.blank(); Object.assign(c.exam, { kind: "exam", source: "prepared_folder", course: "ZZ 999", title, term: "Winter 2027", folder_name: name, solved_by: { who: "me" }, drafted_by: { who: "me" } }); Object.assign(c.exam.printing, { students: 5, extra_copies: 1 }); c.persona.name = "A. Tester99"; c.persona.chat_assistants = ["Claude", "Gemini"];
         const h = await o.getDirectoryHandle(name, { create: true }), w = await (await h.getFileHandle("checkin.json", { create: true })).createWritable(); await w.write(GLC.serialize(c)); await w.close(); } });
-    // the window has just finished another check-in; doing: what it is still doing when A new exam starts, with Start from None
+    // the window has just finished another check-in; doing: what it is still doing when Check in an assessment starts, with Start from None
     const run = async doing => {
       await p.goto(B + "GradeLoop_checkin.html?v=" + Math.random() + "#exams"); await p.waitForTimeout(500);
       return p.evaluate(async doing => {

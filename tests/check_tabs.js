@@ -57,7 +57,7 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
       for (const f of files) { const parts = f.split("/"); let d = top; for (const q of parts.slice(0, -1)) d = await d.getDirectoryHandle(q, { create: true });
         const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable(); await w.write(await (await fetch("/__testdata/" + f)).arrayBuffer()); await w.close(); } }, [folder, demoFiles]);
     const pick = (p, name) => p.evaluate(async name => { const r = await navigator.storage.getDirectory(); const d = await r.getDirectoryHandle(name); window.showDirectoryPicker = async () => d; }, name);
-    // Sort and match, on an exam folder, up to Start (the class list read in, as a person does)
+    // Sort and match, on an assessment folder, up to Start (the class list read in, as a person does)
     const toStart = async (p, folder) => {
       await p.goto(B + "GradeLoop_scan_in.html" + V()); await p.waitForTimeout(800); await pick(p, folder);
       await p.click((await p.$("#wsBar [data-choose]")) ? "#wsBar [data-choose]" : "#wsBar [data-open]"); await p.waitForTimeout(3000);     // this folder, not the one remembered
@@ -93,7 +93,7 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
     check("D2d once nothing is being written, leaving asks nothing", after === null && /index\.html/.test(p1.url()), `dialog: ${after}`);
 
     // ---------------------------------------------------------------- D3: each tab carries its own exam
-    console.log("  D3: tab 1 on Grade for exam A; tab 2 opens exam B from Your exams");
+    console.log("  D3: tab 1 on Grade for exam A; tab 2 opens exam B from Assessments in GradeLoop");
     const fromYourExams = async (p, folder) => {      // the door's Yes is a folder window: the exams folder is handed over as the door does
       await p.goto(B + "index.html" + V()); await p.evaluate(async () => { await GLW.DB.set("exams-parent", await navigator.storage.getDirectory()); });
       await p.goto(B + "GradeLoop_checkin.html#exams"); await p.waitForTimeout(1500);
@@ -112,7 +112,7 @@ function filesUnder(dir, pre = "") { const out = []; for (const e of fs.readdirS
     await p1.reload(); await p1.waitForTimeout(2500);
     check("D3b tab 1 reloaded: still exam A", await shows(p1, "TABS_A", "TABS_B"));
     const fresh = await open(); await fresh.goto(B + "GradeLoop_grade.html" + V()); await fresh.waitForTimeout(2500);
-    check("D3d a tab opened fresh, with nothing handed to it, takes the browser's remembered exam folder (the last one opened: B)", await shows(fresh, "TABS_B", "TABS_A"));
+    check("D3d a tab opened fresh, with nothing handed to it, takes the browser's remembered assessment folder (the last one opened: B)", await shows(fresh, "TABS_B", "TABS_A"));
     await fresh.close();
     await p1.click("nav.glsteps a[href^='GradeLoop_checkin.html#board']"); await p1.waitForTimeout(2500);
     const back = await p1.evaluate(() => document.getElementById("boardTitle").textContent);

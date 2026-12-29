@@ -111,7 +111,7 @@ const TEXT = { 1: "It was testgiv2 and I together.", 2: "As Testfam3 said, the g
       check(`C1 the class list ${what}: Check for names says so and checks nothing; AI assistance sends nothing`, /class list is missing, empty or cannot be read/.test(m) && !local.length && !Object.values(await answers()).some(a => a.local) && r.sent === 0, J({ m, l: local.length, r })); }
     await put(HW, "classlist/classlist.csv", CLASS); await drop(HW, "submissions/typed/6.json"); await open("GradeLoop_names.html"); const m6 = await run();
     check("C2 the typed text of an answer missing: it says what to do and checks nothing", /typed text of some answers is not here/.test(m6) && !local.length, m6); await put(HW, "submissions/typed/6.json", J({ text: { q00: TEXT[6] } }));
-    await open("GradeLoop_names.html", HW, "grading"); const mg = await run(); check("C3 the grading folder opened alone: the assignment folder is asked for, and nothing is checked", /Open the assignment folder/.test(mg) && !local.length, mg);
+    await open("GradeLoop_names.html", HW, "grading"); const mg = await run(); check("C3 the grading folder opened alone: the assessment folder is asked for, and nothing is checked", /Open the assessment folder/.test(mg) && !local.length, mg);
 
     // ---------------------------------------------------------------- G20: a match with either is held
     await open("GradeLoop_names.html"); model = box => box === "5/1(a)" ? ["Outsider99"] : []; const said = await run(), A = await answers();

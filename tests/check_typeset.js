@@ -7,7 +7,7 @@
 //   TY2 a page of any size is drawn at 300 dpi, on white, with its mathematics.
 //   TY4 no two scripts set the same name on the page.
 //   TY3 mathematics that cannot be typeset is shown as written and listed; a link in it is not made (KaTeX's trust is off).
-// Serves this folder on http://127.0.0.1:8794, GET only. No exam folder, no student.
+// Serves this folder on http://127.0.0.1:8794, GET only. No assessment folder, no student.
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), http = require("http");

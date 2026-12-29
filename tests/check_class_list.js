@@ -16,7 +16,7 @@ const check = (name, ok, detail) => { results.push(!!ok); console.log(`${ok ? "P
 const J = JSON.stringify, CELL = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 const ID = n => "99" + String(n).padStart(7, "0");
 const list = (...sections) => "student_id,name,section\n" + sections.map((s, i) => `${ID(i + 1)},"Testfam${i}, Testgiv${i}",${CELL(s)}\n`).join("");
-const REFUSAL = v => `The class list is for another course or term: its Section column says "${v}". This exam is DEMO 101 FQ 2026. Download the class list from this exam's course, put it in the exam folder's classlist folder in place of this one, then reload this page.`;
+const REFUSAL = v => `The class list is for another course or term: its Section column says "${v}". This exam is DEMO 101 FQ 2026. Download the class list from this exam's course, put it in the assessment folder's classlist folder in place of this one, then reload this page.`;
 (async () => {
   const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json", ".pdf": "application/pdf" };
   const srv = http.createServer((req, res) => { const f = path.join(ROOT, path.normalize(decodeURIComponent(req.url.split("?")[0])));
@@ -44,7 +44,7 @@ const REFUSAL = v => `The class list is for another course or term: its Section 
     check("F3b another course number, letters or term is refused, in the ruled words, with the list's value as written and this exam's course and term", !c.length, c.join("; "));
     const f = await read(list("Demo 101 001 FQ 2026", "ENG 6 001 FQ 2026", "ENG 17 001 FQ 2026"));
     check("F3b one row of several: the first value that differs is the one shown", !f.ok && f.text === REFUSAL("ENG 6 001 FQ 2026"), J(f));
-    check("F3b the line below the checklist names no button the page does not have", f.below === "Put what is marked ✗ in the exam folder, then reload this page.", f.below);
+    check("F3b the line below the checklist names no button the page does not have", f.below === "Put what is marked ✗ in the assessment folder, then reload this page.", f.below);
     const m = '<img src=x onerror="window.hit=1"><b>ENG 6</b> & co', mk = await read(list(m)), hit = await p.evaluate(() => window.hit || 0);
     check("F3c a value from the list is shown as text, never as markup", !mk.ok && mk.text === REFUSAL(m) && mk.tags === "CODE" && !hit, J({ mk, hit }));
     const rest = await all([

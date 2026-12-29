@@ -98,7 +98,7 @@ END OF FILE
 const folder = () => ({ "ZZ999_exam.md": EXAM, "ZZ999_solutions.md": SOL, "ZZ999_rubric.md": RUB, "figures/Q2_1.png": PNG });
 if (typeof module !== "undefined") module.exports = { PNG, EXAM, SOL, RUB, folder };
 
-// An exam folder in memory, with the File System Access calls GradeLoop's pages make (getDirectoryHandle, getFileHandle,
+// An assessment folder in memory, with the File System Access calls GradeLoop's pages make (getDirectoryHandle, getFileHandle,
 // entries, getFile, text, arrayBuffer), for the Node tests that run gl_workspace.js's readers on files the intake wrote.
 function memDir(name, files) {
   const kids = new Map();

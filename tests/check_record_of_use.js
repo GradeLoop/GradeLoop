@@ -10,7 +10,7 @@
 // with the allowed list replaced by "every field", it fails, so a pass means the list does the work.
 //
 // What it does, with invented data only (the invented student "Ada Example", ID 990012345, booklets 017, 042, 093):
-//  1. Copies the demo exam's approvals into a temporary exam folder, adds a question-check sign-off, and writes an AI
+//  1. Copies the demo exam's approvals into a temporary assessment folder, adds a question-check sign-off, and writes an AI
 //     reader log as the page writes it: a run line, three calls and one failed call. The temporary folder is removed.
 //  2. The record (record_of_use.html): the run, the answers by question and booklet number, the held-back count, the
 //     failed call, every sign-off, and the statement that the record stays on this computer.
@@ -30,7 +30,7 @@ const NAME = "Ada Example", ID = "990012345", BOOKLETS = ["017", "042", "093"];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "gradeloop_record_test_"));
 try {
-  // 1. A temporary exam folder.
+  // 1. A temporary assessment folder.
   const ex = path.join(tmp, "DEMO101_exam");
   const put = (rel, data) => { const p = path.join(ex, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof data === "string" ? data : JSON.stringify(data, null, 1)); };
   const demo = rel => JSON.parse(fs.readFileSync(path.join(ROOT, "demo/DEMO101_exam", rel), "utf8"));
@@ -99,6 +99,6 @@ try {
 let pass = true;
 console.log("GradeLoop record of use test, from the files in", ROOT);
 for (const r of results) { console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.detail ? "\n        " + r.detail : ""}`); pass = pass && r.ok; }
-console.log(`temporary exam folder removed: ${!fs.existsSync(tmp)}`);
+console.log(`temporary assessment folder removed: ${!fs.existsSync(tmp)}`);
 console.log(pass ? `\nPASS (${results.length} checks)` : `\nFAIL (${results.filter(r => !r.ok).length} of ${results.length} checks failed)`);
 process.exit(pass ? 0 : 1);

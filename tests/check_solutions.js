@@ -10,7 +10,7 @@
 //      alone, settled by the instructor); C, one drafting reply; D, one approval for the whole exam. Three pastes and one
 //      approval; the rubrics are in grading\rubric, approved, and the approval is in the record of use's file.
 //   S2 Its place: after Print file, before Exam day: the board's Continue and Where am I? open Grade on it.
-//   S3 Put off: recorded in the exam folder with who and when, and shown on the board.
+//   S3 Put off: recorded in the assessment folder with who and when, and shown on the board.
 //   E14 After the whole-exam approval, an edit to one question's rubric, saved, leaves it not approved and the gate names it;
 //      approving it again records name and time, on the rubric and in solutions_approval.json, and the record of use.
 //   K1 A check-in that scores by taking off: the stage starts on it, and every rubric it approves takes off.
@@ -54,7 +54,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const checkReply = rub.map((r, i) => `@@QUESTION ${r.question}\n@@VERDICT\n${i === 0 ? "disagree" : "agree"}\n@@REASON\n${i === 0 ? "The current should be 1.2 A, not 1 A (invented disagreement)." : "Correct."}`).join("\n") + "\n@@END";
     const draftReply = rub.map(r => `@@QUESTION ${r.question}\n@@CHECK\nSame result.\n@@MATCH yes\n@@SOLUTION\nShort solution.\n` + r.items.filter(it => it.id !== "none").map(it => `@@ITEM ${Math.abs(it.pts)} | ${it.text}`).join("\n")).join("\n") + "\n@@END";
 
-    // a fresh exam folder: the check-in, the print file's exam.json, the author input and the print file
+    // a fresh assessment folder: the check-in, the print file's exam.json, the author input and the print file
     await open("GradeLoop_grade.html");
     const setup = (name, scoring = "add") => p.evaluate(async ([name, scoring]) => {
       const o = await navigator.storage.getDirectory(); try { await o.removeEntry(name, { recursive: true }); } catch (e) {}
@@ -89,7 +89,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     await p.evaluate(async () => { document.getElementById("grader").value = "Dr. Test99"; await openFolder(window.__d, "exam"); });
     await until(() => !!document.getElementById("exA"));
     const pre = await p.evaluate(() => ({ PRE, plan: document.getElementById("plan").classList.contains("hide"), toGrade: document.getElementById("toGrade").classList.contains("hide"), exA: !!document.getElementById("exA"), line: document.getElementById("taskNow").textContent }));
-    check("S1 Grade opens on the exam folder before scan-in: the stage only, no grading", pre.PRE && pre.plan && pre.toGrade && pre.exA && /Now: Solutions and rubrics/.test(pre.line), JSON.stringify(pre));
+    check("S1 Grade opens on the assessment folder before scan-in: the stage only, no grading", pre.PRE && pre.plan && pre.toGrade && pre.exA && /Now: Solutions and rubrics/.test(pre.line), JSON.stringify(pre));
     // A: one solve reply
     await type("exWho1", "Claude"); await press("exCopy1"); await type("exReply1", solveReply); const pA = await press("exUse1");
     await until(() => !!document.getElementById("exK") && !document.getElementById("exK").classList.contains("locked"));
@@ -172,7 +172,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const pDef = await press("exDefer");
     await until(() => !!document.getElementById("exDeferred"));
     const def = JSON.parse(await fileOf("sr99_defer", "solutions_deferred.json") || "null"), s2 = await status("sr99_defer");
-    check("S3 put off: recorded in the exam folder with who and when", !!def && def.deferred === true && def.by === "Dr. Test99" && /^\d{4}-\d\d-\d\d/.test(def.at || ""), `${pDef} ${JSON.stringify(def)}`);
+    check("S3 put off: recorded in the assessment folder with who and when", !!def && def.deferred === true && def.by === "Dr. Test99" && /^\d{4}-\d\d-\d\d/.test(def.at || ""), `${pDef} ${JSON.stringify(def)}`);
     check("S3 and shown on the board (Where am I?): put off, not where you are before the scans", s2.it && s2.it.optional && /^put off by Dr\. Test99 on \d{4}-\d\d-\d\d/.test(s2.it.detail) && s2.next.id !== "solutions", JSON.stringify(s2));
     // the exam is scanned in: Sort and match's record and the grading folder, with one booklet's answer pages (an unused
     // printed booklet of the demo, 001: a cover page, then its pages 3 to 6, as Sort and match writes them; no student work)
@@ -206,7 +206,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     await until(() => !document.getElementById("vBlank").classList.contains("hide") && /look/.test(document.getElementById("blankHead").textContent), null, 60000);
     const n1 = await p.evaluate(() => document.getElementById("err1").textContent), n1g = await greyWhy("blankGo");
     await p.evaluate(() => { window.__full = n => n === "blank.json"; }); await p.click("#blankGo"); await p.waitForTimeout(700); const bf = await p.evaluate(() => { window.__full = null; const f = document.querySelector("#vBlank .savefail"); return [f && f.textContent, document.getElementById("vBlank").checkVisibility()]; });
-    check("S7e the blank boxes confirmed on a full disk: the page stays there and says what to press; the same button then works", /^The blank boxes were not confirmed: GradeLoop could not save to the exam folder \(the disk is full\)\. Check that the folder can be written, then press .+ again\.$/.test(bf[0]) && bf[1], JSON.stringify(bf));
+    check("S7e the blank boxes confirmed on a full disk: the page stays there and says what to press; the same button then works", /^The blank boxes were not confirmed: GradeLoop could not save to the assessment folder \(the disk is full\)\. Check that the folder can be written, then press .+ again\.$/.test(bf[0]) && bf[1], JSON.stringify(bf));
     await p.click("#blankGo");
     const nRan = await until(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, 60000);
     const nMsg = await p.evaluate(() => document.getElementById("localMsg").textContent);
@@ -220,9 +220,9 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     check("S7g Check for names: with a check not saved, leaving the page asks first; once it is saved, it does not", JSON.stringify(nf.asked) === "[true,false]", JSON.stringify(nf.asked));
     const hs = await p.evaluate(async () => { const ex = exams[0], a = AI[0].answers[ex], was = structuredClone(a); a.held = true; a.held_reason = "invented"; heldBox(); window.__full = n => n === "q00.json"; document.querySelector("#held [data-clear]").click(); await new Promise(r => setTimeout(r, 700));
       const f = document.querySelector("#held ~ .savefail"), out = [f && f.textContent, AI[0].answers[ex].held === true && !AI[0].answers[ex].cleared, document.querySelector("#held [data-out]").getAttribute("aria-pressed")]; window.__full = null; AI[0].answers[ex] = was; heldBox(); summary(); GLW.saveFailed(document.getElementById("held")); return out; });
-    check("S7f a held answer cleared on a full disk stays held, and the page says the choice was not saved", hs[0] === "Your choice was not saved: GradeLoop could not save to the exam folder (the disk is full). Check that the folder can be written, then choose again." && hs[1] && hs[2] === "true", JSON.stringify(hs));
+    check("S7f a held answer cleared on a full disk stays held, and the page says the choice was not saved", hs[0] === "Your choice was not saved: GradeLoop could not save to the assessment folder (the disk is full). Check that the folder can be written, then choose again." && hs[1] && hs[2] === "true", JSON.stringify(hs));
     check("S7a Check for names, a full disk: the switch goes back and says why; a check whose saves fail ends, says how many are not saved, and Try saving again saves them",
-      nf.out[0] && nf.out[1] === "The switch was not changed: GradeLoop could not save to the exam folder (the disk is full). Check that the folder can be written, then switch it again." && !nf.out[2] && /; 1 not saved\./.test(nf.b[0]) && /^1 check is not saved yet\. It stays on this page until you leave it\. Press Try saving again\./.test(nf.b[1]) && nf.b[2] === false && nf.after.every(Boolean), JSON.stringify(nf));
+      nf.out[0] && nf.out[1] === "The switch was not changed: GradeLoop could not save to the assessment folder (the disk is full). Check that the folder can be written, then switch it again." && !nf.out[2] && /; 1 not saved\./.test(nf.b[0]) && /^1 check is not saved yet\. It stays on this page until you leave it\. Press Try saving again\./.test(nf.b[1]) && nf.b[2] === false && nf.after.every(Boolean), JSON.stringify(nf));
     // AI assistance: Read runs and keeps its readings; Suggest waits, and says why
     await open("GradeLoop_reader.html");
     await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("sr99_defer"); await openFolder(d, "exam"); });
@@ -238,7 +238,7 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     // the folder cannot be written: Send sends nothing and says so; then, written again, the same button sends
     await p.check("#cOk"); const on0 = online; await p.evaluate(() => { window.__full = n => /^q\d\d\.json$/.test(n); }); await p.click("#send"); await p.waitForTimeout(1200);
     const sf = await p.evaluate(() => { window.__full = null; const f = document.querySelector("#v3 .savefail"); return [f && f.textContent, document.getElementById("send").className, document.getElementById("v3").classList.contains("hide"), !!document.getElementById("glSaveFail"), !!plan]; });
-    check("S7b Send with a folder that cannot be written: nothing is sent, Send is not green, and the page says so and what to do", sf[0] === "Nothing was sent: GradeLoop could not save to the exam folder (the disk is full). Check that the folder can be written, then press Send again." && !/isdone/.test(sf[1]) && !sf[2] && !sf[3] && sf[4] && online === on0, JSON.stringify([sf, online - on0]));
+    check("S7b Send with a folder that cannot be written: nothing is sent, Send is not green, and the page says so and what to do", sf[0] === "Nothing was sent: GradeLoop could not save to the assessment folder (the disk is full). Check that the folder can be written, then press Send again." && !/isdone/.test(sf[1]) && !sf[2] && !sf[3] && sf[4] && online === on0, JSON.stringify([sf, online - on0]));
     // each save held back 0.6 s, and what the screen says is noted with what is on disk at that moment (order of 27 December 2026, 17:04)
     await p.evaluate(() => { const o = window.__save = saveAI, onDisk = async () => { let n = 0; for (const q of Q.filter(q => !q.people_only)) { const j = await readJSON(await aiDir(), qid(q.i) + ".json"); n += Object.values((j || {}).answers || {}).filter(a => typeof a.reading === "string").length; } return n; };
       window.__said = []; let k = 0; saveAI = async i => { await new Promise(r => setTimeout(r, 600)); if (++k === 7) throw new Error("invented: this save fails once"); return o(i); }; let last = "";
@@ -262,12 +262,12 @@ const CASES = ["sr99_stage", "sr99_defer", "sr99_sub"];
     const on1 = online, ns = await p.evaluate(async () => { saveAI = window.__save; const T = () => document.getElementById("rText").textContent, box = document.getElementById("notSaved"), out = [T(), box.checkVisibility() && box.textContent, !!document.getElementById("glSaveFail")], press = () => box.querySelector("button").click(), wait = () => new Promise(r => setTimeout(r, 900));
       press(); await wait(); out.push(box.textContent); window.__full = null; press(); await wait(); const key = document.getElementById("key").value; out.push(T(), box.classList.contains("hide"), !window.dispatchEvent(new Event("beforeunload", { cancelable: true }))); document.getElementById("key").value = key; return out; });
     check("S6c a save that still fails at the end: the closing line counts the saved answers only, and says 1 not saved", /^Read: 4 of 5 answers, 1 not saved\./.test(ns[0]), JSON.stringify(ns));
-    check("S7c under it, how many are not saved and Try saving again: it fails and still says so, then saves them, with no new call to the AI, and the line is whole", ns[1] === "1 reading is not saved yet. It stays on this page until you leave it. Press Try saving again. If it fails again, check that the exam folder can be written (free disk space; a sync program holding the file), then try again.Try saving again" && !ns[2] && ns[3] === ns[1] && /^Read: 5 of 5 answers\. /.test(ns[4]) && ns[5] && online === on1, JSON.stringify(ns));
+    check("S7c under it, how many are not saved and Try saving again: it fails and still says so, then saves them, with no new call to the AI, and the line is whole", ns[1] === "1 reading is not saved yet. It stays on this page until you leave it. Press Try saving again. If it fails again, check that the assessment folder can be written (free disk space; a sync program holding the file), then try again.Try saving again" && !ns[2] && ns[3] === ns[1] && /^Read: 5 of 5 answers\. /.test(ns[4]) && ns[5] && online === on1, JSON.stringify(ns));
     check("S7g AI assistance: once it is saved, leaving does not ask", ns[6] === false, JSON.stringify(ns));
     // any other save, on any page: said at the top until that file is saved
     const net = await p.evaluate(async () => { const T = () => (document.getElementById("glSaveFail") || {}).textContent || "", wait = () => new Promise(r => setTimeout(r, 700)), out = []; const d = await aiDir(), put = async n => { try { const w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write("{}"); await w.close(); } catch (e) { /* as a careless caller */ } };
       window.__full = n => n === "other99.json"; await put("other99.json"); await wait(); out.push(T()); await put("third99.json"); await wait(); out.push(T()); window.__full = null; await put("other99.json"); out.push(T()); for (const n of ["other99.json", "third99.json"]) await d.removeEntry(n); return out; });
-    check("S7d any other save that fails is said at the top of the page, until that file is saved, not another", net[0] === "Not saved: GradeLoop could not save to the exam folder (the disk is full). Check that the folder can be written, then do the last step again." && net[1] === net[0] && net[2] === "", JSON.stringify(net));
+    check("S7d any other save that fails is said at the top of the page, until that file is saved, not another", net[0] === "Not saved: GradeLoop could not save to the assessment folder (the disk is full). Check that the folder can be written, then do the last step again." && net[1] === net[0] && net[2] === "", JSON.stringify(net));
     check("S6 Suggest (AI assistance) is grey before approval, says why, and the page names the questions not approved",
       s1g === "First approve the rubric of Q1, in Grade." && /Suggest waits: The AI's suggested scores and grading need the approved solutions and rubrics\. Not yet approved: Q1, 2\(a\), 2\(b\), Q3, Q4\./.test(a1), `${s1g} | ${a1}`);
     // Grade: grading and grader packages

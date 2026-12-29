@@ -39,10 +39,10 @@ const PAGES = ["GradeLoop_intake.html", "GradeLoop_print.html", "GradeLoop_scan_
       await GLW.DB.set("exam-folder", ex); }, files);
     const bad = [], room = [], loops = [], red = [], lines = [];
     for (const w of [1280, 1366, 1600]) { await p.setViewportSize({ width: w, height: 768 });
-      for (const pg of PAGES) { await open(pg); const r = await look(); if (!r.on || r.right !== 0 || r.top !== 0 || r.tab || !r.list || J(r.links) !== J([["Your exams", "GradeLoop_checkin.html#exams"], ["This exam's board", "GradeLoop_checkin.html#board"]])) bad.push([w, pg, r]);
+      for (const pg of PAGES) { await open(pg); const r = await look(); if (!r.on || r.right !== 0 || r.top !== 0 || r.tab || !r.list || J(r.links) !== J([["Assessments in GradeLoop", "GradeLoop_checkin.html#exams"], ["This exam's board", "GradeLoop_checkin.html#board"]])) bad.push([w, pg, r]);
         if (r.under.length || r.sideways > 0) room.push([w, pg, r.under, r.sideways]); if (r.mini !== 8 || r.mark !== r.bar || r.listAt !== r.bar) loops.push([w, pg, r.mini, r.mark, r.listAt, r.bar]); if (r.reds > 1) red.push([w, pg, r.reds, r.go]);
         const mine = await p.evaluate(() => GLW.PAGE_STEP[location.pathname.split("/").pop()]), name = await p.evaluate(m => GLW.STEP[m].name, mine); if (!(r.line || "").startsWith("You are here: ")) lines.push([pg, r.line]); else if (!["GradeLoop_match.html", "GradeLoop_intake.html"].includes(pg) && !r.line.startsWith("You are here: " + name)) lines.push([pg, r.line, name]); } }
-    check("DK1 on every step page, at 1280, 1366 and 1600 px: open with nothing pressed, at the right edge, with the list, Your exams and This exam's board, and no Where am I? button beside it", !bad.length, J(bad).slice(0, 900));
+    check("DK1 on every step page, at 1280, 1366 and 1600 px: open with nothing pressed, at the right edge, with the list, Assessments in GradeLoop and This exam's board, and no Where am I? button beside it", !bad.length, J(bad).slice(0, 900));
     check("DK2 the page makes room: nothing of it is under the panel, and nothing scrolls sideways", !room.length, J(room).slice(0, 900));
     check("DK3 the small loop has every step and marks the same one as the page's own loop, and so does the list", !loops.length, J(loops).slice(0, 500));
     check("DK7 no page shows two red buttons, the panel's included", !red.length, J(red).slice(0, 500));

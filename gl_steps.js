@@ -68,7 +68,7 @@
     A("print", "Proof", "approve", "Approve and make the print file", ["fBy"], "First type your name above.", "printMade", asked("a sign-off: pressed by the person")),
     F("print", "Publish", "p_by", "Published by (your name)", true, from("persona.name")),
     A("print", "Publish", "publish", "Publish", ["pBy"], "First type your name above.", "published", asked("a sign-off: pressed by the person")),
-    A("print", "Print file", "stepNext", "Continue: Exam day", [], "", "left", asked("the next step on the exam's path")),
+    A("print", "Print file", "stepNext", "Continue: Submission", [], "", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 2 Sort and match
     A("scan", "1 Start", "start", "Start", ["inputsReady"], "First put the class list in the classlist folder and the scanner's PDFs in the scans folder.", "started", asked("the class list and the scans exist only after the exam")),
@@ -273,8 +273,8 @@
     { id: "printfile", name: "Print file", page: "print", screens: ["v5"] },
     { id: "publish", name: "Publish", page: "print", screens: ["vP"], work: true },   // homework or a lab only (o.work), in place of the two before it (E133)
     { id: "solutions", name: "Solutions and rubrics", page: "grade", screens: ["solutions"] },
-    { id: "examday", name: "Exam day", workName: "Hand in", page: null, screens: [] },
-    { id: "scan", name: "Sort and match", workName: "Take in student files", page: "scan", screens: [] },
+    { id: "examday", name: "Submission", page: null, screens: [] },
+    { id: "scan", name: "Take in", page: "scan", screens: [] },
     { id: "names", name: "Check for names", page: "names", screens: [] },
     { id: "reader", name: "AI assistance", page: "reader", screens: [] },
     { id: "grading", name: "Grading", page: "grade", screens: ["grading"] },

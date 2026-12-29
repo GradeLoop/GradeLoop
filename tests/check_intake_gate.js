@@ -178,7 +178,7 @@ const versionDone = (async () => {
       ["figure-missing", f => { delete f["author/figures/Q2_1.png"]; }, "content-changed,figure-missing"] ];
     const bad = []; for (const [nm, fn, want] of cases) { const got = await plant(fn); if (got !== want) bad.push(`${nm}: got ${got} want ${want}`); }
     check("C2 each planted fault stops with its own code, every check listed (unit-missing, unit-extra, points-sum, final-answer-missing, approval-missing, ai-use-incomplete, rubric-missing, figure-missing; with content-changed where a shop file changed)", !bad.length, bad.join("; ")); }
-  // the exam folder as Print leaves it: exam\exam.json's boxes (a stand-in here, one per unit, as Print names them; B5 tests Print's own)
+  // the assessment folder as Print leaves it: exam\exam.json's boxes (a stand-in here, one per unit, as Print names them; B5 tests Print's own)
   const exam = { boxes: v.record.units.map(u => ({ name: u.name, points: u.points, people_only: !u.ai })) };
   const W = require("../gl_workspace.js");
   const ex = memDir("in99_exam", { ...v.shop, "checkin.json": JSON.stringify(ci), "exam/exam.json": JSON.stringify(exam) });

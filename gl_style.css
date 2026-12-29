@@ -85,7 +85,13 @@ body { overflow-wrap:break-word; } input, select, textarea, button, img, canvas,
 .tog input:checked + .tog-t::after { left:27px; }
 .tog input:focus-visible + .tog-t { outline:3px solid #FFBF00; outline-offset:2px; }
 .tog input:disabled + .tog-t { opacity:.5; }
-footer { margin:36px 0 12px; padding-top:8px; border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
+/* the copyright line stays in view, at the bottom of the window on every page (F1, 29 December 2026); the page ends above it. In a window too
+   narrow or too low for it, 200% zoom on a laptop among them, it stands at the end of the page as text does */
+:root { --foot:44px; }
+footer { position:fixed; left:0; right:0; bottom:0; z-index:790; box-sizing:border-box; height:var(--foot); align-content:center; padding:0 max(20px, calc((100% - 1060px) / 2)); background:var(--bg); border-top:1px solid var(--line); font-size:13px; line-height:18px; color:var(--muted); }
+body { padding-bottom:calc(var(--foot) + 24px); } html { scroll-padding-bottom:calc(var(--foot) + 12px); }
+html.glw-dock footer { right:340px; } html.gs-dock footer { right:290px; }
+@media (max-width:760px), (max-height:480px), print { :root { --foot:0px; } footer { position:static; height:auto; margin:36px 0 12px; padding:8px 0 0; } }
 .okmark { color:var(--ok); font-weight:700; }
 .badmark { color:var(--bad); font-weight:700; }
 .seq { margin:0 0 8px 20px; padding:0; }
@@ -155,6 +161,7 @@ body.offpath > [data-offinert] { display:none !important; }
 .loop .st .t { font:700 17px "Proxima Nova", Arial, sans-serif; fill:var(--fg); }
 .loop .st .d { font:15px "Proxima Nova", Arial, sans-serif; fill:var(--muted); }
 .loop .st .you { font:700 20px "Proxima Nova", Arial, sans-serif; fill:var(--accent); }
+.loop .st .to { fill:none; stroke:var(--accent); stroke-width:5; stroke-linecap:round; }
 .loop .st a:hover circle, .loop .st a:focus-visible circle { stroke-width:5; }
 .loop .st a:focus-visible { outline:none; } .loop .st a:focus-visible circle { stroke:var(--gold); }
 .loop .st.done circle { fill:var(--ok); stroke:var(--ok); }

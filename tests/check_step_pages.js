@@ -200,16 +200,16 @@ const LATER = new Set();
   (async () => {})();
   const ex = new Dir();
   const kept = GLW.keepPasted(ex, "question_check_reply", "BEGIN QUESTION CHECK\n1 none\nEND").then(() => GLW.pastedOf(ex, "question_check_reply"));
-  pending.push(kept.then(t => check("W2 a pasted reply is kept in the exam folder as soon as it is read, and shown again on return, with its result, on every paste box: Print's question check, Grade's solve and draft replies (A2)",
+  pending.push(kept.then(t => check("W2 a pasted reply is kept in the assessment folder as soon as it is read, and shown again on return, with its result, on every paste box: Print's question check, Grade's solve and draft replies (A2)",
     t === "BEGIN QUESTION CHECK\n1 none\nEND" && ex.items.has("pasted")
     && /PF\.qReplyRead = true; GLW\.keepPasted\(root, "question_check_reply", \$\("qReply"\)\.value\);/.test(p) && /const kept = await GLW\.pastedOf\(root, "question_check_reply"\); if \(kept\) \$\("qReply"\)\.value = kept; \}\s*if \(\$\("qReply"\)\.value\.trim\(\)\) \$\("qRead"\)\.onclick\(\);/.test(p)
     && ["solve_", "draft_", "solve_all", "draft_all"].every(k => g.includes(`GLW.keepPasted(root, ${k.endsWith("all") ? `round === 1 ? "solve_all" : "draft_all"` : `"${k}" + qid(e.i)`}`) || g.includes(`"${k}"`))
     && /GLW\.pastedOf\(root, key \+ qid\(i\)\)/.test(g) && /GLW\.pastedOf\(root, "solve_all"\)/.test(g))));
-  // Continue: the next step on the path (A4): after Print, Exam day
+  // Continue: the next step on the path (A4): after Print, Submission
   const S = { items: [{ id: "author", done: true }, { id: "print", done: true }, { id: "inputs", done: false }, { id: "scan", done: false }] };
   const at = GLW.hereStep(S, ["checkin", "author", "examday", "scan"]);
-  check("W3 a finished Print ends with Continue: Exam day, and Your board beside it (A4); Continue opens the next step's page on this exam",
-    at === "examday" && GLW.STEP[at].name === "Exam day" && GLW.continueStep(at) === "scan" && /await GLW\.continueBar\(\$\("printNext"\), root\)/.test(p)
+  check("W3 a finished Print ends with Continue: Submission, and Your board beside it (A4); Continue opens the next step's page on this exam",
+    at === "examday" && GLW.STEP[at].name === "Submission" && GLW.continueStep(at) === "scan" && /await GLW\.continueBar\(\$\("printNext"\), root\)/.test(p)
     && /Continue: " \+ esc\(n\.name\)/.test(read("gl_workspace.js")) && /class="boardlink">Your board<\/a>/.test(read("gl_workspace.js")));
   const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html`)
     || !h.includes('<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>')).map(([pg]) => pg);
@@ -296,7 +296,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 
 {
   const s = read("GradeLoop_scan_in.html"), GLW2 = require(path.join(ROOT, "gl_workspace.js"));
-  check("A10 Sort and match asks nothing the check-in answered: no \"Choose the exam folder\" once open; the before-you-start box only for what is missing; the class-list transformer starts on the learning system; where the exam is graded taken from the check-in (Change still there)",
+  check("A10 Sort and match asks nothing the check-in answered: no \"Choose the assessment folder\" once open; the before-you-start box only for what is missing; the class-list transformer starts on the learning system; where the exam is graded taken from the check-in (Change still there)",
     /root = h; \$\("v1Head"\)\.classList\.add\("hide"\);/.test(s) && /GLW\.done\(\$\("youdoInputs"\), both\); \$\("youdoInputs"\)\.classList\.toggle\("hide", both\);/.test(s)
     && /kind: "classlist", key: exam \? exam\.code : "", prefer: SCK\.transformer,/.test(s) && /if \(CKS\.grade_in && \$\("routeGL"\)\) \{ route\(CKS\.grade_in === "gradescope"\);/.test(s));
   const names = GLS.AFTER_SCAN.map(([id, n]) => GLW2.STEP[id].name === n), order = GLS.AFTER_SCAN.map(([id]) => GLW2.STEPS.findIndex(x => x.id === id));
@@ -353,9 +353,9 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const all = W.loopSVG({ mode: "step", S: { items: [], name: "x" }, page: "author" });
   check("A19c an exam with no check-in has no path: every step lit, each with a page a link, as 1.1",
     !/class="st off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));
-  const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header class="top"><h1 class="word">GradeLoop ${W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
+  const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header class="top"><h1 class="word">GradeLoop ${{ print: "Typeset", scan: "Sort and match" }[pg] || W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
   const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Typeset|Sort and match|Check for names|AI assistance|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
-  check("A19d one name for each step, the same everywhere: the steps at the top, the page titles, Where am I? and Sort and match's next steps; no step numbers on any step page",
+  check("A19d the page titles: Typeset and Sort and match keep their own (E192), every other page has its step's name; no step numbers on any step page",
     !titles.length && !numbered.length && !/<span class="glw-step">/.test(ws), [...titles, ...numbered].join(", "));
 }
 
@@ -393,11 +393,11 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /class="loopsvg loop-step"/.test(step) && !/class="d"/.test(step) && /<g class="st off mine" id="lp-grade"/.test(step) && !/foreignObject|class="mark"/.test(step)
     && !pts(old).some(x => x.cls.includes("off")) && /\.loop-step \{ max-width:760px; margin:4px auto 10px; \}/.test(read("gl_style.css")));
   const LB = (ck.match(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/) || [""])[0];
-  check("C2a an exam made before the check-in (no checkin.json) opens on its board, from Your exams and from a step page's Your board: the loop with every step lit, You are here and Continue from its folder; no agreement",
+  check("C2a an exam made before the check-in (no checkin.json) opens on its board, from Assessments in GradeLoop and from a step page's Your board: the loop with every step lit, You are here and Continue from its folder; no agreement",
     /return openLegacy\(before\[\+b\]\);/.test(ck) && /data-made="before-checkin"/.test(ck) && /if \(\(await GLW\.kind\(ex\)\)\.kind === "exam"\) \{ await openLegacy\(\{ name: ex\.name, h: ex \}\); return; \}/.test(ck)
     && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board", S: \{ items: S\.items \|\| \[\], name: dir\.name \} \}\);/.test(LB) && /`Continue: \$\{GLW\.STEP\[go\]\.name\}`/.test(LB)
     && /for \(const id of \["contract", "bToChange"\]\) \$\(id\)\.classList\.toggle\("hide", mode === "legacy"\);/.test(ck) && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(ck));
-  check("C2b what About did that the board did not: What is in it? (the exam folder's contents) is on the board, once; every step page's Your board and Continue lead to the board, for every exam",
+  check("C2b what About did that the board did not: What is in it? (the assessment folder's contents) is on the board, once; every step page's Your board and Continue lead to the board, for every exam",
     (ck.match(/<details id="folderInfo"><summary>What is in it\?<\/summary>/g) || []).length === 1 && /const board = BOARD;/.test(read("gl_workspace.js"))
     && /if \(at === "done"\) return \{ id: "done", name: "", href: BOARD,/.test(read("gl_workspace.js")) && !/The whole list, on the About page/.test(read("gl_workspace.js")));
   const linked = fs.readdirSync(ROOT).filter(f => /\.(html|js|css)$/.test(f) && f !== "about.html").filter(f => /about\.html/.test(read(f).replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*\/\/.*$/gm, "")));
@@ -441,7 +441,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 {
   const W = require(path.join(ROOT, "gl_workspace.js")), ws = read("gl_workspace.js");
   const ownStore = fs.readdirSync(ROOT).filter(f => /\.(html|js)$/.test(f) && f !== "gl_workspace.js").filter(f => /indexedDB\.open\(/.test(read(f)));
-  check("D3e one handle store, GLW.DB: the exam folder, Print's folder and the grader package kept per tab (key@tab) and as the remembered folder, read by a tab only when it has none of its own; no page opens the store itself (Print's own copy is gone)",
+  check("D3e one handle store, GLW.DB: the assessment folder, Print's folder and the grader package kept per tab (key@tab) and as the remembered folder, read by a tab only when it has none of its own; no page opens the store itself (Print's own copy is gone)",
     !ownStore.length && /const TAB_KEYS = new Set\(\["exam-folder", "print-root", "grade-package"\]\);/.test(ws)
     && /const mine = await raw\.get\(own\(k\)\); if \(mine !== undefined\) return mine;/.test(ws) && /if \(TAB_KEYS\.has\(k\) && tabId\) await raw\.set\(own\(k\), v\);\n\s*await raw\.set\(k, v\);/.test(ws)
     && !/GLDB/.test(read("GradeLoop_print.html")), ownStore.join(", "));
@@ -528,7 +528,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // addendum 9: "Before you sign" (ruling of André Knoesen, 17 December 2026, 08:06 to 08:09)
 {
   const ck = read("GradeLoop_checkin.html"), SENT = "Whether your institution has reviewed GradeLoop, and whether the AI provider you use may receive student work, is your institution's decision, not GradeLoop's.", HELPS = SENT.replace("the AI provider you use", "the AI provider you use");     // Help has the name of 1.4.1 already
-  const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " It is good to check whether your institution has a policy on which AI providers may receive student work. Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";   // H5 (addendum 11), ruling of André Knoesen, 17 December 2026
+  const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " It is good to check whether your institution has a policy on which AI providers may receive student work. Because the assessment folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";   // H5 (addendum 11), ruling of André Knoesen, 17 December 2026
   const sec = (ck.match(/<section id="v-agreement"[\s\S]*?<\/section>/) || [""])[0], box = (sec.match(/<div class="box beforesign" id="beforeSign">([\s\S]*?)<\/div>/) || [, ""])[1];
   const text = (box.match(/<p>([\s\S]*?)<\/p>/) || [, ""])[1].replace(/<[^>]+>/g, "");
   check("G1 the agreement page: a box \"Before you sign.\" with the ruled words exactly, directly above the signature; VERIFYING.md a link in a new tab; Help's section linked",
@@ -541,9 +541,10 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(SENT) && /^## Security reports and institutional approval$/m.test(help)
     && help.split("## Security reports and institutional approval")[1].split("\n## ")[0].includes(HELPS));
   // H5 (addendum 11, ruling of André Knoesen, 17 December 2026): patching stays with the computer's owner, in all three places (G1 holds the agreement page)
-  const PATCH = "Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";
+  // the page says assessment folder since 1.6 (E191); README and HELP.md follow in their own text commit, so either name is read here
+  const oneName = t => t.replace(/\b(exam|assignment|assessment) folder\b/g, "assessment folder"), PATCH = "Because the assessment folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";
   check("11-H5 README (under Student privacy) and HELP.md (its section \"Security reports and institutional approval\") carry the patching line",
-    read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(PATCH) && help.split("## Security reports and institutional approval")[1].split("\n## ")[0].includes(PATCH));
+    read("README.md").split("## Student privacy")[1].split("\n## ")[0].split("\n").some(l => oneName(l).includes(PATCH)) && oneName(help.split("## Security reports and institutional approval")[1].split("\n## ")[0]).includes(PATCH));
   // G3: no page or document says GradeLoop is approved, certified or reviewed by any institution or office
   const files = [];
   const walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = d ? d + "/" + e.name : e.name;
@@ -564,7 +565,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 }
 
 // G7 (S6 order, 18 December 2026): no shipped document names a step by a number, or the old Home page (1.2's steps have
-// names: the door, Your exams, the board). CHANGELOG.md is history and keeps 1.1's words.
+// names: the door, Assessments in GradeLoop, the board). CHANGELOG.md is history and keeps 1.1's words.
 {
   const mds = [], walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = path.join(d, e.name);
     if (e.isDirectory()) { if (!/^(\.|lib$|tests$|node_modules$)/.test(e.name)) walk(r); } else if (/\.md$/i.test(e.name) && r !== "CHANGELOG.md") mds.push(r); } };
@@ -629,7 +630,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 {
   // 1.2's tasks, E4 as amended by E10: the Author route's, unchanged
   const ORDER_12 = ["Formatting your exam", "Marking the figures", "Checking every question", "Checking questions for personal information", "Proof", "Print file",
-    "Solutions and rubrics", "Exam day", "Sort and match", "Check for names", "AI assistance", "Grading", "Return"];
+    "Solutions and rubrics", "Submission", "Take in", "Check for names", "AI assistance", "Grading", "Return"];
   // the intake's four tasks first (E5: one place for task names; docs/INTAKE_INTERFACE.md section 1; coordinator, 20 December 2026, 18:08)
   const INTAKE = ["Bringing in your exam", "Checking the answer units", "Approving the solutions and rubrics", "Who grades", "Your exam's zip"], ORDER = [...INTAKE, ...ORDER_12];
   check("O1a gl_steps.js holds the tasks once, in the ruled order: the intake's five (Who grades, E106; the zip, 27 December 2026), then 1.2's (E4 as amended by E10); and Publish, after Print file, for homework and labs only (E133)", JSON.stringify(GLS.TASKS.filter(t => !t.work).map(t => t.name)) === JSON.stringify(ORDER) && GLS.TASKS.filter(t => t.work).map(t => t.name).join() === "Publish" && GLS.TASKS[GLS.TASKS.findIndex(t => t.work) - 1].name === "Print file", GLS.TASKS.map(t => t.name).join(", "));

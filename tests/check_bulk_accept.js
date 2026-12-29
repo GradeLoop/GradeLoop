@@ -4,7 +4,7 @@
 //
 // Terms. Bulk accept: Grade's button "Accept the AI's suggestion for ..." on a checked-out question. Hand grade: a score
 // a person set by clicking rubric items on one answer.
-// Fixtures, in the browser's private storage, removed at the end, pass or fail: an exam folder made before the check-in,
+// Fixtures, in the browser's private storage, removed at the end, pass or fail: an assessment folder made before the check-in,
 // its grading folder with three unused printed booklets of the demo as answer pages (001 to 003, no student work), the
 // demo's approved rubric for Q1 (items i1 and i2, 10 points each, adding), and invented AI suggestions for Q1: 001 i1 and
 // i2, 002 i1, 003 i2, all sure. No AI provider is called.
@@ -58,7 +58,7 @@ const CASE = "ba99_exam";
       for (const ex in met) answers[ex] = { reading: "(invented reading)", met: met[ex], verdicts: met[ex].map(id => ({ id, status: "met" })) };
       await put(await sub(g, "ai"), "q00.json", JSON.stringify({ answers }));
       return true; }, CASE);
-    // Grade, on the exam folder; Q1 checked out
+    // Grade, on the assessment folder; Q1 checked out
     await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.waitForTimeout(1200);
     await p.evaluate(async name => { document.getElementById("grader").value = "Dr. Test99"; await openFolder(await (await navigator.storage.getDirectory()).getDirectoryHandle(name), "exam"); }, CASE);
     await until(() => typeof shown !== "undefined" && shown === 6);

@@ -1,7 +1,7 @@
 // A time GradeLoop keeps in UTC ("...Z") is shown in the time of the person's computer (order of 27 December 2026, 16:42). humanDate
 // (gl_record_of_use.js) printed its hours as they stood, so a check made at 4:20 PM in California read "12:20 AM" the next day.
 //   node tests/check_local_times.js       (Playwright, one worker; GL_CHROME=<path> runs it with that Chrome)
-// Invented times and names; no exam folder. Serves this folder on http://127.0.0.1:8841, GET only. Ends with PASS or FAIL.
+// Invented times and names; no assessment folder. Serves this folder on http://127.0.0.1:8841, GET only. Ends with PASS or FAIL.
 "use strict";
 process.env.TZ = "America/Los_Angeles";      // the time zone the test speaks of, whatever the machine's own
 const http = require("http"), fs = require("fs"), path = require("path"), { chromium } = require("playwright"), GLR = require("../gl_record_of_use.js"), GLC = require("../gl_checkin.js");

@@ -69,7 +69,7 @@ const TEXT = { 1: "The gain is -200.", 2: "testgiv2 and I found it.", 3: "Partne
     await p.setViewportSize({ width: 1440, height: 900 }); await p.evaluate(() => { document.getElementById("glwPanel").style.width = ""; });
     check("N1, N3 at 360 px, at its own width and on a 360 px window: no badge wraps and nothing is wider than the panel, with a long folder name", wide[0].w === 360 && wide.every(x => x.over <= 0 && !x.out.length && !x.wrapped.length && x.tags > 5), wide);
     const lk = await p.evaluate(() => { const g = document.querySelector("#glwPanel .glw-links"), a = [...g.querySelectorAll("a")], top = document.querySelector("#glwPanel .glw-loop").getBoundingClientRect().top; return { t: a.map(e => e.textContent), above: a.every(e => e.getBoundingClientRect().bottom <= top + 1), box: a.every(e => e.getBoundingClientRect().height >= 32 && getComputedStyle(e).borderTopWidth === "1px") }; });
-    check("N16 Your exams and assignments, and This assignment's board, are buttons at the top of the panel", J(lk.t) === J(["Your exams and assignments", "This assignment's board"]) && lk.above && lk.box, lk);
+    check("N16 Assessments in GradeLoop, and This assignment's board, are buttons at the top of the panel", J(lk.t) === J(["Assessments in GradeLoop", "This assignment's board"]) && lk.above && lk.box, lk);
 
     // ---------------------------------------------------------------- Check for names: the first screen, the check, its end
     await open("GradeLoop_names.html"); await until(() => /look/.test(document.getElementById("blankHead").textContent) && !/Looking/.test(document.getElementById("blankHead").textContent));

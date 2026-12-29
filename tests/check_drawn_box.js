@@ -5,7 +5,7 @@
 //
 // Fixtures, in the browser's private storage, removed at the end, pass or fail: an invented check-in and the demo exam's
 // pages with a circle drawn inside the answer box of 2(a) (a stand-in for a printed Smith chart). Question 2 has two boxes,
-// 2(a) and 2(b). Driven with the mouse: Choose the exam folder, Continue on each screen, the people-only tick, Make the
+// 2(a) and 2(b). Driven with the mouse: Choose the assessment folder, Continue on each screen, the people-only tick, Make the
 // proof, Approve.
 //   D1 Confirm shows 2(a) with the same people-only tick as every box, unticked, noted "(drawing inside)".
 //   D2 Approved unticked: exam.json has 2(a) AI-allowed (people_only false), and the record marks no page hand graded.
