@@ -1,4 +1,4 @@
-# Preparing an exam for GradeLoop: a suggested route
+# The AI helper route: preparing an exam for GradeLoop
 
 GradeLoop lays out, prints, scans in and grades an exam. It does not write the exam. It needs the exam's content as a small set of files, and how you produce them is up to you. If you already have your own way, keep it. This guide describes one route that worked well in trials on real exams: it uses two chat assistants (for example Gemini and Claude) (time to run an exam through the prompts, from the PDF to the finished folder: TBD).
 
