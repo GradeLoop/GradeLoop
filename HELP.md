@@ -250,7 +250,7 @@ AI assistance sends cut-out answers, with no names, to the AI provider you chose
 
 **The key.** Type the model ID and paste your API key. The key stays in the browser's memory while GradeLoop is open, and is forgotten when you close GradeLoop or press **Forget the key**, under **Details**. **Test the connection**, also there, sends one line of text, no student work.
 
-**Read.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page shows the prompt in full (`prompts\read.md`), what each call carries and how many calls are made. A typed answer of an assignment uses `prompts\read_typed.md`, which says the text is typed. Open **Look at the answers before they are sent**, and click any answer you want kept on this computer. Then tick the confirmation and press **Send**.
+**Read.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page shows the prompt in full (`prompts\read.md`), what each call carries and how many calls are made. A typed answer of an assignment is not read: its text is already here. Open **Look at the answers before they are sent**, and click any answer you want kept on this computer. Then tick the confirmation and press **Send**.
 
 **Names in a reading.** The AI model writes [NAME], [ID] or [EMAIL] instead of copying one. GradeLoop then checks every reading on the instructor's computer for those marks, email addresses and ID-shaped numbers, and holds any reading where one is found, as Check for names does.
 
