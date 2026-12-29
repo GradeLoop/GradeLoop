@@ -34,7 +34,7 @@ All prompts are files you attach to the chat, with one line typed alongside:
 | D | Work the solutions when you have none | `prompts\stage1\GRADELOOP_PROMPT_D_SOLUTIONS_v0.16.md` |
 | F | Check the solutions, with a different assistant | `prompts\stage1\GRADELOOP_PROMPT_F_CHECK_v0.16.md` |
 | E | Draft the rubric | `prompts\stage1\GRADELOOP_PROMPT_E_RUBRIC_v0.16.md` |
-| G | Tidy the finished folder, with the second assistant | `prompts\stage1\GRADELOOP_PROMPT_G_TIDY_v0.16.md` |
+| G | Tidy the finished folder, with the second assistant | `prompts\stage1\GRADELOOP_PROMPT_G_TIDY_v0.17.md` |
 
 ## What to attach at each step
 
@@ -128,7 +128,7 @@ These are the two kinds GradeLoop reads. Whichever you choose matters less than 
 
 ### 7. Tidy the folder (prompt G)
 
-In a chat with the second assistant (for example Claude), attach prompt G (`prompts\stage1\GRADELOOP_PROMPT_G_TIDY_v0.16.md`), the exam file, the figures, the solutions and the rubric, and type "Follow the attached instructions." It fixes only a short fixed list (citation marks and other chat leftovers, a chart students draw on that is still a reference instead of a figure, notes that no longer apply), lists every change, and reports without changing: name or ID lines, words like "below" or "page 9", and any mismatch in labels, points, figure names or final answers between the files. Settle what it reports, then save the files it returns.
+In a chat with the second assistant (for example Claude), attach prompt G (`prompts\stage1\GRADELOOP_PROMPT_G_TIDY_v0.17.md`), the exam file, the figures, the solutions and the rubric, and type "Follow the attached instructions." It fixes only a short fixed list (citation marks and other chat leftovers, a chart students draw on that is still a reference instead of a figure, notes that no longer apply), lists every change, and reports without changing: name or ID lines, words like "below" or "page 9", and any mismatch in labels, points, figure names or final answers between the files. Settle what it reports, then save the files it returns.
 
 ### 8. Bring the folder to GradeLoop
 

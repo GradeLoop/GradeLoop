@@ -1,6 +1,6 @@
 # Bringing your exam to GradeLoop: why, and how
 
-*For instructors. One page. The full guide is "Preparing an exam for GradeLoop", in the same folder.*
+*For instructors. One page. The full guide is "The AI helper route: preparing an exam for GradeLoop", in the same folder.*
 
 ## What GradeLoop does, and what it does not
 
