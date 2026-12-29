@@ -1,10 +1,12 @@
 // Every page against the WCAG 2.1 A and AA rules of axe-core 4.14.1 (E177 of 28 December 2026; 1.5.2). A failure stops a release.
 //
 //   npm install axe-core@4.14.1            (once, beside Playwright; it is a tool of this test and is not part of GradeLoop)
-//   node tests/check_accessibility.js      (Playwright, one worker; about 2 minutes)
+//   node tests/check_accessibility.js      (Playwright, one worker; about 4 minutes)
 //   node tests/check_accessibility.js GradeLoop_grade.html      one page, with every element that fails
 //
-//   AX4 each GradeLoop page with the demo exam open, and with an invented homework open (a question being graded on Grade), as it is and with
+//   AX5 Check for names and AI assistance with a held answer cleared, in light and in dark; the orange of "Cleared" is at least 4.5 to 1 on white
+//       and on the pale grey box
+//   AX4 each GradeLoop page with the demo exam open, and with an invented homework open (a question being graded on Grade), in light and in dark, as it is and with
 //       every hidden part shown; on AI assistance each question's tick box carries the question's label
 //   AX3 each page in a window 320 px wide, with every hidden part shown: nothing runs out of it (WCAG 1.4.10)
 //   AX2 the progress drawing reads as a list of steps
@@ -72,13 +74,25 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     if (!only || only === "open") { const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, bypassCSP: true }), p = await ctx.newPage(); await p.route(u => !u.href.startsWith(B) && !/^(blob|data):/.test(u.href), r => r.abort()); p.on("dialog", d => d.accept().catch(() => {}));
       const demo = path.join(ROOT, "demo", "DEMO101_exam"), files = []; (function walk(d) { for (const f of fs.readdirSync(d)) { const x = path.join(d, f), s = fs.statSync(x); if (s.isDirectory()) walk(x); else if (s.size < 3e6) files.push([path.relative(demo, x).split(path.sep).join("/"), fs.readFileSync(x).toString("base64")]); } })(demo);
       await p.goto(B + "GradeLoop_grade.html?noauto=1"); await p.waitForTimeout(700); await p.evaluate(HOMEWORK, files);
-      for (const dir of ["ax99_exam", "ax99_hw"]) for (const page of PAGES.filter(f => /^GradeLoop_/.test(f))) {
+      for (const colorScheme of ["light", "dark"]) for (const dir of ["ax99_exam", "ax99_hw"]) for (const page of PAGES.filter(f => /^GradeLoop_/.test(f))) {
+        await p.emulateMedia({ colorScheme });
         await p.goto(B + page + "?noauto=1"); await p.evaluate(async n => { await GLW.DB.set("exam-folder", await (await navigator.storage.getDirectory()).getDirectoryHandle(n)); sessionStorage.clear(); }, dir);
         await p.goto(B + page + (page === "GradeLoop_checkin.html" ? "?x=1#board" : "?x=1")); await p.waitForTimeout(2500); await p.evaluate(AXE);
         if (page === "GradeLoop_grade.html") { await p.evaluate(() => { const t = document.getElementById("toGrade"); if (t && t.getClientRects().length) t.click(); }); await p.waitForTimeout(1200); await p.evaluate(() => { const g = document.querySelector("#board [data-grade], #board [data-take], #board [data-open]"); if (g) g.click(); }); await p.waitForTimeout(4000); }
-        const run = () => p.evaluate(async tags => (await axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] })).violations.flatMap(v => v.nodes.map(x => v.id + ": " + x.target.join(" "))), TAGS), bad = await run(), ticks = page === "GradeLoop_reader.html" ? await p.$$eval("#qrows input", x => x.map(e => e.getAttribute("aria-label"))) : null;
+        const run = () => p.evaluate(async tags => (await axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] })).violations.flatMap(v => v.nodes.map(x => v.id + ": " + x.target.join(" ") + " " + ((x.any[0] || {}).message || "").replace(/^Element has insufficient color contrast of |, font size.*/g, ""))), TAGS), bad = await run(), ticks = page === "GradeLoop_reader.html" ? await p.$$eval("#qrows input", x => x.map(e => e.getAttribute("aria-label"))) : null;
         await p.evaluate(() => { for (const e of document.querySelectorAll(".hide, details")) { if (e.id === "zoom") continue; e.classList.remove("hide"); if (e.tagName === "DETAILS") e.open = true; } }); bad.push(...(await run()).filter(x => !bad.includes(x)));
-        check(`AX4 ${page}, with ${dir === "ax99_hw" ? "a homework" : "the demo exam"} open${ticks && dir === "ax99_hw" ? "; each question's tick box has the question's label as its name" : ""}`, !bad.length && (!ticks || dir !== "ax99_hw" || JSON.stringify(ticks) === '["1(a)","1(b)"]'), [ticks && ticks.join(), ...bad].slice(0, 14).join("\n      ")); }
+        check(`AX4 ${page}, ${colorScheme}, with ${dir === "ax99_hw" ? "a homework" : "the demo exam"} open${ticks && dir === "ax99_hw" ? "; each question's tick box has the question's label as its name" : ""}`, !bad.length && (!ticks || dir !== "ax99_hw" || JSON.stringify(ticks) === '["1(a)","1(b)"]'), [ticks && ticks.join(), ...bad].slice(0, only ? 99 : 14).join("\n      ")); }
+      // a held answer, cleared as an instructor does it: its words in orange show only then
+      const hold = () => p.evaluate(async () => { const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("ax99_hw")).getDirectoryHandle("grading")).getDirectoryHandle("ai", { create: true }), w = await (await d.getFileHandle("q00.json", { create: true })).createWritable();
+        await w.write(JSON.stringify({ answers: { 991: { local: { found: ["an invented name"] }, held: true, held_reason: "the check on this computer saw a name" }, 992: { local: { found: [] } } } })); await w.close(); });
+      for (const page of ["GradeLoop_names.html", "GradeLoop_reader.html"]) for (const colorScheme of ["light", "dark"]) {
+        await p.emulateMedia({ colorScheme }); await hold(); await p.goto(B + page + "?x=1"); await p.waitForTimeout(2500); await p.evaluate(AXE);
+        const saw = await p.evaluate(async tags => { const c = document.querySelector("#held [data-clear]"); if (!c) return { bad: ["no held answer on the page"] }; for (const e of document.querySelectorAll("section[id^=v]")) e.classList.toggle("hide", !e.contains(c));      // the names page opens at its first step, the empty boxes
+          c.click(); await new Promise(r => setTimeout(r, 800)); const L = document.querySelector("#held .partline"); if (!L || !L.getClientRects().length) return { bad: ["the words of a cleared answer do not show"] };
+          const px = v => { const e = document.createElement("i"); e.style.color = `var(${v})`; document.body.append(e); const m = getComputedStyle(e).color.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); e.remove(); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; }, ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          const said = L.textContent, on = ["--bg", "--card"].map(v => ratio(px("--part"), px(v))), r = await axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] });
+          return { said, on, bad: r.violations.flatMap(v => v.nodes.map(x => v.id + ": " + x.target.join(" ") + " " + (x.any[0] || x.all[0] || x.none[0] || {}).message)) }; }, TAGS);
+        check(`AX5 ${page}, ${colorScheme}, a held answer cleared: no failure, and its orange is at least 4.5 to 1 on white and on the grey box`, !saw.bad.length && saw.said === "Cleared: this answer will go to the AI." && saw.on.every(x => x >= 4.5), [saw.said, saw.on && saw.on.map(x => x.toFixed(2)).join(" and "), ...saw.bad].join("\n      ")); }
       await ctx.close(); }
   } catch (e) { check("the run", false, (e.stack || String(e)).split("\n").slice(0, 4).join(" ")); }
   finally { await b.close(); srv.close(); }

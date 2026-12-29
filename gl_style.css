@@ -1,6 +1,6 @@
 /* GradeLoop: the styles every page shares (To-Do item 9). Each page links this file before its own style block;
    a page's own block holds only what that page alone has. Values settled in docs/STYLESHEET_INVENTORY.md. */
-:root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --gold:#FFBF00; --card:#f5f6f8; --line:#E5E5E5; --names:#7B1FA2; --nonames:#A9C1D6; --none:#b8c0c9; --ring:#FFBF00; --bad:#C10230; --track:#e6e6e6; --ok:#266041; --part:#B35C00; --warn:#8a5a00; --sel:#FFF2CC; --c-full:#022851; --c-part:#3F6A99; --c-none:#6B7480; --c-unsure:#7B1FA2; }
+:root { --bg:#ffffff; --fg:#1d1d1f; --muted:#4C4C4C; --accent:#022851; --gold:#FFBF00; --card:#f5f6f8; --line:#E5E5E5; --names:#7B1FA2; --nonames:#A9C1D6; --none:#b8c0c9; --ring:#FFBF00; --bad:#C10230; --track:#e6e6e6; --ok:#266041; --part:#A35400; --warn:#8a5a00; --sel:#FFF2CC; --c-full:#022851; --c-part:#3F6A99; --c-none:#6B7480; --c-unsure:#7B1FA2; }
 @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#B3C1D1; --card:#1f2124; --line:#33363b; --names:#C98BEF; --nonames:#4B6E8F; --none:#5c6670; --bad:#ff8a80; --track:#333; --ok:#6fd38e; --part:#ffb454; --warn:#ffcf66; --sel:#3a3420; --c-full:#B3C1D1; --c-part:#7FA3CC; --c-none:#8d97a1; --c-unsure:#C98BEF; } }
 * { box-sizing:border-box; }
 /* One content width for every page: the door, the check-in, every step page and Help (addendum 5, C4; takes in addendum 2, A16) */

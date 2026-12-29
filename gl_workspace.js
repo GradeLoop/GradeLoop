@@ -1209,7 +1209,8 @@
     .glw-sub { list-style:none; padding:4px 0 0; margin:0; font-size:13.5px; } .glw-sub li { padding:1px 0; } .glw-sub .done, .glw-sub .done .glw-i { color:#266041 !important; } .glw-sub .later, .glw-sub .later .glw-i { color:#4C4C4C !important; } .glw-sub .glw-i { display:inline-block; width:16px; }
     .glw-foot { font-size:13px; color:#4C4C4C; border-top:1px solid #E5E5E5; padding-top:8px; } .glw-foot a { color:#022851; }
     @media (prefers-color-scheme: dark) { #glwPanel { background:#151515; color:#eee; } .glw-head { color:#B3C1D1; border-color:#33363b; } .glw-head b, .glw-d, .glw-sub .later, .glw-foot { color:#aaa; } .glw-x, .glw-foot a, .glw-links a { color:#B3C1D1; border-color:#B3C1D1; } .glw-top { border-color:#33363b; }
-      .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a { color:#ff8a80; } .glw-nextline, .glw-nextline a { color:#fff; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } }
+      .glw-done .glw-i, .glw-done a, .glw-sub .done { color:#6fd38e; } .glw-next .glw-i, .glw-next a { color:#ff8a80; } .glw-nextline, .glw-nextline a { color:#fff; } .glw-later .glw-i, .glw-later > div > a, .glw-opt .glw-i, .glw-opt > div > a { color:#9a9a9a; } 
+      .glw-steph, .glw-info .glw-i { color:#B3C1D1; } .glw-nextline .glw-on, .glw-tag:not(.glw-tag-next, .glw-tag-names, .glw-tag-nonames) { color:#aaa; } .glw-task .glw-i, .glw-task a { color:#ff8a80; } .glw-alldone { color:#6fd38e; } .glw-sub .done, .glw-sub .done .glw-i { color:#6fd38e !important; } .glw-sub .later, .glw-sub .later .glw-i { color:#aaa !important; } }
     @media print { #glwBtn, #glwPanel { display:none; } html.glw-dock { padding-right:0; } }`;
   if (BROWSER) { const wst = document.createElement("style"); wst.textContent = WCSS; document.head.appendChild(wst); }
   const PCSS = `#glwProj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:15px; color:#022851; }
@@ -1219,7 +1220,7 @@
     #glwProj input { font:inherit; font-size:15px; padding:3px 6px; width:min(340px, 70vw); }
     #glwProj .glw-pnote { flex-basis:100%; font-size:12.5px; color:#4C4C4C; }
     .home #glwProj { margin:0 0 8px; }
-    @media (prefers-color-scheme: dark) { #glwProj, #glwProj button { color:#B3C1D1; border-color:#B3C1D1; } #glwProj .glw-pl, #glwProj .glw-pnote { color:#aaa; } }`;
+    @media (prefers-color-scheme: dark) { #glwProj, #glwProj button { color:#B3C1D1; border-color:#B3C1D1; } #glwProj .glw-pl, #glwProj .glw-pnote { color:#aaa; } #glwProj .glw-sug { color:#f0c060; border-color:#8a6a3a; } }`;
   if (BROWSER) { const pst = document.createElement("style"); pst.textContent = PCSS; document.head.appendChild(pst); }
   // every page: 3 Check for names in the step bar, and a plain badge under it saying what kind of data the page holds
   function stepsDecorate() {
