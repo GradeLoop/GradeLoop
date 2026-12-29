@@ -94,6 +94,7 @@ The scans show each student's name and ID on the front page, so they are student
 3. **The output folder is empty.** Files left from an earlier exam end up in the wrong exam.
 4. **Ask the instructor for the count in writing:** booklets handed in with work, booklets written elsewhere (students with accommodations), and unused spares. Counting at the scanner settles what is in hand; only the instructor knows what should be.
 5. **Supplies:** the scanner maker's cleaning wipes or cleaner and a lint-free cloth (never water, alcohol, spray or compressed air unless the maker's guide says so), a soft brush, a marker, and one envelope for every 10 booklets, each cut open along two sides (a long side and a short side) so a stack slides in and out without catching.
+6. **The cutter:** a professional heavy-duty guillotine paper cutter, the kind sold by its stack capacity (for example, 400 sheets). It must cut a stack of 10 booklets, or 5, clean and square.
 
 ## On the day
 
@@ -116,7 +117,7 @@ Unused spares are kept apart and not scanned, except one as the control blank.
 
 ### 2. Cut off the strips, one stack at a time
 
-1. Take the stack out of its envelope, square it and cut along the dashed line on page 1, in two halves of 5 if your cutter does not take 10 booklets cleanly. Every sheet is now loose.
+1. Take the stack out of its envelope, square it and cut along the dashed line on page 1. Use a professional heavy-duty guillotine paper cutter, the kind sold by its stack capacity (for example, 400 sheets), that cuts a stack of 10 booklets clean and square. If yours does not take 10 cleanly, cut two halves of 5. Every sheet is now loose.
 2. Check that no staple or piece of a staple is left, and that nothing below the line was cut.
 3. Keep the sheets in order and slide the stack back into its envelope.
 4. Cut the control blank too. The strips go in confidential waste.

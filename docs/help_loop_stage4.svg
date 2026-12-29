@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -66 990 470" width="990" height="470" role="img" aria-label="The loop of eight steps, with AI assistance, Grade and Return lit and an arrow, You are here: stage 4 of 4, Grade and return.">
+<!-- made by tools/make_help_loops.js from the loop in gl_workspace.js; change that, not this -->
+<style>
+  :root { --bg:#ffffff; --fg:#1d1d1f; --accent:#022851; --names:#7B1FA2; --nonames:#A9C1D6; --none:#b8c0c9; --later:#6b6b6b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --accent:#B3C1D1; --names:#C98BEF; --nonames:#4B6E8F; --none:#5c6670; --later:#9a9a9a; } }
+  text { font-family:"Proxima Nova", Arial, Helvetica, sans-serif; }
+  .seg { fill:none; stroke-width:14; stroke-linecap:round; } .seg.names { stroke:var(--names); } .seg.nonames { stroke:var(--nonames); } .seg.none { stroke:var(--none); } .seg.next { stroke:var(--none); stroke-dasharray:2 22; }
+  .t { font-size:24px; fill:var(--fg); font-weight:700; } .dim .t { fill:var(--later); font-weight:400; }
+  circle { fill:var(--bg); stroke:var(--none); stroke-width:3; } .on circle { fill:var(--accent); stroke:var(--accent); stroke-width:8; }
+  .you { font-size:24px; font-weight:700; fill:var(--accent); } .to { fill:none; stroke:var(--accent); stroke-width:5; stroke-linecap:round; } .head { fill:var(--accent); }
+</style>
+<defs><marker id="head" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect x="-150" y="-66" width="990" height="470" fill="var(--bg)"/>
+<path class="seg none" d="M200,60 L420,60"/>
+  <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
+  <path class="seg nonames" d="M770,190 A130,130 0 0 1 640,320 L200,320"/>
+  <path class="seg names" d="M200,320 A130,130 0 0 1 70,190"/>
+  <path class="seg next" d="M70,190 A130,130 0 0 1 200,60"/>
+  <g class="st dim"><circle cx="88" cy="64" r="28"/><text class="t" x="88" y="20" text-anchor="middle">Check-in</text></g>
+  <g class="st dim"><circle cx="200" cy="60" r="28"/><text class="t" x="200" y="116" text-anchor="middle">Typeset</text></g>
+  <g class="st dim"><circle cx="420" cy="60" r="20"/><text class="t" x="420" y="108" text-anchor="middle">Exam day</text></g>
+  <g class="st dim"><circle cx="640" cy="60" r="28"/><text class="t" x="640" y="116" text-anchor="middle">Sort and match</text></g>
+  <g class="st dim"><circle cx="770" cy="190" r="28"/><text class="t" x="728" y="196" text-anchor="end">Check for names</text></g>
+  <g class="st on"><circle cx="640" cy="320" r="28"/><text class="t" x="640" y="374" text-anchor="middle">AI assistance</text></g>
+  <g class="st on"><circle cx="420" cy="320" r="28"/><text class="t" x="420" y="374" text-anchor="middle">Grade</text></g>
+  <g class="st on"><circle cx="200" cy="320" r="28"/><text class="t" x="200" y="374" text-anchor="middle">Return</text></g>
+<path class="to" d="M500,204 C560,214 602,240 622,284" marker-end="url(#head)"/>
+<path class="to" d="M420,208 L420,280" marker-end="url(#head)"/>
+<path class="to" d="M340,204 C280,214 238,240 218,284" marker-end="url(#head)"/>
+<text class="you" x="420" y="196" text-anchor="middle">You are here</text>
+</svg>

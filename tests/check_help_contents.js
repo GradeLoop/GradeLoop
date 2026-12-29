@@ -2,6 +2,7 @@
 //   HC1  a column on the left with every ## heading, and each ### under it; it stays in view; a click goes to the heading; the section read is marked
 //   HC2  below 900 px: one button, Contents, which opens the list; choosing closes it
 //   HC3  a link such as help.html#grade opens with the heading in sight, below the header, and marked
+//   HC5  the four pictures of the loop (tools/make_help_loops.js) are what the loop draws today
 //   HC4  the page's only words of its own are the header, its line and Contents; the text is HELP.md's
 //
 //   cd <the GradeLoop folder>
@@ -69,6 +70,7 @@ const J = JSON.stringify, slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-"
     const shape = await p.evaluate(() => ({ nested: document.querySelectorAll("#doc li > ul > li, #doc li > ol > li").length, pre: document.querySelectorAll("#doc pre").length, quote: document.querySelectorAll("#doc blockquote").length, img: [...document.querySelectorAll("#doc img")].every(e => e.naturalWidth > 0), raw: /(^|\n)( *- |> |```|<p>)/.test(document.getElementById("doc").innerText) }));
     check("HC4c a list inside a list, a block of code, a quote and the logo are shown as such, not as their marks", shape.nested === (md.match(/^ +(-|\d+\.) /gm) || []).length && shape.pre === (md.match(/^```/gm) || []).length / 2 && shape.quote === (md.match(/^> /gm) || []).length && shape.img && !shape.raw, J(shape));
     for (const d of ["VERIFYING.md", "GRADESCOPE.md", "prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md", "prompts/stage1/PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md"]) { await go("?doc=" + d); check(`the other documents of this page have the column too: ${d}`, await p.locator("#nav a").count() > 2 && await p.isVisible("#nav") && !await p.textContent("#err")); }
+    { const L = require("../tools/make_help_loops.js"); check("HC5 the four pictures of the loop in docs/ are what the loop draws today, each with its stage's steps lit", L.STAGES.every((g, i) => fs.readFileSync(path.join(ROOT, "docs", `help_loop_stage${i + 1}.svg`), "utf8").replace(/\r\n/g, "\n") === L.picture(i)) && J(L.STAGES.flatMap(g => g.steps)) === J(L.ALL)); }
     check("no page errors", !errs.length, errs.join(" | "));
   } catch (e) { check("the run", false, e && e.stack); }
   finally { await b.close(); srv.close(); }
