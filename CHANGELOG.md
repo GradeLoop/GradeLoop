@@ -4,6 +4,31 @@
 
 **What changed in each release.**
 
+## 1.5.2, Wednesday 30 December 2026
+
+**Grading is easier to follow, and every page is checked against the WCAG 2.1 A and AA rules.** Every exam and assignment folder opens as before.
+
+### Grade
+
+- **A grading status panel on the right:** where you are, one button for the next student and the next question, "Not graded yet" for the question and for the exam or assignment, and "AI unsure" for each question, with a switch to show the unsure answers first. Where am I? is no longer shown on Grade.
+- **A rubric that takes off points:** an answer not graded yet shows full marks and says what to click. "Zero" gives 0 in one click. A hand-back file made in 1.5.2 is added in 1.5.2 or later: an older version reads an answer graded Zero as not graded.
+- **"How to grade"** is open the first time a question is graded, and folded after.
+- **A question with parts shows its total once,** at the right of its first line, on the printed page, at Publish and in Grade.
+
+### Homework and labs
+
+- **A typed answer is no longer sent to the AI provider to be read:** its text is already here. Suggest sends that text where a handwritten answer's reading stands. Grade shows a typed answer once.
+- **Take in student files makes the class list at once** from the gradebook export you choose.
+- **Let in** opens once a student and a reason are chosen, and stands in green once the decision is saved.
+
+### Exams and homework alike
+
+- **The check-in no longer asks about a class list.**
+- **Return says how many graded PDFs are saved, and where,** and where the Canvas grades file is.
+- **The gates are named on their screens:** Gate 1, question PII check; Gate 3, submission PII check; Gate 4, send gate.
+- **Every page says at its top right whether anything is leaving the computer:** "Working on this computer: nothing sent", or, while a request to the AI provider is on its way, "Sending to" and its name.
+- **Accessibility:** every page is checked with axe-core before a release, pictures open full screen from the keyboard, the drawing of the steps is read aloud as steps, and no page runs out of a window 320 pixels wide. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+
 ## 1.5.1, Monday 28 December 2026
 
 **AI assistance sends only to Amazon Bedrock or Anthropic.** The check-in offered a model on this computer (Ollama) for AI assistance, which AI assistance cannot use; with that choice and an API key pasted, an answer would have gone to Anthropic. The choice is gone, and AI assistance refuses any provider it cannot use, sending nothing. Safe to take mid-term: yes.
