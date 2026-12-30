@@ -226,6 +226,6 @@ Named for information only, not as an endorsement; anything that does the same j
 
 **GradeLoop is provided as is, without support or warranty.** Fixes and suggestions are welcome and will be considered as time allows. The instructor who runs GradeLoop is responsible for the student records it handles, and for the terms of any AI provider used with student work. **Security reports:** privately through GitHub or by email to the lead maintainer, as [SECURITY.md](SECURITY.md) describes; reports are answered even though support is not offered.
 
-MIT License. Copyright © 2026 The Regents of the University of California, Davis campus. See [LICENSE](LICENSE). The outside libraries GradeLoop's pages run on are downloaded from their own projects at first start and keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT License. Copyright © 2026 The Regents of the University of California, Davis. See [LICENSE](LICENSE). The outside libraries GradeLoop's pages run on are downloaded from their own projects at first start and keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Created by André Knoesen and Basheer Ammar, Department of Electrical and Computer Engineering, University of California, Davis, with the instructors, teaching assistants and students of the Fall 2026 courses who used GradeLoop.

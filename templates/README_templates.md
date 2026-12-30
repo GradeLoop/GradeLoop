@@ -41,4 +41,4 @@ The front page, page 2 and every exam page carry a QR code. Reference sheets and
 - LaTeX: compile as usual (`pdflatex`).
 - Word: File, Save As, PDF. Do not use "Print to PDF", which may change the page size.
 
-License: MIT. Copyright © 2026 The Regents of the University of California, Davis campus.
+License: MIT. Copyright © 2026 The Regents of the University of California, Davis.

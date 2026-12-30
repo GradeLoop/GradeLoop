@@ -2081,7 +2081,7 @@ function fitCols() { document.documentElement.style.setProperty("--cols", colsMi
 document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { colsMine = +b.dataset.size; try { localStorage.setItem("gl-cols", "own:" + colsMine); } catch (e) { /* not kept */ } fitCols(); });
 fitCols();
 </script>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

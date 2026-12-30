@@ -13,7 +13,7 @@ Names and IDs stay on your computer. The AI provider gets only cut-out answers, 
 *Why:* keeping identity on the computer is what makes AI on student work acceptable to an institution, and every other privacy claim in GradeLoop depends on principle 2.
 
 **3. Open source, under the MIT license, from the University of California.**
-GradeLoop is open source: anyone may use, change and share GradeLoop, free of charge, under the MIT license ([LICENSE](LICENSE)). GradeLoop is University of California software, developed at UC Davis; the copyright is held by The Regents of the University of California, Davis campus, and the copyright notice and license go with every copy.
+GradeLoop is open source: anyone may use, change and share GradeLoop, free of charge, under the MIT license ([LICENSE](LICENSE)). GradeLoop is University of California software, developed at UC Davis; the copyright is held by The Regents of the University of California, Davis, and the copyright notice and license go with every copy.
 *Why:* instructors anywhere can take up GradeLoop without cost or contract; a university's name behind the software, and code anyone can read, are what let other institutions trust GradeLoop.
 
 **4. Anyone can check GradeLoop.**

@@ -36,7 +36,7 @@
 - **A step you skipped says so on the loop.** To a screen reader the loop is one picture that says where you are; the steps are links in Where am I?
 - **The first screen lists what to have ready.**
 - **Two prompts for the questions file,** one for an exam and one for an assignment.
-- **American spelling throughout.**
+- **American spelling throughout.** The copyright holder is written "The Regents of the University of California, Davis" (E210).
 
 ## 1.5.2, not released: its changes are in 1.6.0
 
