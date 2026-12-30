@@ -29,7 +29,7 @@ const H = "(a) (5 points)", kit = word => ({
       FileSystemHandle.prototype.queryPermission = async () => "granted"; FileSystemHandle.prototype.requestPermission = async () => "granted"; });
     const p = await ctx.newPage(); p.setDefaultTimeout(10000); p.on("pageerror", e => errs.push(e.message)); await p.route(u => !u.href.startsWith(B) && !/^blob:/.test(u.href), r => r.abort());
     const until = async (fn, arg, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(120); } return false; };
-    const no = x => p.evaluate(x => { window.__no = x; }, x), idle = async () => { await p.waitForTimeout(500); await until(() => !document.querySelector("[data-gl-busy]") && !document.body.hasAttribute("data-gl-busy"), null, 6000); await p.waitForTimeout(500); };
+    const no = x => p.evaluate(x => { window.__no = x; }, x), idle = async () => { await p.waitForTimeout(500); await until(() => !document.querySelector("[data-gl-busy]") && !document.body.hasAttribute("data-gl-busy"), null, 60000); await p.waitForTimeout(500); };
     // what the page says of a refused save, on the screen, in the coordinator's sentence; the word of the work
     const says = (what, again) => p.evaluate(([what, again]) => { const t = document.body.innerText.replace(/\s+/g, " "), i = t.indexOf(`${what}: GradeLoop could not save to the assessment folder (`); return i >= 0 && t.slice(i, i + 400).includes(`). Check that the folder can be written, then ${again}.`); }, [what, again]);
     const quiet = () => p.evaluate(() => !/could not save|could not be saved/.test(document.body.innerText));

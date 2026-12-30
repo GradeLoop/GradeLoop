@@ -1,5 +1,6 @@
 // What André Knoesen's walks of 1.4 and 1.5.2 found on Grade and Return, put right in 1.6 (the order of 30 December 2026, 06:45): every
-// answer not graded looks it (W2), answers open at a readable size and the enlarged one closes in plain sight (W3), Done in the Grading
+// answer not graded looks it (W2), answers open at a readable size and the enlarged one closes in plain sight (W3), a screen reader's press never takes a grade off (F3b), the switches and
+// the keys show when they do something, above the answers (W7, W8), Done in the Grading
 // status (W4), Return's lines (W5, W6), and the returns that are older than a change (G1).
 //
 //   node tests/check_walk_160.js       (Node 18 or later, Playwright, one worker; GL_SHOTS=<folder> keeps pictures)
@@ -44,6 +45,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       const N = Array.from({ length: 10 }, (_, i) => String(9901 + i)); for (const bk of N) { const bd = await sub(cr, bk); for (const u of boxes) { x.fillStyle = "#fff"; x.fillRect(0, 0, 740, 400); x.fillStyle = "#000"; for (const y of [60, 90, 120]) x.fillRect(40, y, 9, 16); await put(bd, u.region_id + ".png", await new Promise(r => cv.toBlob(r, "image/png"))); } }
       for (const [i, u] of boxes.entries()) await put(rb, `q0${i}.json`, JSON.stringify({ question: u.name, points: 10, mode: "add", answer: "42", status: "approved", approved_by: "A. Tester99", approved_at: "2026-12-21T09:00:00Z",
         items: [{ id: "i1", text: "right", pts: 10 }, { id: "none", text: "Nothing worth credit", pts: 0 }] }));
+      const say = i => ({ reading: "42", met: i % 2 ? ["i1"] : ["none"], verdicts: [{ id: "i1", status: "met", why: "seen" }] }); await put(ai, "q03.json", JSON.stringify({ answers: Object.fromEntries(N.map((b, i) => [b, say(i)])) })); await put(ai, "q02.json", JSON.stringify({ answers: Object.fromEntries(N.map(b => [b, { reading: "42" }])) }));
       const rs = await sub(g, "results"), H = "exam_number,question,score,out_of,comment,grader,time,items,how,ai_differs\n"; await put(g, "assign.json", JSON.stringify({ q04: "Sam" }));
       for (const [q, k] of [[0, 3], [1, 10], [2, 10], [3, 10]]) await put(rs, `q0${q}.csv`, H + N.slice(0, k).map(b => `${b},${q},10,10,,A. Tester99,2026-12-21T10:00:00.000Z,i1,by_hand,\n`).join(""));
       await put(await sub(d, "classlist"), "classlist.csv", "student_id,name\n" + Array.from({ length: 12 }, (_, i) => `${990000001 + i},"Testfam${i + 1}, Testgiv${i + 1}"\n`).join(""));
@@ -71,6 +73,15 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     Z.push(await big()); await p.goBack().catch(() => {}); await p.waitForTimeout(300); Z.push(!await zoomOpenNow(), p.url() === url && await p.evaluate(() => held === 0 && !!document.getElementById("c4")));
     check("W3c the enlarged answer has a × in view, with the cursor on it, and closes by ×, by Escape and by Back; the question stays open, and no key grades an answer behind it", Z.every(Boolean), J(Z));
 
+    // F3b: a screen reader presses the button itself: no pointer and no key before it
+    const bare = q => p.evaluate(q => document.querySelector(q).click(), q), at = j => p.evaluate(j => [document.getElementById("sc" + j).textContent, document.getElementById("c" + j).classList.contains("graded"), sel, document.getElementById("gsSay").textContent, document.querySelector(`#c${j} [data-clearg]`).getClientRects().length > 0], j), F = [];
+    await p.evaluate(() => select(4)); F.push(await at(4)); await bare('#c4 [data-it="i1"]'); await p.waitForTimeout(100); F.push(await at(4)); await bare('#c4 [data-it="i1"]'); await p.waitForTimeout(100); F.push(await at(4)); await bare('#c4 [data-it="i1"]'); await p.waitForTimeout(100); F.push(await at(4));
+    check("F3b1 a press with no pointer and no key gives the grade; the next one keeps it, goes to the next answer and says so", J(F) === J([["–", false, 4, F[0][3], false], ["10", true, 4, "9905: 10 of 10", true], ["10", true, 5, "9906, answer 6 of 10", true], ["10", true, 5, "9906, answer 6 of 10", true]]), J(F));
+    const G = []; await p.click('#c4 [data-it="i1"]'); G.push((await at(4))[1]); await p.focus('#c4 [data-it="i1"]'); await p.keyboard.press("Space"); G.push((await at(4))[1]); await p.keyboard.press("Space"); G.push((await at(4))[1]); await p.focus("#c4"); await p.keyboard.press("1"); G.push((await at(4))[1]); await p.keyboard.press("1"); G.push((await at(4))[1]); await p.keyboard.press("1"); G.push((await at(4))[1]);
+    check("F3b2 a mouse, Space and the item's number take a grade off and put it on, as before", J(G) === J([false, true, false, true, false, true]), J(G));
+    const words = await p.textContent("#c4 [data-clearg]"); await bare("#c4 [data-clearg]"); await p.waitForTimeout(300); const cl = await at(4), last = await p.evaluate(async () => (await (await (await (await root.getDirectoryHandle("results")).getFileHandle("q00.csv")).getFile()).text()).trim().split("\n").at(-1));
+    check("F3b3 Clear this grade, on a graded answer only, takes the grade off by any press, and the record has who and when", words === "Clear this grade" && !cl[1] && cl[3] === "9905: not graded" && !cl[4] && /^9905,0,,10,,A\. Tester99,\d{4}-\d\d-\d\dT[^,]+,,by_hand,$/.test(last), J([words, cl, last]));
+
     // W4 and G1
     const done = () => p.evaluate(() => { const e = document.getElementById("gsDone"); return e.getClientRects().length > 0 ? e.textContent : ""; }), d0 = await done();
     for (let j = 3; j < 10; j++) await p.click(`#c${j} [data-it="i1"]`); await until(() => document.getElementById("gsLeftQ").textContent === "All graded"); const d1 = await p.evaluate(() => { const v = ["gsNext", "gsDone"].map(i => document.getElementById(i)).filter(e => e.getClientRects().length && /^Done: hand this question back$/.test(e.textContent)); return v.length; });
@@ -80,12 +91,21 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     check("G1 a question graded after the returns were made: handing it back says to make them again; one not changed since says nothing of it", /Q1 handed back; your grades are saved\. The returns were made before this change\. Make them again on Return\.$/.test(said) && /2\(a\) handed back; your grades are saved\.$/.test(said2), J([said, said2]));
 
     await p.evaluate(() => { localStorage.removeItem("gl-cols"); }); await open(); await p.click("#toGrade"); await until(vis, "v2"); await p.click('[data-grade="2"], [data-take="2"]'); await until(() => held === 2 && !!document.getElementById("c9")); await p.waitForTimeout(300);
-    check("W3d an answer box of half the page's width opens two in a row", (await tall())[2] === "2", J(await tall())); await p.click("#handBack"); await until(vis, "v2");
+    check("W3d with no size chosen, every handwritten answer opens at one per row", (await tall())[2] === "1", J(await tall())); await p.click("#handBack"); await until(vis, "v2");
+
+    // W7 and W8: Q1 has no AI and no typed reading, 2(b) a reading only, Q3 both
+    const top = async q => { await p.click(`[data-grade="${q}"], [data-take="${q}"]`); await until(q => held === q && !!document.getElementById("c9"), q); await p.waitForTimeout(300); const r = await p.evaluate(() => { const on = e => e.getClientRects().length > 0, k = document.getElementById("keyLine"); return [["aiOnL", "readOnL", "readFirstL"].map(i => document.getElementById(i)).filter(on).map(e => e.textContent.trim()), k.textContent, on(k) && k.previousElementSibling.id === "howTo" && k.nextElementSibling.contains(document.getElementById("holdText")) && !/Grade every answer to this question/.test(document.getElementById("v3").textContent) && getComputedStyle(k).fontSize === getComputedStyle(document.body).fontSize]; }); if (process.env.GL_SHOTS) await p.screenshot({ path: path.join(process.env.GL_SHOTS, `w7_w8_q${q}.png`) }); return r; }, leave = async () => { await p.click("#handBack"); await until(vis, "v2"); };
+    const w0 = await top(0); await leave(); const w2 = await top(2); await p.uncheck("#readOn"); await p.waitForTimeout(200); const noFirst = await p.isVisible("#readFirstL"); await p.check("#readOn"); await leave(); const w3 = await top(3);
+    const AI = "Show AI suggestions (outlined buttons)", RD = "Show typed reading", RF = "Typed reading above the handwriting";
+    check("W7 a switch shows only when it has something to change: none with no AI and no reading, the reading's two with a reading, all three with both; the second of the reading's goes when the reading is off", J([w0[0], w2[0], w3[0]]) === J([[], [RD, RF], [AI, RD, RF]]) && !noFirst, J([w0, w2, w3, noFirst]));
+    const K = a => `← → move between answers · 1–2 apply or remove rubric item 1 to 2${a} · Enter next answer`;
+    check("W8 the keys stand between How to grade and the status line, at the size of the page's text, and only those that do something here", [w0, w2, w3].every(x => x[2]) && w0[1] === K("") && w2[1] === K("") && w3[1] === K(" · A accept the AI suggestion"), J([w0, w2, w3]));
+    await p.evaluate(() => document.getElementById("c0").focus()); await leave();
 
     // W5 and W6
     await p.goto(B + "GradeLoop_return.html?noauto=1"); await p.waitForTimeout(700); await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("w160"); window.showDirectoryPicker = async () => d; }); await p.click("#wsBar [data-choose]"); await until(vis, "checklist"); await p.waitForTimeout(500);
-    const C = await p.$$eval("#checklist li", x => x.map(e => [...e.children].map(c => c.textContent.trim()))), at = C.findIndex(x => x[1] === "Who wrote what"), row = l => C.find(x => x[1] === l) || [];
-    check("W6a the two who wrote no exam are said under Who wrote what; the class list itself has no warning", J(C[at + 1]) === J(["!", "", "12 students; 2 wrote no exam (marked no_exam)"]) && J(row("Class list")) === J(["✓", "Class list", "12 students"]), J(C));
+    const C = await p.$$eval("#checklist li", x => x.map(e => [...e.children].map(c => c.textContent.trim()))), wrote = C.findIndex(x => x[1] === "Who wrote what"), row = l => C.find(x => x[1] === l) || [];
+    check("W6a the two who wrote no exam are said under Who wrote what; the class list itself has no warning", J(C[wrote + 1]) === J(["!", "", "12 students; 2 wrote no exam (marked no_exam)"]) && J(row("Class list")) === J(["✓", "Class list", "12 students"]), J(C));
     check("W6b Grades says how many answers are graded, and which question is waiting, with who has it", row("Grades")[2] === "40 of 50 answers graded; Q4 (given to Sam): 0 of 10", J(C));
     const page = await p.evaluate(() => [...document.body.children].filter(e => e.id !== "glwPanel" && e.tagName !== "SCRIPT").map(e => e.innerText).join("\n")); check("W5 that answers are not graded yet is said once, with the question and who has it", (page.match(/not graded yet/g) || []).length === 1 && /10 answers are not graded yet: Q4 \(given to Sam\)\. The usual path is to grade them first\./.test(page), (page.match(/.*not graded yet.*/g) || []).join(" | "));
     if (process.env.GL_SHOTS) await p.screenshot({ path: path.join(process.env.GL_SHOTS, "w5_w6_return.png"), fullPage: true });

@@ -139,8 +139,8 @@
       const over = exam.boxes.filter(isHand).flatMap(b => Array.from({ length: Math.max(0, gave(b) - b.pieces.length) }, (_, i) => ({ b, p: { kind: "page", k: b.pieces.length + i + 1, rect_mm: b.rect_mm } })));
       for (const k of [...root.GLP.answerPages(exam), ...over]) {
         const page = out.addPage([W, H]), here = typeof k === "number" ? at.get(k) : k, ans = here && answers[here.b.unit_id];
-        // the pages of each answer, by their place in this file: its typed page, and the pages or pictures handed in; one when there is none (E203)
-        if (here) { const o = own[here.b.unit_id] ||= [], n = gave(here.b); if (here.p.kind === "typed" || here.p.k <= n || (!o.length && here.p.k === 1)) o.push(out.getPageCount()); }
+        // the pages of each answer, by their place in this file: for a handwritten part, the pages handed in, or one when there is none (E203); for any other, all of its pages
+        if (here) { const o = own[here.b.unit_id] ||= [], n = gave(here.b); if (!isHand(here.b) || here.p.k <= n || (!o.length && here.p.k === 1)) o.push(out.getPageCount()); }
         // what this page is, above the answer's box, so no cut-out of the answer holds it (item 12). An empty page says it too
         if (here) { const n = here.b.pieces.filter(p => p.kind === "image").length, pp = here.p.k <= Math.max(1, gave(here.b)) ? Math.max(1, gave(here.b)) : here.b.pieces.length, what = here.p.kind === "page" ? (pp > 1 ? `page ${here.p.k} of ${pp}` : "page") : here.p.kind === "typed" ? "typed answer" : n > 1 ? `picture ${here.p.k} of ${n}` : "picture";
           page.drawText(`${here.b.name}, ${what}`.replace(/[^\x20-\x7e]/g, "?"), { x: here.p.rect_mm[0] * PT, y: H - Math.max(5, here.p.rect_mm[1] - 6) * PT, size: 12, font: helv, color: L.rgb(0, 0, 0) }); }

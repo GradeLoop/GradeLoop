@@ -4,6 +4,7 @@
 //   node tests/check_accessibility.js      (Playwright, one worker; about 9 minutes)
 //   node tests/check_accessibility.js GradeLoop_grade.html      one page, with every element that fails
 //
+//   AX8 Help in a window 320 px wide, in light and in dark (order 1346, H7)
 //   AX7 Grade's table of rubrics and who grades with a rubric still to be written, in light and in dark
 //   AX6 the demo homework and the demo exam, each walked from its first page to its last: every screen on the way, in light and in dark
 //       (tests/axe_each_step.js, loaded before the walks of check_demo_homework.js, check_no_data_kept.js and check_grade_status.js)
@@ -70,7 +71,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
       await p.evaluate(AXE); const bad = await p.evaluate(async tags => (await axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] })).violations.map(v => ({ id: v.id, help: v.help, nodes: v.nodes.map(x => x.target.join(" ") + "  " + (x.any[0] || x.all[0] || x.none[0] || {}).message) })), TAGS);
       check(`AX1 ${page}, ${colorScheme}`, !bad.length, bad.map(v => `      ${v.id} (${v.nodes.length}): ${v.help}\n` + v.nodes.slice(0, only ? 99 : 4).map(x => "         " + x.slice(0, 260)).join("\n")).join("\n"));
       if (colorScheme === "light") { await p.setViewportSize({ width: 320, height: 700 }); await p.evaluate(() => { for (const i of ["glwPanel", "glwBtn", "gs", "gsTab"]) { const e = document.getElementById(i); if (e) e.classList.add("hide"); } }); await p.waitForTimeout(150); const w = await p.evaluate(sidewaysNow);
-        check(`AX3 ${page}, 320 px wide: nothing runs out of the window`, !w.length, w.join(" | ")); }
+        check(`AX3 ${page}, 320 px wide: nothing runs out of the window`, !w.length, w.join(" | "));
+        if (page === "help.html") for (const mode of ["light", "dark"]) { await p.emulateMedia({ colorScheme: mode }); await p.waitForTimeout(150); const f = await p.evaluate(async tags => (await axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] })).violations.flatMap(v => v.nodes.map(x => v.id + ": " + x.target.join(" "))), TAGS); check(`AX8 ${page}, 320 px wide, ${mode}: no failure`, !f.length, f.join("\n      ")); } }
       await ctx.close();
     }
     // the same rules with work open on the page: the demo exam (printed), and an invented homework with a typed and an image question

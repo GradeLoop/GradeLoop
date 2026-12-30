@@ -224,12 +224,13 @@ const LATER = new Set();
   check("W6 no page says GradeLoop ensures two chat assistants; Grade says \"You choose two different chat assistants, and you confirm that each reply came from the one named.\" (16:53)",
     !claims.length && (g.match(/You choose two different chat assistants, and you confirm that each reply came from the one named\./g) || []).length >= 2);
   // changed on purpose (B7, coordinator 22:30): the release is 1.3; 1.2's heading stays, below it
-  check("W7 GradeLoop 1.5.2: gl_version.js, and a CHANGELOG heading 1.5.2 above 1.5.1's, 1.5.1 above 1.5's, 1.5 above 1.4.2's, 1.4.2 above 1.4.1's, 1.4.1 above 1.4's, 1.4 above 1.3's, and 1.3 above 1.2's, which gathers the check-in release",
-    require(path.join(ROOT, "gl_version.js")).version === "1.5.2" && /^## 1\.5\.2, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.5.2, ") < read("CHANGELOG.md").indexOf("## 1.5.1, ") && read("CHANGELOG.md").indexOf("## 1.5.1, ") < read("CHANGELOG.md").indexOf("## 1.5, ") && /^## 1\.5, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.5, ") < read("CHANGELOG.md").indexOf("## 1.4.2, ") && /^## 1\.4\.2, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.4.2, ") < read("CHANGELOG.md").indexOf("## 1.4.1, ") && read("CHANGELOG.md").indexOf("## 1.4.1, ") < read("CHANGELOG.md").indexOf("## 1.4, ") && read("CHANGELOG.md").indexOf("## 1.4, ") < read("CHANGELOG.md").indexOf("## 1.3, ") && read("CHANGELOG.md").indexOf("## 1.3, ") < read("CHANGELOG.md").indexOf("## 1.2, ")
+  check("W7 GradeLoop 1.6.0: gl_version.js, and a CHANGELOG heading 1.6.0 above 1.5.2's (not released), 1.5.2 above 1.5.1's, 1.5.1 above 1.5's, 1.5 above 1.4.2's, 1.4.2 above 1.4.1's, 1.4.1 above 1.4's, 1.4 above 1.3's, and 1.3 above 1.2's, which gathers the check-in release",
+    require(path.join(ROOT, "gl_version.js")).version === "1.6.0" && /^## 1\.6\.0, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.6.0, ") < read("CHANGELOG.md").indexOf("## 1.5.2, not released") && read("CHANGELOG.md").indexOf("## 1.5.2, ") < read("CHANGELOG.md").indexOf("## 1.5.1, ") && read("CHANGELOG.md").indexOf("## 1.5.1, ") < read("CHANGELOG.md").indexOf("## 1.5, ") && /^## 1\.5, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.5, ") < read("CHANGELOG.md").indexOf("## 1.4.2, ") && /^## 1\.4\.2, /m.test(read("CHANGELOG.md")) && read("CHANGELOG.md").indexOf("## 1.4.2, ") < read("CHANGELOG.md").indexOf("## 1.4.1, ") && read("CHANGELOG.md").indexOf("## 1.4.1, ") < read("CHANGELOG.md").indexOf("## 1.4, ") && read("CHANGELOG.md").indexOf("## 1.4, ") < read("CHANGELOG.md").indexOf("## 1.3, ") && read("CHANGELOG.md").indexOf("## 1.3, ") < read("CHANGELOG.md").indexOf("## 1.2, ")
     && read("CHANGELOG.md").indexOf("## 1.2, ") < read("CHANGELOG.md").indexOf("## 1.1, "));
   const SECTIONS = { print: ["v1", "vA", "v2", "v3", "vQ", "v4", "v5"], scan: ["v1", "v2", "v3", "v4"], names: ["v2"], reader: ["v2", "v3", "v4"], grade: ["v6", "v2", "v3", "v5"] };
   const noLead = [];
-  for (const [pg, secs] of Object.entries(SECTIONS)) for (const sec of secs) { const m = pages[pg].match(new RegExp(`<section id="${sec}"[^>]*>\\n(?:\\s*<p class="gatelab">[^\\n]*\\n|\\s*<details id="howTo"[^\\n]*\\n)?(?:\\s*<h2[^>]*>.*?</h2>\\n)?\\s*<p class="lead">([^\\n]+)</p>`)); if (!m || !/<b>|\./.test(m[1])) noLead.push(pg + " " + sec); }
+  for (const [pg, secs] of Object.entries(SECTIONS)) for (const sec of secs) { const m = pages[pg].match(new RegExp(`<section id="${sec}"[^>]*>\\n(?:\\s*<p class="gatelab">[^\\n]*\\n|\\s*<details id="howTo"[^\\n]*\\n)?(?:\\s*<h2[^>]*>.*?</h2>\\n)?\\s*<p class="lead">([^\\n]+)</p>`)); if (pg === "grade" && sec === "v3") { if (!/<\/details>\n  <p id="keyLine"><\/p>/.test(pages[pg])) noLead.push("grade v3"); continue; }      // How to grade says it, and the keys follow (W8 of 30 December 2026)
+    if (!m || !/<b>|\./.test(m[1])) noLead.push(pg + " " + sec); }
   for (const pg of ["match", "ret"]) if (!/<\/nav>\n<p class="lead">/.test(pages[pg])) noLead.push(pg);
   check("W8 each step on a step page opens with one plain line: what it is for and what to do, the key instruction in bold (rule 4)", !noLead.length, noLead.join(", "));
   // 1.5.2, item 4a: three gates are named, each at the top of its screen; no page names gate 2, 5 or 6. Item 3: Look them over is the red one.
@@ -477,9 +478,9 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /<p id="makeWarn" class="hide"><\/p>\n<button id="make" class="hide">Make the returns<\/button>/.test(r)
     && /\$\("makeWarn"\)\.textContent = someMissing && !stop \? GLS\.ungradedLine\(ungraded\) : "";/.test(r), JSON.stringify([none, some, all]));
   const g = read("GradeLoop_grade.html");
-  check("E4 an exam with a check-in: every step page shows its folder's name with no Change (GLW.bar and Grade's own line); an exam with no check-in, or a grader package, keeps Change",
+  check("E4 an exam with a check-in: every step page shows its folder's name with no Change (GLW.bar and Grade's own line, with or without a check-in: W9); on the other pages an exam with no check-in keeps Change; a grader package can open another",
     /const fixed = k\.kind === "exam" && !!\(await checkin\(h\)\);/.test(ws) && /\$\{fixed \? "" : ` <button class="quiet small" data-change>Change<\/button>`\}/.test(ws)
-    && /const fixedExam = mode !== "package" && !!examRoot && !!\(await GLW\.checkin\(examRoot\)\);/.test(g) && /\$\{fixedExam \? "" : ` <button class="quiet small" id="openChange">Change<\/button>`\}/.test(g)
+    && !/>Change<\/button>`\}<\/div>/.test(g) && /\$\{mode === "instructor" \? "" : ` <button class="quiet small" id="openChange">Open another package<\/button>`\}/.test(g)
     && Object.values(GLS.PAGES).every(f => !/data-change>Change/.test(read(f))));
   const rd = read("GradeLoop_reader.html");
   check("E7a AI assistance, with a signed service: the line asks only for the key, naming the service (and region)",
@@ -497,8 +498,8 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   // addendum 13, L3: README.md and HELP.md (the Help page is built from it) name no step by its number either, and write no
   // number before a step's name ("3 Check for names"); gl_steps.js keeps the numbered titles as data, so pages are not read for this form
   const before = new RegExp(`(?<![\\w.#-])[1-6]b? (?:${names}|Rubrics and grading)\\b`, "i");
-  const docNum = ["README.md", "HELP.md"].flatMap(f => read(f).split("\n").map((l, i) => { const m = l.match(stepNum) || l.match(before); return m ? `${f}:${i + 1}: ${m[0]}` : null; }).filter(Boolean));
-  check("E8 (addendum 13, L3) README.md and HELP.md name no step by its number", !docNum.length, docNum.join(" | "));
+  const docNum = ["README.md", "HELP.md"].flatMap(f => read(f).split("\n").map((l, i) => { const m = (f !== "HELP.md" && l.match(stepNum)) || l.match(before); return m ? `${f}:${i + 1}: ${m[0]}` : null; }).filter(Boolean));
+  check("E8 (addendum 13, L3) README.md names no step by its number, and neither it nor HELP.md writes a number before a step's name; Help counts its own steps since 1.5.2 (Help of 29 December 2026)", !docNum.length, docNum.join(" | "));
   // addendum 14, M2: the README's picture of the steps, read as its text and its label; a lone step number (as once drawn
   // in each step's circle) counts too
   const svg = read("docs/gradeloop_stages.svg"), svgTexts = [...svg.matchAll(/<text\b[^>]*>([^<]*)<\/text>/g)].map(m => m[1].trim()).concat((svg.match(/aria-label="([^"]*)"/) || [, ""])[1]);
@@ -571,8 +572,8 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     if (e.isDirectory()) { if (!/^(\.|lib$|tests$|node_modules$)/.test(e.name)) walk(r); } else if (/\.md$/i.test(e.name) && r !== "CHANGELOG.md") mds.push(r); } };
   walk("");
   const numbered = t => [...t.matchAll(/\*\*[0-9][a-z]? (?:Author|Sort|Name kept|Check for names|AI assistance|Grade|Return)\b|\bStep [0-9][a-z]?,|\b[0-9][a-z]? (?:Check for names|Sort and match|Name kept exams|AI assistance|Typeset)\b|\b[Hh]ome page\b/g)].map(m => m[0]);
-  const found = mds.flatMap(f => numbered(read(f)).map(x => `${f}: ${x}`));
-  check("G7 no shipped document (.md) names a step by a number (\"**2 Sort\", \"3 Check for names\", \"Step 3,\") or the old Home page",
+  const found = mds.flatMap(f => numbered(read(f)).filter(x => f !== "HELP.md" || !/^Step /.test(x)).map(x => `${f}: ${x}`));
+  check("G7 no shipped document (.md) names a step by a number (\"**2 Sort\", \"3 Check for names\", \"Step 3,\"; Help's own Steps apart) or the old Home page",
     mds.length > 15 && !found.length, found.slice(0, 8).join(" | "));
   check("G7 the check itself finds each of those forms",
     ["**2 Sort and match**", "3 Check for names", "Step 3, Check for names", "the Home page"].every(x => numbered(x).length === 1));

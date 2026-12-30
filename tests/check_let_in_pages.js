@@ -9,7 +9,7 @@
 "use strict";
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), http = require("http");
-const F = require("./submissions_fixture.js");
+const F = require("./submissions_fixture.js"), GLI = require("../gl_intake.js");
 const ROOT = path.resolve(__dirname, ".."), PORT = 8883, B = `http://127.0.0.1:${PORT}/`, V = () => "?noauto=1&v=" + Date.now(), J = JSON.stringify, results = [];
 const check = (name, ok, detail) => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && detail !== undefined ? "  (" + (typeof detail === "string" ? detail : J(detail)).slice(0, 1500) + ")" : ""}`); };
 const N = [1, 2, 3, 4, 5], SID = i => "99000000" + i, CID = i => String(120100 + i), NAME = i => `Testfam${i}, Testgiv${i}`, CN = i => `testfam${i}testgiv${i}`;
@@ -100,6 +100,12 @@ const gradebook = "Student,ID,SIS User ID,SIS Login ID,Section,Homework 1 (987)\
     check("H1e Grade shows both pages of the one-page part, in order", J(seen[3][n(1)]) === J(["", 2, ["Page 1 of 2", "Page 2 of 2"]]), seen[3][n(1)]);
     check("H2d Grade says what else is on the page, for that student only", seen[3][n(2)][0] === "This page also holds 2. Grade only the work marked 3." && seen[2][n(2)][0] === "This page also holds 3. Grade only the work marked 2." && seen[3][n(4)][0] === "This page also holds 1(a) and 1(b). Grade only the work marked 3." && seen[3][n(3)][0] === "" && seen[2][n(1)][0] === "", seen);
 
+    // ---------------------------------------------------------------- an assistant grader's package: a page goes whole, or not at all (R7)
+    A3.answers[n(2)] = { ...A3.answers[n(2)], held: true, held_reason: "a name", cleared: false }; await put("hw99", { "grading/ai/q03.json": J(A3), "record/who_grades.json": J({ gradeloop_who_grades: 1, graders: { q00: "", q01: "", q02: "Sam", q03: "", q04: "", q05: "", q06: "" }, assistant_graders_see: "work", chosen_by: "A. Tester99", chosen_at: "2027-01-05T09:00:00Z", saved_by: "A. Tester99", saved_at: "2027-01-05T09:00:00Z", history: [] }) });
+    await inFolder("GradeLoop_grade.html"); await until(() => shown === 6); await until(() => document.querySelector("[data-mk]")); await p.click("[data-mk]"); await until(() => /Made|not made|before|first/i.test(document.getElementById("pkMsg").textContent)); await p.waitForTimeout(500);
+    { const said = await p.textContent("#pkMsg"), zn = Object.keys(await tree()).find(f => /handoff\/.*\.zip$/.test(f)), z = zn ? await GLI.readZip(new Uint8Array((await tree())[zn])) : {}, crops = Object.keys(z).filter(f => f.startsWith("crops/")), pk = z["package.json"] ? JSON.parse(new TextDecoder().decode(z["package.json"])) : {}, pg = z["exam/pages.json"] ? new TextDecoder().decode(z["exam/pages.json"]) : "";
+      check("R7 with problem 3 of one student held, the page it shares with problem 2 is in no package: not under 3, and not under 2; the others' are, and the page says how many it left out and why", !crops.some(f => f.startsWith(`crops/${n(2)}/`)) && [1, 3, 4].every(i => crops.includes(`crops/${n(i)}/q02.png`)) && J((pk.withheld || []).map(w => [w.q, w.ex])) === J([["q02", n(2)]]) && /You grade 1 answer yourself:/.test(said) && /or on the same page as an answer that is/.test(said) && !/Testfam|Testgiv/.test(said + pg + J(pk)), [said, crops, pk]); }
+
     // ---------------------------------------------------------------- the returned PDF
     { const h = "exam_number,question,score,out_of,comment,grader,time,items,how,ai_differs\n", out = {}; F.HEXAM.boxes.forEach((x, q) => { out[`grading/results/q0${q}.csv`] = h + [1, 2, 3, 4].map(i => `${n(i)},${q},${x.points},${x.points},,A. Tester99,2027-01-06T10:00:00.000Z,a,by_hand,\n`).join(""); }); await put("hw99", out); }
     await p.goto(B + "GradeLoop_return.html" + V()); await p.waitForTimeout(500); await p.evaluate(async () => { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle("hw99"); window.showDirectoryPicker = async () => d; }); await p.click("#wsBar [data-choose]"); await until(() => !document.getElementById("make").classList.contains("hide")); await p.waitForTimeout(500);
@@ -107,7 +113,7 @@ const gradebook = "Student,ID,SIS User ID,SIS Login ID,Section,Homework 1 (987)\
     const T3 = await tree(), texts = async i => p.evaluate(async b64 => { const doc = await GLW.openPdf({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }), out = []; for (let k = 2; k <= doc.numPages; k++) out.push((await (await doc.getPage(k)).getTextContent()).items.map(x => x.str).filter(s => s.trim()).join(" | ")); await GLW.closePdf(doc); return out; }, T3[Object.keys(T3).find(f => f.startsWith("return/" + SID(i)))].toString("base64"));
     const P = {}; for (const i of [1, 2, 3, 4]) P[i] = await texts(i);
     const starts = (i, want) => P[i].length === want.length && want.every((w, k) => P[i][k].startsWith(w)), score = (i, k, q) => P[i][k].includes(`${q}: ${{ 2: 10, 3: 5 }[q]} / `);
-    const rest = ["4, typed answer", "5, picture", "6, typed answer", "6, picture"];
+    const rest = ["4, typed answer", "5, picture 1 of 2", "5, picture 2 of 2", "6, typed answer", "6, picture"];
     check("H1f the returned PDF has both pages of the one-page part, in order, the score on the first", starts(1, ["1(a), page", "1(b), page", "2, page", "3, page 1 of 2", "3, page 2 of 2", ...rest]) && score(1, 3, "3") && !/3: 5 \//.test(P[1][4]), P[1]);
     check("H3 no empty page follows the last page handed in, and a part with no page keeps one, with its score", starts(3, ["1(a), page", "1(b), page", "2, page 1 of 2", "2, page 2 of 2", "3, page", ...rest]) && starts(4, ["1(a), page", "1(b), page", "2, page", "3, page", ...rest]) && score(4, 2, "2") && starts(2, ["1(a), page", "1(b), page", "2, page", "3, page", ...rest]), P);
     check("H5 nothing was sent anywhere else, and no page error", !outside.length && !errs.length, [outside, errs]);

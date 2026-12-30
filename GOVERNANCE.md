@@ -79,8 +79,7 @@ Planned:
 | 1.4.2 | Thursday 24 December 2026 | Another exams folder can be opened |
 | 1.5 | Monday 28 December 2026 | Homework and labs |
 | 1.5.1 | Monday 28 December 2026 | Fix: AI assistance refuses a provider it cannot use |
-| 1.5.2 | Wednesday 30 December 2026 | Grading made easier to follow; accessibility (WCAG 2.1 A and AA rules) |
-| 1.6 | Late March 2027 | The release for terms starting in spring 2027 |
+| 1.6.0 | Sunday 3 January 2027 | Homework and labs answered by hand; grading made easier to follow; accessibility (WCAG 2.1 A and AA rules). It holds the changes of 1.5.2, which was not released |
 
 ## Before any release goes out
 

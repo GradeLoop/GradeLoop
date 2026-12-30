@@ -2,6 +2,9 @@
 //   HC1  a column on the left with every ## heading, and each ### under it; it stays in view; a click goes to the heading; the section read is marked
 //   HC2  below 900 px: one button, Contents, which opens the list; choosing closes it
 //   HC3  a link such as help.html#grade opens with the heading in sight, below the header, and marked
+//   HC8  at 320 px every table is in a box of its own that Tab reaches and the arrow keys scroll
+//   HC7  every file of prompts/stage1 that Help links ships and opens on this page
+//   HC6  the message to paste is the same in Help and in prompts/stage1/PASTE_THIS_MESSAGE.md
 //   HC5  the four pictures of the loop (tools/make_help_loops.js) are what the loop draws today
 //   HC4  the page's only words of its own are the header, its line and Contents; the text is HELP.md's
 //
@@ -71,6 +74,16 @@ const J = JSON.stringify, slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-"
     check("HC4c a list inside a list, a block of code, a quote and the logo are shown as such, not as their marks", shape.nested === (md.match(/^ +(-|\d+\.) /gm) || []).length && shape.pre === (md.match(/^```/gm) || []).length / 2 && shape.quote === (md.match(/^> /gm) || []).length && shape.img && !shape.raw, J(shape));
     for (const d of ["VERIFYING.md", "GRADESCOPE.md", "prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md", "prompts/stage1/PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md"]) { await go("?doc=" + d); check(`the other documents of this page have the column too: ${d}`, await p.locator("#nav a").count() > 2 && await p.isVisible("#nav") && !await p.textContent("#err")); }
     { const L = require("../tools/make_help_loops.js"); check("HC5 the four pictures of the loop in docs/ are what the loop draws today, each with its stage's steps lit", L.STAGES.every((g, i) => fs.readFileSync(path.join(ROOT, "docs", `help_loop_stage${i + 1}.svg`), "utf8").replace(/\r\n/g, "\n") === L.picture(i)) && J(L.STAGES.flatMap(g => g.steps)) === J(L.ALL)); }
+    { const L = fs.readFileSync(path.join(ROOT, "prompts", "stage1", "PASTE_THIS_MESSAGE.md"), "utf8").split(/\r?\n/).filter(Boolean); check("HC6 prompts/stage1/PASTE_THIS_MESSAGE.md is a heading and one line, and that line stands in Help, word for word, as the message to paste", L.length === 2 && /^# /.test(L[0]) && md.split(/\r?\n/).filter(l => l === "> " + L[1]).length === 1, L); }
+    { // HC7: what Help links in prompts/stage1 ships, and opens on this page
+      const files = [...new Set([...md.matchAll(/\]\((prompts\/stage1\/[^)#\s]+)/g)].map(m => m[1]))], ship = JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, "gl_files.json"), "utf8"))), wrong = [];
+      await go(""); const links = await p.$$eval('#doc a[href*="?doc=prompts/stage1/"]', x => x.map(e => e.getAttribute("href").split("?doc=")[1]));
+      for (const f of files) { if (!fs.existsSync(path.join(ROOT, f)) || !ship.includes(`"${f}"`)) wrong.push(f + " does not ship"); else if (!links.includes(f)) wrong.push(f + " is not a link on the page"); else { await p.goto(B + "help.html?doc=" + f); await p.waitForFunction(() => document.getElementById("doc").children.length); const first = fs.readFileSync(path.join(ROOT, f), "utf8").split(/\r?\n/).filter(l => l && !/^#/.test(l))[0].replace(/[*`>]/g, "").slice(0, 30); if (await p.textContent("header h1") === "GradeLoop help" || !(await p.textContent("#doc")).includes(first)) wrong.push(f + " does not open"); } }
+      check(`HC7 every link in Help to a file in prompts/stage1 (${files.length}) names a file that ships, and opens it on this page`, files.length >= 11 && !wrong.length, wrong.join("; ")); }
+    { // HC8: a table wider than a narrow window
+      await p.setViewportSize({ width: 320, height: 700 }); await go(""); const T = await p.$$eval("#doc table", x => x.map(e => { const w = e.parentElement; return [w.className, w.getAttribute("role"), w.tabIndex, w.getAttribute("aria-label"), w.scrollWidth > w.clientWidth + 1]; })), wide = T.filter(t => t[4]).length, moved = [];
+      for (let i = 0; i < T.length; i++) if (T[i][4]) { await p.evaluate(i => { const a = document.createElement("a"); a.href = "#"; a.id = "before"; const w = document.querySelectorAll("#doc .tablewrap")[i]; w.before(a); a.focus(); }, i); await p.keyboard.press("Tab"); const on = await p.evaluate(i => { const w = document.querySelectorAll("#doc .tablewrap")[i]; return document.activeElement === w && getComputedStyle(w).outlineStyle === "solid"; }, i); for (let k = 0; k < 3; k++) await p.keyboard.press("ArrowRight"); await p.waitForTimeout(250); moved.push(on && await p.evaluate(i => document.querySelectorAll("#doc .tablewrap")[i].scrollLeft > 0, i)); await p.evaluate(() => document.getElementById("before").remove()); }
+      check(`HC8 at 320 px each of Help's ${T.length} tables is in a box with its heading's name; each wide one (${wide}) is reached with Tab, shows a ring, and scrolls with the arrow key`, T.length > 0 && wide > 0 && T.every(t => t[0] === "tablewrap" && t[1] === "region" && t[2] === 0 && /^Table: \S/.test(t[3])) && moved.every(Boolean), J([T, moved])); await p.setViewportSize({ width: 1280, height: 800 }); }
     check("no page errors", !errs.length, errs.join(" | "));
   } catch (e) { check("the run", false, e && e.stack); }
   finally { await b.close(); srv.close(); }

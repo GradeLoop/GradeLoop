@@ -4,7 +4,9 @@
 
 **What changed in each release.**
 
-## 1.6, not released
+## 1.6.0, Sunday 3 January 2027
+
+**A homework or a lab can be answered by hand, and grading is easier to follow.** Every exam and assignment folder opens as before. 1.5.2 was never released: its changes, listed below under its own heading, are in 1.6.0.
 
 ### Handwritten assignments
 
@@ -20,16 +22,19 @@
 - **Answers open at a readable size.** The enlarged answer closes with its ×, Escape or the browser's Back.
 - **Done: hand this question back** is also in the Grading status once every answer is graded. If the returns were made before your change, GradeLoop says to make them again.
 - **Return says what is waiting:** how many answers are graded, and which question is not, with who has it.
+- **A press by a screen reader never takes a grade off.** "Clear this grade" does, on every graded answer.
+- **The keys stand above the answers,** and a switch shows only when it has something to change.
+- **An assistant grader's package shows only what grading needs,** and leaves out every answer on the same page as one held for a possible name.
 - **Before you sign,** in the check-in, says in short what GradeLoop is and what VERIFYING.md holds.
 
-## 1.5.2, Wednesday 30 December 2026
+## 1.5.2, not released: its changes are in 1.6.0
 
 **Grading is easier to follow, and every page is checked against the WCAG 2.1 A and AA rules.** Every exam and assignment folder opens as before.
 
 ### Grade
 
 - **A grading status panel on the right:** where you are, one button for the next student and the next question, "Not graded yet" for the question and for the exam or assignment, and "AI unsure" for each question, with a switch to show the unsure answers first. Where am I? is no longer shown on Grade.
-- **A rubric that takes off points:** an answer not graded yet shows full marks and says what to click. "Zero" gives 0 in one click. A hand-back file made in 1.5.2 is added in 1.5.2 or later: an older version reads an answer graded Zero as not graded.
+- **A rubric that takes off points:** an answer not graded yet shows full marks and says what to click. "Zero" gives 0 in one click. A hand-back file made in 1.6.0 is added in 1.6.0 or later: an older version reads an answer graded Zero as not graded.
 - **"How to grade"** is open the first time a question is graded, and folded after.
 - **A question with parts shows its total once,** at the right of its first line, on the printed page, at Publish and in Grade.
 

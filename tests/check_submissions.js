@@ -148,7 +148,7 @@ async function handwritten() {
   check(`W5 each of ${cases.length} planted faults in a handwritten file is held by its own step and no other`, !missed.length, missed);
   check("W6 let in, each goes on and meets no other fault", !leaked.length, leaked);
   const l1 = await hrun(F.hand({ change: p => { p.crops.q03_1.unit_id = null; } }), ["crop"]), l2 = await hrun(F.hand({ on: [["q03"], ["q03"]] }), ["pages"]);
-  check("W7 let in: a page with no part is left out and listed, and no more pages are placed than the unit may have", J(l1.dropped) === J([{ entry: "crops/q03_1.jpg" }]) && l1.unanswered.includes("q03") && l2.answers.q03.images.length === 1, [l1.dropped, l1.unanswered]);
+  check("W7 let in: a page with no part is left out and listed; pages over the number the unit may have are all kept (H1)", J(l1.dropped) === J([{ entry: "crops/q03_1.jpg" }]) && l1.unanswered.includes("q03") && l2.answers.q03.images.length === 2 && !l2.dropped.length, [l1.dropped, l1.unanswered]);
   check("W8 a file of 230 entries is taken when the assignment allows that many pages", await (async () => { const big = { ...HASG, units: HASG.units.map(u => u.id === "q02" ? { ...u, pages: 130 } : u) }, buf = F.hand({ on: Array(110).fill(["q02"]) }), blob = new Blob([buf]), r = await U.checkFile({ name: "x.bsz", size: blob.size, blob: async () => blob }, big, { image }); return !r.held && r.answers.q02.images.length === 110; })());
   const id = await hrun(F.hand({ change: p => { p.crops.q03_1.student_name = "Testfam0"; p.pages[0].email = "x"; } }));
   check("W9 identity keys inside pages and crops are dropped and recorded", !id.held && J(id.dropped.map(d => d.key).sort()) === J(["crops.q03_1.student_name", "pages.0.email"]) && !J(id).includes("Testfam"), id.dropped);

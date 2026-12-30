@@ -36,6 +36,9 @@
   /* the chat assistant's name: red until it is typed, green once it is; the prompt and the reply's button open only then */
   input.who { border:2px solid var(--bad); border-radius:4px; padding:3px 6px; } input.who.named { border-color:var(--ok); }
   .whohint { font-size:13px; font-weight:600; margin-left:6px; color:var(--bad); } .whohint.named { color:var(--ok); }
+  /* an assistant grader's package shows what grading needs, and none of the instructor's ways on (W9) */
+  .inpackage .glsteps, .inpackage #glStepBar, .inpackage #taskStrip, .inpackage #taskNow, .inpackage #totBtn, .inpackage #logBox, .inpackage #glwPanel, .inpackage #glwBtn, .grading #openChange { display:none !important; }
+  #shows { display:flex; flex-wrap:wrap; gap:4px 18px; } #shows.hide { display:none; }
   kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 5px; font-size:13px; }
   .board { width:100%; border-collapse:collapse; margin:10px 0; }
   .board td, .board th { border-bottom:1px solid var(--line); padding:8px; text-align:left; vertical-align:middle; }
@@ -110,7 +113,7 @@
   html.gs-dock { padding-right:290px; } html.gs-dock #zoom { right:290px; }
   body.grading #glStepBar { display:none; }
   .card .cardbad { display:none; margin:6px 0 0; font-weight:600; color:var(--bad); } .card.unsaved .cardbad { display:block; } .card.unsaved .notyet { display:none; }
-  .notyet { margin:6px 0 0; font-weight:600; color:var(--bad); } .card.graded .notyet { display:none; } .card.untouched [id^="sc"] { color:var(--muted) !important; }
+  .notyet { margin:6px 0 0; font-weight:600; color:var(--bad); } .card.graded .notyet { display:none; } .card:not(.graded) .clearg { display:none; } .clearg { margin-left:auto; } .card.untouched [id^="sc"] { color:var(--muted) !important; }
   @media print { #gs, #gsTab { display:none; } html.gs-dock { padding-right:0; } }
 </style>
 </head>
@@ -162,17 +165,16 @@
 
 <section id="v3" data-gl-screen="grade-question" class="hide">
   <details id="howTo" class="box" style="margin-top:0"><summary><b>How to grade</b></summary><p id="howText" style="margin:6px 0 0"></p></details>
-  <p class="lead">Grade every answer to this question.</p>
+  <p id="keyLine"></p>
   <div class="banner"><span id="holdText"></span><button id="handBack">Done: hand this question back</button></div>
   <div id="loading" class="hide"><div class="track"><div class="fill" id="fill"></div><div class="pct" id="pct"></div></div><div class="muted" id="loadText"></div></div>
   <h2 id="qTitle"></h2>
   <div class="qbox" id="qText"></div>
-  <p class="muted"><label id="aiOnL"><input type="checkbox" id="aiOn"> Show AI suggestions (outlined buttons)</label> · <label id="readOnL"><input type="checkbox" id="readOn" checked> Show typed reading</label> · <label><input type="checkbox" id="readFirst" checked> Reading first</label></p>
+  <p class="muted" id="shows"><label id="aiOnL"><input type="checkbox" id="aiOn"> Show AI suggestions (outlined buttons)</label><label id="readOnL"><input type="checkbox" id="readOn" checked> Show typed reading</label><label id="readFirstL"><input type="checkbox" id="readFirst" checked> Typed reading above the handwriting</label></p>
   <div class="youdo hide" data-auto id="aiBar"></div>
   <p class="muted">Size: <button class="small quiet" data-size="1">One per row</button> <button class="small quiet" data-size="2">Two per row</button> <button class="small quiet" data-size="3">Three per row</button> · click an answer twice to see it full screen</p>
   <div class="grid" id="grid"></div>
   <div id="zoom" class="hide" role="dialog" aria-modal="true" aria-label="The full-screen picture"><button type="button" id="zClose" aria-label="Close the full-screen picture">×</button><img id="zimg" alt=""><div id="zcap"></div></div>
-  <p class="muted" style="margin-top:14px"><kbd>←</kbd> <kbd>→</kbd> move between answers · <kbd>1</kbd>–<kbd>9</kbd> apply or remove rubric item 1 to 9 · <kbd>A</kbd> accept the AI suggestion · <kbd>Enter</kbd> next answer</p>
 </section>
 
 <!-- the grading status (E181): on the right of Grade while questions are graded, in place of Where am I? -->
@@ -278,7 +280,7 @@
   <button id="backToBoard" class="quiet">Back to the questions</button>
 </section>
 
-<details><summary>Details</summary><pre id="log"></pre></details>
+<details id="logBox"><summary>Details</summary><pre id="log"></pre></details>
 
 <script src="gl_workspace.js"></script>
 <script src="gl_record_of_use.js"></script>
@@ -492,9 +494,11 @@ async function openFolderNow(h, kind) {
   $("toPlan").classList.toggle("hide", mode !== "instructor");
   document.querySelector("header.top .links a").href = "help.html#" + (mode === "package" ? "for-assistant-graders" : "grade");     // Help opens at the reader's own part (RN4, E103)
   GLW.where({ off: mode === "package" });     // graders working from a package do not get the exam's steps
-  const fixedExam = mode !== "package" && !!examRoot && !!(await GLW.checkin(examRoot));     // an exam with a check-in: no Change (addendum 7, E4)
-  $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Assistant grader package for <b>${esc(me)}</b>` : `Assessment folder: <b>${esc((examRoot || root).name)}</b>`} <span class="muted">(${esc(h.name)})</span></span>${fixedExam ? "" : ` <button class="quiet small" id="openChange">Change</button>`}</div><p id="openMsg" class="err"></p>`;
-  if ($("openChange")) $("openChange").onclick = () => { if (held !== null) { $("openMsg").textContent = "Hand back the question you have checked out first."; return; } show(1); wsBar.then(b => b.reset()); };
+  // the folder's name, once, and no Change while grading (W9): an exam is opened from the board or the first screen; the page's own first screen
+  // comes back by itself when the browser asks again for the folder. A grader with a package has no board: the list of questions opens another
+  document.body.classList.toggle("inpackage", mode === "package");
+  $("openLine").innerHTML = `<div class="glws glws-on"><span>${mode === "package" ? `Assistant grader package for <b>${esc(me)}</b> <span class="muted">(${esc(h.name)})</span>` : `Assessment folder: <b>${esc((examRoot || root).name)}</b>`}</span>${mode === "instructor" ? "" : ` <button class="quiet small" id="openChange">Open another package</button>`}</div>`;
+  if ($("openChange")) $("openChange").onclick = () => { if (held !== null) return; document.body.classList.remove("inpackage"); show(1); wsBar.then(b => b.reset()); };
   await home();
 }
 const home = msg => mode === "instructor" ? plan(msg) : board(msg);
@@ -964,6 +968,8 @@ async function makePackage(who, qs, btn) {
       for (const ex of exams) if (AIQ[q] && inDoubt((AIQ[q].answers || {})[ex])) doubt.push({ q, ex }); }
     // The package carries the cut-out answers to this grader's questions only, never whole booklets: no other question's answers,
     // and none of the answers in doubt, which stay with the instructor.
+    // a page goes whole: an answer on the same page as one in doubt is left out with it, as in what goes to the AI (R7; GLW.pageMates)
+    for (const d of doubt.slice()) for (const k of GLW.pageMates(Q, +d.q.slice(1), d.ex)) if (!doubt.some(x => x.q === qid(k) && x.ex === d.ex)) doubt.push({ q: qid(k), ex: d.ex, mate: true });
     const isDoubt = new Set(doubt.map(d => d.q + "|" + d.ex)), withheld = doubt.filter(d => qs.includes(d.q));
     const region = i => (Q[i].region_id || qid(i)).toLowerCase();
     // the choice as it was made: the words, who and when (E106); with no AI-assisted grading nothing was asked and there is nothing to carry
@@ -1035,7 +1041,7 @@ async function makePackage(who, qs, btn) {
     await plan();
     const wl = withheld.map(w => `${qName(w.q)} ${esc(w.ex)}`).join(", ");
     msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the assessment folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${GLW.count(qs.length, "question")}, no names).` +
-      (withheld.length ? `<div class="youdo"><b>You grade ${GLW.count(withheld.length, "answer")} yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one), so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Put <code>handoff\\${esc(id)}.zip</code> in a folder shared with ${esc(who)} only, in your institution's secure storage (such as Box); a package never goes by email. ${esc(who)} downloads and unzips the package and follows <code>START_HERE.txt</code> inside; the package carries ${esc(who)}'s name.</div>`);
+      (withheld.length ? `<div class="youdo"><b>You grade ${GLW.count(withheld.length, "answer")} yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one)${withheld.some(w => w.mate) ? ", or on the same page as an answer that is" : ""}, so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Put <code>handoff\\${esc(id)}.zip</code> in a folder shared with ${esc(who)} only, in your institution's secure storage (such as Box); a package never goes by email. ${esc(who)} downloads and unzips the package and follows <code>START_HERE.txt</code> inside; the package carries ${esc(who)}'s name.</div>`);
   } catch (e) { msg(`<span class="err">The package was not made: ${esc(e.message || e)}</span>`); log("package failed: " + (e.stack || e)); }
   finally { if (btn) GLW.need(btn, ""); }
 }
@@ -1381,7 +1387,10 @@ function showQ() {
     }
     return x < y ? -1 : 1;
   });
-  { const all = exams.length > 0 && exams.every(ex => ex in typedText); $("readOnL").classList.toggle("hide", all); $("readFirst").closest("label").classList.toggle("hide", all); }      // no reading to show or to put first
+  // a switch shows only when it has something to change in this question (W7); the keys that do something here stand above the answers (W8)
+  { const some = exams.some(ex => sugg(ai[ex])), read = exams.some(ex => !(ex in typedText) && ai[ex] && ai[ex].reading), show = { aiOnL: some, readOnL: read, readFirstL: read && readShown() }, k = Math.min(9, rub.items.length);
+    for (const id in show) $(id).classList.toggle("hide", !show[id]); $("shows").classList.toggle("hide", !some && !read);
+    $("keyLine").innerHTML = ["<kbd>←</kbd> <kbd>→</kbd> move between answers", k > 1 ? `<kbd>1</kbd>–<kbd>${k}</kbd> apply or remove rubric item 1 to ${k}` : k ? "<kbd>1</kbd> apply or remove rubric item 1" : "", some && aiShown() ? "<kbd>A</kbd> accept the AI suggestion" : "", "<kbd>Enter</kbd> next answer"].filter(Boolean).join(" · "); }
   $("qTitle").innerHTML = `${esc(b.name)} <span class="tag">rubric: ${rub.mode === "subtract" ? "start from full marks, subtract" : "start from zero, add"}</span>${aiOld && aiShown() ? ` <span class="tag" style="color:var(--bad)">AI suggestions were made against an earlier version of this rubric; check them, or suggest again in AI assistance</span>` : ""}`;
   const lab = `<span class="lab">${qImg ? "" : sidePts(b)}The question</span>`;
   $("qText").innerHTML = lab + (qImg ? `<img id="qImg" src="${qImg}" alt="The question ${esc(b.name)} as printed" title="Click it to enlarge">` + (b.text ? `<details><summary>show as text</summary>${esc(b.text)}</details>` : "")
@@ -1405,7 +1414,7 @@ function showQ() {
       ${trimmed[ex] && !(ex in typedText) ? `<div class="muted" style="font-size:12px">${trimmed[ex] === "blank" ? "Nothing written in the box, as far as GradeLoop can see." : "Blank space below the writing is not shown."} Double-click the answer to see the whole box.</div>` : ""}
       ${moreBlock(ex)}
       <div class="row"><span class="who">${ex}${aiUnsure(ex) ? ` <span class="unsurelab" data-gl-unsure>AI unsure: check this</span>` : c ? `<span class="chip cat-${c}">AI: ${CATS[c]}</span>` : ""}</span><b id="sc${j}">–</b>&nbsp;/ ${b.points}${aiShown() && sugg(ai[ex]) ? `<span class="v" title="the AI's suggestion: the outlined checkpoints">&nbsp;· AI ${aiScore(ex)}</span>` : ""}</div>
-      <div class="row">${rub.items.map((it, k) => `<button class="small quiet" data-it="${it.id}" title="key ${k + 1}">${k < 9 ? k + 1 + ". " : ""}${md(it.text)} (${fmtPts(+it.pts)})</button>`).join("")}${takesOff(rub) ? `<button class="small quiet" data-it="${ZERO}">Zero</button>` : ""}</div>
+      <div class="row">${rub.items.map((it, k) => `<button class="small quiet" data-it="${it.id}" title="key ${k + 1}">${k < 9 ? k + 1 + ". " : ""}${md(it.text)} (${fmtPts(+it.pts)})</button>`).join("")}${takesOff(rub) ? `<button class="small quiet" data-it="${ZERO}">Zero</button>` : ""}<button class="small quiet clearg" data-clearg aria-label="Clear this grade, ${ex}">Clear this grade</button></div>
       <p class="notyet" data-gl-notyet>${NOTYET()}</p><p class="cardbad">Not saved</p>
       ${aiBlock(ex, j)}
       <div class="row"><input type="text" style="flex:1" placeholder="comment for the student (optional)" aria-label="Comment for the student, ${ex} (optional)" data-cm="${j}" value="${esc(g.comment || "")}"></div></div>`;
@@ -1413,7 +1422,8 @@ function showQ() {
   fitCols(); document.querySelectorAll(".card").forEach(c => c.onclick = () => select(+c.dataset.j));
   document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { const [mx, mk] = (im.dataset.more || "").split("|"); $("zimg").src = (im.dataset.more ? more[mx][+mk].full : cropsFull[im.dataset.ex]) || im.src; zoomOpen(im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name, im); });
   $("grid").classList.toggle("typedq", Object.keys(typedText).length > 0 && readShown());      // wide enough for the two side by side
-  document.querySelectorAll("[data-it]").forEach(btn => btn.onclick = () => toggle(+btn.closest(".card").dataset.j, btn.dataset.it));
+  document.querySelectorAll("[data-it]").forEach(btn => btn.onclick = e => press(btn, e));
+  document.querySelectorAll("[data-clearg]").forEach(btn => btn.onclick = () => { const c = btn.closest(".card"), j = +c.dataset.j; if (!isGraded(exams[j])) return; set(j, []); c.focus({ preventScroll: true }); });
   document.querySelectorAll("[data-cm]").forEach(inp => inp.onchange = () => set(+inp.dataset.cm, undefined, inp.value));
   if (window.renderMathInElement) renderMathInElement($("qText"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
   if (window.renderMathInElement) renderMathInElement($("grid"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }, { left: "\\[", right: "\\]", display: true }], ignoredClasses: ["typedans"], throwOnError: false });
@@ -1565,6 +1575,17 @@ function select(j, scroll = true) {
   const c = $("c" + sel); if (scroll) c.scrollIntoView({ block: "nearest", behavior: "smooth" });
   if (!c.contains(document.activeElement)) c.focus({ preventScroll: true });      // the keys act on the answer that has the focus
 }
+// A press on a rubric item. A screen reader presses the button itself, and the page sees neither a pointer nor a key before it, so it cannot
+// tell Enter from Space (F3b, heard with NVDA on 30 December 2026). Such a press never takes a grade off: on an item that is on it does what
+// Enter does, and goes to the next answer. A mouse, a finger, Space or the item's number take it off, and so does Clear this grade.
+let meant = null;      // the rubric item a pointer went down on, or Space was pressed on, just before
+document.addEventListener("pointerdown", e => { meant = e.target.closest ? e.target.closest("[data-it]") : null; }, true);
+document.addEventListener("keydown", e => { if (e.key === " ") meant = e.target.closest ? e.target.closest("[data-it]") : null; }, true);
+function press(btn, e) {
+  const j = +btn.closest(".card").dataset.j, own = meant === btn; meant = null;
+  if (!own && btn.classList.contains("on")) { e.stopPropagation(); select(j + 1); return gsSay(); }
+  toggle(j, btn.dataset.it);
+}
 // "Nothing worth credit" (none), "Zero" and the other items exclude each other; keys no longer in the rubric (an earlier version's) are dropped
 function toggle(j, id) {
   const g = grades[exams[j]] || { items: [], comment: "" }, live = new Set(rub.items.map(it => it.id));
@@ -1595,7 +1616,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowRight" || e.key === "Enter") { select(sel + 1); e.preventDefault(); }
   else if (e.key === "ArrowLeft") { select(sel - 1); e.preventDefault(); }
   else if (/^[1-9]$/.test(e.key) && rub.items[+e.key - 1]) { toggle(sel, rub.items[+e.key - 1].id); e.preventDefault(); if (e.target.closest("[data-it]")) $("c" + sel).focus({ preventScroll: true }); }
-  else if ((e.key === "a" || e.key === "A") && aiShown()) { accept(sel); select(sel + 1); e.preventDefault(); }
+  else if ((e.key === "a" || e.key === "A") && aiShown() && sugg(ai[exams[sel]])) { accept(sel); select(sel + 1); e.preventDefault(); }
 });
 
 // ---- the rubric: written and approved by the instructor, rubric\qNN.json in the grading folder.
@@ -2033,18 +2054,13 @@ window.addEventListener("popstate", zoomShut);
 document.addEventListener("keydown", e => { if (!zoomed()) return; e.stopImmediatePropagation(); if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); $("zoom").onclick(); } else if (e.key === "Tab") e.preventDefault(); }, true);      // no key grades an answer behind it
 function zcap(t) { $("zcap").textContent = t; $("zoom").setAttribute("aria-label", t); }      // the caption on the screen is the name a screen reader says
 $("zoom").onclick = () => { if (!zoomed()) return; zoomShut(); if (history.state && history.state.glZoom) history.back(); };
-// How many answers in a row (W3): as many as leave the handwriting at least as tall as the text of the page, two at most, until the
-// person chooses. 4 px for each mm of paper: a handwritten line about 4 mm tall is then 16 px. A choice made before 1.6 (a bare number)
-// was made when the answers opened small, and is not carried over.
-const READABLE = 4; let colsMine = 0;
+// How many answers in a row (W3): handwriting opens at one per row, where it is as tall as the text of the page; typed answers at two. The
+// grader's own choice is kept after that. A choice made before 1.6 (a bare number) was made when the answers opened small, and is not carried over.
+let colsMine = 0;
 try { colsMine = +((/^own:([1-3])$/.exec(localStorage.getItem("gl-cols") || "") || [])[1] || 0); } catch (e) { /* not kept */ }
-function fitCols() {
-  const w = $("grid").clientWidth, b = held === null ? null : Q[held]; let n = 2;
-  if (b && w && !hasTyped(b)) n = Math.max(1, Math.min(2, Math.floor((w + 12) / ((b.rect_mm[2] - b.rect_mm[0] + 4) * READABLE + 26 + 12))));
-  document.documentElement.style.setProperty("--cols", colsMine || n);
-}
+function fitCols() { document.documentElement.style.setProperty("--cols", colsMine || (held !== null && hasTyped(Q[held]) ? 2 : 1)); }
 document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { colsMine = +b.dataset.size; try { localStorage.setItem("gl-cols", "own:" + colsMine); } catch (e) { /* not kept */ } fitCols(); });
-new ResizeObserver(fitCols).observe($("grid"));
+fitCols();
 </script>
 <footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 <script src="gl_net.js"></script>
