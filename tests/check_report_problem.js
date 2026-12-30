@@ -55,6 +55,12 @@ const ASK = "Make a bug report? GradeLoop copies a summary with no names, answer
         const g = document.getElementById(open ? "gs" : "gsTab").getBoundingClientRect(); return ["glReport", "glReportBox"].filter(i => { const r = document.getElementById(i).getBoundingClientRect(); return r.right > g.left && r.left < g.right && r.bottom > g.top && r.top < g.bottom; }); }, open); if (o.length) over.push(`${w} ${open}: ${o}`); } }
     check("P5 on Grade, neither the control nor its question covers the Grading status panel or its tab", !over.length, over.join(" | "));
 
+    // E1 (W13): the emblem left of the title on every page, and in the browser's tab; two drawings of one file, light and dark
+    { const no = [], at = new Set(); for (const f of PAGES) { await p.setViewportSize({ width: 1366, height: 768 }); await p.goto(B + f + "?noauto=1"); await p.waitForTimeout(150);
+        const r = await p.evaluate(() => { const w = document.querySelector("header.top .word"), c = getComputedStyle(w, "::before"), i = document.querySelector('link[rel="icon"]'); return { bg: c.backgroundImage, size: [c.width, c.height], x: Math.round(w.getBoundingClientRect().left), y: Math.round(w.getBoundingClientRect().top), left: document.querySelector("header.top").getBoundingClientRect().left, icon: i && i.getAttribute("href"), text: w.textContent }; });
+        at.add([Math.round(r.x - r.left), r.y].join());  if (!/docs\/emblem\.svg/.test(r.bg) || J(r.size) !== J(["30px", "30px"]) || r.icon !== "docs/emblem.svg" || !/^GradeLoop/.test(r.text)) no.push(f + J(r)); }
+      const svg = fs.readFileSync(path.join(ROOT, "docs", "emblem.svg"), "utf8"); check("E1 the emblem stands just left of the title, 30 px, at the same place in every page's header, and is the tab's icon; dark has its own colors and no square", !no.length && at.size === 1 && /prefers-color-scheme:dark/.test(svg) && !/<rect width="512"/.test(svg), [...no, ...at].join(" | ")); }
+
     // L1: skipped steps
     await p.setViewportSize({ width: 1366, height: 900 }); const L = await p.evaluate(() => { const S = { name: "invented_exam", items: [{ id: "names", done: false }, { id: "reader", done: false, optional: true }, { id: "grade", done: true }, { id: "return", done: false }] }, out = [];
       for (const [mode, w] of [["step", 760], ["board", 1060]]) { const d = document.createElement("div"); d.className = "loop loop-" + mode; d.style.width = w + "px"; d.innerHTML = GLW.loopSVG({ mode, S, page: mode === "step" ? "return" : undefined }); document.body.prepend(d);

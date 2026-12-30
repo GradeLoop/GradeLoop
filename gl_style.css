@@ -9,6 +9,7 @@ body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Aria
    an exam is open. It stays at the top of the window. */
 header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:18px 0 12px; border-bottom:4px solid var(--gold); margin:0 0 14px; position:sticky; top:0; z-index:800; background:var(--bg); }
 header.top .word { font-size:22px; font-weight:800; color:var(--accent); letter-spacing:-.01em; margin:0; }
+header.top .word::before { content:""; display:inline-block; height:30px; width:30px; margin:-4px 8px -4px 0; vertical-align:-7px; background:url("docs/emblem.svg") center / contain no-repeat; }      /* W13: the emblem, drawn by the style alone, so nothing reads it aloud; its own colors in dark (docs/emblem.svg) */
 header.top .links { display:flex; gap:16px; align-items:center; flex-wrap:wrap; } header.top .links a { font-weight:600; }
 /* on this computer, or sending to the AI provider: the words say it, the color repeats it (E186) */
 .net { font-size:14px; font-weight:700; border-radius:12px; padding:2px 10px; background:var(--ok); color:var(--bg); } .net.sending { background:#FFBF00; color:#1d1d1f; }
