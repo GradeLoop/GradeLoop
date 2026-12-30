@@ -1,6 +1,6 @@
 # Try GradeLoop on a demo homework
 
-This folder lets you run the whole route of a homework assignment, with no learning system, no students and no network: publish it, answer it as two students in the Student Submission app, take the files in, check them for names, grade, and return. Everything in it is invented: the homework, the six students and their numbers. **Put no real name, number or photograph of a person into it.** The steps in brackets, such as (B9), are those of the check guide.
+This folder lets you run the whole route of a homework assignment, with no learning system, no students and no network: publish it, answer it as two students in the GradeLoop Student Submission app, take the files in, check them for names, grade, and return. Everything in it is invented: the homework, the six students and their numbers. **Put no real name, number or photograph of a person into it.** The steps in brackets, such as (B9), are those of the check guide.
 
 ## What is here
 
@@ -10,7 +10,7 @@ This folder lets you run the whole route of a homework assignment, with no learn
 | `classlist` | A stand-in for the gradebook export of a learning system such as Canvas: six invented students and an empty column for this homework |
 | `pictures` | Three drawings made by a program, to hand in as pictures. Pictures of your own work too, as JPG or PNG |
 | `handed_in` | Six empty folders, `student1` to `student6`, for the files you make |
-| `another_assignment.bsz` | A file made in the Student Submission app for another invented assignment |
+| `another_assignment.bsz` | A file made in the GradeLoop Student Submission app for another invented assignment |
 
 The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30 words; 2(a) typed and up to 2 pictures; 2(b) one picture.
 
@@ -32,7 +32,7 @@ The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30
    ```
 
    Below, **the copy** is `Documents\DEMO101_homework`. GradeLoop writes in `Documents\GradeLoop demo`.
-3. Open the Student Submission app in its own tab, `https://bridgesuite.github.io/GradeBridge-Student-Submission/`, and leave the tab open. You can now switch the network off, and leave it off to the end.
+3. Open the GradeLoop Student Submission app in its own tab, `https://bridgesuite.github.io/GradeBridge-Student-Submission/`, and leave the tab open. You can now switch the network off, and leave it off to the end.
 
 ## 1. Set up the homework and publish it (B9)
 

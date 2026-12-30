@@ -46,7 +46,7 @@ def main(argv):
         if len(files) > 1:
             stop("handed_in/student%d holds %d files (%s). Leave one." % (n, len(files), ", ".join(files)))
         if files and not files[0].lower().endswith(".bsz"):
-            stop("handed_in/student%d holds %s, not a file from the Student Submission app (.bsz)." % (n, files[0]))
+            stop("handed_in/student%d holds %s, not a file from the GradeLoop Student Submission app (.bsz)." % (n, files[0]))
         # Canvas's own form: the name in small letters with nothing between, the student's number, the upload's number, the file
         rows.append((n, name, files and (os.path.join(here, files[0]),
                                          "%s_%s_%d_%s" % (re.sub(r"[^a-z0-9]", "", name.lower()), number, 5000 + n, files[0]))))

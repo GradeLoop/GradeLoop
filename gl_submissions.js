@@ -5,7 +5,7 @@
 //   checkFile      one student's file, checked in the format's order; the first check that fails holds it
 //   sortOut        which file counts for each student, against what was taken in before
 //   drawNumber     a booklet number at random, so nothing in it says who the student is
-//   splitMath      what is mathematics in a typed answer: the Student Submission app's own rule
+//   splitMath      what is mathematics in a typed answer: the GradeLoop Student Submission app's own rule
 // Every result is a code and a place (an entry, a unit, a key), never a value a student wrote and never a sentence: the
 // page has the words. Runs in a browser (window.GLU) and in Node (module.exports), unchanged.
 "use strict";
@@ -378,7 +378,7 @@ Please hand it in again in Canvas by ${or(v.by, "date and time")}, using the sam
 
 As a reminder, here is how to hand it in:
 
-1. In the Student Submission app, open the file for ${v.assignment} (not another assignment's) and check your answers are there.
+1. In the GradeLoop Student Submission app, open the file for ${v.assignment} (not another assignment's) and check your answers are there.
 2. Press Download. The app saves a file whose name ends in .bsz.
 3. In Canvas, open ${v.assignment} and upload that .bsz file.
 

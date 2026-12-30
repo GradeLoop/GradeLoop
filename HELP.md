@@ -13,7 +13,7 @@ This Help is written for **the instructor**: the person who runs the assessment 
 GradeLoop is open-source software that helps instructors grade exams and assignments, on their own computer. The loop in its name is the whole round trip: GradeLoop takes an assessment, an exam or an assignment (a homework or a lab), from the questions you write to the graded work your students get back. GradeLoop does the busy work around grading, such as typesetting, sorting pages to each student and question, returning the graded work and preparing grades for your learning management system; the grading is yours, and you decide every score. AI assistance is there if you want it, and only if you turn it on.
 
 - **An exam** is printed, answered by hand on paper, and scanned.
-- **An assignment** is published as one file. Students open that file in the **Student Submission app**, a web page where they type their answers and add images, and hand in through your learning management system.
+- **An assignment** is published as one file. Students open that file in the **GradeLoop Student Submission app**, a web page where they type their answers and add images, and hand in through your learning management system.
 
 Handwritten answer sheets for assignments come in a later release.
 
@@ -133,7 +133,7 @@ The steps fall into four stages, and the rest of this Help follows them:
 **For an assignment,** in order:
 
 1. Check-in
-2. Bring in your assignment and Publish: approve the solutions and rubrics, choose who grades, make the file students open in the Student Submission app
+2. Bring in your assignment and Publish: approve the solutions and rubrics, choose who grades, make the file students open in the GradeLoop Student Submission app
 3. Hand in: students hand in through your learning management system
 4. Take in student files
 5. Check for names (only with AI assistance)
@@ -258,12 +258,12 @@ Once the print file is made, the exam is frozen. Only a question's rubric can st
 
 An assignment goes through the same check-in and the same **Bring in** as an exam. Publish then takes the place of printing; Hand in and Take in student files, in Stage 3, take the place of exam day and Sort and match.
 
-Publish makes the one file every student opens in the Student Submission app. The file holds the questions and figures. Your solutions and rubric are not in the file; they stay on your computer.
+Publish makes the one file every student opens in the GradeLoop Student Submission app. The file holds the questions and figures. Your solutions and rubric are not in the file; they stay on your computer.
 
 1. Look over the questions as shown, then press **Publish the student file**.
 2. GradeLoop saves the file in the assessment folder's `publish` folder. The file's name ends in `_OPEN_IN_APP.json`.
 3. In Canvas, allow **File Uploads** for the assignment, and **leave anonymous grading off**. With anonymous grading on, the files students hand in carry no student numbers, and GradeLoop cannot match a file to a student.
-4. Upload the student file to the assignment in Canvas, and tell students to open the file in the Student Submission app.
+4. Upload the student file to the assignment in Canvas, and tell students to open the file in the GradeLoop Student Submission app.
 
 GradeLoop puts nothing in Canvas for you. If you change an answer unit after publishing, publish again and replace the file in Canvas. Students who opened the earlier file can still hand in, and GradeLoop records which version each student used. To change the words of a question, correct your prepared folder and set it up as a new assignment. Once student files are taken in, GradeLoop refuses to publish a change that would move the answers on the page.
 
@@ -306,7 +306,7 @@ An exam kept for the instructor is graded with the others, but not returned unti
 
 ### Hand in
 
-This part happens outside GradeLoop. Each student opens the file in the Student Submission app, answers, downloads one file whose name ends in `.bsz`, and uploads that file to the assignment in Canvas.
+This part happens outside GradeLoop. Each student opens the file in the GradeLoop Student Submission app, answers, downloads one file whose name ends in `.bsz`, and uploads that file to the assignment in Canvas.
 
 After the due date, download two things from Canvas:
 

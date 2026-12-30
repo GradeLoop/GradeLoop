@@ -10,7 +10,7 @@
 
 ### Handwritten assignments
 
-- **A homework or a lab can be answered by hand.** Students write on the answer page and photograph it in the Student Submission app. In the questions file, tag a part `[handwritten]`, or `[handwritten, up to 3 pages]`.
+- **A homework or a lab can be answered by hand.** Students write on the answer page and photograph it in the GradeLoop Student Submission app. In the questions file, tag a part `[handwritten]`, or `[handwritten, up to 3 pages]`.
 - **You set how many pages each part may have, and which parts of a problem share a page,** when you bring in the assignment.
 - **Take in student files checks each handwritten file** and holds one with a page that has no part, too many pages, or a page under parts that do not share one.
 - **Grade shows each page,** and says when a page also holds other parts.
@@ -70,14 +70,14 @@
 
 ## 1.5, Monday 28 December 2026
 
-**Homework and labs, and the corrections from André Knoesen's walks of 26 and 27 December.** Release 1.5 adds the assignment route: a homework or a lab published to students, handed in through the Student Submission app, taken in, graded and returned. Exams work as in 1.4.2, with the corrections below.
+**Homework and labs, and the corrections from André Knoesen's walks of 26 and 27 December.** Release 1.5 adds the assignment route: a homework or a lab published to students, handed in through the GradeLoop Student Submission app, taken in, graded and returned. Exams work as in 1.4.2, with the corrections below.
 
 Take 1.5 between terms.
 
 ### Homework and labs
 
 - **A homework or a lab comes in only as a prepared folder (E163),** chosen once, at the check-in. Its course, term, title and due date come from the file; the due date can be changed on the board.
-- **Publish makes the one file students open in the Student Submission app.** Students hand in one submission file each; no paper, no scans and no booklets.
+- **Publish makes the one file students open in the GradeLoop Student Submission app.** Students hand in one submission file each; no paper, no scans and no booklets.
 - **Take in student files** checks each submission in order (its format, its assignment, and each typed answer against its own fingerprint), matches each file to a student by the Canvas download and the class list, and holds any file it cannot place. A person lets a held file in, or keeps it out, with a reason picked from a list; Undo is there, and the students who must hand in again are listed, with an email ready for each.
 - **The submission PII check cannot be switched off for typed work (E155),** and each typed answer is also compared with the class list, on the instructor's computer. A typed answer with a label that points to a person, such as "Name:" or "Partner", is held (E156).
 - **A homework or a lab that asks a student for a name, a partner, a student ID, an email (E157), a phone number, an address or a date of birth (E160) cannot be published.**

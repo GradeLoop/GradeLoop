@@ -62,7 +62,7 @@
     "5b": "Images: a whole number from {range}.",
     "5f": "Pages: a whole number from {range}.",
     "5g": "Only parts of the same problem can share a page.",
-    "5c": "{units}: two dollar signs on one line are read as math in the Student Submission app. Write \"USD 5\" or \"5 dollars\" instead of \"$5\".",
+    "5c": "{units}: two dollar signs on one line are read as math in the GradeLoop Student Submission app. Write \"USD 5\" or \"5 dollars\" instead of \"$5\".",
     "5d": "{units}: students see this table as typed text, not as a table. If the layout matters, give the table as a figure.",
     "5e": "An assignment takes at most 8 images in all, and at most 5 for one answer unit.",
     "8": "{name}: an image is graded by people only in this release." };

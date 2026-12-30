@@ -6,7 +6,7 @@
 
 GradeLoop lays out, prints or publishes, takes in and grades an exam or an assignment. It does not write it. It reads the content from one folder of plain files, in the form described here, the same form for every kind of work; you say in the check-in which kind it is. Before it does anything with the folder, GradeLoop checks the whole folder against this specification and tells you plainly what, if anything, to fix.
 
-An **exam** is printed, answered by hand in class, and scanned in. An **assignment** (homework or lab) is published to students, who answer in the Student Submission app and hand in through your learning system.
+An **exam** is printed, answered by hand in class, and scanned in. An **assignment** (homework or lab) is published to students, who answer in the GradeLoop Student Submission app and hand in through your learning system.
 
 **Terms.**
 - *Markdown:* plain text with a few marks for headings and lists; any text editor opens it. Files end in `.md`.

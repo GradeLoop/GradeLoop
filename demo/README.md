@@ -1,6 +1,6 @@
 # Try GradeLoop on a demo exam
 
-**For a homework or lab,** answered in the Student Submission app, see [DEMO101_homework/README.md](DEMO101_homework/README.md). This page is about the exam.
+**For a homework or lab,** answered in the GradeLoop Student Submission app, see [DEMO101_homework/README.md](DEMO101_homework/README.md). This page is about the exam.
 
 This folder lets you run GradeLoop from Sort and match to returned grades without printing or scanning anything. Everything in it is invented: the exam, the twelve students, their ID numbers and their answers. Every scanned page is stamped "SYNTHETIC TEST PAGE: NO REAL STUDENT".
 

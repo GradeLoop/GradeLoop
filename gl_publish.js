@@ -1,6 +1,6 @@
 // GradeLoop: Publish, what an assignment's Typeset ends with in place of a print file (docs/ASSIGNMENT_ROUTE_INTERFACE.md,
 // sections 1 and 2; rulings E133, E139, E140). Two things are made from the approved version, and nothing else:
-//   studentPackage: the one file students open in the Student Submission app. It holds only what a student may see, and is
+//   studentPackage: the one file students open in the GradeLoop Student Submission app. It holds only what a student may see, and is
 //     built from the closed lists of keys below, never by copying the record and taking things out.
 //   examJson: exam\exam.json, the layout the intake of submissions fills: one page a piece, every page the same size.
 //

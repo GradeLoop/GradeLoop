@@ -76,7 +76,7 @@
   // the intake of an assignment has a page and a sentence of its own, too
   const stepOf = (S, id) => !(S && S.work && (WORK_STEP[id] || id === "scan")) ? STEP[id] : { ...STEP[id], ...WORK_STEP[id], ...(id === "scan" ? { page: PAGES.subs, needs: SUBS_LINE } : {}) };
   // The steps on an exam's path, in order, from its services (checkin.json) and whether Look for names in answers is on.
-  // homework or a lab from a prepared folder: published for the Student Submission app, never printed or scanned (E133). One
+  // homework or a lab from a prepared folder: published for the GradeLoop Student Submission app, never printed or scanned (E133). One
   // made with Author stays on paper, as in 1.4.2. Before the check-in asks how it comes in, it counts as published.
   const isOnline = c => !!(c && c.exam && c.exam.kind && c.exam.kind !== "exam" && c.exam.source !== "author" && "source" in c.exam);
   // AI off (E167): no AI provider is used for this exam or assignment, whichever answer of the check-in said so (the switch under Grade,
@@ -169,7 +169,7 @@
     return: "Names join the grades again: one graded PDF per student, and the grades file for your learning system." };
   const LOOP_WORK_HOVER = {
     author: "Your assignment becomes one student file. Your chat assistant writes out the questions; you check them, approve them, then publish the student file.",
-    examday: "Students open the student file in the Student Submission app and each hand in one file through Canvas.",
+    examday: "Students open the student file in the GradeLoop Student Submission app and each hand in one file through Canvas.",
     scan: "GradeLoop checks each student file, keeps names apart, and lays out the answers by number for grading." };
   const doneLine = S => S && S.work ? "This assignment is finished." : "This exam is finished.";
   function loopSVG(o = {}) {
