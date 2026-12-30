@@ -20,7 +20,7 @@
 
 - **Every answer not graded yet looks not graded,** and the one you are on has an outline.
 - **Answers open at a readable size.** The enlarged answer closes with its ×, Escape or the browser's Back.
-- **Done: hand this question back** is also in the Grading status once every answer is graded. If the returns were made before your change, GradeLoop says to make them again.
+- **Done: hand this question back** has moved to the Grading status, which stays in view. If the returns were made before your change, GradeLoop says to make them again.
 - **Return says what is waiting:** how many answers are graded, and which question is not, with who has it.
 - **A press by a screen reader never takes a grade off.** "Clear this grade" does, on every graded answer.
 - **The keys stand above the answers,** and a switch shows only when it has something to change.

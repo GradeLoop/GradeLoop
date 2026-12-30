@@ -120,8 +120,8 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     for (let j = 0; j < 3; j++) await p.click(`#c${j} [data-it="none"]`); await p.click("#gsNext"); await until(() => held === 2 && !!document.getElementById("c2")); await until(() => document.getElementById("gsLeftQ").textContent === "Not graded yet: 3");
     const a0 = await card(0); check("GS4e a rubric that adds: no Zero, a dash until graded, and no AI unsure count", !a0.zero && a0.score === "–" && await txt("gsUnsQ") === "" && !a0.green, J(a0));
     for (let j = 0; j < 3; j++) await p.click(`#c${j} [data-it="i1"]`);
-    check("GS6d everything graded: All graded, and the button is Done", await txt("gsLeftA") === "All graded" && await txt("gsNext") === "Done: hand this question back", await txt("gs"));
-    await p.click("#gsNext"); await until(vis, "v2"); wh.push(await noWhere());
+    check("GS6d everything graded: All graded, and the button is Done", await txt("gsLeftA") === "All graded" && !(await p.isVisible("#gsNext")) && await p.evaluate(() => document.getElementById("handBack").classList.contains("need")), await txt("gs"));
+    await p.click("#handBack"); await until(vis, "v2"); wh.push(await noWhere());
     await p.click("#gsFold"); const f1 = await p.evaluate(() => [document.getElementById("gs").classList.contains("hide"), !document.getElementById("gsTab").classList.contains("hide")]); await open(); await p.click("#toGrade"); await until(vis, "v2"); const f2 = await p.evaluate(() => document.getElementById("gs").classList.contains("hide")); await p.click("#gsTab"); const f3 = await p.evaluate(() => !document.getElementById("gs").classList.contains("hide"));
     check("GS2 no Where am I? on Grade; the grading status folds to its tab, stays folded, and opens again", wh.every(Boolean) && f1.every(Boolean) && f2 && f3, J([wh, f1, f2, f3]));
     check("GS10 nothing sent while grading, and the AI's files unchanged", !away.length && await aiFile() === before, J(away));
