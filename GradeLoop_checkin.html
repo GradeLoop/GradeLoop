@@ -162,7 +162,7 @@
   <!-- Item 8 (coordinator, 27 December 2026, way A): a homework's or a lab's folder is chosen here, once. Its details fill the fields below,
        which are not shown before; Bring in opens the same folder. -->
   <div class="box hide" id="prepBox">
-    <button type="button" id="bPrepared" data-req="prepared">Choose your prepared folder</button> <span id="prepName"></span>
+    <button type="button" id="bPrepared" data-req="prepared">Choose your prepared folder</button> <span id="prepName" style="margin-left:12px"></span>
     <p class="muted">Go into the folder, then press <b>Select Folder</b>. GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
     <p class="muted">No folder yet? <a href="help.html?doc=prompts/stage1/PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>.</p>
     <p class="err hide" id="prepMsg" role="alert"></p>
@@ -509,7 +509,7 @@ function refresh() {
   if (view === "grading") GLC.fillDefaults(C);
   // the prepared folder first (item 8): a new homework or lab; registered, its fields are there as before
   const asksFolder = !dir && GLC.isWork(C) && !C.services.format_only; ui.folderFirst = asksFolder && !ui.prepared;
-  $("prepBox").classList.toggle("hide", !asksFolder); $("fromFile").classList.toggle("hide", ui.folderFirst); setText($("prepName"), ui.prepared ? ui.prepared.name : "");
+  $("prepBox").classList.toggle("hide", !asksFolder); $("fromFile").classList.toggle("hide", ui.folderFirst); setText($("prepName"), ui.prepared ? "Folder: " + ui.prepared.name : "");
   chatOptions($("g_sol"), [[GLC.ME, "I write them"]], C.grading.solutions_by);
   chatOptions($("g_rub"), [[GLC.EARLIER, "From an earlier exam"], [GLC.ME, "I write them"]], C.grading.rubric_items_by);
   const svc = C.grading.ai.service, tested = GLC.MODELS[svc];
