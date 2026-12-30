@@ -1241,6 +1241,7 @@ async function checkout(i, then = openQ) {
 // ---- 3 grading one question
 // F13: loading a question's answers takes a while, and Done can be pressed meanwhile. Each opening has its number; one that was
 // handed back, or followed by another, stops at its next step and changes nothing more: not the page, the claim or the results file.
+const clearCards = () => { crops = {}; more = {}; typedText = {}; grades = {}; $("grid").innerHTML = ""; $("holdText").textContent = ""; };
 let opening = 0, openFor = null;     // openFor: the question being opened or open for grading; null once handed back
 async function openQ(i) {
   const my = ++opening, gone = () => my !== opening; openFor = i;
@@ -1248,7 +1249,9 @@ async function openQ(i) {
   const rubNow = await readRubric(root, i); if (gone()) return;
   rub = rubNow;
   if (!rub || rub.status !== "approved") { await dropClaim(i); return board(`<span class="err">${esc(Q[i].name)} has no approved rubric yet.</span>`); }
-  held = i; show(3); $("claimMsg").textContent = "";
+  // the answers of the question before are gone from the screen before this one opens. While they stood there, a score pressed on one of
+  // them was still taken, after its question had been handed back
+  clearCards(); held = i; show(3); $("claimMsg").textContent = "";
   clearInterval(beatTimer);
   const mine = (await claims()).find(c => c.q === qid(i) && c.grader === me);
   const since = mine ? mine.since : new Date().toISOString();
@@ -1258,7 +1261,7 @@ async function openQ(i) {
   beatTimer = setInterval(() => writeClaim(i, since).catch(e => log("could not renew the checkout: " + e.message)), BEAT);
   $("holdText").innerHTML = `You have <b>${esc(Q[i].name)}</b>. No one else can open it until you hand it back. Every grade is saved as you go.` + keptNote(i);
   // cut out this question's answers only
-  const b = Q[i]; crops = {}; more = {}; typedText = {};
+  const b = Q[i];
   const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule; null for a box on a page with a name, ID or signature
   $("loading").classList.remove("hide"); $("grid").innerHTML = "";
   if (hasTyped(b)) for (const ex of exams) { const t = await typedOfExam(ex); if (gone()) return; if (t && typeof t[b.unit_id] === "string") typedText[ex] = t[b.unit_id]; }
@@ -1567,18 +1570,20 @@ async function set(j, items, comment, quiet, how = "by_hand") {
   grades[ex] = g;
   const sc = rubScore(rub, g.items);
   marks();          // the button turns green at once; the line is written behind it, in order (a slow disk must not make a click look lost)
+  if (!quiet && items !== undefined) $("gsSay").textContent = `${ex}: ${sc == null ? "not graded" : `${sc} of ${+b.points}`}`;      // a screen reader says the score as it changes (F4)
   if (!quiet) aiBar();   // the bar's count follows every grade (W1)
   const a = ai[ex], key = x => x.filter(id => id !== "none").sort().join(" "), differs = sugg(a) && !unsure(a) ? (key(g.items) === key(a.met) ? "no" : "yes") : "";
   await append([ex, held, sc ?? "", b.points, csvq(g.comment || ""), csvq(me), new Date().toISOString(), g.items.join(" "), how, differs].join(",") + "\n");
 }
 document.addEventListener("keydown", e => {
   if ($("v3").classList.contains("hide") || (e.target.tagName === "INPUT" && e.target.type !== "checkbox") || !Object.keys(crops).length) return;
-  // the keys act only while an answer has the focus (WCAG 2.1.4), and never take Enter from a button or a link (2.1.1)
-  const at = e.target.closest(".card, #gs"); if (e.ctrlKey || e.metaKey || e.altKey || (e.target !== document.body && !at) || (e.key === "Enter" && e.target.closest("button, a, summary, img"))) return;
+  // the keys act only while an answer has the focus (WCAG 2.1.4), and never take Enter from a button or a link (2.1.1). A rubric button is
+  // pressed with Space or its number: Enter goes to the next answer there too, so it never undoes the grade just given (F3)
+  const at = e.target.closest(".card, #gs"); if (e.ctrlKey || e.metaKey || e.altKey || (e.target !== document.body && !at) || (e.key === "Enter" && e.target.closest("button:not([data-it]), a, summary, img"))) return;
   if (/^[1-9aA]$/.test(e.key) && !e.target.closest(".card")) return;
   if (e.key === "ArrowRight" || e.key === "Enter") { select(sel + 1); e.preventDefault(); }
   else if (e.key === "ArrowLeft") { select(sel - 1); e.preventDefault(); }
-  else if (/^[1-9]$/.test(e.key) && rub.items[+e.key - 1]) { toggle(sel, rub.items[+e.key - 1].id); e.preventDefault(); }
+  else if (/^[1-9]$/.test(e.key) && rub.items[+e.key - 1]) { toggle(sel, rub.items[+e.key - 1].id); e.preventDefault(); if (e.target.closest("[data-it]")) $("c" + sel).focus({ preventScroll: true }); }
   else if ((e.key === "a" || e.key === "A") && aiShown()) { accept(sel); select(sel + 1); e.preventDefault(); }
 });
 
@@ -1974,7 +1979,7 @@ $("handBack").onclick = async () => {
   await writing; if (LEFT.has(i)) await (writing = writing.then(() => writeLines(i)).then(() => { UNSAVED.drop(i); gsBad(""); }, e => gsBad(e)));      // one more try before the question is let go
   if (LEFT.has(i)) { openFor = i; return; }      // not saved: the question and its grades stay on the screen, and the page says why
   clearInterval(beatTimer); await dropClaim(i);
-  log(`${name}: handed back`); held = null; crops = {};
+  log(`${name}: handed back`); held = null; clearCards();
   board(`<span class="ok">${esc(name)} handed back; your grades are saved.</span>`);
 };
 window.addEventListener("beforeunload", e => { if (held !== null) { e.preventDefault(); e.returnValue = ""; } });   // a checked-out question, for grading or its rubric
