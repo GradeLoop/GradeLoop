@@ -16,7 +16,7 @@
   const TYPED_FP = /\.answer$/;                 // a typed answer's name in the list of fingerprints
   const IMAGE = /^(.+)_image_([1-9]\d*)\.jpg$/;                      // an image's entry: its unit and its number
   // the answer pages students may write on, and each one's layout: a page of any other pair is held (step 6a)
-  const ANSWER_PAGES = { GBGEN1: "5F0B10BC" };                       // GBGEN2 is added when its layout is fixed
+  const ANSWER_PAGES = { GBGEN1: "5F0B10BC", GBGEN2: "0019F273" };
   const CROP = /^crops\/[^/]+\.jpg$/;                                // the picture of one page of one handwritten answer
   // The checks, in order. Step 5 holds nothing: it drops and records.
   const STEPS = [["0", "student"], ["1a", "ending"], ["1b", "payload"], ["2", "format"], ["3", "assignment"], ["4", "files"], ["6", "unit"], ["6", "crop"], ["6+", "picture"], ["6+", "piece"], ["6+", "length"], ["6a", "template"], ["6b", "shared"], ["6c", "pages"]];
