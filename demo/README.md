@@ -8,7 +8,7 @@ This folder lets you run GradeLoop from Sort and match to returned grades withou
 
 | Folder | What it is |
 |---|---|
-| `DEMO101_exam` | An exam folder exactly as GradeLoop Print leaves it, plus what an instructor adds after the exam: the class list in `classlist` and the scanner's two PDFs in `scans` |
+| `DEMO101_exam` | An assessment folder exactly as GradeLoop Print leaves it, plus what an instructor adds after the exam: the class list in `classlist` and the scanner's two PDFs in `scans` |
 | `DEMO101_homework` | The demo homework, with its own README |
 | `DEMO101_rubrics` | The demo exam's approved rubrics, a second copy; the demo already has them |
 | `how_it_was_made` | Who wrote which booklet, to check GradeLoop's work. The scans were made by printing the demo exam to PDF, writing invented answers onto its pages as images, and saving them as 300 dpi grayscale PDF; every page is stamped "SYNTHETIC TEST PAGE: NO REAL STUDENT" |
@@ -31,7 +31,7 @@ mkdir -p ~/Documents/"GradeLoop exams"
 cp -R demo/DEMO101_exam ~/Documents/"GradeLoop exams"/DEMO101_exam
 ```
 
-`Documents\GradeLoop exams\DEMO101_exam` is the **exam folder**. GradeLoop makes every folder inside it, and every step's page opens it with one button, **Open DEMO101_exam**.
+`Documents\GradeLoop exams\DEMO101_exam` is the **assessment folder**. GradeLoop makes every folder inside it, and every step's page opens it with one button, **Open DEMO101_exam**.
 
 Do not run Print on the demo folder: Print would make new booklets, and the scans would no longer match them.
 
@@ -39,7 +39,7 @@ Do not run Print on the demo folder: Print would make new booklets, and the scan
 
 **The door, Your exams and the board.** GradeLoop's first screen, the door, asks for the folder that holds your exams: press **Yes: open it** and choose `Documents\GradeLoop exams`. **Your exams** opens. The demo exam was made before the check-in, so it is under **Exams made before the check-in**: open that and press **DEMO101_exam**. Its board opens: the exam's steps, what is done, **You are here**, and **Continue**, which opens the next step's page on this exam. The board, and the **Where am I?** button on every step's page, show where the demo exam stands at any point; come back to the board and press **Continue** after each step below.
 
-**Sort and match.** Press **Continue** (the first time, a page may instead offer **Choose the exam folder**: choose `Documents\GradeLoop exams\DEMO101_exam`). The demo's class list is a Canvas gradebook export, so the first time Sort and match shows **Make the class list from your learning system's export**, with Canvas chosen: press **Make the class list**. It writes `classlist\classlist.csv`, and the checklist turns green. Press **Start**. Reading takes a few minutes. Then GradeLoop asks you three things:
+**Sort and match.** Press **Continue** (the first time, a page may instead offer **Choose the assessment folder**: choose `Documents\GradeLoop exams\DEMO101_exam`). The demo's class list is a Canvas gradebook export, so the first time Sort and match shows **Make the class list from your learning system's export**, with Canvas chosen: press **Make the class list**. It writes `classlist\classlist.csv`, and the checklist turns green. Press **Start**. Reading takes a few minutes. Then GradeLoop asks you three things:
 
 - Exam 004 is missing its last page. Carry on: the returned exam gets a page saying so.
 - Booklets 011 and 012 are unused. Leave both ticked and press **Void all ticked**.
@@ -47,8 +47,8 @@ Do not run Print on the demo folder: Print would make new booklets, and the scan
 
 Check your calls, then press **Confirm these calls and write**. Then choose where the exam is graded:
 
-- **In Gradescope:** GradeLoop makes one PDF per student with a cover page, ready to upload, in the exam folder's `gradescope`. You can look at them without uploading anything.
-- **In GradeLoop:** press **Make the grading folder**. GradeLoop makes it inside the exam folder, as `grading`. The rest of this run grades in GradeLoop.
+- **In Gradescope:** GradeLoop makes one PDF per student with a cover page, ready to upload, in the assessment folder's `gradescope`. You can look at them without uploading anything.
+- **In GradeLoop:** press **Make the grading folder**. GradeLoop makes it inside the assessment folder, as `grading`. The rest of this run grades in GradeLoop.
 
 What you should see: 9 booklets matched by their bubbled numbers. Booklet 002 was fed upside down and booklet 006 has page 2 twice. GradeLoop sorts out both by itself.
 
@@ -71,7 +71,7 @@ What you should see: 9 booklets matched by their bubbled numbers. Booklet 002 wa
 
 ## Checking GradeLoop's work
 
-`how_it_was_made/answer_key_who_wrote_which_booklet_SYNTHETIC.json` gives the ID number of the student who wrote each booklet, and lists the traps built into the scans. Compare it with `identity\matches.csv` in your copy of the exam folder.
+`how_it_was_made/answer_key_who_wrote_which_booklet_SYNTHETIC.json` gives the ID number of the student who wrote each booklet, and lists the traps built into the scans. Compare it with `identity\matches.csv` in your copy of the assessment folder.
 
 ## Starting again
 

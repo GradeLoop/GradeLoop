@@ -1,6 +1,8 @@
 # Instructions: tidy the attached exam folder
 
-GradeLoop stage 1, version 0.17 (29 December 2026). Follow these instructions for the files attached with this one.
+GradeLoop stage 1, version 0.18 (29 December 2026). Follow these instructions for the files attached with this one.
+
+The work attached may be an exam or an assignment (a homework or a lab). Where these instructions say "exam", they mean either.
 
 Attached are the finished files for one exam: the exam as Markdown, its figures as images named after their placeholders, the solutions and the rubric. Tidy them for GradeLoop. Change only what is listed in step 1; do not reword, solve, correct or improve anything else.
 

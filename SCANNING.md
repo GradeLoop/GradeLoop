@@ -11,9 +11,9 @@ Any way of grading paper exams from scans, GradeLoop, Gradescope or any other, d
 GradeLoop does not drive the scanner, and the scanner knows nothing about GradeLoop. Any scanner and any scanning software will do. The only thing the two share is a folder:
 
 - **The scanner** writes PDF files, one per stack, into a folder you choose.
-- **GradeLoop's Sort and match** reads every PDF file in the exam folder's `scans` folder, whatever the files are called and in whatever order they were scanned. It does not look in folders inside `scans`.
+- **GradeLoop's Sort and match** reads every PDF file in the assessment folder's `scans` folder, whatever the files are called and in whatever order they were scanned. It does not look in folders inside `scans`.
 
-So agree on one place before the day. Either set the scanner's output folder to the exam folder's `scans` folder, or let the scanner write to its own folder and move the files into `scans` when scanning is finished. Either way, nothing but this exam's scans goes into `scans`.
+So agree on one place before the day. Either set the scanner's output folder to the assessment folder's `scans` folder, or let the scanner write to its own folder and move the files into `scans` when scanning is finished. Either way, nothing but this exam's scans goes into `scans`.
 
 ## Terms
 
@@ -82,7 +82,7 @@ To check a scan: most scanner software shows the setting for the page on screen 
 
 The scans show each student's name and ID on the front page, so they are student records.
 
-- Save them to a folder on the instructor's computer: the exam folder's `scans` folder, or the scanner's own folder and then `scans` (see [The scanner and GradeLoop are separate](#the-scanner-and-gradeloop-are-separate)). Not to a USB stick, email, Downloads, or a folder that syncs to the cloud (OneDrive, Dropbox, Google Drive, Box).
+- Save them to a folder on the instructor's computer: the assessment folder's `scans` folder, or the scanner's own folder and then `scans` (see [The scanner and GradeLoop are separate](#the-scanner-and-gradeloop-are-separate)). Not to a USB stick, email, Downloads, or a folder that syncs to the cloud (OneDrive, Dropbox, Google Drive, Box).
 - Check where your scanner software saves copies. One of the Ricoh's ready-made "Black and White" jobs also saved a copy where any user of the computer could read it. Set up one job of your own for exams and never use the samples.
 - Name the files after the exam. A scan saved under another exam's name was nearly used as the wrong exam.
 - Keep the paper with you or locked away until it goes back to the instructor's box.
@@ -170,7 +170,7 @@ Almost always the cause is a small ear on the paper: a corner bent or curled at 
 ### 6. Finish
 
 1. Check the number of files: one per stack, plus any stack scanned again.
-2. Move the files into the exam folder's `scans` folder and empty the scanner's output folder. Clear any batches the scanner software has kept.
+2. Move the files into the assessment folder's `scans` folder and empty the scanner's output folder. Clear any batches the scanner software has kept.
 3. Stacks back in the box, in order, with your notes.
 4. Scanner off and unplugged; clean the glass once it has cooled.
 

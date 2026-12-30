@@ -23,7 +23,7 @@
 
   // The pages, by their names in GradeLoop's vocabulary (design v2: "the page names are GradeLoop's vocabulary").
   const PAGE = { which: "Which exam?", services: "Services", persona: "Persona", privacy: "Student privacy", protections: "What the protections do",
-    exam: "Exam Profile", before: "Before Scan in", grading: "Grading Profile", agreement: "the agreement", board: "the board",
+    exam: "Exam Profile", before: "Before Take in", grading: "Grading Profile", agreement: "the agreement", board: "the board",
     format: "Only format an exam", change: "Change a few entries", review: "Review changes" };
 
   const CHATS = ["Claude", "ChatGPT", "Gemini", "Microsoft Copilot", "Other"];
@@ -37,7 +37,7 @@
     ["format", "Format exam for printing", "Your draft becomes GradeLoop's exam pages; you check every question.", []],
     ["print", "Print booklets", "One booklet per student, with QR codes.", ["print"]],
     ["ai_help", "AI help with solutions and rubrics", "Your chat assistants draft; you approve.", ["ai_solutions", "ai_rubrics"]],
-    ["scan_in", "Scan in", "Pages back in their booklets, matched to students.", ["scan_in"]],
+    ["scan_in", "Take in", "Pages back in their booklets, matched to students.", ["scan_in"]],
     ["grade", "Grade", "You decide every score.", ["grade"]],
     ["return", "Return to students", "Graded PDFs and a grades file for your learning system.", ["return"]],
   ];
@@ -70,7 +70,7 @@
   }
   const ticked = (c, key) => { const t = TICKS.find(x => x[0] === key); return key === "format" || (!!t && t[3].every(f => c.services[f])); };
   // The labels Review changes shows for the services' fields
-  const SERVICES = [["print", "Print booklets"], ["ai_solutions", "AI help with solutions"], ["ai_rubrics", "AI help with rubrics"], ["scan_in", "Scan in"],
+  const SERVICES = [["print", "Print booklets"], ["ai_solutions", "AI help with solutions"], ["ai_rubrics", "AI help with rubrics"], ["scan_in", "Take in"],
     ["grade", "Grade"], ["ai_grading", "Grade " + AI_SUGGESTIONS], ["return", "Return to students"]];
   const WHO = ["solved_by", "drafted_by"], OTHER = "other", WHO_CHATS = CHATS.filter(x => x !== "Other");      // G16
   const WHO_WHY = "Say who solved the solutions and who drafted the rubric. Both are needed.";
@@ -770,7 +770,7 @@ My change:
     if (!aiOff(c)) will.push({ text: `Keep a record of use: record_of_use.html in the assessment folder, listing what was sent, to which AI provider, and when.`, page: null });
 
     if (s.scan_in && hw) you.push({ text: `After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder,${ps.on.one_class_list ? "" : " and"} take the submissions in on Take in student files${ps.on.one_class_list ? ", and delete every other copy of the gradebook export" : ""}.`, page: null, step: "scan" });
-    else if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Scan in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
+    else if (s.scan_in) you.push({ text: `Put the scans and the class list in their folders before Take in${ps.on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, page: "before" });
     if (studentWork(c) && ps.on.names_check && !aiOff(c)) you.push({ text: "Install Ollama and qwen2.5vl:7b before Check for names.", page: "privacy" });
     const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c);
     if (solve || draft) you.push({ text: `Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && show.solutionsAsk(c) && g.solutions_by && g.solutions_by !== ME ? `; ${g.solutions_by} solves` : ""}${draft && show.rubricItemsAsk(c) && g.rubric_items_by && g.rubric_items_by !== ME && g.rubric_items_by !== EARLIER ? `, ${g.rubric_items_by} drafts the items` : ""}.`, page: "grading" });

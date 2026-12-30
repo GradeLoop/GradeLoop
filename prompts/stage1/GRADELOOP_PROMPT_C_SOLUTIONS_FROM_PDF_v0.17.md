@@ -1,6 +1,8 @@
 # Instructions: extract the solutions from the attached PDF
 
-GradeLoop stage 1, version 0.16 (19 December 2026). Follow these instructions for the files attached with this one.
+GradeLoop stage 1, version 0.17 (29 December 2026). Follow these instructions for the files attached with this one.
+
+The work attached may be an exam or an assignment (a homework or a lab). Where these instructions say "exam", they mean either.
 
 The attached PDF also contains solutions, and perhaps a rubric or point breakdown. Extract them as a second Markdown file. Read the PDF's text layer (the text that can be selected and copied in the PDF) whenever it has one, and copy from it, not from the page images: reading the images introduces misreadings that are not in the PDF. Use the page images only for figures and for pages with no text layer. Write hexadecimal numbers (0x2000) as code, never as mathematics.
 

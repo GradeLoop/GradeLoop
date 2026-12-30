@@ -1,6 +1,8 @@
 # Instructions: check the attached solutions independently
 
-GradeLoop stage 1, version 0.16 (19 December 2026). Follow these instructions for the files attached with this one.
+GradeLoop stage 1, version 0.17 (29 December 2026). Follow these instructions for the files attached with this one.
+
+The work attached may be an exam or an assignment (a homework or a lab). Where these instructions say "exam", they mean either.
 
 Attached are an exam as a Markdown file, its figures as images named after their placeholders, and a solutions file written by another assistant. Check the solutions independently. Do not edit the solutions file.
 

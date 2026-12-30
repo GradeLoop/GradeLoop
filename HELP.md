@@ -13,7 +13,7 @@ This Help is written for **the instructor**: the person who runs the assessment 
 GradeLoop is open-source software that helps instructors grade exams and assignments, on their own computer. The loop in its name is the whole round trip: GradeLoop takes an assessment, an exam or an assignment (a homework or a lab), from the questions you write to the graded work your students get back. GradeLoop does the busy work around grading, such as typesetting, sorting pages to each student and question, returning the graded work and preparing grades for your learning management system; the grading is yours, and you decide every score. AI assistance is there if you want it, and only if you turn it on.
 
 - **An exam** is printed, answered by hand on paper, and scanned.
-- **An assignment** is published as one file. Students open that file in the **GradeLoop Student Submission app**, a web page where they type their answers and add images, and hand in through your learning management system.
+- **An assignment** is published as one file. Students open that file in the **GradeLoop Student Submission app**, a web page where they type their answers and add images, and hand in through your learning management system. GradeLoop 1.6 reads assignment submissions as Canvas names them in its download.
 
 Handwritten answer sheets for assignments come in a later release.
 
@@ -53,6 +53,10 @@ All of them are written to GradeLoop's input format, `GRADELOOP_INPUT_SPEC_v0.7.
 
 **For any assessment, write your questions any way you like,** by hand, in Word or in LaTeX, and save them as a PDF. You always write the questions. An assignment is answered online, not on paper, so it has additional requirements; see [Preparing an assignment for GradeLoop](prompts/stage1/PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md). If you reuse questions that were not written for GradeLoop, take out instructions like "write your name on each page" or "scan and upload".
 
+**Give every part its points.** GradeLoop stops a folder in which a part has no points.
+
+**Label parts (a), (b), (c), and sub-parts (i), (ii), (iii).** GradeLoop does not read a sub-part labeled (1) or (2).
+
 ### Step 3: Prepare the solutions
 
 **Prepare a solution for every question before students see the questions.** That way you find a wrong or unclear question while it can still be fixed.
@@ -80,13 +84,13 @@ You can also write the files yourself: the input format is a text document that 
 
 This way is a good one if you have not used a chat assistant much, or would just like a hand. The prompts are in `prompts\stage1`, in the GradeLoop folder; the full route, with what to attach to each chat, is in [The AI helper route](prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md), and an assignment follows the same route.
 
-1. **The file with your questions.** Give **the exam prompt** ([`GRADELOOP_PROMPT_A_EXAM`](prompts/stage1/GRADELOOP_PROMPT_A_EXAM_v0.17.md)) and your questions as a PDF to a chat assistant, which copies them word for word into one file. For an assignment, tell the chat assistant to read "exam" as "assignment" throughout. A figure that is handwritten, faint or marked up can be redrawn with **the figure prompt** ([`GRADELOOP_PROMPT_B_FIGURE`](prompts/stage1/GRADELOOP_PROMPT_B_FIGURE_v0.16.md)).
-2. **The solutions file.** Give **the solve prompt** ([`GRADELOOP_PROMPT_D_SOLUTIONS`](prompts/stage1/GRADELOOP_PROMPT_D_SOLUTIONS_v0.16.md)) and that file to one chat assistant, which solves every question. Then give **the check prompt** ([`GRADELOOP_PROMPT_F_CHECK`](prompts/stage1/GRADELOOP_PROMPT_F_CHECK_v0.16.md)) and those solutions to a different chat assistant, which checks every solution. You settle any disagreement. If your PDF already holds the solutions, **the solutions-from-PDF prompt** ([`GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF`](prompts/stage1/GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.16.md)) copies them instead.
-3. **The rubric file.** Once every solution is settled, give **the rubric prompt** ([`GRADELOOP_PROMPT_E_RUBRIC`](prompts/stage1/GRADELOOP_PROMPT_E_RUBRIC_v0.16.md)) and the checked solutions to a chat assistant, which drafts a rubric for each question. You read every rubric.
+1. **The file with your questions.** Give **the exam prompt** ([`GRADELOOP_PROMPT_A_EXAM`](prompts/stage1/GRADELOOP_PROMPT_A_EXAM_v0.17.md)) and your questions as a PDF to a chat assistant, which copies them word for word into one file. For an assignment, give **the assignment prompt** ([`GRADELOOP_PROMPT_A_ASSIGNMENT`](prompts/stage1/GRADELOOP_PROMPT_A_ASSIGNMENT_v0.18.md)) in place of the exam prompt. All the other prompts serve both. A figure that is handwritten, faint or marked up can be redrawn with **the figure prompt** ([`GRADELOOP_PROMPT_B_FIGURE`](prompts/stage1/GRADELOOP_PROMPT_B_FIGURE_v0.17.md)).
+2. **The solutions file.** Give **the solve prompt** ([`GRADELOOP_PROMPT_D_SOLUTIONS`](prompts/stage1/GRADELOOP_PROMPT_D_SOLUTIONS_v0.17.md)) and that file to one chat assistant, which solves every question. Then give **the check prompt** ([`GRADELOOP_PROMPT_F_CHECK`](prompts/stage1/GRADELOOP_PROMPT_F_CHECK_v0.17.md)) and those solutions to a different chat assistant, which checks every solution. You settle any disagreement. If your PDF already holds the solutions, **the solutions-from-PDF prompt** ([`GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF`](prompts/stage1/GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.17.md)) copies them instead.
+3. **The rubric file.** Once every solution is settled, give **the rubric prompt** ([`GRADELOOP_PROMPT_E_RUBRIC`](prompts/stage1/GRADELOOP_PROMPT_E_RUBRIC_v0.17.md)) and the checked solutions to a chat assistant, which drafts a rubric for each question. You read every rubric.
 
 ### Step 5: Pre-check the folder
 
-Way 1 or Way 2 puts your files into GradeLoop's format, and you correct everything there. The pre-check is the final check, by a fresh pair of eyes, before you bring the folder into GradeLoop. It is done before GradeLoop, by your chat assistant, and is its advice only. Give **the tidy prompt** ([`GRADELOOP_PROMPT_G_TIDY`](prompts/stage1/GRADELOOP_PROMPT_G_TIDY_v0.17.md)) and the finished folder's files to a chat assistant, a different one if you used one to prepare them, which removes leftovers from the chats and checks that the questions, the figures, the solutions file and the rubric file agree: the same labels, points that add up, every figure present, the same final answers. Anything the tidy prompt questions is listed for you to decide. GradeLoop makes a check of its own when you bring the folder in.
+Way 1 or Way 2 puts your files into GradeLoop's format, and you correct everything there. The pre-check is the final check, by a fresh pair of eyes, before you bring the folder into GradeLoop. It is done before GradeLoop, by your chat assistant, and is its advice only. Give **the tidy prompt** ([`GRADELOOP_PROMPT_G_TIDY`](prompts/stage1/GRADELOOP_PROMPT_G_TIDY_v0.18.md)) and the finished folder's files to a chat assistant, a different one if you used one to prepare them, which removes leftovers from the chats and checks that the questions, the figures, the solutions file and the rubric file agree: the same labels, points that add up, every figure present, the same final answers. Anything the tidy prompt questions is listed for you to decide. GradeLoop makes a check of its own when you bring the folder in.
 
 **Why two checks.** Each does a different job. The pre-check is a chat assistant's judgment on what the files say: a rubric that mixes the two kinds, a question that asks for a name. Being an AI, it can miss things, so it is advice. GradeLoop's check is code, the same every time, on the rules the files must follow, and it is the one that decides. When the pre-check has done its job, GradeLoop's check usually finds nothing left to fix.
 
@@ -152,17 +156,17 @@ The steps fall into four stages, and the rest of this Help follows them:
 
 **Help,** in the header of every page, opens this page at the step you are on.
 
-### Your exams, your assignments and the board
+### Assessments in GradeLoop, and the board
 
-**GradeLoop's working folder.** GradeLoop's first screen asks where GradeLoop's working folder is, the one folder where GradeLoop keeps its copy of every exam and assignment, for example `Documents\GradeLoop working folder` (Step 6). Press **Yes: open it** to choose an existing folder, or **No: help me make one** to make a new one. The browser then asks to let GradeLoop see the folder: press **Allow**. To use another folder later, press **Change** on Your exams, or **Yes: open a different folder** on GradeLoop's first screen.
+**GradeLoop's working folder.** GradeLoop's first screen asks where GradeLoop's working folder is, the one folder where GradeLoop keeps its copy of every exam and assignment, for example `Documents\GradeLoop working folder` (Step 6). Press **Yes: open it** to choose an existing folder, or **No: help me make one** to make a new one. The browser then asks to let GradeLoop see the folder: press **Allow**. To use another folder later, press **Change** on **Assessments in GradeLoop**, or **Yes: open a different folder** on GradeLoop's first screen.
 
-**Your exams** lists every assessment in that folder, with the step each is at, and an **Open** button for each. **A new exam** starts the check-in, for an assignment too.
+**Assessments in GradeLoop** lists every assessment in that folder, with the step each is at, and an **Open** button for each. **Check in an assessment** starts the check-in, for an exam or an assignment.
 
-**The board** shows the loop of one assessment, what is done and **You are here**. **Continue** opens the next step's page. For an assignment, the board also holds **Due date in Canvas**, which you can set or change at any time; the date is a reminder to you, and changes nothing in Canvas. **Your exams**, at the bottom of the board, goes back to the list.
+**The board** shows the loop of one assessment, what is done and **You are here**. **Continue** opens the next step's page. For an assignment, the board also holds **Due date in Canvas**, which you can set or change at any time; the date is a reminder to you, and changes nothing in Canvas. **Assessments in GradeLoop**, at the bottom of the board, goes back to the list.
 
 ### Coming back to an assessment
 
-Start GradeLoop, open **Your exams** and press **Open** beside the assessment. Each step reads what is already in the assessment folder: nothing done is lost, and nothing is asked twice. Chrome may ask once more for permission to see the folder: press **Allow**.
+Start GradeLoop, open **Assessments in GradeLoop** and press **Open** beside the assessment. Each step reads what is already in the assessment folder: nothing done is lost, and nothing is asked twice. Chrome may ask once more for permission to see the folder: press **Allow**.
 
 ### What every screen tells you
 
@@ -188,9 +192,9 @@ You tell GradeLoop about the assessment, and sign its agreement.
 
 ### Check-in
 
-GradeLoop first asks where GradeLoop's working folder is (Step 6). Once you have pointed GradeLoop to it, you see the screen **Your exams**: every exam and assignment that GradeLoop holds in its working folder, with a button **A new exam** at the top (see Navigation).
+GradeLoop first asks where GradeLoop's working folder is (Step 6). Once you have pointed GradeLoop to it, you see the screen **Assessments in GradeLoop**: every exam and assignment in the working folder, with a button **Check in an assessment** at the top (see Navigation).
 
-Now check in your assessment, which tells GradeLoop about it: press **A new exam** (from release 1.6, **Check in an assessment**). The check-in is a few short pages, ending with an agreement you sign. The first question, **What is it?**, asks what kind of assessment it is: **An exam**, **Homework** or **A lab assignment**. The pages that follow ask only what that kind needs: who you are, student privacy, the details of the assessment, grading, and last the agreement.
+Now check in your assessment: press **Check in an assessment**. The check-in is a few short pages, ending with an agreement you sign. The first question, **What is it?**, asks what kind of assessment it is: **An exam**, **Homework** or **A lab assignment**. The pages that follow ask only what that kind needs: who you are, student privacy, the details of the assessment, grading, and last the agreement.
 
 Each page shows in red what is still missing. These points the pages do not make obvious:
 
@@ -232,9 +236,9 @@ Typeset lays out what you wrote. For an exam, there are two pages: **Bring in yo
 
 Press **Choose your prepared folder** and pick the folder, not a file in the folder. GradeLoop copies the folder into the assessment folder, never changes your prepared folder, and checks the copy. For an assignment you chose the folder at the check-in, and GradeLoop checks that one. If nothing stops your folder, press **Continue**. If anything does, each problem is a sentence that says what to change, and that you can paste to the chat assistant that made the files.
 
-**Gate 1: question PII check.** GradeLoop's rules read the questions once, here. A question that asks for a name, partner, student ID, email, phone number, address or date of birth stops the folder. The rules can miss indirect wording. So read the questions yourself too.
+**Gate 1: question PII check.** GradeLoop's rules read the questions once, here. A question that asks for a name, partner, student ID, email, phone number, address or date of birth stops the folder. A question that only mentions the student's name can stop the folder too, for example "crop your name out of the screenshot". Say what the picture should show instead: "Crop the screenshot to show only the result." The rules can miss indirect wording. So read the questions yourself too.
 
-**The answer units:** one row for every place a student answers, with its points. For an assignment, the row also says how the answer arrives, how many words are asked for and how many images are allowed. Change anything that is not right. To keep an answer away from AI assistance, untick the **AI** box in that row. That answer is then graded by people only. An answer that is an image is always graded by people only, and so is the image part of a typed and image answer. Press **These are right: continue**.
+**The answer units:** one row for every place a student answers, with its points. For an assignment, the row also says how the answer arrives, how many words are asked for and how many images are allowed. Change anything that is not right. GradeLoop prints its own labels, so your "Problem 1" becomes "Question 1". If your text refers to "Problem 3", choose **Your own, exactly as written** beside **Labels students see** (for an exam, **Labels printed on the exam**). To keep an answer away from AI assistance, untick the **AI** box in that row. That answer is then graded by people only. An answer that is an image is always graded by people only, and so is the image part of a typed and image answer. Press **These are right: continue**.
 
 **The solutions and rubrics.** Read each unit's final answer and grading items, then press **Approve the solutions and rubrics** once, for the whole assessment. GradeLoop records your name and the time. After the approval, a rubric can be changed on Grade.
 
@@ -367,7 +371,7 @@ You pick the AI provider in the check-in, under **AI provider**. The main differ
 Whichever you choose, AI assistance sends answers with no names: one cut-out answer at a time, with the answer's question, the prompt and, to suggest rubric items, the typed reading and the rubric. Nothing is sent until you have seen the request in full.
 
 - **Amazon Bedrock** is Amazon's service for AI models from many companies, run inside an AWS account; that account pays for each call. GradeLoop uses Bedrock for Anthropic's Claude models. Bedrock has three advantages and one cost:
-  - **Bedrock keeps nothing.** With the account's data retention set to none, AWS writes nothing of the request or the reply to storage, and Anthropic never receives either: see [Amazon Bedrock data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html) (checked 23 December 2026). The work stays in the US Region you choose. On Bedrock, Amazon's setting is what counts: an agreement with Anthropic, such as zero retention, covers only Anthropic's own API, not Claude reached through Bedrock. A few of Anthropic's newest models need retention on; with retention set to none, Bedrock refuses them, so nothing is kept.
+  - **Bedrock keeps nothing.** With the account's data retention set to none, AWS writes nothing of the request or the reply to storage, and Anthropic never receives either: see [Amazon Bedrock data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html) (checked 23 December 2026). The work stays in the United States: AWS may run a call in the Region you choose or in another US Region (see **Setting up Amazon Bedrock**). On Bedrock, Amazon's setting is what counts: an agreement with Anthropic, such as zero retention, covers only Anthropic's own API, not Claude reached through Bedrock. A few of Anthropic's newest models need retention on; with retention set to none, Bedrock refuses them, so nothing is kept.
   - **One account can serve a whole department or unit.** The account is set up once, under your institution's agreement with AWS, with one bill. Each instructor gets a key from whoever runs the account, and needs no account of their own.
   - **Other companies' models are there too.** Which models the account can use, and the account's no-retention setting, are set by whoever runs the account, for every model in the account. GradeLoop calls only Claude models on Bedrock today: GradeLoop's requests are in the form Claude models take, and GradeLoop's prompts were tested only on Claude.
   - **Bedrock's cost is setup.** Someone with access to the AWS account sets the account up once (see **Setting up Amazon Bedrock**, under Reference). Setup: [Amazon Bedrock API keys](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html) (checked 23 December 2026). Pricing: [Amazon Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) (checked 23 December 2026).
@@ -446,7 +450,7 @@ With **Show AI suggestions** ticked, the items the AI suggests have an outline. 
 
 The instructor's **Change the rubric** scores every graded answer again by the new rubric; nobody grades again. A package already sent keeps the old rubric: make the package again if the assistant grader has not started.
 
-**The same questions given before:** **Copy the rubrics from another exam folder…** brings matching rubrics in as drafts, to check and approve.
+**The same questions given before:** **Copy the rubrics from another assessment folder…** brings matching rubrics in as drafts, to check and approve.
 
 ### Sharing the grading
 
@@ -600,15 +604,26 @@ Only the instructor opens the assessment folder: to put in the scans and the cla
 
 ### Setting up Amazon Bedrock
 
-This is for you, or whoever runs your AWS account, when you use Amazon Bedrock and want Bedrock to keep nothing. Whoever runs the AWS account does the setup. These are the five points; the two that make Bedrock keep nothing are 2 and 3:
+This part is for the person who runs your institution's AWS (Amazon Web Services) account. That person sets Bedrock up once, before any instructor uses GradeLoop with Bedrock. If you are an instructor, give this part to that person.
 
-1. **Your institution's own AWS account,** under your institution's agreement with AWS.
-2. **Data retention set to none** in the Region AI assistance calls, and in every Region the model's US inference profile can route to.
-3. **Model invocation logging off,** so Bedrock keeps no log of what was sent.
-4. **A US inference profile:** a model ID that starts with `us.`.
-5. **Anything more your security office requires.**
+Keep to this order. The key comes last, so no answer can be sent before every setting is in place. The commands for step 3 are in `VERIFYING.md`, under "What GradeLoop does not control".
 
-The commands to check and set point 2 in every Region, and a policy that stops anyone changing the setting, are in `VERIFYING.md`, under "What GradeLoop does not control".
+1. **The account.** Use your institution's own AWS account, under your institution's agreement with AWS. The account often belongs to a group of accounts, an AWS Organization. The cloud team that runs the group can set limits for every account in the group, called service control policies. Ask the cloud team before you start.
+2. **The Region and the model.** GradeLoop calls Bedrock in one of three US Regions: `us-west-2`, `us-east-1` or `us-east-2`. The model is named by a **US inference profile ID,** which starts with `us.`. AWS may run a call in any of several US Regions, the profile's **destination Regions**. The profile's details list them; write them down. Choose a model that can be used with data retention set to `none`. Claude Opus 4.8, which GradeLoop fills in, is one. Do not use a profile that starts with `global.`: a global profile can send a call outside the United States.
+3. **Data retention set to `none`.** This setting decides what Bedrock itself keeps.
+   - Set `none` in the Region GradeLoop calls **and in every destination Region**. A Region that nobody has set follows the model's own default, which may keep data.
+   - Bedrock has two endpoints, `bedrock-runtime` and `bedrock-mantle`, each with a setting of its own. GradeLoop calls `bedrock-runtime`. Set both.
+   - A project's setting overrides the account's. Every project, including the built-in project named `default`, must be at `inherit` or `none`.
+4. **Model invocation logging off,** in each of those Regions. With logging on, Bedrock delivers a copy of each call to the account's own storage. Turning logging off does not change what AWS keeps; step 3 does that. CloudTrail, AWS's record of activity in the account, still notes the time, the caller, the model and the Region of each call, not the content.
+5. **Access to the model,** in the Region GradeLoop calls and in the destination Regions. The first call to a model needs permissions that GradeLoop's own identity should not have, so an administrator makes that call, with a line of text and no student work. For some Claude models, AWS first asks for a description of the intended use. See [Amazon Bedrock model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html).
+6. **An identity for GradeLoop alone.** Create one IAM identity (a named user in AWS) for GradeLoop. Never use a person's login or the root account.
+   - **Allow only what GradeLoop needs:** `bedrock:InvokeModel` on the `us.` profile and on the model in each destination Region; `bedrock:CallWithBearerToken`, for the use of a key; and, if you like, `bedrock:ListInferenceProfiles`, so that GradeLoop can show the account's list of models (without that permission, GradeLoop shows a list of GradeLoop's own). AWS's ready-made policy `AmazonBedrockLimitedAccess` allows far more.
+   - **Deny the rest in so many words:** every `global.` profile, Bedrock outside the US Regions, `bedrock-mantle`, and any change to data retention.
+   - These limits hold for this identity only. An administrator can still change the settings. A service control policy limits administrators too; AWS publishes one that refuses any retention setting but `none`: see [Amazon Bedrock data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html).
+7. **A check before the first call.** AWS's IAM policy simulator tells you what the identity may do, without calling a model. Check that the `us.` profile is allowed, and that a `global.` profile, a Region outside the US and a change to data retention are denied.
+8. **The key.** Only now, make a Bedrock API key for that identity, with a short expiry that your institution chooses. A Bedrock API key is not an AWS access key pair; do not make an access key pair. The person who grades pastes the key into GradeLoop, and GradeLoop forgets the key when GradeLoop is closed. Treat the key as a password, and set the key to inactive when nobody is grading. AWS has two kinds of key, and recommends the short-term kind, which lasts at most 12 hours, for regular use: see [Amazon Bedrock API keys](https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html).
+9. **A written record.** Write down each setting, in each Region, with the date, the name of the person who checked, and the output of the commands. Check again when you change the model, because another profile can have other destination Regions.
+10. **Anything more your security office requires.**
 
 ## If unsure
 

@@ -30,7 +30,7 @@ About 10 minutes, once. Do the three parts in order. After that, starting GradeL
      ```
 4. You now have a folder named `GradeLoop-main`. This is **the GradeLoop folder**. Keep everything in it together; do not move files out of it.
 5. **Do not start GradeLoop from inside the ZIP file.** Windows lets you look inside a ZIP without unpacking it, but GradeLoop cannot run from there. Always use the unpacked folder in Documents.
-6. **Keep your exam folders outside the GradeLoop folder** (for example in `Documents\GradeLoop exams`). Then a newer GradeLoop can replace the old one without touching any exam.
+6. **Keep your assessment folders outside the GradeLoop folder** (for example in `Documents\GradeLoop exams`). Then a newer GradeLoop can replace the old one without touching any exam.
 
 ## 2. Install Python (Mac and Linux only; Windows users skip to part 3)
 
@@ -99,7 +99,7 @@ cd ~/GradeLoop-main && sh start_GradeLoop.sh
 
 ### The browser
 
-The door, GradeLoop's first screen, is at `http://127.0.0.1:8765/`. If it opened in Firefox or Safari, copy that address and paste it into the address bar of Chrome or Edge: only those two can read and write your exam folders. A bookmark in Chrome or Edge saves this step next time.
+The door, GradeLoop's first screen, is at `http://127.0.0.1:8765/`. If it opened in Firefox or Safari, copy that address and paste it into the address bar of Chrome or Edge: only those two can read and write your assessment folders. A bookmark in Chrome or Edge saves this step next time.
 
 ## 4. For AI assistance: the check for names on this computer
 
@@ -121,11 +121,11 @@ Double-click the starter (part 3, step 1). Nothing is downloaded again.
 
 ## A newer version of GradeLoop
 
-Download the ZIP again (part 1), unpack it, and replace the old GradeLoop folder with the new one. Your exam folders are kept apart from it (part 1, step 6), so nothing of yours is touched. The first start of the new version downloads the libraries again.
+Download the ZIP again (part 1), unpack it, and replace the old GradeLoop folder with the new one. Your assessment folders are kept apart from it (part 1, step 6), so nothing of yours is touched. The first start of the new version downloads the libraries again.
 
 ## Removing GradeLoop
 
-Delete the GradeLoop folder. On Windows nothing else was installed. On a Mac or Linux computer, Python may have been installed for GradeLoop; other programs may use it, so it can stay. Your exam folders are separate: keep or delete them as your campus rules for student records require.
+Delete the GradeLoop folder. On Windows nothing else was installed. On a Mac or Linux computer, Python may have been installed for GradeLoop; other programs may use it, so it can stay. Your assessment folders are separate: keep or delete them as your campus rules for student records require.
 
 ## If something goes wrong
 

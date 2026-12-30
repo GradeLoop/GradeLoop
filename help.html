@@ -52,12 +52,12 @@ const DOCS = { "HELP.md": "GradeLoop help", "GRADESCOPE.md": "Grading in Gradesc
   "prompts/stage1/PASTE_THIS_MESSAGE.md": "The message to paste, with GradeLoop's input format",
   "prompts/stage1/GRADELOOP_PROMPT_A_EXAM_v0.17.md": "Prompt A: the exam prompt",
   "prompts/stage1/GRADELOOP_PROMPT_A_ASSIGNMENT_v0.18.md": "Prompt A: the assignment prompt",
-  "prompts/stage1/GRADELOOP_PROMPT_B_FIGURE_v0.16.md": "Prompt B: the figure prompt",
-  "prompts/stage1/GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.16.md": "Prompt C: the solutions-from-PDF prompt",
-  "prompts/stage1/GRADELOOP_PROMPT_D_SOLUTIONS_v0.16.md": "Prompt D: the solve prompt",
-  "prompts/stage1/GRADELOOP_PROMPT_E_RUBRIC_v0.16.md": "Prompt E: the rubric prompt",
-  "prompts/stage1/GRADELOOP_PROMPT_F_CHECK_v0.16.md": "Prompt F: the check prompt",
-  "prompts/stage1/GRADELOOP_PROMPT_G_TIDY_v0.17.md": "Prompt G: the tidy prompt" };
+  "prompts/stage1/GRADELOOP_PROMPT_B_FIGURE_v0.17.md": "Prompt B: the figure prompt",
+  "prompts/stage1/GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.17.md": "Prompt C: the solutions-from-PDF prompt",
+  "prompts/stage1/GRADELOOP_PROMPT_D_SOLUTIONS_v0.17.md": "Prompt D: the solve prompt",
+  "prompts/stage1/GRADELOOP_PROMPT_E_RUBRIC_v0.17.md": "Prompt E: the rubric prompt",
+  "prompts/stage1/GRADELOOP_PROMPT_F_CHECK_v0.17.md": "Prompt F: the check prompt",
+  "prompts/stage1/GRADELOOP_PROMPT_G_TIDY_v0.18.md": "Prompt G: the tidy prompt" };
 const isDoc = f => Object.prototype.hasOwnProperty.call(DOCS, f);
 const DOC = isDoc(new URLSearchParams(location.search).get("doc")) ? new URLSearchParams(location.search).get("doc") : "HELP.md";
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

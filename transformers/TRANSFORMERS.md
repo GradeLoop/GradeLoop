@@ -72,7 +72,7 @@ With `"pdfs": True`, the folder passed with `--pdf-dir` holds the graded PDFs' n
 
 ## Canvas, step by step
 
-**Class list in.** In Canvas, open Grades, then Export, then Export Entire Gradebook. Put the CSV in the exam folder's `classlist` folder. Sort and match offers to make `classlist.csv` from it: press **Make the class list**. Canvas's SIS User ID becomes `student_id`. The Points Possible row and Canvas's Test Student (no SIS User ID) are left out.
+**Class list in.** In Canvas, open Grades, then Export, then Export Entire Gradebook. Put the CSV in the assessment folder's `classlist` folder. Sort and match offers to make `classlist.csv` from it: press **Make the class list**. Canvas's SIS User ID becomes `student_id`. The Points Possible row and Canvas's Test Student (no SIS User ID) are left out.
 
 **Grades out.**
 
@@ -81,7 +81,7 @@ With `"pdfs": True`, the folder passed with `--pdf-dir` holds the graded PDFs' n
 3. Export the gradebook again (Grades, Export, Export Entire Gradebook), so the export has the published assignment.
 4. On GradeLoop's Return page, after **Make the returns**: choose Canvas, choose that fresh export, type the assignment's name and, for the list of PDF links, the course's address. Press **Make the file for your learning system**. You get `return\canvas_grades_import.csv` and `return\canvas_pdf_manifest.csv`.
 
-   The same from a command line, in the exam folder's `return` folder:
+   The same from a command line, in the assessment folder's `return` folder:
 
    `python canvas.py grades grades.csv <fresh export>.csv --assignment "Midterm 1" --course-url https://canvas.example.edu/courses/12345 --pdf-dir .`
 

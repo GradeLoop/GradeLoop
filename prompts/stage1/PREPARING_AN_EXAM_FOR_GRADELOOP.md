@@ -29,12 +29,12 @@ All prompts are files you attach to the chat, with one line typed alongside:
 | Prompt | Use | File |
 |---|---|---|
 | A | The exam PDF into Markdown, with your questions answered along the way | `prompts\stage1\GRADELOOP_PROMPT_A_EXAM_v0.17.md` |
-| B | Redraw a figure that is handwritten, faint or marked up | `prompts\stage1\GRADELOOP_PROMPT_B_FIGURE_v0.16.md` |
-| C | Copy solutions that are already in the PDF | `prompts\stage1\GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.16.md` |
-| D | Work the solutions when you have none | `prompts\stage1\GRADELOOP_PROMPT_D_SOLUTIONS_v0.16.md` |
-| F | Check the solutions, with a different assistant | `prompts\stage1\GRADELOOP_PROMPT_F_CHECK_v0.16.md` |
-| E | Draft the rubric | `prompts\stage1\GRADELOOP_PROMPT_E_RUBRIC_v0.16.md` |
-| G | Tidy the finished folder, with the second assistant | `prompts\stage1\GRADELOOP_PROMPT_G_TIDY_v0.17.md` |
+| B | Redraw a figure that is handwritten, faint or marked up | `prompts\stage1\GRADELOOP_PROMPT_B_FIGURE_v0.17.md` |
+| C | Copy solutions that are already in the PDF | `prompts\stage1\GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.17.md` |
+| D | Work the solutions when you have none | `prompts\stage1\GRADELOOP_PROMPT_D_SOLUTIONS_v0.17.md` |
+| F | Check the solutions, with a different assistant | `prompts\stage1\GRADELOOP_PROMPT_F_CHECK_v0.17.md` |
+| E | Draft the rubric | `prompts\stage1\GRADELOOP_PROMPT_E_RUBRIC_v0.17.md` |
+| G | Tidy the finished folder, with the second assistant | `prompts\stage1\GRADELOOP_PROMPT_G_TIDY_v0.18.md` |
 
 ## What to attach at each step
 
@@ -94,7 +94,7 @@ Read the final file yourself. If you spot something, fix it in the file and add 
 Each figure in the final file is a placeholder line such as `[FIGURE Q1_1: ...]`, saying what the figure shows. For each one:
 
 1. Take a screenshot of the figure from the PDF (table below).
-2. If it is clean, the screenshot is the figure. Only if it is handwritten, faint or has solution marks on it, use prompt B (`prompts\stage1\GRADELOOP_PROMPT_B_FIGURE_v0.16.md`) in the same chat (type "This is figure Q1_1" with the screenshot attached) and compare the redraw with the original, label by label.
+2. If it is clean, the screenshot is the figure. Only if it is handwritten, faint or has solution marks on it, use prompt B (`prompts\stage1\GRADELOOP_PROMPT_B_FIGURE_v0.17.md`) in the same chat (type "This is figure Q1_1" with the screenshot attached) and compare the redraw with the original, label by label.
 3. Name the file exactly as its placeholder (`Q1_1.png`) and move it from `C:\Users\<you>\Pictures\Screenshots\` into the exam's `figures` folder.
 4. Open each image once and check it shows what its placeholder describes. In the trials, figures taken from the wrong PDF went unnoticed until an assistant pointed them out.
 
@@ -107,19 +107,19 @@ Each figure in the final file is a placeholder line such as `[FIGURE Q1_1: ...]`
 
 ### 4. Solutions
 
-**If the PDF has solutions:** in the chat from step 2, attach prompt C (`prompts\stage1\GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.16.md`) and type "Follow the attached instructions." It copies them under the same part labels, and never corrects them.
+**If the PDF has solutions:** in the chat from step 2, attach prompt C (`prompts\stage1\GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.17.md`) and type "Follow the attached instructions." It copies them under the same part labels, and never corrects them.
 
-**If it has none:** in a new chat, attach prompt D (`prompts\stage1\GRADELOOP_PROMPT_D_SOLUTIONS_v0.16.md`), the final exam file and all figures, and type: "Follow the attached instructions. My final answers: ..." Give any final answers you already have, or write "none". Answers you give are binding: the assistant must reach them, and says so plainly if it cannot. This matters most for numerical problems, such as reading a Smith chart, where in the trials an assistant gave confident wrong answers in two runs out of three.
+**If it has none:** in a new chat, attach prompt D (`prompts\stage1\GRADELOOP_PROMPT_D_SOLUTIONS_v0.17.md`), the final exam file and all figures, and type: "Follow the attached instructions. My final answers: ..." Give any final answers you already have, or write "none". Answers you give are binding: the assistant must reach them, and says so plainly if it cannot. This matters most for numerical problems, such as reading a Smith chart, where in the trials an assistant gave confident wrong answers in two runs out of three.
 
 ### 5. Check the solutions with a different assistant (prompt F)
 
-In a chat with a different assistant from the one that wrote the solutions, attach prompt F (`prompts\stage1\GRADELOOP_PROMPT_F_CHECK_v0.16.md`), the exam file, the figures and the solutions file, and type "Follow the attached instructions." It works every part independently and gives you a table: agree or not, and where not, the step that differs and a check you can do yourself.
+In a chat with a different assistant from the one that wrote the solutions, attach prompt F (`prompts\stage1\GRADELOOP_PROMPT_F_CHECK_v0.17.md`), the exam file, the figures and the solutions file, and type "Follow the attached instructions." It works every part independently and gives you a table: agree or not, and where not, the step that differs and a check you can do yourself.
 
 You settle every disagreement. If the check shows a question is unclear, fix the exam file first, then rerun prompt D with the settled answers given as final answers.
 
 ### 6. Rubric (prompt E)
 
-In a new chat, attach prompt E (`prompts\stage1\GRADELOOP_PROMPT_E_RUBRIC_v0.16.md`), the exam file, the figures and the checked solutions, and type "Follow the attached instructions." It asks which kind of rubric you want:
+In a new chat, attach prompt E (`prompts\stage1\GRADELOOP_PROMPT_E_RUBRIC_v0.17.md`), the exam file, the figures and the checked solutions, and type "Follow the attached instructions." It asks which kind of rubric you want:
 
 - **A)** add points for each step reached, or
 - **B)** start from full points and subtract for each mistake.
@@ -128,7 +128,7 @@ These are the two kinds GradeLoop reads. Whichever you choose matters less than 
 
 ### 7. Tidy the folder (prompt G)
 
-In a chat with the second assistant (for example Claude), attach prompt G (`prompts\stage1\GRADELOOP_PROMPT_G_TIDY_v0.17.md`), the exam file, the figures, the solutions and the rubric, and type "Follow the attached instructions." It fixes only a short fixed list (citation marks and other chat leftovers, a chart students draw on that is still a reference instead of a figure, notes that no longer apply), lists every change, and reports without changing: name or ID lines, words like "below" or "page 9", and any mismatch in labels, points, figure names or final answers between the files. Settle what it reports, then save the files it returns.
+In a chat with the second assistant (for example Claude), attach prompt G (`prompts\stage1\GRADELOOP_PROMPT_G_TIDY_v0.18.md`), the exam file, the figures, the solutions and the rubric, and type "Follow the attached instructions." It fixes only a short fixed list (citation marks and other chat leftovers, a chart students draw on that is still a reference instead of a figure, notes that no longer apply), lists every change, and reports without changing: name or ID lines, words like "below" or "page 9", and any mismatch in labels, points, figure names or final answers between the files. Settle what it reports, then save the files it returns.
 
 ### 8. Bring the folder to GradeLoop
 

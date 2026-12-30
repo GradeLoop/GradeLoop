@@ -166,7 +166,7 @@ function examFolder(name, c, { signed = false } = {}) {
 
   // ------------------------------------------------------------------ 5. The services: "How can GradeLoop help with your exam?"
   const TICK_WORDS = [["Format exam for printing", "Your draft becomes GradeLoop's exam pages; you check every question."], ["Print booklets", "One booklet per student, with QR codes."],
-    ["AI help with solutions and rubrics", "Your chat assistants draft; you approve."], ["Scan in", "Pages back in their booklets, matched to students."],
+    ["AI help with solutions and rubrics", "Your chat assistants draft; you approve."], ["Take in", "Pages back in their booklets, matched to students."],
     ["Grade", "You decide every score."], ["Return to students", "Graded PDFs and a grades file for your learning system."]];
   check("V1 the six ticks, each with its line, as written; Format exam for printing always ticked and cannot be unticked",
     JSON.stringify(C.TICKS.map(t => [t[1], t[2]])) === JSON.stringify(TICK_WORDS) && /`How can GradeLoop help with your \$\{GLC\.isWork\(C\) \? "assignment" : "exam"\}\?`/.test(checkin)

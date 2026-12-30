@@ -197,7 +197,7 @@ async function openExam(h) {
   { const c = await GLW.checkin(h); const app = GLW.isOnline(c);      // an assignment handed in through the app has no scans: its page is Take in student files (S1, 29 December 2026)
     $("forExams").classList.toggle("hide", !app); for (const e of $("v1").querySelectorAll(".lead, #scanFrom, #youdoInputs")) e.classList.toggle("hide", app);
     if (app) { for (const i of ["checklist", "lmsIn", "start", "routeIntro"]) $(i).classList.add("hide"); GLW.need($("toSubs"), "need"); return; }
-    GLW.notOnRoute($("routeLine"), c, "scan", "Scan in");     // design phase 2, rule 6
+    GLW.notOnRoute($("routeLine"), c, "scan", "Take in");     // design phase 2, rule 6
     SCK = { ...GLS.prefill("scan", c), path: c && window.GLC ? GLC.pathOf(c) : null };
     $("routeIntro").classList.toggle("hide", !!SCK.grade_in); }     // the check-in answered where it is graded: not asked (addendum 7, E9)
   handsStart();

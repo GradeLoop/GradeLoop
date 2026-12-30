@@ -1,6 +1,8 @@
 # Instructions: work the solutions for the attached exam
 
-GradeLoop stage 1, version 0.16 (19 December 2026). Follow these instructions for the files attached with this one.
+GradeLoop stage 1, version 0.17 (29 December 2026). Follow these instructions for the files attached with this one.
+
+The work attached may be an exam or an assignment (a homework or a lab). Where these instructions say "exam", they mean either.
 
 Attached is an exam as a Markdown file, with its figures as images named after their placeholders ([FIGURE Q1_1: ...] is the image Q1_1). It has no solutions. Work the solutions for every part and give them to me as one file. My final answers, if any, are in my message.
 

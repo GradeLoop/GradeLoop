@@ -12,6 +12,8 @@ If the answers were not checked for names, a student may have written a name in 
 
 This guide is also in every package, as `START_HERE.txt`.
 
+**First, talk with your instructor** about how you will grade: what earns points, what to do with an answer you are unsure of, how to use the AI's suggestions if the package has them, and when the grades are due.
+
 ## Once: install GradeLoop
 
 About 10 minutes, once. After that, starting GradeLoop is one double-click.

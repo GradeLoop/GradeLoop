@@ -21,7 +21,7 @@ An invariant is a rule no release may break. A change to any of the nine invaria
 1. Names and student IDs never leave the instructor's computer.
 2. The AI provider receives one cut-out answer per request, with no name, ID, booklet number or file name, and no image metadata.
 3. While the check for names is on, AI assistance sends no answer that has not been checked on the computer or cleared by a person.
-4. The check for names is on by default; switching the check off is recorded, with the time, in the exam folder.
+4. The check for names is on by default; switching the check off is recorded, with the time, in the assessment folder.
 5. Each GradeLoop page connects only to the computer itself; the AI assistance page also to the AI providers listed in the page's policy, and no others.
 6. No API key is written to a file or to the browser's storage.
 7. The AI's readings and suggestions never reach a returned exam, the grades file, a learning-system file or a Gradescope file; assistant graders see the readings and suggestions only as the instructor's setting for the exam allows.
@@ -58,9 +58,9 @@ GradeLoop is provided as is, without support or warranty (see the [README](READM
 
 | Version | Contains | When to take the release |
 |---|---|---|
-| 1.1, 1.2 … (a feature release) | New features; exam folders made by an earlier 1.x still open and work | Between terms |
+| 1.1, 1.2 … (a feature release) | New features; assessment folders made by an earlier 1.x still open and work | Between terms |
 | 1.2.1, 1.2.2 … (a fix release) | Fixes only: the same screens, steps and files | Any time, even mid-term |
-| 2.0 (a major release) | Only if exam folders would have to change; announced well ahead | Between terms, after reading the release notes |
+| 2.0 (a major release) | Only if assessment folders would have to change; announced well ahead | Between terms, after reading the release notes |
 
 **Use one version for a whole term.** Schools run on different calendars, so choose the release that comes out before your term starts and keep that release until the term ends, taking fix releases if you wish. Every release stays available on the GitHub Releases page, so you can keep yours while newer ones come out.
 

@@ -36,6 +36,7 @@ Before you write any file, list every place that asks a student for a name, stud
 22. How each answer arrives. In the final file, write each question or part that is answered as a heading, with its points and then a tag in square brackets, for example "### (a) (10 points) [typed]". A question that has parts gets no tag. The tags, and no others:
     - [typed]: the student types the answer; with a number of words asked for, [typed, at least 50 words];
     - [image]: the student adds one photo or screenshot, for example of a sketch or a circuit; for more than one, [image, up to 3];
-    - [typed and image]: both, as one answer; for more than one picture, [typed and image, up to 2].
+    - [typed and image]: both, as one answer; for more than one picture, [typed and image, up to 2];
+    - [handwritten]: the student writes the answer by hand on the answer page and photographs the page in the app; for more than one page, [handwritten, up to 3 pages].
     Propose a tag for every part, as one question under rule 14: a table with the columns Part | What it asks for | Tag you propose. Propose an image only where the part asks for a sketch, a photo or a screenshot. I answer with the parts to change, or "all as proposed". Record the tags in "Changes made" as one row: Where "every part", Old text "(none)", New text "a tag on each part", Why "Your answer".
     Tell me, in the same question, about any part GradeLoop cannot take: a typed answer of more than 800 words, more than 5 images in one part or 8 in the whole assignment, or an answer that is program code, an uploaded file or a MATLAB Grader answer. Do not change such a part; I decide.
