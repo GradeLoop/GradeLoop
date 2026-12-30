@@ -156,11 +156,11 @@ function examFolder(name, c, { signed = false } = {}) {
     JSON.stringify(Y.before.map(x => x.name)) === '["DEMO101_Quiz_FQ2026"]');
   const allDone = { items: [{ id: "checkin", done: true }, { id: "author", done: true }, { id: "print", done: true }] };
   check("Y3 an exam whose every step on its path is done reads \"done\"", C.board(filled(c => c.services.format_only = true), allDone).here === "done");
-  check("Y4 the page: Check in an assessment (large, navy) first, the list with Open, the closed box of older exams opening their board (addendum 5, C2), Only format an exam (outlined), Change opening the folder window (E127)",
+  check("Y4 the page: Check in an assessment (large, navy) first, the list with Open (outlined: one strong button on the screen, W10), the closed box of older exams opening their board (addendum 5, C2), Only format an exam (outlined), Change opening the folder window (E127)",
     /<h1 tabindex="-1">Assessments in GradeLoop<\/h1>/.test(checkin) && /<button class="big" id="bNew">Check in an assessment<\/button>/.test(checkin) && /button\.big \{ font-size:18px;/.test(checkin)
     && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /return openLegacy\(before\[\+b\]\);/.test(checkin) && /data-made="before-checkin"/.test(checkin) && !/about\.html/.test(checkin)
     && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = async \(\) => \{\n  \$\("changeRefuse"\)\.textContent = "";\n  const r = await GLW\.openExamsFolder\(\{ pick:/.test(checkin)
-    && /data-exam="\$\{i\}" aria-label="\$\{esc\(openWho\(x\)\)\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
+    && /<button class="small quiet" data-exam="\$\{i\}" aria-label="\$\{esc\(openWho\(x\)\)\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
   check("Y5 no Project bar on the door or any check-in page", JSON.stringify(W.NO_PROJECT) === '["index.html","GradeLoop_checkin.html"]'
     && /if \(NO_PROJECT\.includes\(location\.pathname\.split\("\/"\)\.pop\(\) \|\| "index\.html"\)\) return null;/.test(read("gl_workspace.js")));
 
