@@ -1088,16 +1088,19 @@
     }
   }
   // The panel's button, and the one red button a screen has (E145, 2). The page's own red button first: the panel names it
-  // and, pressed, brings it into view. Only when the page has none and the next step is on another page is the panel's red.
+  // and, pressed, brings it into view, so it reads "Go to: " and is there only while the page's button is out of view: a panel
+  // button with the action's own name, beside that button, looked like the action and did nothing (30 December). Only when the page has none and the next step is on another page is the panel's red.
   const inView = el => !!el && !!el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
   const pageRed = sel => [...document.querySelectorAll(sel)].find(e => !e.closest("#glwPanel") && inView(e) && !e.disabled) || null;
   const sayOf = f => { const at = f.closest("label") || f, s = [at, f].map(e => e.nextElementSibling).find(e => e && e.matches(".needline, .whyline") && inView(e)); return s ? s.textContent.trim() : ""; };   // the page's own line beside a red field
+  // all of it on the screen, and not under the header, the footer or this panel
+  const wholly = el => { const r = el.getBoundingClientRect(), at = y => { const e = document.elementFromPoint(r.left + r.width / 2, y); return !!e && el.contains(e); }; return r.top >= 0 && r.bottom <= innerHeight && at(r.top + 3) && at(r.bottom - 3); };
   function whereButton() {
     const el = document.getElementById("glwGo"); if (!el) return;
     const red = pageRed("button.need"), field = red ? null : pageRed("input.need, select.need, textarea.need, label.need"), n = whereGo, there = here();
     const away = !red && (!onCheckin() || inView(document.getElementById("bContinue"))) && n && n.id !== "done" && n.href.split("#")[0] !== there && !document.body.hasAttribute("data-gl-busy");
-    const text = red ? red.textContent.trim() : away ? "Continue: " + n.name : field ? sayOf(field) || (n && n.id !== "done" ? n.name : "") : "";
-    el.classList.toggle("hide", !text); if (text && el.textContent !== text) el.textContent = text;      // hidden, it keeps its last words: a button is never without a name
+    const text = red ? red.textContent.trim().replace(/^(?!Continue: )/, "Go to: ") : away ? "Continue: " + n.name : field ? sayOf(field) || (n && n.id !== "done" ? n.name : "") : "";
+    el.classList.toggle("hide", !text); if (text && el.textContent !== text) el.textContent = text; el.classList.toggle("glw-there", !!red && wholly(red));      // hidden, it keeps its last words: a button is never without a name
     el.classList.toggle("quiet", !away); el.classList.toggle("need", !!away); el.dataset.does = away ? "continue" : red ? "red" : field ? "field" : "";
   }
   function whereGoNow() {
@@ -1131,6 +1134,7 @@
     if (DOCK.addEventListener) DOCK.addEventListener("change", () => { whereOpen = null; whereRefresh(); });
     // the button follows the page's own red button as the page changes, once a frame at most
     let due = false; const soon = () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; whereButton(); }); };
+    for (const t of ["scroll", "resize"]) window.addEventListener(t, soon, { passive: true });
     new MutationObserver(ms => { if (ms.some(m => !pan.contains(m.target))) soon(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "disabled", "data-gl-busy"] });
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => whereRefresh()); else whereRefresh();
     // on the check-in the two links lead to the page already open: it is opened again at that place
@@ -1215,7 +1219,7 @@
     html.glw-dock { padding-right:340px; } html.glw-dock #zoom { right:340px; }
     .glw-top { position:sticky; top:0; z-index:1; background:var(--bg, #fff); border-bottom:1px solid var(--line); padding:0 14px 8px; } .glw-top p { margin:6px 0 0; }
     .glw-loop svg { max-width:250px; margin:0 auto; } .loop-mini .seg { stroke-width:20; } .loop-mini .st .t, .loop-mini .st .d, .loop-mini .st .you { display:none; } .loop-mini .st.mine circle { stroke:var(--accent); stroke-width:18; }
-    #glwGo { width:100%; padding:8px 12px; } .glw-links { display:flex; flex-wrap:wrap; gap:6px; } .glw-links a { flex:1 1 40%; box-sizing:border-box; padding:7px 8px; border:1px solid var(--accent); border-radius:8px; color:var(--accent); font-size:14px; font-weight:600; text-align:center; text-decoration:none; } .glw-links a:hover { background:#ffd24d; color:#022851; }
+    #glwGo { width:100%; padding:8px 12px; } #glwGo.glw-there { visibility:hidden; } .glw-links { display:flex; flex-wrap:wrap; gap:6px; } .glw-links a { flex:1 1 40%; box-sizing:border-box; padding:7px 8px; border:1px solid var(--accent); border-radius:8px; color:var(--accent); font-size:14px; font-weight:600; text-align:center; text-decoration:none; } .glw-links a:hover { background:#ffd24d; color:#022851; }
     .glw-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 0 4px; font-size:16px; font-weight:600; color:var(--accent); }
     .glw-head b { font-weight:400; color:var(--muted); margin-left:6px; }
     .glw-x { background:none; border:0; font-size:26px; line-height:1; cursor:pointer; color:var(--accent); padding:0 4px; }

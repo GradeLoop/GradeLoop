@@ -838,7 +838,7 @@ async function saveZip() { let given = "";
     zips.push({ name, version: k, version_fingerprint: vfp, fingerprint: await GLI.sha256Hex(bytes), at });
     await GLW.writeFile(await root.getDirectoryHandle("record", { create: true }), "given_back.json", JSON.stringify({ gradeloop_given_back: 1, zips }, null, 2) + "\n");
     await step({ step: "zip_given", at, by: byName(), version: k, made_by, result: name });
-    $("zipSaid").innerHTML = `<span class="ok">Saved: ${esc(name)}.</span>`; setLast({ zip: { name, version: k } }); await zipState(); paintNext();
+    $("zipSaid").innerHTML = `<span class="ok">Saved: ${esc(name)}. It is in your downloads.</span>`; setLast({ zip: { name, version: k } }); await zipState(); paintNext();
   } catch (e) {
     // I14: an error here was uncaught: the page cleared "Writing the zip" and said nothing, so a zip given but not recorded
     // looked like a zip given and recorded. It is said now, with what to do.
