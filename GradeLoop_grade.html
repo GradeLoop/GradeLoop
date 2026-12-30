@@ -527,7 +527,7 @@ async function pkgPanel() {     // a grader working from a package: the hand-bac
     try { last = Math.max(last, (await (await (await root.getDirectoryHandle("results")).getFileHandle(q + ".csv")).getFile()).lastModified); } catch (e) {}
   }
   try { madeAt = (await (await root.getFileHandle(`handback_${pkg.id}.json`)).getFile()).lastModified; } catch (e) {}
-  const names = pkg.questions.map(qName).join(", "), box = $("hbBox");
+  const names = pkg.questions.map(qName).join(", "), box = $("hbBox"); $("hbMake").classList.toggle("quiet", n < total);      // outlined until every answer is graded
   if (n < total) { box.className = "pkbox"; $("hbText").innerHTML = `<b>When you have graded your questions: make the file with your grades.</b> It holds your grades for ${names}, and nothing else. Graded so far: ${n} of ${GLW.count(total, "answer")}.`; }
   else { box.className = "pkbox youdo"; GLW.done(box, madeAt >= last && madeAt > 0);
     $("hbText").innerHTML = madeAt >= last && madeAt > 0 ? `<b>The file with your grades is made</b>, with all ${total} grades for ${names}. Send it to the instructor (below).`
@@ -1384,7 +1384,7 @@ function aiBar() {
   }
   el.innerHTML = `The AI suggested rubric items for ${GLW.count(sure.length + uns.length, "answer")}: its suggestion is the <b>outlined</b> rubric buttons under each answer (one or more). ` +
     `It is sure of ${sure.length}${uns.length ? `; ${uns.length} ${uns.length === 1 ? "is" : "are"} marked <b>Unsure</b> and need you` : ""}.` +
-    (todo.length ? `<div class="row" style="margin-top:6px"><button id="acceptAll">Accept the AI's suggestion for ${GLW.count(todo.length, "answer")}</button> <span class="muted">or grade each one yourself; key <kbd>A</kbd> accepts it for the selected answer.</span></div>` : ` The answers it is sure of are already graded.`);
+    (todo.length ? `<div class="row" style="margin-top:6px"><button id="acceptAll" class="quiet">Accept the AI's suggestion for ${GLW.count(todo.length, "answer")}</button> <span class="muted">or grade each one yourself; key <kbd>A</kbd> accepts it for the selected answer.</span></div>` : ` The answers it is sure of are already graded.`);
   GLW.done(el, !todo.length && !uns.filter(ex => !(grades[ex] && rubScore(rub, grades[ex].items) != null)).length);
   const btn = $("acceptAll"); if (btn) btn.onclick = async () => { GLW.need(btn, "grey", "Accepting the suggestions: wait a moment."); let k = 0;
     const now = aiSure(), kept = now.filter(isGraded).length;   // read at the click: a grade set since the bar was drawn is kept
@@ -1487,6 +1487,7 @@ function gsPaint() {
     const nq = gsNextQ(); $("gsNext").textContent = left ? "Next student" : "Next question"; $("gsNext").dataset.does = left ? "student" : "question"; $("gsGo").classList.toggle("hide", !left && !nq);
     // the one way to hand a question back is here, always in view (W4), also with answers left: a question can be let go unfinished
     if (!left && !nq) GLW.need($("handBack"), "need");
+    $("handBack").classList.toggle("quiet", !!left);      // outlined until every answer to the question is graded: one solid button at a time
     GLW.need($("gsNext"), left ? "" : "need"); }
   $("gsAll").textContent = noun() === "exam" ? "This exam" : "This assignment"; count($("gsLeftA"), GS.reduce((s, x) => s + x.left, 0));
   $("gsList").innerHTML = GS.map(x => { const u = gsUnsure(x.i === now ? gsNowAi() : x.A); return `<li${x.i === now ? ' class="now" aria-current="true"' : ""} data-gs="${x.i}"><b>${esc(Q[x.i].name)}</b>: <span${x.left ? "" : ' class="all"'}>${gsStatusOf(x.left)}</span>${u ? ` <span class="gs-uns">AI unsure: ${u}</span>` : ""}</li>`; }).join("");

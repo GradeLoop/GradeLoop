@@ -68,6 +68,7 @@ const CASE = "ba99_exam";
     if (!(await p.isChecked("#aiOn"))) await p.click("#aiOn");
     await until(() => !!document.getElementById("acceptAll"));
     const before = await p.evaluate(() => document.getElementById("acceptAll").textContent);
+    if (!(await p.evaluate(() => document.getElementById("acceptAll").classList.contains("quiet")))) throw new Error("Accept the AI's suggestion is not outlined (1240)");
     // 001 graded by hand: i1 only
     const j1 = await p.evaluate(() => exams.indexOf("001"));
     await p.click(`#c${j1} [data-it="i1"]`);

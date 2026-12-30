@@ -202,6 +202,7 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   await p.goto(B + "GradeLoop_grade.html?settle=1&noauto=1&v=" + Date.now()); await p.waitForTimeout(500);
   await p.fill("#grader", "Sam"); await pick("Sam_package"); await p.click("[data-choose]"); await p.waitForSelector("#v2:not(.hide)"); await p.waitForTimeout(800);
   for (const q of await p.$$eval("[data-take]", x => x.map(e => +e.dataset.take))) { await p.click(`[data-take="${q}"]`); await p.waitForSelector("#v3:not(.hide)", { timeout: 30000 }); await gradeAll(); }
+  if (await p.evaluate(() => document.getElementById("hbMake").classList.contains("quiet"))) throw new Error("every answer is graded, and Make the file with my grades is still outlined (1240)");
   await p.click("#hbMake"); await p.waitForTimeout(1000);
   await p.click("#openChange"); await p.waitForSelector("#v1:not(.hide)");
   await p.fill("#grader", "Demo Instructor"); await pick("DEMO101_exam"); await p.click("[data-choose]"); await p.waitForSelector("#v6:not(.hide)"); await p.waitForTimeout(800);
