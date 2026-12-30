@@ -8,7 +8,7 @@ GradeLoop aims to work fully with a keyboard alone and with a screen reader. Its
 
 **What the tool cannot see.** It finds only some of the problems a person would find, so a person goes through GradeLoop with a screen reader too.
 
-**The pass with a screen reader, 29 December 2026.** André Knoesen went through GradeLoop 1.5.2 with NVDA 2026.3.3 and Chrome on Windows, using the demo exam and an assignment with no student work. Of ten checks, eight passed and two passed only in part.
+**The pass with a screen reader, 29 December 2026.** André Knoesen went through GradeLoop 1.5.2 with NVDA 2026.3.3 and Chrome on Windows, using the demo exam and an assignment with no student work. Of ten checks, nine passed and one passed only in part.
 
 | Check | Result |
 |---|---|
@@ -17,7 +17,7 @@ GradeLoop aims to work fully with a keyboard alone and with a screen reader. Its
 | An assessment opens, and its steps are read | Passed |
 | Where am I? opens, is read and closes with the keyboard | Passed |
 | A field that must be filled in is announced as such | **In part** |
-| The keys on Grade | **In part** |
+| The keys on Grade | Passed, heard again on 30 December 2026 in 1.6.0 |
 | The Grading status panel is read | Passed |
 | Help: headings and tables | Passed |
 | Help: the four pictures of the steps are described | Passed |
@@ -25,12 +25,13 @@ GradeLoop aims to work fully with a keyboard alone and with a screen reader. Its
 
 **What passed only in part, and what to do until it is fixed:**
 
-- **Fields that must be filled in, at the check-in.** A screen reader does not say that a field is required, and a Next button that is not ready says only "unavailable". If Next is unavailable, a field above it is still empty.
-- **Enter on Grade, with a screen reader.** The page says that Enter goes to the next answer. With NVDA running, Enter on a rubric button presses that button instead, and can switch the item off again. Use the right arrow key to go to the next answer. Without a screen reader, Enter goes to the next answer and keeps the grade. The new score is read aloud after each change.
+- **Fields that must be filled in, at the check-in.** In the pass, the screen reader did not say that a field is required, and a Next button that was not ready said only "unavailable". If Next is unavailable, a field above it is still empty.
 
-The pass was repeated on the Grade keys after a fix, on 30 December 2026: the new score is now read aloud, and Enter no longer changes a grade for keyboard and mouse users. With NVDA, it still can, as the bullet above says.
+**Grade was heard again on 30 December 2026,** on GradeLoop 1.6.0 with NVDA, after a fix. Enter on a rubric button goes to the next answer and keeps the grade, in browse mode and in focus mode. The new score is read aloud. A number key gives a rubric item in focus mode, and "Clear this grade" takes the grade off.
 
-The required fields and Enter with a screen reader are to be fixed in the next release. This pass was made by one person who does not use a screen reader every day. If you do, we would like to hear what you find.
+**To move between answers with a screen reader,** press Enter, or the right arrow key in focus mode. In browse mode the right arrow key reads the page, as it does everywhere in NVDA.
+
+Required fields were changed in 1.6.0, and have not been heard with a screen reader since. This pass was made by one person who does not use a screen reader every day. If you do, we would like to hear what you find.
 
 **Known limit.** Marking a figure on a scanned page needs a mouse or a touchpad.
 
