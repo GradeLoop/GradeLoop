@@ -198,7 +198,7 @@ Each page shows in red what is still missing. These points the pages do not make
 
 - **Chat assistants:** AI help with solutions and rubrics needs **two different** ones, one to solve and one to check. If you bring your own solutions and rubrics, untick **AI help with solutions and rubrics**.
 - **with AI suggestions,** under **Grade:** untick this to use no AI assistance. Nothing is then sent to an AI provider.
-- **Exam folder** (for an assignment, **Assignment folder**): give the folder a short name, for example `DEMO101_final`.
+- **Assessment folder**: give the folder a short name, for example `DEMO101_final`.
 - **Prepared folder:** for an assignment, you choose it here, on **Your assignment**, with **Choose your prepared folder**. GradeLoop reads the course, term, title and due date from it; correct anything wrong, then press **Register the assignment**. For an exam, you choose the folder later, at **Bring in your exam**.
 - **Who solved the solutions, and who drafted the rubric:** asked once, for a prepared folder. The approval screen shows your answers, and the record keeps them.
 - **AI provider:** under the AI provider you choose, the check-in says in one line what that AI provider keeps (see **Choosing an AI provider**). Your key is not asked for here.
