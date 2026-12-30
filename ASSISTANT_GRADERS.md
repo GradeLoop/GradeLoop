@@ -117,11 +117,11 @@ cd ~/GradeLoop-main && sh start_GradeLoop.sh
    - **Keyboard, if you prefer:** keys **1** to **9** press items 1 to 9; **Enter** moves to the next answer; **←** and **→** move back and forward.
    - Every grade is saved as you go.
 6. **Hand the question back:** when every answer has a score, press **Done: hand this question back**. Then check out the next question.
-7. **Make your hand-back file:** when all your questions are done, press **Make my hand-back file**, below the list, and put that file in the shared folder the package came from. The file holds only your grades.
+7. **Send back your grades:** when all your questions are done, press **Make the file with my grades**, below the list, and put that file in the shared folder the package came from. The file holds only your grades.
 
 ## Afterwards
 
-Keep the package to yourself: never email the package or the hand-back file. Delete the downloaded package and the unzipped folder from your computer once the instructor has your hand-back file. If a rubric changes, the instructor puts a new package in your folder.
+Keep the package to yourself: never email the package or your grades file. Delete the downloaded package and the unzipped folder from your computer once the instructor has your grades file. If a rubric changes, the instructor puts a new package in your folder.
 
 **Every time after:** double-click the starter (part 3, step 1), then open the grading page (Grade, step 2). Nothing is downloaded again.
 

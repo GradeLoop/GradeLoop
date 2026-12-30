@@ -13,9 +13,7 @@ This Help is written for **the instructor**: the person who runs the assessment 
 GradeLoop is open-source software that helps instructors grade exams and assignments, on their own computer. The loop in its name is the whole round trip: GradeLoop takes an assessment, an exam or an assignment (a homework or a lab), from the questions you write to the graded work your students get back. GradeLoop does the busy work around grading, such as typesetting, sorting pages to each student and question, returning the graded work and preparing grades for your learning management system; the grading is yours, and you decide every score. AI assistance is there if you want it, and only if you turn it on.
 
 - **An exam** is printed, answered by hand on paper, and scanned.
-- **An assignment** is published as one file. Students open that file in the **GradeLoop Student Submission app**, a web page where they type their answers and add images, and hand in through your learning management system. GradeLoop 1.6 reads assignment submissions as Canvas names them in its download.
-
-Handwritten answer sheets for assignments come in a later release.
+- **An assignment** is published as one file. Students open that file in the **GradeLoop Student Submission app**, a web page where they type their answers and add images, or photograph pages they wrote by hand, and hand in through your learning management system. GradeLoop 1.6 reads assignment submissions as Canvas names them in its download.
 
 ### Where GradeLoop runs
 
@@ -23,7 +21,7 @@ GradeLoop is a local app: it runs on your own computer. It has no website, no on
 
 ### Check for names, before anything is sent
 
-**Check for names** (the submission PII check) runs on your computer before any answer is sent to the AI provider, if you use AI assistance; nothing is sent for the check itself. With it on, every answer is screened for names, ID numbers and email addresses, and an answer where one is found is held back for you. Where your institution does not require the check, you can switch it off for an exam at the check-in; GradeLoop records that you did. For an assignment that uses AI assistance, the check is always on.
+**Check for names** runs on your computer before any answer is sent to the AI provider, if you use AI assistance; nothing is sent for the check itself. With it on, every answer is screened for names, ID numbers and email addresses, and an answer where one is found is held back for you. Where your institution does not require the check, you can switch it off for an exam at the check-in; GradeLoop records that you did. For an assignment that uses AI assistance, the check is always on.
 
 **Plan the computer for Check for names, above all for handwritten work.** The check runs a local AI model that reads each answer, and reading handwriting needs computing power: about 1 second a handwritten answer on a computer with an NVIDIA graphics card of 16 GB or more, and about 40 seconds an answer on a laptop without one. A laptop can do it, but for a large class it takes hours: 200 students with 10 answers each is about 22 hours at 40 seconds an answer. For handwritten work, plan on a computer with such a card, or plan for the time. Your institution may instead run the check for you on a machine it manages; then the answers go to that machine for the check, and nowhere else.
 
@@ -51,7 +49,7 @@ All of them are written to GradeLoop's input format, `GRADELOOP_INPUT_SPEC_v0.7.
 
 ### Step 2: Write the questions
 
-**For any assessment, write your questions any way you like,** by hand, in Word or in LaTeX, and save them as a PDF. You always write the questions. An assignment is answered online, not on paper, so it has additional requirements; see [Preparing an assignment for GradeLoop](prompts/stage1/PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md). If you reuse questions that were not written for GradeLoop, take out instructions like "write your name on each page" or "scan and upload".
+**For any assessment, write your questions any way you like,** by hand, in Word or in LaTeX, and save them as a PDF. You always write the questions. Students answer an assignment in the GradeLoop Student Submission app: typed, as an image, or written by hand on an answer page and photographed. So an assignment has additional requirements; see [Preparing an assignment for GradeLoop](prompts/stage1/PREPARING_AN_ASSIGNMENT_FOR_GRADELOOP.md). If you reuse questions that were not written for GradeLoop, take out instructions like "write your name on each page" or "scan and upload".
 
 **Give every part its points.** GradeLoop stops a folder in which a part has no points.
 
@@ -218,7 +216,7 @@ Four protections keep students' names and work safe. All are on by default; you 
 | One copy of the class list | You | The class list lives in the assessment folder only; you delete every other copy |
 | Keep full scans safe for grade challenges (for an assignment: the files students handed in) | You | They stay in the assessment folder; at Return, GradeLoop reminds you to delete them |
 
-**Four gates carry the names used in security reviews.** Three are at the top of their part of a page: **Gate 1: question PII check** (the questions), **Gate 3: submission PII check** (Check for names) and **Gate 4: send gate** (what AI assistance is about to send). **Gate 2: answers cut out** has no screen, because it asks nothing of you: for an exam on paper, the front page and signature page never leave Sort and match, and only the answer boxes are cut out, filed by booklet number; for an assignment, the app's name page and any field that looks like an identity are dropped, and only the answers go on. PII, personally identifiable information, is anything that says who a person is.
+**GradeLoop has four gates,** each a check that student information must pass. Three are named at the top of their part of a page: **Gate 1: before printing, no question asks for personally identifiable information** (for an assignment, **before publishing**), on Bring in; **Gate 3: before anyone grades, no answer shows a student's name, ID or email**, on Check for names; and **Gate 4: the last check before anything goes to the AI provider**, on AI assistance. Gate 2, where only the answers are cut out, has no screen, because it asks nothing of you: for an exam on paper, the front page and signature page never leave Sort and match, and only the answer boxes are cut out, filed by booklet number; for an assignment, the app's name page and any field that looks like an identity are dropped, and only the answers go on. PII, personally identifiable information, is anything that says who a person is.
 
 **Level** reads **Maximum** with all four on. You may switch one off: Level then reads **Custom**, and the change is recorded.
 
@@ -236,7 +234,7 @@ Typeset lays out what you wrote. For an exam, there are two pages: **Bring in yo
 
 Press **Choose your prepared folder** and pick the folder, not a file in the folder. GradeLoop copies the folder into the assessment folder, never changes your prepared folder, and checks the copy. For an assignment you chose the folder at the check-in, and GradeLoop checks that one. If nothing stops your folder, press **Continue**. If anything does, each problem is a sentence that says what to change, and that you can paste to the chat assistant that made the files.
 
-**Gate 1: question PII check.** GradeLoop's rules read the questions once, here. A question that asks for a name, partner, student ID, email, phone number, address or date of birth stops the folder. A question that only mentions the student's name can stop the folder too, for example "crop your name out of the screenshot". Say what the picture should show instead: "Crop the screenshot to show only the result." The rules can miss indirect wording. So read the questions yourself too.
+**Gate 1: before printing, no question asks for personally identifiable information** (for an assignment, **before publishing**). GradeLoop's rules read the questions once, here. A question that asks for a name, partner, student ID, email, phone number, address or date of birth stops the folder. A question that only mentions the student's name can stop the folder too, for example "crop your name out of the screenshot". Say what the picture should show instead: "Crop the screenshot to show only the result." The rules can miss indirect wording. So read the questions yourself too.
 
 **The answer units:** one row for every place a student answers, with its points. For an assignment, the row also says how the answer arrives, how many words are asked for and how many images are allowed. Change anything that is not right. GradeLoop prints its own labels, so your "Problem 1" becomes "Question 1". If your text refers to "Problem 3", choose **Your own, exactly as written** beside **Labels students see** (for an exam, **Labels printed on the exam**). To keep an answer away from AI assistance, untick the **AI** box in that row. That answer is then graded by people only. An answer that is an image is always graded by people only, and so is the image part of a typed and image answer. Press **These are right: continue**.
 
@@ -344,7 +342,7 @@ When you use AI assistance, Check for names looks at every answer, on your compu
 
 **Expect some false alarms in programming work.** An answer that mentions an email address, or a line that starts with "Name", is held. Press **Clear: a false alarm** and it is sent as usual.
 
-Check for names (**Gate 3: submission PII check**) opens on the **blank answer boxes** found. Blank boxes are neither checked nor sent. Press **Look them over** or **Go ahead without looking**; either starts the check, and your choice is recorded with your name and the time.
+Check for names (**Gate 3: before anyone grades, no answer shows a student's name, ID or email**) opens on the **blank answer boxes** found. Blank boxes are neither checked nor sent. Press **Look them over** or **Go ahead without looking**; either starts the check, and your choice is recorded with your name and the time.
 
 The check runs unattended, with an estimate from the real count: about a second an answer with an NVIDIA graphics card of 16 GB or more, about 40 seconds on a laptop without one. Leave the page open; **Stop after this answer** keeps what is done.
 
@@ -391,7 +389,7 @@ AI assistance sends answers, with no names, to the AI provider you chose: first 
 
 **The key.** Type the model ID and paste your API key. The key stays in the browser's memory while GradeLoop is open, and is forgotten when you close GradeLoop or press **Forget the key**, under **Details**. **Test the connection**, also there, sends one line of text, no student work.
 
-**Read.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page (**Gate 4: send gate**) shows the prompt in full (`prompts\read.md`), what each call carries and how many calls are made. A typed answer of an assignment is not read, because its text is already here; **Suggest** uses that text. Open **Look at the answers before they are sent**, and click any answer you want kept on this computer. Then tick the confirmation and press **Send**.
+**Read.** Tick the questions and press **Read the handwriting (OCR) of the ticked questions**. Before anything is sent, the page (**Gate 4: the last check before anything goes to the AI provider**) shows the prompt in full (`prompts\read.md`), what each call carries and how many calls are made. A typed answer of an assignment is not read, because its text is already here; **Suggest** uses that text. Open **Look at the answers before they are sent**, and click any answer you want kept on this computer. Then tick the confirmation and press **Send**.
 
 **Names in a reading.** The AI model writes [NAME], [ID] or [EMAIL] instead of copying one. GradeLoop then checks every reading on your computer for those marks, email addresses and ID-shaped numbers, and holds any reading where one is found, as Check for names does.
 
@@ -454,27 +452,27 @@ The instructor's **Change the rubric** scores every graded answer again by the n
 
 ### Sharing the grading
 
-**Assistant graders** never get the assessment folder. For each one, press **Make <name>'s package** in that assistant grader's row: a zip in the `handoff` folder with that assistant grader's answers by number, the approved rubrics and the AI's work the instructor chose; no names. **Where packages go.** A package holds students' answers, so a package does not go by email. In your institution's secure storage (such as Box), keep one folder for the assessment, and inside that folder one folder for each assistant grader, shared by name with that assistant grader only. Put each package in that assistant grader's folder; the assistant grader puts the hand-back file back in the same folder. GradeLoop does not check where a package goes.
+**Assistant graders** never get the assessment folder. For each one, press **Make <name>'s package** in that assistant grader's row: a zip in the `handoff` folder with that assistant grader's answers by number, the approved rubrics and the AI's work the instructor chose; no names. **Where packages go.** A package holds students' answers, so a package does not go by email. In your institution's secure storage (such as Box), keep one folder for the assessment, and inside that folder one folder for each assistant grader, shared by name with that assistant grader only. Put each package in that assistant grader's folder; the assistant grader puts the grades file in the same folder. GradeLoop does not check where a package goes.
 
 What the instructor and an assistant grader each hold, do and are responsible for:
 
 | | The instructor | An assistant grader |
 |---|---|---|
 | **Has** | The assessment folder, with every student record: students' submissions, class list, names, grades | Only a package: the answers to the questions assigned, by booklet number, with no names |
-| **Does** | Every step in GradeLoop, and decides every score | Grades the questions assigned, and sends back the hand-back file |
-| **Is responsible for** | Keeping the folder only where the institution allows student records; one copy of the class list; sending each assistant grader only their package; deleting the full scans (for an assignment, the files students handed in) and, in time, the folder | Keeping the package to themselves, and deleting the package once the hand-back file is sent |
+| **Does** | Every step in GradeLoop, and decides every score | Grades the questions assigned, and sends back the grades file |
+| **Is responsible for** | Keeping the folder only where the institution allows student records; one copy of the class list; sending each assistant grader only their package; deleting the full scans (for an assignment, the files students handed in) and, in time, the folder | Keeping the package to themselves, and deleting the package once the instructor has the grades file |
 
 If the answers were not checked for names, a student may have written a name in an answer; the package says so when it opens.
 
-**Each assistant grader** installs GradeLoop, grades from the package and sends back a hand-back file. Each package holds `START_HERE.txt`, the assistant grader's guide to every step, from installing GradeLoop to the hand-back file. Add each hand-back file with **Add a hand-back file**. If two people graded the same answer, the newer grade counts.
+**Each assistant grader** installs GradeLoop, grades from the package and sends back a grades file. Each package holds `START_HERE.txt`, the assistant grader's guide to every step, from installing GradeLoop to sending back the grades. Bring in each grades file with the button **Bring in Sam's grades…**, which shows the assistant grader's name (with more than one, **Bring in an assistant grader's grades…**). If two people graded the same answer, the newer grade counts.
 
-**Use the same release.** Ask assistant graders to install the release you have. A hand-back file made in 1.5.2 must be added in 1.5.2 or later: an older GradeLoop reads an answer given **Zero** as not graded.
+**Use the same release.** Ask assistant graders to install the release you have. A grades file made in 1.5.2 must be brought in with 1.5.2 or later: an older GradeLoop reads an answer given **Zero** as not graded.
 
 **What assistant graders see of the AI's work** is the instructor's choice, made under **Who grades**: the typed reading and the suggested rubric items, the typed reading only, the suggested rubric items only, or neither. The choice is stated in each package and in the record of use. The instructor always sees both.
 
 ### What is recorded
 
-**Every grade is recorded** in the assessment folder, `grading\results`, with who gave the grade, when, and how the grade was decided; a changed grade is added, never overwritten. An assistant grader's grades carry the assistant grader's name, and reach the assessment folder only when the instructor adds the hand-back file.
+**Every grade is recorded** in the assessment folder, `grading\results`, with who gave the grade, when, and how the grade was decided; a changed grade is added, never overwritten. An assistant grader's grades carry the assistant grader's name, and reach the assessment folder only when the instructor brings in the grades file.
 
 ### Return
 
@@ -547,23 +545,23 @@ This section is all you need to know to grade with GradeLoop.
    - Click a picture twice to see it full screen.
    - **Keyboard, if you prefer:** keys **1** to **9** press items 1 to 9; **Enter** moves to the next answer; **←** and **→** move back and forward.
 6. **Go on with the button on the right.** The **Grading status** panel shows how many answers are not graded yet. Its button says **Next student**, then **Next question**, which hands the question back and opens your next one, then **Done: hand this question back**.
-7. **Make your hand-back file:** when all your questions are done, press **Make my hand-back file**, below the list, and put that file in the shared folder the package came from. The file holds only your grades.
+7. **Send back your grades:** when all your questions are done, press **Make the file with my grades**, below the list, and put that file in the shared folder the package came from. The file holds only your grades.
 
 ### Afterwards
 
-Keep the package to yourself: never email the package or the hand-back file. Delete the downloaded package and the unzipped folder from your computer once the instructor has your hand-back file. If a rubric changes, the instructor puts a new package in your folder.
+Keep the package to yourself: never email the package or your grades file. Delete the downloaded package and the unzipped folder from your computer once the instructor has your grades file. If a rubric changes, the instructor puts a new package in your folder.
 
 ## The record of use
 
 The record of use is the instructor's record of how GradeLoop was used on one assessment: what GradeLoop sent to an AI provider, when and to which AI provider, and every sign-off.
 
-**Making the record.** Press **Make the record of use**, under **Details** on the AI assistance page or at the bottom of Return. GradeLoop builds the record from the assessment folder each time, as one page, `record_of_use.html`, in the assessment folder.
+**You do not have to make the record.** GradeLoop writes the record each time you make the returns, and again when you tick **Done**. The record is one page, `record_of_use.html`, in the assessment folder.
 
 **What the record shows.** Every sign-off, with name and time, among them the choice of what assistant graders see; and for each run of AI assistance: the date and time, Read or Suggest, the AI provider and model, how many answers were sent (by question and booklet number), how many Check for names held, and any calls that failed.
 
 **The record stays with the instructor.** GradeLoop sends the record nowhere. The record lists booklet numbers, so keep the record with the assessment folder, under the same rules.
 
-**For a bug report.** The button **Copy for a bug report** puts a short summary on your clipboard, ready to paste: GradeLoop's version, the browser, and for each run the step, the settings, the counts, the timings and any error messages, with numbers and email addresses masked. The summary holds no answers, no AI replies, no names and no booklet numbers.
+**To report a problem.** Press **Report a problem**, at the bottom right of every page, then **Yes, make a bug report**. GradeLoop copies a short summary and opens GradeLoop's issue page in a new tab, where you paste the summary. GradeLoop sends nothing itself. The summary holds GradeLoop's version, the browser, and for each run the step, the settings, the counts, the timings and any error messages, with numbers and email addresses masked. The summary holds no answers, no AI replies, no names and no booklet numbers.
 
 ## Security reports and institutional approval
 
@@ -599,7 +597,7 @@ Only the instructor opens the assessment folder: to put in the scans and the cla
 | `output` | Sort and match, or Take in student files | The answer pages without names, and the reports | No |
 | `grading` | Sort and match, or Take in student files; then Grade and AI assistance | The answer pages by number; the rubrics, the AI readings, the grades | No |
 | `gradescope` | Sort and match, if you grade in Gradescope | One PDF per student, to upload; delete once the upload is checked | **Yes** |
-| `handoff` | Grade | Packages for assistant graders, and their hand-back files | No |
+| `handoff` | Grade | Packages for assistant graders, and the grades files they send back | No |
 | `return` | Return | The graded PDFs, `grades.csv`, and the file your learning system imports | **Yes** |
 
 ### Setting up Amazon Bedrock
