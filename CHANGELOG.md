@@ -12,6 +12,15 @@
 - **You set how many pages each part may have, and which parts of a problem share a page,** when you bring in the assignment.
 - **Take in student files checks each handwritten file** and holds one with a page that has no part, too many pages, or a page under parts that do not share one.
 - **Grade shows each page,** and says when a page also holds other parts.
+- **A file you let in keeps every page,** also those over the number allowed: in Grade, in the check for names and in the returned PDF. The returned PDF has no empty page after the last one handed in.
+
+### Grade and Return
+
+- **Every answer not graded yet looks not graded,** and the one you are on has an outline.
+- **Answers open at a readable size.** The enlarged answer closes with its ×, Escape or the browser's Back.
+- **Done: hand this question back** is also in the Grading status once every answer is graded. If the returns were made before your change, GradeLoop says to make them again.
+- **Return says what is waiting:** how many answers are graded, and which question is not, with who has it.
+- **Before you sign,** in the check-in, says in short what GradeLoop is and what VERIFYING.md holds.
 
 ## 1.5.2, Wednesday 30 December 2026
 

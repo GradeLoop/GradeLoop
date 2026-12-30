@@ -114,7 +114,7 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   await checkFolder();
 } });
 let SUBS = null, ONLY = null, RETALL = false;     // the intake's record of an assignment; the students whose returns are made on their own (handed in again), null for everyone
-let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], CKR = {}, gradedAnswers = 0, ungraded = 0;     // gradedAnswers: answers with a score, of the exams to return
+let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], CKR = {}, gradedAnswers = 0, ungraded = 0, waiting = "";     // waiting: the questions with answers not graded, and who has them; gradedAnswers: answers with a score, of the exams to return
 const isWork = () => !!(exam && exam.kind && exam.kind !== "exam");   // homework or a lab, as Publish wrote it in exam.json
 GLR.mount($("recordBox"), () => root, s => log(s));
 
@@ -127,7 +127,7 @@ async function checkFolder() {
   gradedAnswers = 0; ungraded = 0;
   $("err").textContent = "";
   grades = {};
-  const items = []; const item = (m, label, text) => items.push(`<li><span class="${m}">${m === "okmark" ? "✓" : m === "warnmark" ? "!" : m === "badmark" ? "✗" : "\u2007"}</span><b>${label}</b><span>${text}</span></li>`);
+  const items = []; const line = (m, label, text) => `<li><span class="${m}">${m === "okmark" ? "✓" : m === "warnmark" ? "!" : m === "badmark" ? "✗" : "\u2007"}</span><b>${label}</b><span>${text}</span></li>`, item = (...x) => items.push(line(...x));
   let ready = true, haveIds = false;
   try {
     exam = JSON.parse(await readText(await root.getDirectoryHandle("exam"), "exam.json"));
@@ -151,7 +151,9 @@ async function checkFolder() {
     if (haveIds && SUBS) {      // item 13: the class list has no mark; the marks are on the counts, below the grades
       item("", "Class list", GLW.count(roster.length, "student")); }
     else if (!haveIds) item("okmark", "Class list", `${GLW.count(roster.length, "student")} (who has an exam is known once Sort and match has written identity\\matches.csv)`);
-    else item(absent ? "warnmark" : "okmark", "Class list", `${GLW.count(roster.length, "student")}; ${absent} ${isWork() ? "with no file handed in" : "with no exam"} (marked no_exam in grades.csv)`);
+    else {      // who wrote nothing is said under Who wrote what; the class list itself is in order (W6)
+      if (absent) items.splice(items.findIndex(x => x.includes("<b>Who wrote what</b>")) + 1, 0, line("warnmark", "", `${GLW.count(roster.length, "student")}; ${absent} ${isWork() ? "with no file handed in" : "wrote no exam"} (marked no_exam)`));
+      item("okmark", "Class list", GLW.count(roster.length, "student")); }
   } catch (e) { ready = false; item("badmark", "Class list", "no <code>classlist\\classlist.csv</code> (student_id, name): Sort and match makes it"); }
   try {
     // the graders' results: results\qNN.csv in the grading folder, one file per question; the last line for an answer is its grade
@@ -185,8 +187,11 @@ async function checkFolder() {
       if (wait.size) item("warnmark", "", `${wait.size} held for you`);
       if (out.size) item("warnmark", "", `${out.size} kept out${onList ? " (see the Hand in again list)" : ""}`);
       if (gone) item("warnmark", "", `${gone} handed in nothing`); }
-    const full = toReturn.filter(x => exam.boxes.every((b, i) => grades[x.ex + "|" + i] && grades[x.ex + "|" + i].score != null)).length;
-    item(missing ? "warnmark" : "okmark", "Grades", `${full} of ${toReturn.length} ${isWork() ? "assignments" : "exams"} fully graded` + (missing ? `; ${GLW.count(missing, "answer")} not graded yet (shown as "not graded" on the return)` : ""));
+    // the questions still to grade, each with who has it (W5, W6)
+    let who = {}; try { who = JSON.parse(await readText(gdir, "assign.json")); } catch (e) { /* no question given to anyone */ }
+    const open = exam.boxes.map((b, i) => ({ name: b.name + (who["q" + String(i).padStart(2, "0")] ? ` (given to ${who["q" + String(i).padStart(2, "0")]})` : ""), n: toReturn.filter(x => (grades[x.ex + "|" + i] || {}).score != null).length })).filter(x => x.n < toReturn.length);
+    waiting = open.map(x => x.name).join(", ");
+    item(missing ? "warnmark" : "okmark", "Grades", esc(`${gradedAnswers} of ${gradedAnswers + missing} answers graded` + (open.length ? "; " + open.map(x => `${x.name}: ${x.n} of ${toReturn.length}`).join("; ") : "")));
   } catch (e) { ready = false; if (e !== "shown") item("badmark", "Grades", "the <code>grading</code> folder is incomplete (no exam\\exam.json or results)"); }
   try { const made = JSON.parse(await readText(await root.getDirectoryHandle("handoff"), "packages.json")), wait = made.filter(m => !m.handed_back && !m.replaced_by);
     if (wait.length) item("warnmark", "Assistant grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
@@ -194,10 +199,10 @@ async function checkFolder() {
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide"); drawAgain();
   // some answers not graded: allowed, with a warning, and Make the returns is not red (addendum 7, E3); every answer graded: red
   const someMissing = gradedAnswers > 0 && ungraded > 0;
-  $("makeWarn").textContent = someMissing ? GLS.ungradedLine(ungraded) : ""; $("makeWarn").classList.toggle("hide", !someMissing);
   // G6: some graded, some not: stop here, the usual path is to grade them (no file is made before the choice)
-  const stop = someMissing && !PARTLY_OK; $("retStop").classList.toggle("hide", !stop);
-  if (stop) $("returnStop").textContent = `${GLW.count(ungraded, "answer")} ${ungraded === 1 ? "is" : "are"} not graded yet. The usual path is to grade them first.`;
+  const stop = someMissing && !PARTLY_OK; $("makeWarn").textContent = someMissing && !stop ? GLS.ungradedLine(ungraded) : ""; $("makeWarn").classList.toggle("hide", !someMissing || stop);      // said once (W5)
+  $("retStop").classList.toggle("hide", !stop);
+  if (stop) $("returnStop").textContent = `${GLW.count(ungraded, "answer")} ${ungraded === 1 ? "is" : "are"} not graded yet: ${waiting}. The usual path is to grade them first.`;
   $("make").classList.toggle("hide", stop); paintRet({ returnsReady: ready, somethingGraded: gradedAnswers > 0, allGraded: gradedAnswers > 0 && ungraded === 0 });     // nothing graded: nothing returned (R1, A18)     // grey until the list above is complete
   // returns made before: the learning-system box is offered for that grades.csv straight away
   $("done").classList.add("hide");
@@ -300,6 +305,7 @@ async function makeReturns() {
   const fontBytes = new Uint8Array(await fr.arrayBuffer());
   const ret = await root.getDirectoryHandle("return", { create: true });
   const order = GLP.answerPages(exam);                  // gl_answer_pages.js: the booklet pages in each answer-page PDF, in order
+  const own = await GLW.loadPages(await root.getDirectoryHandle("output"));      // an assignment: which pages each student handed in (E203)
   const max = exam.boxes.reduce((s, b) => s + b.points, 0);
   const totals = {}, byQ = {}, proj = (await GLW.project(root)).name, some = !!ONLY && !RETALL;
   let to = ret; if (some) { let n = 1; for await (const [k, h] of ret.entries()) if (h.kind === "directory" && /^handed_in_again_\d+$/.test(k)) n = Math.max(n, +k.split("_").pop() + 1); to = await ret.getDirectoryHandle("handed_in_again_" + n, { create: true }); }
@@ -324,11 +330,14 @@ async function makeReturns() {
     }
     y -= 10; t("Your answer pages follow, with the score and any comment on each answer.", 54, 9, font, rgb(0.4, 0.4, 0.4));
     // the pages, each answer marked
-    const pages = await out.copyPages(src, order.map((k, n) => n + 1));
+    // an assignment: each part's own pages, in order, and no page that was not handed in; a part with none keeps one, for its score (E203)
+    const mine = own[x.ex], seq = mine && exam.boxes.every(b => mine[b.unit_id]) ? exam.boxes.flatMap((b, i) => mine[b.unit_id].at.map((pdf, n) => ({ pdf, marks: n ? [] : [i] })))
+      : order.map((k, n) => ({ pdf: n + 2, marks: exam.boxes.map((b, i) => i).filter(i => exam.boxes[i].page === k) }));
+    const pages = await out.copyPages(src, seq.map(s => s.pdf - 1));
     pages.forEach((p, n) => {
-      out.addPage(p); const k = order[n];
+      out.addPage(p);
       exam.boxes.forEach((b, i) => {
-        if (b.page !== k) return;
+        if (!seq[n].marks.includes(i)) return;
         const g = grades[x.ex + "|" + i]; const [x0, y0, x1, y1] = b.rect_mm;
         const label = g && g.score != null ? `${b.name}: ${g.score} / ${b.points}` : `${b.name}: not graded`;
         const w = bold.widthOfTextAtSize(label, 11) + 10;

@@ -607,7 +607,15 @@
   // that inkBlank finds written is reported as trimmed (true), with 1.3's picture.
   // The pages of an answer that the check for names and AI assistance look at: every page of a handwritten answer in an assignment
   // (E200), otherwise the one place its box names. at: its place among the unit's pieces, as an assistant grader package names it.
-  function aiPages(b) { const p = (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).filter(x => x.kind === "page"); return p.length ? p : [{ page: b.page, rect_mm: b.rect_mm, at: 1 }]; }
+  // ex: whose; exam\pages.json, written when the files are taken in, says which pages of that student's answer PDF are this answer's, in
+  // order (pdf), also the pages beyond the maximum that the instructor let in (H1); an assignment taken in without it has its layout's
+  let OWNP = {};
+  async function loadPages(examDir) { OWNP = {}; try { OWNP = JSON.parse(await (await (await examDir.getFileHandle("pages.json")).getFile()).text()).booklets || {}; } catch (e) { /* an exam has none */ } return OWNP; }
+  const ownPages = (b, ex) => ((OWNP[ex] || {})[b.unit_id]) || null;
+  function aiPages(b, ex) { const p = (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).filter(x => x.kind === "page"); if (!p.length) return [{ page: b.page, rect_mm: b.rect_mm, at: 1 }];
+    const own = ownPages(b, ex); return own ? own.at.map((pdf, k) => ({ kind: "page", k: k + 1, at: k + 1, pdf, page: (p[k] || p[0]).page, rect_mm: b.rect_mm })) : p; }
+  // the parts on this student's pages of this answer: as labelled on a page let in, otherwise the page group's
+  const holdsOf = (b, ex) => (ownPages(b, ex) || {}).holds || b.page_holds || [];
   // A page not handed in is a page with nothing on it at all, every point of it white: it is not looked at and not sent. A page
   // with the faintest mark is. When all are so, the first stands for the answer, as an empty box does.
   function handedIn(pages) { const white = c => { const d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i++) if (d[i] !== 255) return false; return true; };
@@ -615,12 +623,12 @@
   // an answer's pages as one picture, one below the other: for the eye, and to see whether an answer is blank
   function stacked(pages) { if (pages.length < 2) return pages[0] || null; const c = document.createElement("canvas"); c.width = Math.max(...pages.map(p => p.width)); c.height = pages.reduce((a, p) => a + p.height, 0);
     const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); let y = 0; for (const p of pages) { x.drawImage(p, 0, y); y += p.height; } return c; }
-  // Parts on one page go out together or not at all: the page is sent whole, so an answer kept out, or held for a possible name,
-  // keeps out the answers of the parts it shares its page with. boxes: the questions; answersOf(i): the answers of question i.
-  const pageMates = (boxes, i) => boxes[i].page_group ? boxes.map((b, k) => k).filter(k => boxes[k].page_group === boxes[i].page_group) : [i];
-  const mateOut = (boxes, answersOf, i, ex) => pageMates(boxes, i).some(k => k !== i && (a => !!a && (a.kept_out || (a.held && !a.cleared)))((answersOf(k) || {})[ex]));
+  // Parts on one page go out together or not at all: the page is sent whole, so an answer kept out, held for a possible name, or
+  // graded by people only keeps out the answers of the parts it shares its page with. boxes: the questions; answersOf(i): the answers of question i.
+  const pageMates = (boxes, i, ex) => { const h = holdsOf(boxes[i], ex); return h.length ? boxes.map((b, k) => k).filter(k => k === i || h.includes(boxes[k].name)) : [i]; };
+  const mateOut = (boxes, answersOf, i, ex) => pageMates(boxes, i, ex).some(k => k !== i && (boxes[k].people_only || (a => !!a && (a.kept_out || (a.held && !a.cleared)))((answersOf(k) || {})[ex])));
   // what the AI is told of a page that holds several parts (E194); "" when it holds one
-  const sharedPage = (b, n = 1) => { const h = b.page_holds || []; return h.length < 2 ? "" : `${n > 1 ? "These pages hold" : "This page holds"} ${h.slice(0, -1).join(", ")} and ${h.at(-1)}. Read and suggest only for the work marked ${b.name}.`; };
+  const sharedPage = (b, n = 1, ex) => { const h = holdsOf(b, ex); return h.length < 2 ? "" : `${n > 1 ? "These pages hold" : "This page holds"} ${h.slice(0, -1).join(", ")} and ${h.at(-1)}. Read and suggest only for the work marked ${b.name}.`; };
   function trimBlank(src, pxPerMm) {
     const w = src.width, h = src.height, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0);
@@ -1245,7 +1253,7 @@
   // these, are shown as the table says, wherever a page draws them; an exam's pages are never touched. What a student or the
   // instructor wrote is not changed (OWN_WORDS), nor what is sent or written to a file.
   const WORK_WORDS = [
-    [/\bThis exam's board/g, "This assignment's board"], [/\bThe steps of this exam/g, "The steps of this assignment"],
+    [/\bThis exam's board/g, "This assignment's board"], [/\bBack to the exam's board/g, "Back to the assignment's board"], [/\bThe steps of this exam/g, "The steps of this assignment"],
     [/\bthis exam's steps/g, "this assignment's steps"], [/\b([Bb])ring in your exam/g, "$1ring in your assignment"],
     [/\bRegister the exam first \(Your exam\)/g, "Register the assignment first (Your assignment)"], [/\bRegister the exam/g, "Register the assignment"],
     [/\bOpens on this exam\./g, "Opens on this assignment."], [/\bTypeset: your exam, the print file, the exam's layout/g, "Publish: your assignment and the file students open"], [/^Typeset$/g, "Publish"], [/\bExam Profile/g, "Assignment details"],
@@ -1626,7 +1634,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, pageMates, mateOut, aiPages, handedIn, stacked, sharedPage, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, loadPages, holdsOf, pageMates, mateOut, aiPages, handedIn, stacked, sharedPage, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

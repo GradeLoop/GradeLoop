@@ -281,7 +281,7 @@
   <!-- With AI off, the words on the AI provider and Ollama are left out (E167; coordinator, 27 December 2026, 11:37).
        Before you sign (addendum 9, ruling of André Knoesen, 17 December 2026): what GradeLoop is and lacks, true whether or not an institution has reviewed it -->
   <div class="box beforesign" id="beforeSign"><h2>Before you sign.</h2>
-    <p>GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in <a href="help.html?doc=VERIFYING.md" target="_blank" rel="noopener">VERIFYING.md</a>, which anyone, including your campus security office, can check. <b>Whether your institution has reviewed GradeLoop<span data-show="privacyAll">, and whether the AI provider you use may receive student work,</span> is your institution's decision, not GradeLoop's.</b> <span data-show="privacyAll">It is good to check whether your institution has a policy on which AI providers may receive student work. </span>Because the assessment folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system<span data-show="privacyAll">, Ollama</span> and your browser kept up to date.</p>
+    <p>GradeLoop is free software that runs on your computer. It is not a company or an online service, so it has no vendor security report (such as SOC 2). GradeLoop itself receives nothing; if you turn on AI assistance, answers with no names go to the AI provider you choose. What GradeLoop does is set out in its public code and in <a href="help.html?doc=VERIFYING.md" target="_blank" rel="noopener">VERIFYING.md</a>: a list of every claim GradeLoop makes about what it sends and stores, each with a check anyone can run. Because the assessment folder holds student records, run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system and your browser kept up to date.</p>
     <p class="muted">More in <a href="help.html#security-reports-and-institutional-approval" target="_blank" rel="noopener">Help: Security reports and institutional approval</a>.</p></div>
   <div class="box grid2">
     <span>Signed by</span><b id="agName"></b>
@@ -823,7 +823,7 @@ async function drawAgreement() {
   $("agMissing").textContent = miss.length ? "Still to do: " + [...new Set(miss.map(m => m.text))].join("; ") : ""; signHold();
   $("agStale").textContent = C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
 }
-const signHold = () => { const miss = $("agMissing").textContent || (dir ? "" : "Register the exam first (Your exam)."); GLW.hold($("bSign"), miss || ($("agree").checked ? "" : "Still to do: I agree"), miss ? null : $("agree").closest("label")); };
+const signHold = () => { const miss = $("agMissing").textContent || (dir ? "" : "Register the exam first (Your exam)."); GLW.hold($("bSign"), miss || ($("agree").checked ? "" : "Still to do: I agree")); };      // said once, beside the button (S1)
 $("agree").onchange = signHold;
 $("bSign").onclick = async () => {
   if (!dir) { say("Register the exam first (Your exam).", true); return; }

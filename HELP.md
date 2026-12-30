@@ -141,11 +141,9 @@ Four protections keep students' names and work safe. All are on by default; you 
 
 ## Security reports and institutional approval
 
-GradeLoop is software, provided at no cost, that runs on your computer. GradeLoop is not a company or an online service: no company receives, stores or can see your students' work, so GradeLoop has no vendor security report of GradeLoop's own (such as SOC 2). An institution reviewing GradeLoop can answer the institution's own questionnaires, such as the HECVAT, from the public code and [VERIFYING.md](VERIFYING.md).
+GradeLoop is free software that runs on your computer. It is not a company or an online service, so it has no vendor security report (such as SOC 2). GradeLoop itself receives nothing; if you turn on AI assistance, answers with no names go to the AI provider you choose. What GradeLoop does is set out in its public code and in [VERIFYING.md](VERIFYING.md): a list of every claim GradeLoop makes about what it sends and stores, each with a check anyone can run. Because the assessment folder holds student records, run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system and your browser kept up to date.
 
-**Whether your institution has reviewed GradeLoop, and whether the AI provider you use may receive student work, is your institution's decision, not GradeLoop's.** It is good to check whether your institution has a policy on which AI providers may receive student work.
-
-Because the exam folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.
+An institution reviewing GradeLoop can answer the institution's own questionnaires, such as the HECVAT, from the public code and VERIFYING.md. It is good to check whether your institution has a policy on which AI providers may receive student work.
 
 The check-in shows these points above the signature, under **Before you sign**.
 

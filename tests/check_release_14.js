@@ -195,7 +195,7 @@ const prepared = c => { c.exam.source = "prepared_folder"; };
   // ------------------------------------------------------------------ G6, G9 (from the pages' source; walked by the Certifier)
   const ret = read("GradeLoop_return.html"), gr = read("GradeLoop_grade.html");
   check("G6 Return stops with answers not graded: return-stop, #returnStop's words, Go back and grade as the main button, Make them anyway recorded in return\\return_record.json, the heading partly graded",
-    /<section id="retStop" class="hide" data-gl-screen="return-stop">/.test(ret) && ret.includes("not graded yet. The usual path is to grade them first.") && /<button type="button" id="goGrade" data-gl-primary>Go back and grade<\/button>/.test(ret)
+    /<section id="retStop" class="hide" data-gl-screen="return-stop">/.test(ret) && ret.includes("not graded yet: ${waiting}. The usual path is to grade them first.") && /<button type="button" id="goGrade" data-gl-primary>Go back and grade<\/button>/.test(ret)
     && /id="makeAnyway">Make them anyway<\/button>/.test(ret) && /PARTLY = \{ partly: true, ungraded, by, at: new Date\(\)\.toISOString\(\) \}/.test(ret) && ret.includes('"return_record.json"') && ret.includes("returns made (partly graded)"));
   check("G9 every approval in Grade is appended to the rubric's history, never overwritten",
     /rec\.history = \[\.\.\.\(Array\.isArray\(e\.old && e\.old\.history\) \? e\.old\.history : \[\]\), \{ status: "approved", by, at: now \}\]/.test(gr));

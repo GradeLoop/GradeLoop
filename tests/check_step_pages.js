@@ -475,7 +475,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     none.state === "grey" && some.state === "" && all.state === "need" && GLS.ungradedLine(3) === '3 answers are not graded yet: they show as "not graded" on each return.'
     && GLS.ungradedLine(1) === '1 answer is not graded yet: it shows as "not graded" on each return.'
     && /<p id="makeWarn" class="hide"><\/p>\n<button id="make" class="hide">Make the returns<\/button>/.test(r)
-    && /\$\("makeWarn"\)\.textContent = someMissing \? GLS\.ungradedLine\(ungraded\) : "";/.test(r), JSON.stringify([none, some, all]));
+    && /\$\("makeWarn"\)\.textContent = someMissing && !stop \? GLS\.ungradedLine\(ungraded\) : "";/.test(r), JSON.stringify([none, some, all]));
   const g = read("GradeLoop_grade.html");
   check("E4 an exam with a check-in: every step page shows its folder's name with no Change (GLW.bar and Grade's own line); an exam with no check-in, or a grader package, keeps Change",
     /const fixed = k\.kind === "exam" && !!\(await checkin\(h\)\);/.test(ws) && /\$\{fixed \? "" : ` <button class="quiet small" data-change>Change<\/button>`\}/.test(ws)
@@ -527,8 +527,8 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 
 // addendum 9: "Before you sign" (ruling of André Knoesen, 17 December 2026, 08:06 to 08:09)
 {
-  const ck = read("GradeLoop_checkin.html"), SENT = "Whether your institution has reviewed GradeLoop, and whether the AI provider you use may receive student work, is your institution's decision, not GradeLoop's.", HELPS = SENT.replace("the AI provider you use", "the AI provider you use");     // Help has the name of 1.4.1 already
-  const WORDS = "GradeLoop is software, provided at no cost, that runs on your computer. It is not a company or an online service: no company receives, stores or can see your students' work, so there is no company security report (such as SOC 2 or a HECVAT questionnaire) to give. What it does is set out in its public code and in VERIFYING.md, which anyone, including your campus security office, can check. " + SENT + " It is good to check whether your institution has a policy on which AI providers may receive student work. Because the assessment folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";   // H5 (addendum 11), ruling of André Knoesen, 17 December 2026
+  const ck = read("GradeLoop_checkin.html");
+  const WORDS = "GradeLoop is free software that runs on your computer. It is not a company or an online service, so it has no vendor security report (such as SOC 2). GradeLoop itself receives nothing; if you turn on AI assistance, answers with no names go to the AI provider you choose. What GradeLoop does is set out in its public code and in VERIFYING.md: a list of every claim GradeLoop makes about what it sends and stores, each with a check anyone can run. Because the assessment folder holds student records, run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system and your browser kept up to date.";   // S1 (André Knoesen, 30 December 2026, 06:47 to 06:53): the same words on the agreement page, in HELP.md and in VERIFYING.md
   const sec = (ck.match(/<section id="v-agreement"[\s\S]*?<\/section>/) || [""])[0], box = (sec.match(/<div class="box beforesign" id="beforeSign">([\s\S]*?)<\/div>/) || [, ""])[1];
   const text = (box.match(/<p>([\s\S]*?)<\/p>/) || [, ""])[1].replace(/<[^>]+>/g, "");
   check("G1 the agreement page: a box \"Before you sign.\" with the ruled words exactly, directly above the signature; VERIFYING.md a link in a new tab; Help's section linked",
@@ -537,14 +537,14 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && sec.indexOf('id="beforeSign"') > sec.indexOf('id="agYou"') && sec.indexOf('id="beforeSign"') < sec.indexOf('<span>Signed by</span>')
     && (sec.slice(sec.indexOf('id="beforeSign"'), sec.indexOf('<span>Signed by</span>')).match(/<div/g) || []).length === 1 && /"VERIFYING\.md": "Verifying GradeLoop"/.test(read("help.html")), text);
   const help = read("HELP.md");
-  check("G2 README (under Student privacy) and HELP.md (its section \"Security reports and institutional approval\") carry the sentence on the institution's decision",
-    read("README.md").split("## Student privacy")[1].split("\n## ")[0].includes(SENT) && /^## Security reports and institutional approval$/m.test(help)
-    && help.split("## Security reports and institutional approval")[1].split("\n## ")[0].includes(HELPS));
+  check("G2 HELP.md (its section \"Security reports and institutional approval\") and VERIFYING.md's answer carry the agreement page's words, and none of the three the sentence struck on 30 December 2026",
+    help.split("\n## Security reports and institutional approval")[1].split("\n## ")[0].includes(WORDS.replace("VERIFYING.md", "[VERIFYING.md](VERIFYING.md)")) && read("VERIFYING.md").includes("Is it approved?** " + WORDS.replace("VERIFYING.md", "this document"))
+    && ![ck, help, read("VERIFYING.md")].some(x => /is (your|the) institution's decision, not GradeLoop's/.test(x)));
   // H5 (addendum 11, ruling of André Knoesen, 17 December 2026): patching stays with the computer's owner, in all three places (G1 holds the agreement page)
   // the page says assessment folder since 1.6 (E191); README and HELP.md follow in their own text commit, so either name is read here
   const oneName = t => t.replace(/\b(exam|assignment|assessment) folder\b/g, "assessment folder"), PATCH = "Because the assessment folder holds student records, it is advisable to run GradeLoop on a secure computer, managed by your institution's IT where that is offered, with the system, Ollama and your browser kept up to date.";
-  check("11-H5 README (under Student privacy) and HELP.md (its section \"Security reports and institutional approval\") carry the patching line",
-    read("README.md").split("## Student privacy")[1].split("\n## ")[0].split("\n").some(l => oneName(l).includes(PATCH)) && oneName(help.split("## Security reports and institutional approval")[1].split("\n## ")[0]).includes(PATCH));
+  check("11-H5 README (under Student privacy) carries the patching line",
+    read("README.md").split("## Student privacy")[1].split("\n## ")[0].split("\n").some(l => oneName(l).includes(PATCH)));
   // G3: no page or document says GradeLoop is approved, certified or reviewed by any institution or office
   const files = [];
   const walk = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const r = d ? d + "/" + e.name : e.name;

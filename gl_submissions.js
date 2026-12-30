@@ -242,8 +242,8 @@
     }
     if (fault("length", long)) return r;
 
-    // 6a the answer pages
-    const sheets = Array.isArray(payload.pages) ? payload.pages.filter(isObj) : [], strange = sheets.filter(s => !has(ANSWER_PAGES, s.template) || ANSWER_PAGES[s.template] !== s.layout_id)
+    // 6a the answer pages; a photograph the app could not place on one, and that no answer uses, says nothing of its page (spec 1.0.2)
+    const sheets = Array.isArray(payload.pages) ? payload.pages.filter(isObj) : [], strange = sheets.filter(s => !(s.registration === "failed" && !crops.some(c => c.page === s.file)) && (!has(ANSWER_PAGES, s.template) || ANSWER_PAGES[s.template] !== s.layout_id))
       .map(s => ({ entry: String(s.file || "").slice(0, 60), carries: [s.template, s.layout_id].filter(x => typeof x === "string").join(" ").slice(0, 60) }));
     for (const f of new Set(good.map(c => c.page))) if (!sheets.some(s => s.file === f)) strange.push({ entry: String(f || "").slice(0, 60), what: "not_listed" });
     if (fault("template", strange)) return r;
@@ -252,6 +252,8 @@
     const both = [];
     for (const f of new Set(good.map(c => c.page))) { const us = [...new Set(good.filter(c => c.page === f).map(c => c.unit))].map(q => known.get(q)); if (us.length > 1 && !(us[0].group && us.every(u => u.group === us[0].group))) for (const u of us) both.push({ unit: u.id, entry: f }); }
     if (fault("shared", both)) return r;
+    // let in: for this student, the parts on such a page share it (H2). Which parts, in the assignment's order, by unit
+    if (both.length) { r.holds = {}; for (const u of asg.units) { const on = new Set(cropsOf(u).map(c => c.page)), ids = new Set(good.filter(c => on.has(c.page)).map(c => c.unit)); if (u.group) for (const x of asg.units) if (x.group === u.group) ids.add(x.id); if (ids.size > 1 && on.size) r.holds[u.id] = asg.units.filter(x => ids.has(x.id)).map(x => x.name); } }
 
     // 6c the most pages: a unit's crops; a group's pages, each counted once, and the same pages under each of its parts
     const over = [];
@@ -262,7 +264,8 @@
       for (const u of us) if (pagesOf(u).length !== all.length) over.push({ unit: u.id, what: "not_the_same_pages" });
     }
     if (fault("pages", over)) return r;
-    for (const u of asg.units) for (const c of cropsOf(u).slice(0, u.pages)) answers[u.id].images.push(bytes.get(c.file));
+    // every page handed in, also those over the maximum that the instructor let in (H1)
+    for (const u of asg.units) for (const c of cropsOf(u)) answers[u.id].images.push(bytes.get(c.file));
 
     for (const u of asg.units) {
       const a = answers[u.id]; if (a.text === null && !a.images.length) { r.unanswered.push(u.id); continue; }

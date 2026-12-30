@@ -184,6 +184,7 @@ A file kept out is recorded in the same way.
 | `output\bodies\<NNN>.pdf`, `output\manifest.csv`, `output\record.json` | As the exam route. `record.json` holds counts and booklet numbers only |
 | `grading\exam\exam.json`, `grading\exam\questions\` | Copied from `exam\`, unchanged |
 | `grading\bodies\<NNN>.pdf` | Copied from `output\bodies` |
+| `output\pages.json`, `grading\exam\pages.json` | From 1.6: for each booklet number and unit, `at`: the pages of that booklet's answer PDF that are the unit's, in order, also handwritten pages over the number allowed that the instructor let in (they stand after the layout's pages); `holds`, when a page was let in under parts that share none: the names of the parts on it. Numbers only, no names |
 | `grading\checkout`, `grading\results` | Made if absent |
 | `record\steps.json` | One step, `submissions_taken_in`, with its time and counts |
 

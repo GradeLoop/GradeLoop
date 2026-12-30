@@ -119,7 +119,7 @@ async function openFolderNow(h, kind) {
   AI = {};
   try {
     examDirH = await root.getDirectoryHandle("exam");
-    exam = await readJSON(examDirH, "exam.json"); if (!exam) throw new Error("no exam.json"); GLW.sayWork(exam.kind && exam.kind !== "exam");
+    exam = await readJSON(examDirH, "exam.json"); if (!exam) throw new Error("no exam.json"); await GLW.loadPages(examDirH); GLW.sayWork(exam.kind && exam.kind !== "exam");
     exams = []; bodyFiles = {}; cropDir = null;
     if (exam.crops) { cropDir = await root.getDirectoryHandle(exam.crops); for await (const [n, h] of cropDir.entries()) if (h.kind === "directory") exams.push(n); }
     else { const bodies = await root.getDirectoryHandle("bodies"); for await (const [n, h] of bodies.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) { const ex = n.replace(/\.pdf$/i, ""); bodyFiles[ex] = h; exams.push(ex); } }
@@ -289,7 +289,7 @@ async function cutPages(i, ex) {
   const b = Q[i];
   if (cropDir) {
     try { const d = await cropDir.getDirectoryHandle(ex), out = [];
-      for (const x of GLW.aiPages(b)) { const f = await (await d.getFileHandle((b.region_id || qid(i)).toLowerCase() + (x.at > 1 ? "_" + x.at : "") + ".png")).getFile(), bm = await createImageBitmap(f), c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; c.getContext("2d").drawImage(bm, 0, 0); out.push(c); }
+      for (const x of GLW.aiPages(b, ex)) { const f = await (await d.getFileHandle((b.region_id || qid(i)).toLowerCase() + (x.at > 1 ? "_" + x.at : "") + ".png")).getFile(), bm = await createImageBitmap(f), c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; c.getContext("2d").drawImage(bm, 0, 0); out.push(c); }
       return GLW.handedIn(out); } catch (e) { return []; }
   }
   const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule
@@ -297,8 +297,8 @@ async function cutPages(i, ex) {
   const doc = await GLW.openPdf({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) });
   try {
     const out = [];
-    for (const x of GLW.aiPages(b)) {
-      const page = await doc.getPage(GLP.bodyPage(x, exam)), vp = page.getViewport({ scale: PX * 25.4 / 72 });
+    for (const x of GLW.aiPages(b, ex)) {
+      const page = await doc.getPage(x.pdf || GLP.bodyPage(x, exam)), vp = page.getViewport({ scale: PX * 25.4 / 72 });
       const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
       const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;

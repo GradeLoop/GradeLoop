@@ -328,7 +328,10 @@ async function check(fresh) {
   const rec = await root.getDirectoryHandle("record", { create: true });
   await GLW.writeFile(rec, "gate.json", JSON.stringify(record, null, 2) + "\n");
   if (fresh || !(await fileOf(root, "record", "steps.json"))) await step({ step: "gate", at, by, version: null, made_by, result: r.ok ? "pass" : "stop" });
-  draw(r); setLast({ gate: record });
+  // parts set to share a page are in the draft of the units, or in the zip's record, not in the folder's files: another copy of the folder starts without them
+  const was = await jsonOf(root, "record", "units_draft.json").catch(() => null), zr = basedOnZip && zipNow && zipNow.files["gradeloop/exam_record.json"], zu = zr ? JSON.parse(new TextDecoder().decode(zr)).units : [];
+  const lost = [...(was && was.gate_key !== await GLI.sha256Hex(GLI.canonical(sha) + GLI.canonical(roles || {})) ? was.units || [] : []), ...(was ? [] : zu)].some(u => u.shares_page) && r.units.some(u => u.arrives === "handwritten");
+  draw(r, lost); setLast({ gate: record });
   busy("sGate", false); $("gateList").setAttribute("data-gl-done", "");
 }
 // The two steps of an approval, made from what version 1's own record says. lateSteps: those of an approval that stands though
@@ -345,11 +348,11 @@ async function step(...s) {      // several at once are one save: all of them or
   await GLW.writeFile(rec, "steps.json", JSON.stringify({ gradeloop_steps: 1, steps }, null, 2) + "\n");
 }
 const KIND = { stop: "To fix:", repair: "Repaired:", report: "For you to know:" };
-function draw(r) {
+function draw(r, lost = false) {
   const stops = r.findings.filter(f => f.kind === "stop").length;
   $("gateLead").innerHTML = stops ? `${stops === 1 ? "One thing stops" : stops + " things stop"} your folder. <b>Fix ${stops === 1 ? "it" : "them"} in your own folder, then check it again.</b>`
     : `Nothing stops your folder. <b>Press Continue.</b>`;
-  $("gateList").innerHTML = r.findings.map(f => `<li data-kind="${f.kind}" data-code="${esc(f.code)}" data-files="${esc(f.files.join(","))}" data-units="${esc(f.units.join(","))}"><span class="kind">${KIND[f.kind]}</span>${M(gateText(f))}</li>`).join("");
+  $("gateList").innerHTML = r.findings.map(f => `<li data-kind="${f.kind}" data-code="${esc(f.code)}" data-files="${esc(f.files.join(","))}" data-units="${esc(f.units.join(","))}"><span class="kind">${KIND[f.kind]}</span>${M(gateText(f))}</li>`).join("") + (lost ? `<li data-kind="report" data-code="shares-not-kept"><span class="kind">${KIND.report}</span>Parts that share a page are not kept in this folder; set them again under The answer units.</li>` : "");
   const opt = (v, t, cur) => `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`;
   $("rolesBody").innerHTML = Object.keys(r.roles).map(n => `<tr data-file="${esc(n)}" data-role="${r.roles[n]}"${r.labelsMatch[n] ? " data-labels-match" : ""}><td><code>${esc(n)}</code>${r.labelsMatch[n] && r.roles[n] !== "exam" ? ' <span class="muted">same answer units as the exam</span>' : ""}</td>
     <td><select data-f="role" aria-label="What ${esc(n)} is">${opt("exam", "The exam", r.roles[n])}${opt("solutions", "The solutions", r.roles[n])}${opt("rubric", "The rubric", r.roles[n])}${opt("unused", "Not used", r.roles[n])}</select></td></tr>`).join("");

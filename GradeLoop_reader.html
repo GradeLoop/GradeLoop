@@ -198,7 +198,7 @@ async function openFolderNow(h, kind) {
   for (const k in QIMG) delete QIMG[k]; AI = {}; RUB = {};
   try {
     examDirH = await root.getDirectoryHandle("exam");
-    exam = await readJSON(examDirH, "exam.json"); if (!exam) throw new Error("no exam.json"); GLW.sayWork(exam.kind && exam.kind !== "exam");
+    exam = await readJSON(examDirH, "exam.json"); if (!exam) throw new Error("no exam.json"); await GLW.loadPages(examDirH); GLW.sayWork(exam.kind && exam.kind !== "exam");
     exams = []; bodyFiles = {}; cropDir = null;
     if (exam.crops) { cropDir = await root.getDirectoryHandle(exam.crops); for await (const [n, h] of cropDir.entries()) if (h.kind === "directory") exams.push(n); }
     else { const bodies = await root.getDirectoryHandle("bodies"); for await (const [n, h] of bodies.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) { const ex = n.replace(/\.pdf$/i, ""); bodyFiles[ex] = h; exams.push(ex); } }
@@ -480,7 +480,7 @@ async function cutPages(i, ex) {
   const b = Q[i];
   if (cropDir) {
     try { const d = await cropDir.getDirectoryHandle(ex), out = [];
-      for (const x of GLW.aiPages(b)) { const f = await (await d.getFileHandle((b.region_id || qid(i)).toLowerCase() + (x.at > 1 ? "_" + x.at : "") + ".png")).getFile(), bm = await createImageBitmap(f), c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; c.getContext("2d").drawImage(bm, 0, 0); out.push(c); }
+      for (const x of GLW.aiPages(b, ex)) { const f = await (await d.getFileHandle((b.region_id || qid(i)).toLowerCase() + (x.at > 1 ? "_" + x.at : "") + ".png")).getFile(), bm = await createImageBitmap(f), c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; c.getContext("2d").drawImage(bm, 0, 0); out.push(c); }
       return GLW.handedIn(out); } catch (e) { return []; }
   }
   const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule
@@ -488,8 +488,8 @@ async function cutPages(i, ex) {
   const doc = await GLW.openPdf({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) });
   try {
     const out = [];
-    for (const x of GLW.aiPages(b)) {
-      const page = await doc.getPage(GLP.bodyPage(x, exam)), vp = page.getViewport({ scale: PX * 25.4 / 72 });
+    for (const x of GLW.aiPages(b, ex)) {
+      const page = await doc.getPage(x.pdf || GLP.bodyPage(x, exam)), vp = page.getViewport({ scale: PX * 25.4 / 72 });
       const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
       const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
@@ -508,8 +508,8 @@ function rubricText(r) {
   return `Rubric (${r.mode === "subtract" ? "starts from full marks; an item that is met is a deduction" : "starts from zero; an item that is met adds its points"}; the question is worth ${r.points} points):\n` +
     r.items.map((it, k) => `- item ${k + 1}: ${it.text} (${+it.pts > 0 ? "+" : ""}${it.pts} points)`).join("\n");
 }
-function userText(step, b, reading, hasQ = true, pages = 1) {
-  const many = `the ${hasQ ? "next " : ""}${pages} images are the pages of the student's answer, in order.`, share = GLW.sharedPage(b, pages);
+function userText(step, b, reading, hasQ = true, pages = 1, ex = "") {
+  const many = `the ${hasQ ? "next " : ""}${pages} images are the pages of the student's answer, in order.`, share = GLW.sharedPage(b, pages, ex);
   const head = `Question: ${b.name} (${b.points} points). ` + (hasQ ? "The first image is the question as printed; " + (pages > 1 ? many : "the second is the student's answer.") : "The question as printed is not available; " + (pages > 1 ? many : "the one image is the student's answer.")) + (share ? " " + share : "");
   if (step === "read") return head;
   const key = RUB[b.i].answer ? `\n\nThe correct answer, written by the instructor:\n<<<\n${RUB[b.i].answer}\n>>>` : "";
@@ -542,7 +542,7 @@ function planWork(step, qs, again) {
       }
       work.push({ i, ex });
     }
-    if (mates) skipped.push(`${Q[i].name}: ${GLW.count(mates, "answer")} not sent, because another part on the same page is held back or kept out`);
+    if (mates) skipped.push(`${Q[i].name}: ${GLW.count(mates, "answer")} not sent, because another part on the same page is held back, kept out or graded by people only`);
     { const nh = exams.filter(ex => A[ex] && A[ex].held && !A[ex].cleared).length; heldN += nh;
       if (nh) skipped.push(`${Q[i].name}: ${GLW.count(nh, "answer")} held back for a possible name; clear them on the page before this one to include them`); }
     if (step === "suggest") { const nu = exams.filter(ex => !hasWords(i, ex)).length;
@@ -554,7 +554,7 @@ function planWork(step, qs, again) {
 // planWork: end
 let plan = null;
 // What the review says, for the answers that Send would send now: an answer clicked out of the list below is counted out (G10)
-const clickedOut = () => new Set([...document.querySelectorAll("#looks .thumb.out")].flatMap(d => GLW.pageMates(Q, +d.dataset.q).map(k => k + "|" + d.dataset.ex)));      // with the parts on the same page
+const clickedOut = () => new Set([...document.querySelectorAll("#looks .thumb.out")].flatMap(d => GLW.pageMates(Q, +d.dataset.q, d.dataset.ex).map(k => k + "|" + d.dataset.ex)));      // with the parts on the same page
 function drawWhat() {
   const { step, svc, runs, skipped, back } = plan, out = clickedOut(), work = plan.work.filter(w => !out.has(w.i + "|" + w.ex)), n = work.length * runs, pr = GLP.price(svc.prov, svc.model);
   const perQ = plan.qs.map(i => `${esc(Q[i].name)}: ${GLW.count(work.filter(w => w.i === i).length, "answer")}`).join("; "), stays = [...back, ...[...out].map(k => { const [i, ex] = k.split("|"); return `kept out by you: ${Q[+i].name}, ${noun()} ${ex}`; })];
@@ -563,7 +563,7 @@ function drawWhat() {
     <p style="margin:0 0 6px"><b>Sent:</b> ${perQ}.</p>
     <p style="margin:0 0 6px" data-gl-stays><b>Stays on this computer:</b> ${stays.length ? stays.map(esc).join("; ") : "nothing else"}.</p>
     <p style="margin:0 0 6px" data-gl-cost><b>Estimated cost:</b> ${esc(cost)}.</p>
-    <p style="margin:0">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${plan.qs.some(i => GLW.aiPages(Q[i]).length > 1) ? ", every page of it" : ""}${step === "suggest" ? `; ${[...new Set(plan.qs.map(i => isTyped(i) ? "the student's own typed text" : "its typed reading"))].join(" or ")}; the rubric` : ""}. No names, no ID numbers, no class list, ${isWork() ? "no submission numbers" : "no booklet numbers"}, ${plan.qs.some(i => Q[i].page_group) ? "no other student's answers; a page that parts share goes whole, with the other parts on it" : "no other answers"}.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
+    <p style="margin:0">Each call sends: the prompt below; the question as printed (${isWork() ? "an image of the question" : "an image cut from the blank exam"}); <b>one student's answer, cut out, with no label</b>${plan.work.some(w => GLW.aiPages(Q[w.i], w.ex).length > 1) ? ", every page of it" : ""}${step === "suggest" ? `; ${[...new Set(plan.qs.map(i => isTyped(i) ? "the student's own typed text" : "its typed reading"))].join(" or ")}; the rubric` : ""}. No names, no ID numbers, no class list, ${isWork() ? "no submission numbers" : "no booklet numbers"}, ${plan.work.some(w => GLW.holdsOf(Q[w.i], w.ex).length > 1) ? "no other student's answers; a page that parts share goes whole, with the other parts on it" : "no other answers"}.${skipped.length ? `<br><span class="warn">${skipped.map(esc).join("<br>")}</span>` : ""}</p>`;
 }
 // Dollars for one answer to each question, worked out before anything is sent: four characters to a token, a token for every
 // 750 pixels of an image, and a reply of usual length. The cost shown after the run is from what the provider counted.
@@ -573,7 +573,7 @@ async function costOf(pl) {
   for (const i of pl.qs) {
     const b = Q[i], r = b.rect_mm, q = await questionImage(i), bm = q && await createImageBitmap(new Blob([q], { type: "image/jpeg" }));
     const L = pl.work.filter(w => w.i === i).map(w => (wordsOf(i, w.ex) || "").length), mean = pl.step === "suggest" && L.length ? L.reduce((a, x) => a + x, 0) / L.length : 0;
-    const tin = (PROMPT[pl.step].text.length + userText(pl.step, b, "", !!q).length + mean) / 4 + (bm ? pixels(bm.width, bm.height) : 0) + (r ? pixels((r[2] - r[0] + 4) * PX, (r[3] - r[1] + 4) * PX) : LONG) * (GLW.aiPages(b).length > 1 ? Math.max(1, (await answerImages(i, pl.work.find(w => w.i === i).ex)).length) : 1);      // pages: as many as the first answer has
+    const tin = (PROMPT[pl.step].text.length + userText(pl.step, b, "", !!q).length + mean) / 4 + (bm ? pixels(bm.width, bm.height) : 0) + (r ? pixels((r[2] - r[0] + 4) * PX, (r[3] - r[1] + 4) * PX) : LONG) * pl.work.filter(w => w.i === i).reduce((a, w, k, L) => a + GLW.aiPages(b, w.ex).length / L.length, 0);      // pages: the mean of the answers sent
     if (bm) bm.close(); $of[i] = pl.runs * (tin * pr.input_per_mtok + (pl.step === "read" ? 150 : 260) * pr.output_per_mtok) / 1e6;
   }
   return $of;
@@ -603,8 +603,8 @@ async function prepare(step) {
   $("looks").innerHTML = ""; $("lookBox").open = false; looked = false;
   drawWhat(); { const pl = plan; costOf(pl).then(c => { pl.cost = c; if (plan === pl) drawWhat(); }, e => log("no estimate: " + (e.message || e))); }
   $("cPrompt").textContent = kindLine(step) + PROMPT[step].text; $("cSha").textContent = `(${PROMPT[step].file.replace(/\//g, "\\")}, SHA-256 ${PROMPT[step].sha.slice(0, 12)}…)`;
-  const b = Q[plan.qs[0]], np = GLW.aiPages(b).length > 1 ? Math.max(1, (await answerImages(b.i, work.find(w => w.i === b.i).ex)).length) : 1;
-  $("cUser").textContent = userText(step, b, isTyped(b.i) ? "(the student's own typed text)" : "(the typed reading of this answer)", true, np) + "\n\n[image: the question as printed]\n" + (np > 1 ? Array.from({ length: np }, (_, k) => `[image: one student's answer, page ${k + 1} of ${np}]`).join("\n") : "[image: one student's answer]");
+  const b = Q[plan.qs[0]], one = work.find(w => w.i === b.i).ex, np = GLW.aiPages(b, one).length > 1 ? Math.max(1, (await answerImages(b.i, one)).length) : 1;
+  $("cUser").textContent = userText(step, b, isTyped(b.i) ? "(the student's own typed text)" : "(the typed reading of this answer)", true, np, one) + "\n\n[image: the question as printed]\n" + (np > 1 ? Array.from({ length: np }, (_, k) => `[image: one student's answer, page ${k + 1} of ${np}]`).join("\n") : "[image: one student's answer]");
   $("cOk").checked = false; delete $("send").dataset.wait; GLW.done($("ydOk"), false); paintReader({ sent: false }); sendWhy(); show(3);
 }
 $("goRead").onclick = () => prepare("read");                // reading the handwriting evaluates nothing: it never waits for the rubric (S6)
@@ -713,8 +713,8 @@ $("send").onclick = async () => {
     if (!u8.length) throw new Error(`${ex}: no answer image for ${b.name}`);
     const a = AI[i].answers[ex] || {};
     if (GATE && !GLW.checkedForNames(b, a)) throw new Error(`${ex}: not checked for names, so not sent`);      // the last look before a request, whatever let it into the plan
-    if (GLW.mateOut(Q, k => AI[k].answers, i, ex)) throw new Error(`${ex}: another part on the same page is held back or kept out, so not sent`);
-    const text = userText(step, b, wordsOf(i, ex), !!qimg, u8.length), content = [{ type: "text", text }];
+    if (GLW.mateOut(Q, k => AI[k].answers, i, ex)) throw new Error(`${ex}: another part on the same page is held back, kept out or graded by people only, so not sent`);
+    const text = userText(step, b, wordsOf(i, ex), !!qimg, u8.length, ex), content = [{ type: "text", text }];
     if (qimg) content.push(imgPart(qimg)); content.push(...u8.map(imgPart));
     const outs = [];
     for (let k = 0; k < runs; k++) {

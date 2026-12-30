@@ -17,15 +17,17 @@
   .tabs .done { color:var(--ok); font-weight:600; }
   .grid { display:grid; grid-template-columns:repeat(var(--cols,2),1fr); gap:12px; }
   @media (max-width:700px) { .grid { grid-template-columns:1fr; } }
-  #zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9; cursor:zoom-out; padding:20px; }
+  #zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:1000; cursor:zoom-out; padding:20px; }
+  #zClose { position:absolute; top:12px; right:12px; min-width:44px; min-height:44px; font-size:28px; line-height:1; padding:0 10px; background:#fff; color:#1d1d1f; border:2px solid #1d1d1f; border-radius:8px; cursor:pointer; }
   #zoom.hide { display:none; } #zoom img { max-width:96vw; max-height:86vh; background:#fff; border-radius:4px; } #zcap { color:#fff; margin-top:8px; font-weight:600; }
   .card img { cursor:zoom-in; image-rendering:auto; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; }
   .card.sel { outline:3px solid var(--accent); }
   /* as everywhere in GradeLoop: green is done; red is only the answer to grade now, the one selected (G2) */
-  #grid .card.sel:not(.graded) { background:rgba(193,2,48,.06); outline-color:var(--bad); }
+  /* every answer not graded yet looks not graded; the one you are on has its outline besides (W2) */
+  #grid .card:not(.graded) { background:rgba(193,2,48,.06); border-top-color:var(--bad); border-right-color:var(--bad); border-bottom-color:var(--bad); } #grid .card:not(.graded):not([class*="cat-"]) { border-left:6px solid var(--bad); }
   #grid .card.graded { background:rgba(38,96,65,.08); border-color:#9cc7ad; }
-  #grid .card.sel:not(.graded) [id^="sc"] { color:var(--bad); } #grid .card.graded [id^="sc"] { color:var(--ok); }
+  #grid .card:not(.graded) [id^="sc"] { color:var(--bad); } #grid .card.graded [id^="sc"] { color:var(--ok); }
   .card img { width:100%; border:1px solid var(--line); border-radius:4px; background:#fff; display:block; }
   .card .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
   .card .who { font-weight:600; margin-right:auto; }
@@ -169,7 +171,7 @@
   <div class="youdo hide" data-auto id="aiBar"></div>
   <p class="muted">Size: <button class="small quiet" data-size="1">One per row</button> <button class="small quiet" data-size="2">Two per row</button> <button class="small quiet" data-size="3">Three per row</button> · click an answer twice to see it full screen</p>
   <div class="grid" id="grid"></div>
-  <div id="zoom" class="hide" role="button" tabindex="0" aria-label="Close the full-screen picture" title="click to close"><img id="zimg" alt=""><div id="zcap"></div></div>
+  <div id="zoom" class="hide" role="dialog" aria-modal="true" aria-label="The full-screen picture"><button type="button" id="zClose" aria-label="Close the full-screen picture">×</button><img id="zimg" alt=""><div id="zcap"></div></div>
   <p class="muted" style="margin-top:14px"><kbd>←</kbd> <kbd>→</kbd> move between answers · <kbd>1</kbd>–<kbd>9</kbd> apply or remove rubric item 1 to 9 · <kbd>A</kbd> accept the AI suggestion · <kbd>Enter</kbd> next answer</p>
 </section>
 
@@ -179,6 +181,7 @@
   <p id="gsHere"></p>
   <p id="gsBad" class="err hide" role="alert"></p>
   <p id="gsGo" class="hide"><button type="button" id="gsNext">Next student</button></p>
+  <p id="gsDoneP" class="hide"><button type="button" class="quiet" id="gsDone">Done: hand this question back</button></p>
   <div id="gsQ" class="hide"><h3 id="gsQn"></h3><p><button type="button" class="gs-count" id="gsLeftQ">Not graded yet</button> <span id="gsUnsQ" class="gs-uns"></span></p>
     <p id="gsFirstP"><label><input type="checkbox" id="unsFirst"> Show unsure answers first</label></p></div>
   <h3 id="gsAll"></h3><p><button type="button" class="gs-count" id="gsLeftA">Not graded yet</button></p>
@@ -461,7 +464,7 @@ async function openFolderNow(h, kind) {
   else { mode = "folder"; root = h; }
   try {
     examDirH = PRE ? await examRoot.getDirectoryHandle("exam") : await root.getDirectoryHandle("exam");
-    exam = JSON.parse(await (await (await examDirH.getFileHandle("exam.json")).getFile()).text()); GLW.sayWork(exam.kind && exam.kind !== "exam");
+    exam = JSON.parse(await (await (await examDirH.getFileHandle("exam.json")).getFile()).text()); await GLW.loadPages(examDirH); GLW.sayWork(exam.kind && exam.kind !== "exam");
     await loadView(); viewApply();
     if (PRE) throw "pre";   // no answers yet: none to read
     if (exam.crops) {           // answers already cut out, one image per answer: crops\<exam>\<region>.png
@@ -972,16 +975,19 @@ async function makePackage(who, qs, btn) {
     // and the empty line under it. No guide, no package: it is read here, never kept as a copy in the code.
     const guide = await fetch("ASSISTANT_GRADERS.md", { cache: "no-store" }); if (!guide.ok) throw new Error("ASSISTANT_GRADERS.md is missing from the GradeLoop folder. Download GradeLoop again.");
     entries.push({ name: "START_HERE.txt", data: new TextEncoder().encode((await guide.text()).replace(/^(?:[^\n]*\n){2}/, "")) });
-    await filesIn(await root.getDirectoryHandle("exam"), "exam/", entries, n => n !== "exam/exam.json" && n !== "exam/grader_view.json");
+    await filesIn(await root.getDirectoryHandle("exam"), "exam/", entries, n => n !== "exam/exam.json" && n !== "exam/grader_view.json" && n !== "exam/pages.json");
     entries.push({ name: "exam/grader_view.json", data: new TextEncoder().encode(JSON.stringify({ ...sees, set_by: WHO.chosen_by, set_at: WHO.chosen_at }, null, 1)) });
     const pexam = JSON.parse(JSON.stringify(exam)); pexam.crops = "crops"; pexam.boxes.forEach((b, i) => { b.region_id = region(i); });
     entries.push({ name: "exam/exam.json", data: new TextEncoder().encode(JSON.stringify(pexam, null, 1)) });
     const qi = qs.map(q => +q.slice(1));
+    { const P = await GLW.loadPages(await root.getDirectoryHandle("exam")), mine = {}, ids = qi.map(i => Q[i].unit_id);      // which pages are whose, for this grader's questions and booklets only
+      for (const ex of exams) { const u = Object.fromEntries(Object.entries(P[ex] || {}).filter(([k]) => ids.includes(k))); if (Object.keys(u).length) mine[ex] = u; }
+      if (Object.keys(mine).length) entries.push({ name: "exam/pages.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_pages: 1, booklets: mine }, null, 1)) }); }
     if (exam.crops) {
       const cd = await root.getDirectoryHandle(exam.crops);
       for (const ex of exams) for (const i of qi) { if (isDoubt.has(qid(i) + "|" + ex)) continue;
         try { const h = await (await cd.getDirectoryHandle(ex)).getFileHandle(region(i) + ".png"); entries.push({ name: `crops/${ex}/${region(i)}.png`, data: async () => new Uint8Array(await (await h.getFile()).arrayBuffer()) }); } catch (e) {}
-        for (const x of morePieces(Q[i])) { const n = `${region(i)}_${x.at}.png`, h = await (await cd.getDirectoryHandle(ex)).getFileHandle(n); entries.push({ name: `crops/${ex}/${n}`, data: async () => new Uint8Array(await (await h.getFile()).arrayBuffer()) }); } }
+        for (const x of morePieces(Q[i], ex)) { const n = `${region(i)}_${x.at}.png`, h = await (await cd.getDirectoryHandle(ex)).getFileHandle(n); entries.push({ name: `crops/${ex}/${n}`, data: async () => new Uint8Array(await (await h.getFile()).arrayBuffer()) }); } }
     } else {   // whole answer pages: cut each answer out here, as the grading page does, one booklet at a time
       for (const [j, ex] of exams.entries()) {
         const want = qi.filter(i => !isDoubt.has(qid(i) + "|" + ex)); if (!want.length) continue;
@@ -1001,7 +1007,7 @@ async function makePackage(who, qs, btn) {
             cx.drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
             const png = new Uint8Array(await (await new Promise(res => cc.toBlob(res, "image/png"))).arrayBuffer());
             entries.push({ name: `crops/${ex}/${region(i)}.png`, data: png });
-            for (const x of morePieces(b)) { const cv = await cutPiece(doc, x); if (cv) entries.push({ name: `crops/${ex}/${region(i)}_${x.at}.png`, data: new Uint8Array(await (await new Promise(res => cv.toBlob(res, "image/png"))).arrayBuffer()) }); }
+            for (const x of morePieces(b, ex)) { const cv = await cutPiece(doc, x); if (cv) entries.push({ name: `crops/${ex}/${region(i)}_${x.at}.png`, data: new Uint8Array(await (await new Promise(res => cv.toBlob(res, "image/png"))).arrayBuffer()) }); }
           }
         } finally { await GLW.closePdf(doc); }
       }
@@ -1272,7 +1278,7 @@ async function openQ(i) {
       try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle(b.region_id.toLowerCase() + ".png")).getFile(); if (gone()) return; crops[ex] = cropsFull[ex] = URL.createObjectURL(f);
         const bm = await createImageBitmap(f); if (gone()) return; const cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; cv.getContext("2d").drawImage(bm, 0, 0); crops[ex] = trimBlank(cv, ex); }
       catch (e) { if (gone()) return; crops[ex] = ""; log(`${ex}: no crop for ${b.name}`); }
-      for (const x of morePieces(b)) { let cv = null;
+      for (const x of morePieces(b, ex)) { let cv = null;
         try { const bm = await createImageBitmap(await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle(`${b.region_id.toLowerCase()}_${x.at}.png`)).getFile()); cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; cv.getContext("2d").drawImage(bm, 0, 0); } catch (e) { log(`${ex}: no crop for ${b.name}, piece ${x.at}`); }
         if (gone()) return; keepPiece(ex, b, x, cv); }
       if (j % 10 === 9 || j === exams.length - 1) prog(j, ex);
@@ -1289,7 +1295,7 @@ async function openQ(i) {
     const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
     cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
     cropsFull[ex] = cc.toDataURL("image/jpeg", 0.92); crops[ex] = trimBlank(cc, ex);
-    for (const x of morePieces(b)) { const cv = await cutPiece(doc, x); if (gone()) { await GLW.closePdf(doc); return; } keepPiece(ex, b, x, cv); }
+    for (const x of morePieces(b, ex)) { const cv = await cutPiece(doc, x); if (gone()) { await GLW.closePdf(doc); return; } keepPiece(ex, b, x, cv); }
     await GLW.closePdf(doc); if (gone()) return; prog(j, ex);
   }
   let img = "";  // the question as printed, cut from the blank booklet: exam\questions\<region>.png
@@ -1381,7 +1387,7 @@ function showQ() {
   $("qText").innerHTML = lab + (qImg ? `<img id="qImg" src="${qImg}" alt="The question ${esc(b.name)} as printed" title="Click it to enlarge">` + (b.text ? `<details><summary>show as text</summary>${esc(b.text)}</details>` : "")
     : b.text ? esc(b.text) : `<span class="muted">The question is not in this grading folder; see the exam paper.</span>`) +
     (rub.answer ? `<div class="answerkey"><span class="lab">The final answer, from the rubric</span>${esc(rub.answer).replace(/\n/g, "<br>")}${rub.solution ? `<details style="margin-top:4px"><summary>Worked solution</summary>${esc(rub.solution).replace(/\n/g, "<br>")}</details>` : ""}</div>` : `<div class="answerkey muted" style="font-size:13px">No final answer in the rubric: the instructor adds one with <i>Change the rubric</i>.</div>`);
-  if ($("qImg")) $("qImg").onclick = () => { $("zimg").src = qImg; zcap("The question, " + b.name); $("zoom").classList.remove("hide"); };
+  if ($("qImg")) $("qImg").onclick = () => { $("zimg").src = qImg; zoomOpen("The question, " + b.name, $("qImg")); };
   const counts = {}; if (aiShown()) exams.forEach(ex => { const c = cat(ex); if (c) counts[c] = (counts[c] || 0) + 1; });
   let prevCat = null;
   $("grid").innerHTML = exams.map((ex, j) => {
@@ -1393,8 +1399,8 @@ function showQ() {
     return head + `<div class="card ${c ? "cat-" + c : ""}" id="c${j}" data-j="${j}" tabindex="-1" role="group" aria-label="Answer of ${ex}">
       ${hn ? `<p class="heldnote warn" data-held-note="${esc(ex)}" style="margin:0 0 6px"><b>${esc(hn)}</b></p>` : ""}
       ${older ? `<p class="warn" data-gl-older style="margin:0 0 6px"><b>This answer was taken in before GradeLoop kept typed text. Open <a href="GradeLoop_submissions.html">Take in student files</a> once, then come back.</b></p>` : ""}
-      ${sharedLine(b)}
-      ${ex in typedText ? typedBlock(ex) : (b.pieces || []).length > 1 ? `<div class="muted" style="font-size:12px" data-piece="1">${pieceName(b, b.pieces[0])}</div>` : ""}
+      ${sharedLine(b, ex)}
+      ${ex in typedText ? typedBlock(ex) : piecesOf(b, ex).length > 1 ? `<div class="muted" style="font-size:12px" data-piece="1">${pieceName(b, piecesOf(b, ex)[0], ex)}</div>` : ""}
       ${ex in typedText ? "" : readFirst() ? readBlock(ex) + `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}" style="margin-top:8px">` : `<img src="${crops[ex]}" alt="Answer of ${ex}" data-ex="${ex}">` + readBlock(ex)}
       ${trimmed[ex] && !(ex in typedText) ? `<div class="muted" style="font-size:12px">${trimmed[ex] === "blank" ? "Nothing written in the box, as far as GradeLoop can see." : "Blank space below the writing is not shown."} Double-click the answer to see the whole box.</div>` : ""}
       ${moreBlock(ex)}
@@ -1404,15 +1410,15 @@ function showQ() {
       ${aiBlock(ex, j)}
       <div class="row"><input type="text" style="flex:1" placeholder="comment for the student (optional)" aria-label="Comment for the student, ${ex} (optional)" data-cm="${j}" value="${esc(g.comment || "")}"></div></div>`;
   }).join("");
-  document.querySelectorAll(".card").forEach(c => c.onclick = () => select(+c.dataset.j));
-  document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { const [mx, mk] = (im.dataset.more || "").split("|"); $("zimg").src = (im.dataset.more ? more[mx][+mk].full : cropsFull[im.dataset.ex]) || im.src; zcap(im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name); $("zoom").classList.remove("hide"); });
+  fitCols(); document.querySelectorAll(".card").forEach(c => c.onclick = () => select(+c.dataset.j));
+  document.querySelectorAll(".card img").forEach(im => im.ondblclick = () => { const [mx, mk] = (im.dataset.more || "").split("|"); $("zimg").src = (im.dataset.more ? more[mx][+mk].full : cropsFull[im.dataset.ex]) || im.src; zoomOpen(im.alt.replace("Answer of ", "") + "  ·  " + Q[held].name, im); });
   $("grid").classList.toggle("typedq", Object.keys(typedText).length > 0 && readShown());      // wide enough for the two side by side
   document.querySelectorAll("[data-it]").forEach(btn => btn.onclick = () => toggle(+btn.closest(".card").dataset.j, btn.dataset.it));
   document.querySelectorAll("[data-cm]").forEach(inp => inp.onchange = () => set(+inp.dataset.cm, undefined, inp.value));
   if (window.renderMathInElement) renderMathInElement($("qText"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
   if (window.renderMathInElement) renderMathInElement($("grid"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }, { left: "\\[", right: "\\]", display: true }], ignoredClasses: ["typedans"], throwOnError: false });
   marks(); { const at = document.activeElement, keep = at && at.matches("#v3 input[type=checkbox], #gs input") ? at : null, first = exams.findIndex(ex => !isGraded(ex)); select(Math.max(first, 0), first > 0); if (keep) keep.focus({ preventScroll: true }); } aiBar();
-  document.querySelectorAll("#v3 .card img, #qImg").forEach(im => { im.tabIndex = 0; im.setAttribute("role", "button"); im.setAttribute("aria-label", im.alt + ": open full screen"); im.onkeydown = e => { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); e.stopPropagation(); (im.ondblclick || im.onclick)(); zoomBack = im; $("zoom").focus(); }; });
+  document.querySelectorAll("#v3 .card img, #qImg").forEach(im => { im.tabIndex = 0; im.setAttribute("role", "button"); im.setAttribute("aria-label", im.alt + ": open full screen"); im.onkeydown = e => { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); e.stopPropagation(); (im.ondblclick || im.onclick)(); }; });
 }
 // ---- the grading status, on the right of Grade (E181): where you are, what is not graded yet, what the AI is unsure of, and the one
 // button that goes on. It counts from the files (every question) and, for the question open now, from the page as it is graded.
@@ -1451,6 +1457,7 @@ function gsPaint() {
     $("gsQn").textContent = Q[now].name; count($("gsLeftQ"), left);
     $("gsUnsQ").textContent = uns ? `AI unsure: ${uns}` : ""; $("gsFirstP").classList.toggle("hide", !uns);
     const nq = gsNextQ(); $("gsNext").textContent = left ? "Next student" : nq ? "Next question" : "Done: hand this question back"; $("gsNext").dataset.does = left ? "student" : nq ? "question" : "back";
+    $("gsDoneP").classList.toggle("hide", !!left || !nq);      // every answer graded: the way to hand it back is here too, not only at the top of the page (W4)
     GLW.need($("gsNext"), left ? "" : "need"); }
   $("gsAll").textContent = noun() === "exam" ? "This exam" : "This assignment"; count($("gsLeftA"), GS.reduce((s, x) => s + x.left, 0));
   $("gsList").innerHTML = GS.map(x => { const u = gsUnsure(x.i === now ? gsNowAi() : x.A); return `<li${x.i === now ? ' class="now" aria-current="true"' : ""} data-gs="${x.i}"><b>${esc(Q[x.i].name)}</b>: <span${x.left ? "" : ' class="all"'}>${gsStatusOf(x.left)}</span>${u ? ` <span class="gs-uns">AI unsure: ${u}</span>` : ""}</li>`; }).join("");
@@ -1463,6 +1470,7 @@ function gsJump() { for (let k = 1; k <= exams.length; k++) { const j = (sel + k
 const gsSay = () => { $("gsSay").textContent = `${exams[sel]}, answer ${sel + 1} of ${exams.length}`; };
 async function gsQuestion() { const t = gsNextQ(); if (!t) return; if (held !== null) await $("handBack").onclick(); if (held === null) await checkout(t.i); }
 $("gsNext").onclick = async () => { const d = $("gsNext").dataset.does; if (d === "student") { if (sel < exams.length - 1) { select(sel + 1); gsSay(); } else gsJump(); } else if (d === "question") await gsQuestion(); else await $("handBack").onclick(); };
+$("gsDone").onclick = () => $("handBack").onclick();
 $("gsLeftQ").onclick = () => { if (gsReady()) gsJump(); };
 $("gsLeftA").onclick = async () => { if (gsReady() && exams.some(ex => !isSaved(ex))) gsJump(); else await gsQuestion(); };
 $("unsFirst").onchange = () => { if (gsReady()) showQ(); };
@@ -1480,8 +1488,9 @@ function aiBlock(ex, j) {
   let h = "";
   if (aiShown() && unsure(a)) {
     const why = (a.review_reasons || []).map(r => esc(String(r))).join("; ") || "an item is only partly met";
-    // the AI's one-line reason for each item it did not simply rule out, numbered as the buttons are
-    const ST = { met: "met", partial: "partly met" };
+    // the AI's one-line reason for each item that is only partly met, numbered as the buttons are. Nothing it calls met is told: with "no
+    // suggestion" above it, that was a suggestion all the same (E194, G6)
+    const ST = { partial: "partly met" };
     const items = (a.verdicts || []).filter(v => ST[v.status] && v.id !== "none").map(v => { const k = rub.items.findIndex(it => it.id === v.id);
       return k < 0 ? "" : `<div style="margin-top:3px"><b>${k + 1}</b> ${ST[v.status]}: ${esc(v.why || "")}</div>`; }).join("");
     h += `<div class="v aiv"><b>AI unsure, no suggestion:</b> ${why}${items}</div>`;
@@ -1507,19 +1516,21 @@ const hasTyped = b => !!(b.pieces && b.pieces.length && b.pieces[0].kind === "ty
 const typedOfExam = async ex => { try { return JSON.parse(await (await (await (await (mode === "package" ? root.getDirectoryHandle("answers") : examRoot.getDirectoryHandle("submissions").then(d => d.getDirectoryHandle("typed")))).getFileHandle(ex + ".json")).getFile()).text()).text; } catch (e) { return null; } };
 const typedBlock = ex => { const own = `<div class="typedans" data-typed="${esc(ex)}" data-piece="1"><span class="lab">Typed answer</span>${typedText[ex].trim() ? GLB.answerHTML(typedText[ex].replace(/\s+$/, "")) : `<span class="muted">Nothing typed.</span>`}</div>`;
   return own; };      // once: a typed answer has no reading (1.5.2)
-const morePieces = b => (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).slice(1);
-const pieceName = (b, x) => { const pics = b.pieces.filter(y => y.kind === "image").length; return x.kind === "page" ? `Page ${x.k} of ${b.pieces.length}` : x.kind === "image" ? `Image ${x.k} of ${pics}` : "Typed answer"; };
+// a handwritten answer has the pages this student handed in (GLW.aiPages), then those the part may have and did not get
+const piecesOf = (b, ex) => (b.pieces || []).some(x => x.kind === "page") ? (own => [...own, ...b.pieces.slice(own.length).map((x, k) => ({ ...x, at: own.length + k + 1 }))])(GLW.aiPages(b, ex)) : (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 }));
+const morePieces = (b, ex) => piecesOf(b, ex).slice(1);
+const pieceName = (b, x, ex) => { const pics = b.pieces.filter(y => y.kind === "image").length; return x.kind === "page" ? `Page ${x.k} of ${piecesOf(b, ex).length}` : x.kind === "image" ? `Image ${x.k} of ${pics}` : "Typed answer"; };
 // parts that share a page (E194): each shows the whole page, and says what else is on it
-const sharedLine = b => { const o = (b.page_holds || []).filter(n => n !== b.name); return o.length ? `<p data-gl-shared style="margin:0 0 6px"><b>This page also holds ${esc(o.length < 2 ? o[0] : o.slice(0, -1).join(", ") + " and " + o.at(-1))}. Grade only the work marked ${esc(b.name)}.</b></p>` : ""; };
+const sharedLine = (b, ex) => { const o = GLW.holdsOf(b, ex).filter(n => n !== b.name); return o.length ? `<p data-gl-shared style="margin:0 0 6px"><b>This page also holds ${esc(o.length < 2 ? o[0] : o.slice(0, -1).join(", ") + " and " + o.at(-1))}. Grade only the work marked ${esc(b.name)}.</b></p>` : ""; };
 async function cutPiece(doc, x) {
-  const pageNo = GLP.bodyPage(x, exam); if (!pageNo) return null;      // never a page with a name, ID or signature
+  const pageNo = x.pdf || GLP.bodyPage(x, exam); if (!pageNo) return null;      // never a page with a name, ID or signature
   const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 }), c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
   const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); await page.render({ canvasContext: ctx, viewport: vp }).promise;
   const [x0, y0, x1, y1] = x.rect_mm, pad = 2, cc = document.createElement("canvas"); cc.width = Math.round((x1 - x0 + 2 * pad) * PX); cc.height = Math.round((y1 - y0 + 2 * pad) * PX);
   const cx = cc.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cc.width, cc.height); cx.drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
   return cc;
 }
-function keepPiece(ex, b, x, cv) { const t = cv && GLW.trimBlank(cv, PX); (more[ex] = more[ex] || []).push({ name: pieceName(b, x), kind: x.kind, full: cv ? cv.toDataURL("image/jpeg", 0.92) : "", src: t && t.cut !== "blank" ? t.canvas.toDataURL("image/jpeg", 0.92) : "", missing: !cv }); }
+function keepPiece(ex, b, x, cv) { const t = cv && GLW.trimBlank(cv, PX); (more[ex] = more[ex] || []).push({ name: pieceName(b, x, ex), kind: x.kind, full: cv ? cv.toDataURL("image/jpeg", 0.92) : "", src: t && t.cut !== "blank" ? t.canvas.toDataURL("image/jpeg", 0.92) : "", missing: !cv }); }
 const moreBlock = ex => (more[ex] || []).map((m, k) => `<div data-piece="${k + 2}" style="margin-top:8px"><span class="muted" style="font-size:12px">${m.name}${m.missing ? ": could not be read" : m.src ? "" : m.kind === "page" ? ": no page here" : ": no image here"}</span>${m.src ? `<img src="${m.src}" alt="Answer of ${ex}, ${m.name}" data-more="${ex}|${k}">` : ""}</div>`).join("");
 function trimBlank(cv, ex) {   // the one rule, GLW.trimBlank in gl_workspace.js, shared with AI assistance
   const r = GLW.trimBlank(cv, PX); trimmed[ex] = r.cut; return r.canvas.toDataURL("image/jpeg", 0.92);
@@ -1973,6 +1984,13 @@ $("rApprove").onclick = async () => { const name = Q[rEdit.i].name, kept = rKeep
 $("rDraft").onclick = async () => { const name = Q[rEdit.i].name; if (await rSave("draft")) rLeave(`<span class="ok">The rubric for ${esc(name)} is saved as a draft; graders cannot open ${esc(name)} until it is approved.</span>`); };
 $("rBack").onclick = () => rLeave(`Nothing was changed in the rubric for ${esc(Q[rEdit.i].name)}.`);
 
+// the returns are older than this question's grades (G1)
+async function returnsOlder(i) {
+  if (mode !== "instructor" || !examRoot) return false;
+  try {      // each grade's own time, as recorded with it
+    const made = (await (await (await examRoot.getDirectoryHandle("return")).getFileHandle("grades.csv")).getFile()).lastModified, t = await (await (await (await root.getDirectoryHandle("results")).getFileHandle(qid(i) + ".csv")).getFile()).text();
+    return GLW.csvRows(t).slice(1).some(r => Date.parse(r[6]) > made); } catch (e) { return false; }      // no returns yet
+}
 $("handBack").onclick = async () => {
   if (held === null) return;      // pressed twice: handed back already
   const i = held, name = Q[i].name; opening++; openFor = null;     // an opening still loading its answers stops (F13)
@@ -1980,7 +1998,7 @@ $("handBack").onclick = async () => {
   if (LEFT.has(i)) { openFor = i; return; }      // not saved: the question and its grades stay on the screen, and the page says why
   clearInterval(beatTimer); await dropClaim(i);
   log(`${name}: handed back`); held = null; clearCards();
-  board(`<span class="ok">${esc(name)} handed back; your grades are saved.</span>`);
+  board(`<span class="ok">${esc(name)} handed back; your grades are saved.</span>${await returnsOlder(i) ? ` <b data-gl-returns-older>The returns were made before this change. Make them again on Return.</b>` : ""}`);
 };
 window.addEventListener("beforeunload", e => { if (held !== null) { e.preventDefault(); e.returnValue = ""; } });   // a checked-out question, for grading or its rubric
 
@@ -2005,13 +2023,28 @@ $("aiOn").onchange = () => { try { localStorage.setItem("gl-ai", $("aiOn").check
 try { $("readFirst").checked = localStorage.getItem("gl-readfirst") !== "0"; } catch (e) {}
 $("readFirst").onchange = () => { try { localStorage.setItem("gl-readfirst", $("readFirst").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
 $("readOn").onchange = () => { try { localStorage.setItem("gl-read", $("readOn").checked ? "1" : "0"); } catch (e) {} if (held !== null && Object.keys(crops).length) showQ(); };
-let zoomBack = null;      // the picture the full screen was opened from, with the keyboard
-function zcap(t) { $("zcap").textContent = t; $("zoom").setAttribute("aria-label", t + ": Close the full-screen picture"); }      // the caption on the screen is in the name a screen reader says
-$("zoom").onclick = () => { $("zoom").classList.add("hide"); if (zoomBack && zoomBack.isConnected) zoomBack.focus(); zoomBack = null; };
-$("zoom").onkeydown = e => { if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); e.stopPropagation(); $("zoom").onclick(); } };
-const setCols = n => { document.documentElement.style.setProperty('--cols', n); try { localStorage.setItem('gl-cols', n); } catch (e) {} };
-document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => setCols(+b.dataset.size));
-try { setCols(+(localStorage.getItem('gl-cols') || 2)); } catch (e) { setCols(2); }
+// The enlarged picture (W3): ×, Escape, a click beside or on it, and the browser's Back all close it, and the cursor is where it was.
+// Opening it adds one step to the tab's history, for Back; closing it any other way takes that step off again.
+let zoomBack = null;      // the picture the full screen was opened from
+const zoomed = () => !$("zoom").classList.contains("hide");
+function zoomOpen(t, from) { zcap(t); zoomBack = from; if (!zoomed()) history.pushState({ glZoom: 1 }, ""); $("zoom").classList.remove("hide"); $("zClose").focus(); }
+function zoomShut() { if (!zoomed()) return; $("zoom").classList.add("hide"); if (zoomBack && zoomBack.isConnected) zoomBack.focus({ preventScroll: true }); zoomBack = null; }
+window.addEventListener("popstate", zoomShut);
+document.addEventListener("keydown", e => { if (!zoomed()) return; e.stopImmediatePropagation(); if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); $("zoom").onclick(); } else if (e.key === "Tab") e.preventDefault(); }, true);      // no key grades an answer behind it
+function zcap(t) { $("zcap").textContent = t; $("zoom").setAttribute("aria-label", t); }      // the caption on the screen is the name a screen reader says
+$("zoom").onclick = () => { if (!zoomed()) return; zoomShut(); if (history.state && history.state.glZoom) history.back(); };
+// How many answers in a row (W3): as many as leave the handwriting at least as tall as the text of the page, two at most, until the
+// person chooses. 4 px for each mm of paper: a handwritten line about 4 mm tall is then 16 px. A choice made before 1.6 (a bare number)
+// was made when the answers opened small, and is not carried over.
+const READABLE = 4; let colsMine = 0;
+try { colsMine = +((/^own:([1-3])$/.exec(localStorage.getItem("gl-cols") || "") || [])[1] || 0); } catch (e) { /* not kept */ }
+function fitCols() {
+  const w = $("grid").clientWidth, b = held === null ? null : Q[held]; let n = 2;
+  if (b && w && !hasTyped(b)) n = Math.max(1, Math.min(2, Math.floor((w + 12) / ((b.rect_mm[2] - b.rect_mm[0] + 4) * READABLE + 26 + 12))));
+  document.documentElement.style.setProperty("--cols", colsMine || n);
+}
+document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { colsMine = +b.dataset.size; try { localStorage.setItem("gl-cols", "own:" + colsMine); } catch (e) { /* not kept */ } fitCols(); });
+new ResizeObserver(fitCols).observe($("grid"));
 </script>
 <footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
 <script src="gl_net.js"></script>

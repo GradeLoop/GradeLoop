@@ -128,16 +128,21 @@
     const deflate = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
     // answers: { unit id: { text, images } }, from GLU.checkFile. Gives the bytes, and the units whose text was cut.
     async function body(exam, number, answers) {
-      const L = root.PDFLib, out = await L.PDFDocument.create(), P = exam.paper.page, W = P.width * PT, H = P.height * PT, cut = [];
+      const L = root.PDFLib, out = await L.PDFDocument.create(), P = exam.paper.page, W = P.width * PT, H = P.height * PT, cut = [], own = {};
       out.setTitle(number + " answer pages"); out.setSubject("layout " + exam.layout); out.setKeywords(["exam=" + number + "; layout=" + exam.layout]); out.setProducer(""); out.setCreator("");
       const helv = await out.embedFont(L.StandardFonts.Helvetica), cover = out.addPage([W, H]);
       ["Assignment number (for matching only; graders: nothing to grade on this page)", number, "Layout " + exam.layout]              // Sort and match's cover, on an assignment
         .forEach((t, j) => cover.drawText(t, { x: 64.8, y: H - 83 - 9 - j * 14, size: 9, font: helv, color: L.rgb(0, 0, 0) }));
       const at = new Map(); for (const b of exam.boxes) for (const p of b.pieces) at.set(p.page, { b, p });
-      for (const k of root.GLP.answerPages(exam)) {
-        const page = out.addPage([W, H]), here = at.get(k), ans = here && answers[here.b.unit_id];
+      // the layout's pages, then a page for each handwritten page over its part's maximum that the instructor let in (H1)
+      const gave = b => (answers[b.unit_id] || { images: [] }).images.length, isHand = b => b.pieces.some(p => p.kind === "page");
+      const over = exam.boxes.filter(isHand).flatMap(b => Array.from({ length: Math.max(0, gave(b) - b.pieces.length) }, (_, i) => ({ b, p: { kind: "page", k: b.pieces.length + i + 1, rect_mm: b.rect_mm } })));
+      for (const k of [...root.GLP.answerPages(exam), ...over]) {
+        const page = out.addPage([W, H]), here = typeof k === "number" ? at.get(k) : k, ans = here && answers[here.b.unit_id];
+        // the pages of each answer, by their place in this file: its typed page, and the pages or pictures handed in; one when there is none (E203)
+        if (here) { const o = own[here.b.unit_id] ||= [], n = gave(here.b); if (here.p.kind === "typed" || here.p.k <= n || (!o.length && here.p.k === 1)) o.push(out.getPageCount()); }
         // what this page is, above the answer's box, so no cut-out of the answer holds it (item 12). An empty page says it too
-        if (here) { const n = here.b.pieces.filter(p => p.kind === "image").length, pp = here.b.pieces.filter(p => p.kind === "page").length, what = here.p.kind === "page" ? (pp > 1 ? `page ${here.p.k} of ${pp}` : "page") : here.p.kind === "typed" ? "typed answer" : n > 1 ? `picture ${here.p.k} of ${n}` : "picture";
+        if (here) { const n = here.b.pieces.filter(p => p.kind === "image").length, pp = here.p.k <= Math.max(1, gave(here.b)) ? Math.max(1, gave(here.b)) : here.b.pieces.length, what = here.p.kind === "page" ? (pp > 1 ? `page ${here.p.k} of ${pp}` : "page") : here.p.kind === "typed" ? "typed answer" : n > 1 ? `picture ${here.p.k} of ${n}` : "picture";
           page.drawText(`${here.b.name}, ${what}`.replace(/[^\x20-\x7e]/g, "?"), { x: here.p.rect_mm[0] * PT, y: H - Math.max(5, here.p.rect_mm[1] - 6) * PT, size: 12, font: helv, color: L.rgb(0, 0, 0) }); }
         if (!ans) continue;
         const R = here.p.rect_mm, a = area(R), x0 = (R[0] + INSET.side) * PT, top = H - (R[1] + INSET.top) * PT;
@@ -152,7 +157,7 @@
           const r = await redrawn(img, a), e = await out.embedJpg(r.bytes); page.drawImage(e, { x: x0, y: top - r.h * PT, width: r.w * PT, height: r.h * PT });
         }
       }
-      return { bytes: await out.save({ useObjectStreams: false }), cut };
+      return { bytes: await out.save({ useObjectStreams: false }), cut, pages: own };
     }
     const typedRect = (exam, id) => exam.boxes.find(b => b.unit_id === id).pieces.find(p => p.kind === "typed").rect_mm;
     return { body, readable, setText, piecesOf, canDraw, fits: exam => async (text, unit) => !!(await setText(text, typedRect(exam, unit.id))) };
