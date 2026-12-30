@@ -4,6 +4,15 @@
 
 **What changed in each release.**
 
+## 1.6, not released
+
+### Handwritten assignments
+
+- **A homework or a lab can be answered by hand.** Students write on the answer page and photograph it in the Student Submission app. In the questions file, tag a part `[handwritten]`, or `[handwritten, up to 3 pages]`.
+- **You set how many pages each part may have, and which parts of a problem share a page,** when you bring in the assignment.
+- **Take in student files checks each handwritten file** and holds one with a page that has no part, too many pages, or a page under parts that do not share one.
+- **Grade shows each page,** and says when a page also holds other parts.
+
 ## 1.5.2, Wednesday 30 December 2026
 
 **Grading is easier to follow, and every page is checked against the WCAG 2.1 A and AA rules.** Every exam and assignment folder opens as before.

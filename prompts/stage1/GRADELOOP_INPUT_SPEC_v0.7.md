@@ -47,7 +47,7 @@ From the top:
 
 | Tag | The student |
 |---|---|
-| `[handwritten]` | writes by hand in the printed booklet (exam). Handwritten assignments, written on GradeLoop's answer sheet and photographed in the app, come in a later release |
+| `[handwritten]` or `[handwritten, up to 3 pages]` | writes by hand: in the printed booklet (exam), or on the answer page, photographed in the app (assignment). In an assignment each unit has its own page, one unless a number is given; an exam takes `[handwritten]` only |
 | `[typed]` | types the answer in the app |
 | `[typed, at least 50 words]` | types it, and the app shows the number of words asked for |
 | `[image]` or `[image, up to 3]` | adds one photo or screenshot, or up to the number given |
@@ -58,7 +58,8 @@ For example: `### (b) (10 points) [typed, at least 50 words]`. **An exam is answ
 **Limits for an assignment** (GradeLoop's check refuses anything beyond them, and says which unit and why):
 - a typed answer holds at most about 800 words (4,000 characters); a tag may ask for at most 800 words;
 - a unit takes at most 5 images, and the whole assignment at most 8;
-- answers are typed, images, or both; handwritten assignments come in a later release;
+- a handwritten unit takes at most 20 pages;
+- answers are handwritten, typed, images, or typed with images;
 - no code, file uploads or MATLAB Grader answers;
 - a tag goes on an answer unit, never on a question that has parts.
 
@@ -99,8 +100,7 @@ Before it does anything with the folder, GradeLoop checks it, exactly and the sa
 - an answer unit has no worked solution, or no final answer in either the solutions or the rubric;
 - the rubric states no kind, or mixes kinds; kind A items do not add up; kind B does not state the floor at zero;
 - **on an assignment, a tag is not one of those in section 3** (for example code, a file upload or MATLAB Grader, which GradeLoop does not take). On an exam, square brackets ending a heading that are not a known tag are part of the heading;
-- **an exam has a unit tagged typed, image, or typed and image** (it says: an exam is printed and answered by hand; change the unit to handwritten, or make this an assignment);
-- **an assignment has a unit tagged handwritten** (it says: handwritten assignments come in a later release; change the unit to typed, image, or typed and image);
+- **an exam has a unit tagged typed, image, typed and image, or with a number of pages** (it says: an exam is printed and answered by hand; change the unit to handwritten, or make this an assignment);
 - a figure has no image, an image is not used, or a solution figure is misnamed or appears in the questions;
 - a `[REFERENCE: ...]` pointer has no reference material and nothing handed out separately;
 - mathematics does not typeset.

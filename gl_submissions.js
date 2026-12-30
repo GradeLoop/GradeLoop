@@ -1,4 +1,4 @@
-// GradeLoop: the rules for taking in an assignment's submissions (GradeLoop submission format 1.0, section 3).
+// GradeLoop: the rules for taking in an assignment's submissions (the GradeLoop Submission File, version 1.0.1, section 4).
 //
 // GradeLoop_submissions.html reads the learning system's download with these rules; the tests run them in Node.
 //   openZip        a zip read one entry at a time from the disk: the download, and each .bsz inside it
@@ -15,8 +15,11 @@
   const MAX_CHARACTERS = 4000;                                     // E140, when the exam record does not say
   const TYPED_FP = /\.answer$/;                 // a typed answer's name in the list of fingerprints
   const IMAGE = /^(.+)_image_([1-9]\d*)\.jpg$/;                      // an image's entry: its unit and its number
+  // the answer pages students may write on, and each one's layout: a page of any other pair is held (step 6a)
+  const ANSWER_PAGES = { GBGEN1: "5F0B10BC" };                       // GBGEN2 is added when its layout is fixed
+  const CROP = /^crops\/[^/]+\.jpg$/;                                // the picture of one page of one handwritten answer
   // The checks, in order. Step 5 holds nothing: it drops and records.
-  const STEPS = [["0", "student"], ["1a", "ending"], ["1b", "payload"], ["2", "format"], ["3", "assignment"], ["4", "files"], ["6a", "unit"], ["6b", "piece"], ["6c", "length"]];
+  const STEPS = [["0", "student"], ["1a", "ending"], ["1b", "payload"], ["2", "format"], ["3", "assignment"], ["4", "files"], ["6", "unit"], ["6", "crop"], ["6+", "picture"], ["6+", "piece"], ["6+", "length"], ["6a", "template"], ["6b", "shared"], ["6c", "pages"]];
   const STEP_OF = Object.fromEntries(STEPS.map(([s, c]) => [c, s]));
   const CANNOT_LET_IN = new Set(["payload"]);                      // nothing in it can be read
   // Format 1.0, step 5: a closed list, matched on whole keys, capitals and - _ and spaces ignored
@@ -95,7 +98,7 @@
   function assignmentOf(exam, record, published) {
     const units = exam.boxes.map((b, n) => {
       const u = ((record && record.units) || [])[n] || {}, pieces = b.pieces || [];
-      return { n, id: b.unit_id, name: b.name, typed: pieces.some(p => p.kind === "typed"), images: pieces.filter(p => p.kind === "image").length,
+      return { n, id: b.unit_id, name: b.name, typed: pieces.some(p => p.kind === "typed"), images: pieces.filter(p => p.kind === "image").length, pages: pieces.filter(p => p.kind === "page").length, group: b.page_group || null,
         max_characters: u.max_characters || MAX_CHARACTERS, min_words: u.min_words || 0 };
     });
     return { units, versions: (published || []).map(p => ({ version: p.version, fingerprint: p.fingerprint })) };
@@ -134,7 +137,8 @@
     const cannot = what => { fault("payload", [{ what }]); return r; };
     if (file.size > LIMIT.bytes) return cannot("size");
     try { zip = await openZip(await file.blob()); } catch (e) { return cannot("zip"); }
-    if (zip.entries.length > LIMIT.entries || zip.entries.reduce((a, e) => a + e.size, 0) > LIMIT.bytes) return cannot("size");
+    const most = LIMIT.entries + asg.units.reduce((a, u) => a + 2 * (u.pages || 0), 0);      // a photograph and a crop for each page a handwritten unit may have
+    if (zip.entries.length > most || zip.entries.reduce((a, e) => a + e.size, 0) > LIMIT.bytes) return cannot("size");
     entries = zip.entries.filter(e => !e.dir);
     if (new Set(entries.map(e => e.name)).size !== entries.length) return cannot("twice");
     const js = entries.filter(e => /\.json$/i.test(e.name));
@@ -181,17 +185,34 @@
     for (const e of others) {
       const m = e.name.match(IMAGE);
       if (m) { (images[m[1]] ||= {})[m[2]] = e.name; continue; }
-      // the app's own PDF, and the pages and crops of a handwritten assignment, are named by the format and not read
-      if (/_submission(_\d{8}-\d{4})?\.pdf$|_answers\.pdf$|^page_\d+\.jpg$|^crops\/[^/]+\.jpg$/.test(e.name)) continue;
+      // the app's own PDFs and the photographs of the pages are named by the format and not read; the crops are read in step 6
+      if (/_submission(_\d{8}-\d{4})?\.pdf$|_answers\.pdf$|^page_\d+\.jpg$/.test(e.name) || CROP.test(e.name)) continue;
       r.dropped.push({ entry: e.name });
     }
 
-    // 6a the units
+    // 6 the units
     const data = isObj(payload.submission_data) ? payload.submission_data : null, known = new Map(asg.units.map(u => [u.id, u]));
     const unknown = data ? [...new Set([...Object.keys(data), ...Object.keys(images)])].filter(k => !known.has(k)).map(unit => ({ unit })) : [{ what: "none" }];
+    const crops = isObj(payload.crops) ? Object.entries(payload.crops).map(([key, c]) => ({ key, unit: isObj(c) && typeof c.unit_id === "string" && c.unit_id ? c.unit_id : null, file: isObj(c) && typeof c.file === "string" ? c.file : "crops/" + key + ".jpg", page: isObj(c) && typeof c.page_file === "string" ? c.page_file : null, said: c })) : [];
+    for (const c of crops) if (c.unit && !known.has(c.unit) && !unknown.some(x => x.unit === c.unit)) unknown.push({ unit: c.unit });
     if (fault("unit", unknown)) return r;
 
-    // 6b the pieces: only what the unit's type takes, every image readable
+    // 6 the crops: each one's unit is a handwritten one. 6+: its picture is there and can be opened. A picture that no crop names
+    // may be a student's work, so it is held and not dropped (E200)
+    const nowhere = [], lost = [], good = [];
+    for (const c of crops) {
+      if (c.unit && !known.has(c.unit)) continue;                      // let in: recorded with the units
+      const b = bytes.get(c.file); let what = !c.unit ? "unlabelled" : !known.get(c.unit).pages ? "not_handwritten" : !b || !CROP.test(c.file) ? "no_picture" : "";
+      if (!what && o.image) try { await o.image(b); } catch (e) { what = "image_unreadable"; }
+      if (what) (what === "unlabelled" || what === "not_handwritten" ? nowhere : lost).push({ ...(c.unit ? { unit: c.unit } : {}), entry: c.file, what }); else good.push({ ...c, n: +((c.key.match(/_(\d+)$/) || [])[1] || 0) });
+    }
+    for (const e of others) if (CROP.test(e.name) && !crops.some(c => c.file === e.name)) lost.push({ entry: e.name, what: "no_crop" });
+    if (fault("crop", nowhere) || fault("picture", lost)) return r;
+    for (const x of [...nowhere, ...lost]) r.dropped.push({ entry: x.entry });          // let in: left out of the answers, and listed
+    good.sort((a, b) => a.n - b.n);
+    const cropsOf = u => good.filter(c => c.unit === u.id), pagesOf = u => [...new Set(cropsOf(u).map(c => c.page))];
+
+    // 6+ the pieces: only what the unit's type takes, every image readable
     const answers = {}, off = [];
     for (const u of asg.units) {
       const d = data && has(data, u.id) ? data[u.id] : null, mine = images[u.id] || {}, nums = Object.keys(mine).map(Number).sort((a, b) => a - b), a = { text: null, images: [] };
@@ -211,7 +232,7 @@
     }
     if (fault("piece", off)) return r;
 
-    // 6c the length: the characters, then the page
+    // 6+ the length: the characters, then the page
     const long = [];
     for (const u of asg.units) {
       const t = answers[u.id].text; if (t === null) continue;
@@ -221,6 +242,28 @@
     }
     if (fault("length", long)) return r;
 
+    // 6a the answer pages
+    const sheets = Array.isArray(payload.pages) ? payload.pages.filter(isObj) : [], strange = sheets.filter(s => !has(ANSWER_PAGES, s.template) || ANSWER_PAGES[s.template] !== s.layout_id)
+      .map(s => ({ entry: String(s.file || "").slice(0, 60), carries: [s.template, s.layout_id].filter(x => typeof x === "string").join(" ").slice(0, 60) }));
+    for (const f of new Set(good.map(c => c.page))) if (!sheets.some(s => s.file === f)) strange.push({ entry: String(f || "").slice(0, 60), what: "not_listed" });
+    if (fault("template", strange)) return r;
+
+    // 6b one page under several units: only the parts of one page group (E193, E194), as the approved assignment has them
+    const both = [];
+    for (const f of new Set(good.map(c => c.page))) { const us = [...new Set(good.filter(c => c.page === f).map(c => c.unit))].map(q => known.get(q)); if (us.length > 1 && !(us[0].group && us.every(u => u.group === us[0].group))) for (const u of us) both.push({ unit: u.id, entry: f }); }
+    if (fault("shared", both)) return r;
+
+    // 6c the most pages: a unit's crops; a group's pages, each counted once, and the same pages under each of its parts
+    const over = [];
+    for (const u of asg.units.filter(u => u.pages)) { const n = cropsOf(u).length; if (n > u.pages) over.push({ unit: u.id, what: "too_many_pages", images: n, takes: u.pages }); }
+    for (const g of new Set(asg.units.map(u => u.group).filter(Boolean))) {
+      const us = asg.units.filter(u => u.group === g), all = [...new Set(us.flatMap(pagesOf))];
+      if (all.length > us[0].pages && !over.some(x => us.some(u => u.id === x.unit))) over.push({ unit: us[0].id, what: "too_many_pages", images: all.length, takes: us[0].pages });
+      for (const u of us) if (pagesOf(u).length !== all.length) over.push({ unit: u.id, what: "not_the_same_pages" });
+    }
+    if (fault("pages", over)) return r;
+    for (const u of asg.units) for (const c of cropsOf(u).slice(0, u.pages)) answers[u.id].images.push(bytes.get(c.file));
+
     for (const u of asg.units) {
       const a = answers[u.id]; if (a.text === null && !a.images.length) { r.unanswered.push(u.id); continue; }
       if (a.text !== null && words(a.text) < u.min_words) r.short.push({ unit: u.id, asked: u.min_words, words: words(a.text) });
@@ -228,6 +271,9 @@
     // what the file says about itself: recorded, never trusted
     for (const [k, t] of [["personal_info_confirmed", "boolean"], ["personal_info_wording", "string"], ["app_version", "string"], ["last_saved", "string"]])
       if (typeof payload[k] === t) r.stated[k] = t === "string" ? payload[k].slice(0, 60) : payload[k];
+    const num = x => typeof x === "number" && isFinite(x) ? x : null;
+    if (sheets.length) r.stated.pages = sheets.map(s => ({ file: String(s.file || "").slice(0, 60), template: String(s.template || "").slice(0, 20), residual_mm: num(s.residual_mm) }));
+    if (good.length) r.stated.crops = Object.fromEntries(good.map(c => [c.file.slice(0, 60), { ink: ["present", "none", "uncertain"].includes(c.said.ink) ? c.said.ink : null, ink_bbox: isObj(c.said.ink_bbox) ? ["x0", "y0", "x1", "y1"].map(k => num(c.said.ink_bbox[k])) : null }]));
     r.answers = answers; return r;
   }
   const characters = t => [...t.replace(/\r\n?/g, "\n")].length;     // Unicode characters; a line break is one
@@ -347,6 +393,6 @@ ${v.course}
   // type a name in an answer, and nothing in those two folders may say who.
   const typedOf = (asg, number, answers) => ({ gradeloop_answers: 1, number, text: Object.fromEntries(asg.units.filter(u => u.typed).map(u => [u.id, (answers[u.id] && answers[u.id].text) || ""])) });
 
-  const GLU = { againEmail, REASONS, AGAIN, handAgain, typedOf, FORMAT, LIMIT, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
+  const GLU = { againEmail, REASONS, AGAIN, handAgain, typedOf, FORMAT, LIMIT, ANSWER_PAGES, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
   if (typeof module !== "undefined" && module.exports) module.exports = GLU; else root.GLU = GLU;
 })(typeof window !== "undefined" ? window : globalThis);

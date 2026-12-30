@@ -282,26 +282,31 @@ async function toJPEG(src) {   // an image or canvas, scaled so its longest side
 // the answer images, cut exactly as AI assistance and the grading page cut them
 // pdf.js is used by one answer at a time: opening a PDF while another is being closed fails in pdf.js
 let pdfQueue = Promise.resolve();
-function answerImage(i, ex) { const r = pdfQueue.then(() => cutAnswer(i, ex)); pdfQueue = r.catch(() => {}); return r; }
-function answerCanvas(i, ex) { const r = pdfQueue.then(() => cutAnswer(i, ex, true)); pdfQueue = r.catch(() => {}); return r; }
-async function cutAnswer(i, ex, asCanvas = false) {
+function answerImages(i, ex) { const r = pdfQueue.then(async () => { const out = []; for (const c of await cutPages(i, ex)) out.push(await toJPEG(c)); return out; }); pdfQueue = r.catch(() => {}); return r; }
+function answerCanvas(i, ex) { const r = pdfQueue.then(async () => GLW.stacked(await cutPages(i, ex))); pdfQueue = r.catch(() => {}); return r; }
+// every page handed in, as canvases, in order; none when the answer cannot be cut
+async function cutPages(i, ex) {
   const b = Q[i];
   if (cropDir) {
-    try { const f = await (await (await cropDir.getDirectoryHandle(ex)).getFileHandle((b.region_id || qid(i)).toLowerCase() + ".png")).getFile(); const bm = await createImageBitmap(f);
-      if (!asCanvas) return await toJPEG(bm); const c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; c.getContext("2d").drawImage(bm, 0, 0); return c; } catch (e) { return null; }
+    try { const d = await cropDir.getDirectoryHandle(ex), out = [];
+      for (const x of GLW.aiPages(b)) { const f = await (await d.getFileHandle((b.region_id || qid(i)).toLowerCase() + (x.at > 1 ? "_" + x.at : "") + ".png")).getFile(), bm = await createImageBitmap(f), c = document.createElement("canvas"); c.width = bm.width; c.height = bm.height; c.getContext("2d").drawImage(bm, 0, 0); out.push(c); }
+      return GLW.handedIn(out); } catch (e) { return []; }
   }
   const pageNo = GLP.bodyPage(b, exam);                 // gl_answer_pages.js: the one answer-page rule
-  if (!pageNo) return null;                              // a box on a page with a name, ID or signature: never cut
+  if (!pageNo) return [];                              // a box on a page with a name, ID or signature: never cut
   const doc = await GLW.openPdf({ data: new Uint8Array(await (await bodyFiles[ex].getFile()).arrayBuffer()) });
   try {
-    const page = await doc.getPage(pageNo), vp = page.getViewport({ scale: PX * 25.4 / 72 });
-    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
-    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
-    const [x0, y0, x1, y1] = b.rect_mm, pad = 2;
-    const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
-    cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height);
-    return asCanvas ? cc : await toJPEG(cc);
+    const out = [];
+    for (const x of GLW.aiPages(b)) {
+      const page = await doc.getPage(GLP.bodyPage(x, exam)), vp = page.getViewport({ scale: PX * 25.4 / 72 });
+      const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const [x0, y0, x1, y1] = x.rect_mm, pad = 2;
+      const cc = document.createElement("canvas"); cc.width = (x1 - x0 + 2 * pad) * PX; cc.height = (y1 - y0 + 2 * pad) * PX;
+      cc.getContext("2d").drawImage(c, (x0 - pad) * PX, (y0 - pad) * PX, cc.width, cc.height, 0, 0, cc.width, cc.height); out.push(cc);
+    }
+    return GLW.handedIn(out);
   } finally { await GLW.closePdf(doc); }
 }
 const b64 = u8 => { let s = ""; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000)); return btoa(s); };
@@ -409,12 +414,13 @@ function localFound(j) {
   if (list("emails").some(e => e.includes("@"))) found.push("an email address");
   return found;
 }
-async function localImage(i, ex) {   // the answer at half the scan's 200 dpi: 100 dpi, as tested
-  const u8 = await answerImage(i, ex); if (!u8) return null;
+async function localImages(i, ex) {   // each page of the answer at half the scan's 200 dpi: 100 dpi, as tested
+  const out = []; for (const u8 of await answerImages(i, ex)) {
   const bm = await createImageBitmap(new Blob([u8], { type: "image/jpeg" }));
   const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bm.width / 2)); c.height = Math.max(1, Math.round(bm.height / 2));
   const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bm, 0, 0, c.width, c.height);
-  return b64(new Uint8Array(await (await new Promise(res => c.toBlob(res, "image/png"))).arrayBuffer()));
+  out.push(b64(new Uint8Array(await (await new Promise(res => c.toBlob(res, "image/png"))).arrayBuffer()))); }
+  return out;
 }
 let otherBuild = false;   // the model is installed, but not the tested build
 async function localReady() {   // "" when ready, else what to do
@@ -471,12 +477,12 @@ async function runCheck(again) {
     const now = bar();
     $("localMsg").textContent = `Checking on this computer: ${now.chk} of ${now.tot}${left !== null ? `, about ${left} min left` : done ? " (timing the answers, to say how long is left)" : " (the first answer also loads the model)"}. Nothing is sent.`;
     try {
-      const img = await localImage(i, ex); if (!img) throw new Error("no answer image");
+      const imgs = await localImages(i, ex); if (!imgs.length) throw new Error("no answer image");
       $("namesProgress").setAttribute("data-gl-checking", boxId(i, ex));     // the stub's key (E57): which box this call is for
-      let reply; try { reply = await localOne(img, askFor(Q[i])); } finally { $("namesProgress").removeAttribute("data-gl-checking"); }
-      const found = localFound(reply);
+      const found = []; try { for (const img of imgs) for (const f of localFound(await localOne(img, askFor(Q[i])))) if (!found.includes(f)) found.push(f); } finally      // every page, and what any of them shows holds the answer (E200)
+      { $("namesProgress").removeAttribute("data-gl-checking"); }
       const a = AI[i].answers[ex] = AI[i].answers[ex] || {};
-      const local = { model: LOCAL_MODEL, digest: LOCAL_DIGEST, at: new Date().toISOString(), found };
+      const local = { model: LOCAL_MODEL, digest: LOCAL_DIGEST, at: new Date().toISOString(), found, ...(imgs.length > 1 ? { pages: imgs.length } : {}) };
       if (GLW.typedBox(Q[i]) && !(await classCompare(i, ex, local))) throw new Error("not compared with the class list");
       a.local = local;
       nameCheck(i, ex); if (a.held && !a.cleared) held++;   // every answer held at the end of this run, newly or again

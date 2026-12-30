@@ -71,7 +71,8 @@
   <p class="muted" id="otherFolder">A different folder means a new exam.</p>
   <p id="unitsDeep" class="hide" data-code="labels-deep"></p>
   <p><label>Labels printed on the exam: <select id="labelsChoice" data-f="labels"><option value="generic">GradeLoop's own (1, 1(a), 1(a)(i))</option><option value="as written">Your own, exactly as written</option></select></label></p>
-  <table class="units"><thead><tr><th>GradeLoop's label</th><th>Your label</th><th>Points</th><th data-show-exam>Answer space (cm)</th><th>How the answer arrives</th><th data-show-exam>How the student answers</th><th data-show-work class="hide">Words asked for</th><th data-show-work class="hide">Images allowed</th><th class="aiCol">AI may read it</th></tr></thead><tbody id="unitsBody"></tbody></table>
+  <table class="units"><thead><tr><th>GradeLoop's label</th><th>Your label</th><th>Points</th><th data-show-exam>Answer space (cm)</th><th>How the answer arrives</th><th data-show-exam>How the student answers</th><th data-show-work class="hide">Words asked for</th><th data-show-work class="hide">Images allowed</th><th data-show-hand class="hide">Pages, at most</th><th data-show-hand class="hide">Shares a page with</th><th class="aiCol">AI may read it</th></tr></thead><tbody id="unitsBody"></tbody></table>
+  <p data-show-hand class="hide">Parts that share a page are written on the same sheet, one below the other. Their pages count together toward one maximum.</p>
   <p id="unitsTotal" class="muted"></p>
   <details data-gl-why><summary>What happens and why</summary>
     <p>An answer unit is one place where a student answers: a question without parts, a part, or a sub-part. Each gets its own points and its own answer box. GradeLoop gives each part 10 cm and each question without parts 15 cm; a value GradeLoop chose is marked until you change it.</p>
@@ -413,11 +414,15 @@ function drawUnits() {
   $("unitsDeep").classList.toggle("hide", !draft.deep); $("unitsDeep").textContent = draft.deep ? draft.deep.text : "";
   document.querySelectorAll(".aiCol").forEach(e => e.classList.toggle("hide", !showAi()));
   document.querySelectorAll("#sUnits [data-show-exam]").forEach(e => e.classList.toggle("hide", isWork())); document.querySelectorAll("#sUnits [data-show-work]").forEach(e => e.classList.toggle("hide", !isWork()));
+  const hand = isWork() && draft.units.some(GLI.isHand); document.querySelectorAll("#sUnits [data-show-hand]").forEach(e => e.classList.toggle("hide", !hand));
+  // handwritten: the most pages, and the part above it that it shares them with (E187, E194)
+  const handCells = u => { if (!hand) return ""; const i = draft.units.indexOf(u), above = GLI.maySharePage(draft.units, u) ? GLI.pageRuns(draft.units).find(r => r.includes(draft.units[i - 1])).filter(x => draft.units.indexOf(x) < i).map(x => x.name).join(", ") : "";
+    return count(u, "max_pages", GLI.isHand(u), GLI.MAX.pages, "Pages, at most,") + `<td>${above ? sel("shares_page", String(!!u.shares_page), [["false", "No other part"], ["true", esc(above)]], esc(u.name) + " shares a page with") : ""}</td>`; };
   // an assignment's unit: its type, the words asked for and the images taken, in place of an answer space and a form
   const count = (u, f, on, top, name) => `<td>${on ? `<input type="number" min="1" max="${top}" step="1" data-f="${f}" value="${u[f] ?? ""}" aria-label="${name} for ${esc(u.name)}">` : ""}</td>`;
-  const workCells = u => `<td>${sel("arrives", u.arrives, [["typed", "Typed"], ["image", "An image"], ["typed_and_image", "Typed and image"]], "How the answer arrives for " + esc(u.name))}${u.arrives_set_by === "default" ? ' <span class="muted" data-defaulted-type>GradeLoop\'s value</span>' : ""}</td>
-    ${count(u, "min_words", GLI.takesText(u.arrives), GLI.MAX.words, "Words")}${count(u, "max_images", GLI.takesImage(u.arrives), GLI.MAX.images, "Images")}
-    <td class="aiCol${showAi() ? "" : " hide"}">${GLI.takesText(u.arrives) ? `<label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""} aria-label="AI may read ${esc(u.name)}"> AI</label> ` : ""}<span class="muted" data-line>${GLI.takesImage(u.arrives) ? "Image: graded by people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`;
+  const workCells = u => `<td>${sel("arrives", u.arrives, [["handwritten", "Handwritten"], ["typed", "Typed"], ["image", "An image"], ["typed_and_image", "Typed and image"]], "How the answer arrives for " + esc(u.name))}${u.arrives_set_by === "default" ? ' <span class="muted" data-defaulted-type>GradeLoop\'s value</span>' : ""}</td>
+    ${count(u, "min_words", GLI.takesText(u.arrives), GLI.MAX.words, "Words")}${count(u, "max_images", GLI.takesImage(u.arrives), GLI.MAX.images, "Images")}${handCells(u)}
+    <td class="aiCol${showAi() ? "" : " hide"}">${GLI.aiMay(u) ? `<label><input type="checkbox" data-f="ai"${u.ai ? " checked" : ""} aria-label="AI may read ${esc(u.name)}"> AI</label> ` : ""}<span class="muted" data-line>${GLI.takesImage(u.arrives) ? "Image: graded by people only." : ""}</span>${(u.flags || []).includes("asks-identity") ? ` <span class="bad" data-flag="asks-identity">${ADVICE}</span>` : ""}</td></tr>`;
   $("unitsBody").innerHTML = draft.units.map(u => `<tr data-unit="${u.n}" data-name="${esc(u.name)}" data-question="${esc(u.question)}" data-part="${esc(u.part || "")}" data-sub="${esc(u.sub || "")}"${u.level4 ? ` data-level4="${esc(u.level4)}"` : ""} data-label-generic="${esc(u.label_generic)}" data-label-as-written="${esc(u.label_as_written)}">
     <td><b>${M(u.label_generic)}</b></td><td>${M(u.label_as_written)}</td>
     <td><input type="number" min="0" step="any" data-f="points" value="${u.points ?? ""}" aria-label="Points for ${esc(u.name)}"></td>
@@ -796,7 +801,7 @@ function zipGate(files, rec) {
   else {
     if (r.units.map(u => u.label_generic + ":" + u.points).join(" ") !== rec.units.map(u => u.label_generic + ":" + u.points).join(" ")) diff.push("Its answer units or points differ from the version's.");
     // an assignment: how each answer arrives, too
-    const how = u => [u.arrives, u.min_words, u.max_images].join(); if (GLI.isElectronic(rec.units[0] || {}) && r.units.map(how).join(" ") !== rec.units.map(how).join(" ")) diff.push("How the answers arrive differs from the approved version.");
+    const how = u => [u.arrives, u.min_words, u.max_images, u.max_pages].join(); if (GLI.isElectronic(rec.units[0] || {}) && r.units.map(how).join(" ") !== rec.units.map(how).join(" ")) diff.push("How the answers arrive differs from the approved version.");
   }
   return { diff, r };
 }

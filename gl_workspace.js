@@ -605,6 +605,22 @@
   // Blank space below the writing cut off, for viewing: 1.3's trimming, unchanged (coordinator A1: nothing but the blank
   // decision changes). cut is false, true, or "blank"; "blank" is now inkBlank's decision, and a box 1.3 called blank
   // that inkBlank finds written is reported as trimmed (true), with 1.3's picture.
+  // The pages of an answer that the check for names and AI assistance look at: every page of a handwritten answer in an assignment
+  // (E200), otherwise the one place its box names. at: its place among the unit's pieces, as an assistant grader package names it.
+  function aiPages(b) { const p = (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).filter(x => x.kind === "page"); return p.length ? p : [{ page: b.page, rect_mm: b.rect_mm, at: 1 }]; }
+  // A page not handed in is a page with nothing on it at all, every point of it white: it is not looked at and not sent. A page
+  // with the faintest mark is. When all are so, the first stands for the answer, as an empty box does.
+  function handedIn(pages) { const white = c => { const d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i++) if (d[i] !== 255) return false; return true; };
+    if (pages.length < 2) return pages; const some = pages.filter(c => !white(c)); return some.length ? some : pages.slice(0, 1); }
+  // an answer's pages as one picture, one below the other: for the eye, and to see whether an answer is blank
+  function stacked(pages) { if (pages.length < 2) return pages[0] || null; const c = document.createElement("canvas"); c.width = Math.max(...pages.map(p => p.width)); c.height = pages.reduce((a, p) => a + p.height, 0);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); let y = 0; for (const p of pages) { x.drawImage(p, 0, y); y += p.height; } return c; }
+  // Parts on one page go out together or not at all: the page is sent whole, so an answer kept out, or held for a possible name,
+  // keeps out the answers of the parts it shares its page with. boxes: the questions; answersOf(i): the answers of question i.
+  const pageMates = (boxes, i) => boxes[i].page_group ? boxes.map((b, k) => k).filter(k => boxes[k].page_group === boxes[i].page_group) : [i];
+  const mateOut = (boxes, answersOf, i, ex) => pageMates(boxes, i).some(k => k !== i && (a => !!a && (a.kept_out || (a.held && !a.cleared)))((answersOf(k) || {})[ex]));
+  // what the AI is told of a page that holds several parts (E194); "" when it holds one
+  const sharedPage = (b, n = 1) => { const h = b.page_holds || []; return h.length < 2 ? "" : `${n > 1 ? "These pages hold" : "This page holds"} ${h.slice(0, -1).join(", ")} and ${h.at(-1)}. Read and suggest only for the work marked ${b.name}.`; };
   function trimBlank(src, pxPerMm) {
     const w = src.width, h = src.height, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0);
@@ -1589,7 +1605,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
+  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, pageMates, mateOut, aiPages, handedIn, stacked, sharedPage, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

@@ -12,8 +12,8 @@
   const PAGE = { width: 215.9, height: 330.2 }, BOX = [15, 20, 200.9, 312];
   // the closed lists of keys, in the order written; the keys after "?" are written only when they say something
   const KEYS = { package: ["format", "assignment_fingerprint", "id", "courseCode", "title", "term", "kind", "inputMode", "preamble", "problems", "?reference"],
-    problem: ["id", "name", "description", "subsections"], unit: ["id", "name", "description", "points", "submissionType", "?minWords", "?maxImages", "?max_characters"] };
-  const TYPE = { typed: "Text", image: "Image", typed_and_image: "Text and Image" };
+    problem: ["id", "name", "description", "subsections"], unit: ["id", "name", "description", "points", "submissionType", "?minWords", "?maxImages", "?max_characters", "?max_pages", "?page_group"] };
+  const TYPE = { typed: "Text", image: "Image", typed_and_image: "Text and Image", handwritten: "Handwritten" };
   const ordered = (keys, o) => { const out = {}; for (const k of keys) { const q = k.replace("?", ""); if (k[0] !== "?") out[q] = o[q]; else if (o[q] !== undefined && o[q] !== null && o[q] !== "") out[q] = o[q]; } return out; };
 
   // The instructor's words as the app shows them: plain text, $mathematics$ and figures. The app draws no Markdown, so
@@ -40,7 +40,7 @@
   // check-in; fingerprint: the version's. Returns the package as an object, its keys in the order written.
   function studentPackage({ rec, gate, meta, fingerprint, figures }) {
     if (!/^[0-9a-f]{64}$/.test(fingerprint || "")) throw new Error("the version has no fingerprint");
-    const gu = new Map(gate.units.map(u => [u.n, u])), W = t => studentWords(pointers(t), figures), problems = [];
+    const groups = pageGroups(rec.units), gu = new Map(gate.units.map(u => [u.n, u])), W = t => studentWords(pointers(t), figures), problems = [];
     let lastP = null, lastS = null;
     for (const u of rec.units) {
       const g = gu.get(u.n); let p = problems.at(-1);
@@ -53,10 +53,10 @@
       const lead = [u.sub && u.part !== lastP ? g.stem_part : "", u.level4 && `${u.part}|${u.sub}` !== lastS ? g.stem_sub : ""].filter(Boolean).map(t => ownWords(t)); lastP = u.part; lastS = `${u.part}|${u.sub}`;
       const text = GLI.takesText(u.arrives), image = GLI.takesImage(u.arrives);
       p.o.subsections.push(ordered(KEYS.unit, { id: GLI.qid(u.n), name: `${u.name}${g.title ? " " + g.title : ""}`.replace(/\*\*/g, ""), description: u.part === null ? "" : W([...lead, ownWords(g.body, g.points)].join("\n\n")), points: u.points,
-        submissionType: TYPE[u.arrives], minWords: text ? u.min_words : null, maxImages: image ? u.max_images : null, max_characters: text ? u.max_characters : null }));
+        submissionType: TYPE[u.arrives], minWords: text ? u.min_words : null, maxImages: image ? u.max_images : null, max_characters: text ? u.max_characters : null, ...(GLI.isHand(u) ? { max_pages: u.max_pages || 1, page_group: groups.get(u.n) } : {}) }));
     }
     const ref = W(refWords(gate.reference));
-    return ordered(KEYS.package, { format: FORMAT, assignment_fingerprint: fingerprint, id: rec.exam_id, courseCode: meta.course, title: meta.title, term: meta.term, kind: rec.kind, inputMode: "electronic",
+    return ordered(KEYS.package, { format: FORMAT, assignment_fingerprint: fingerprint, id: rec.exam_id, courseCode: meta.course, title: meta.title, term: meta.term, kind: rec.kind, inputMode: rec.units.some(GLI.isHand) ? "handwritten" : "electronic",
       preamble: W(gate.instructions), problems: problems.map(p => ordered(KEYS.problem, p.o)), reference: ref });
   }
   // every key of a package that is not in the closed lists, or is missing from them: none, or the package is not given out
@@ -66,6 +66,8 @@
     look(pkg, KEYS.package, "package"); for (const p of pkg.problems || []) { look(p, KEYS.problem, "problem"); for (const u of p.subsections || []) look(u, KEYS.unit, "unit"); }
     return bad;
   }
+  // the page groups of a record (E194): { unit's place: "g1" }, numbered in order; a unit alone has none
+  function pageGroups(units) { const out = new Map(); let k = 0; for (const r of GLI.pageRuns(units)) if (r.length > 1) { k++; for (const u of r) out.set(u.n, "g" + k); } return out; }
   const packageText = pkg => JSON.stringify(pkg, null, 1) + "\n";
   const safe = t => String(t || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   const withoutCourse = m => (typeof module !== "undefined" && module.exports ? require("./gl_checkin.js") : root.GLC).titleWithoutCourse(m.course, m.title);
@@ -79,12 +81,15 @@
   // exam\exam.json, without its layout code (layoutOf adds it): one box a unit, one page a piece. page and rect_mm are the
   // piece Check for names and AI assistance may see: the typed one, else the first image, which is graded by people only.
   // A typed box carries answer_type and no arrives, so its printed text is read as an answer is (ruling P1 of 24 December).
+  // A handwritten unit has a page for each page it may have, of kind "page". Parts that share a page each hold the whole page,
+  // and their boxes name the group and the parts it holds (E194).
   // never: the names of units whose answers are never sent (the question check's "keep the question, but never send").
   function examJson({ rec, meta, fingerprint, never = [] }) {
-    let page = 0; const boxes = rec.units.map(u => {
-      const pieces = [...(GLI.takesText(u.arrives) ? [{ kind: "typed" }] : []), ...Array.from({ length: GLI.takesImage(u.arrives) ? u.max_images : 0 }, (_, k) => ({ kind: "image", k: k + 1 }))].map(p => ({ ...p, page: ++page, rect_mm: BOX.slice() }));
-      return { page: pieces[0].page, rect_mm: BOX.slice(), name: u.name, wording: u.name, points: u.points, people_only: !u.ai || never.includes(u.name), drawn: false,
-        unit_id: GLI.qid(u.n), answer_type: u.arrives.replace(/_/g, " "), form: "written", pieces }; });
+    let page = 0; const groups = pageGroups(rec.units), boxes = rec.units.map(u => {
+      const pieces = [...(GLI.takesText(u.arrives) ? [{ kind: "typed" }] : []), ...Array.from({ length: GLI.takesImage(u.arrives) ? u.max_images : 0 }, (_, k) => ({ kind: "image", k: k + 1 })), ...Array.from({ length: GLI.isHand(u) ? u.max_pages || 1 : 0 }, (_, k) => ({ kind: "page", k: k + 1 }))].map(p => ({ ...p, page: ++page, rect_mm: BOX.slice() }));
+      return { page: pieces[0].page, rect_mm: BOX.slice(), name: u.name, wording: u.name, points: u.points, people_only: GLI.pageRuns(rec.units).find(r => r.includes(u)).some(x => !x.ai || never.includes(x.name)),      // a shared page goes whole, so one part for people only makes all of them so
+        drawn: false,
+        unit_id: GLI.qid(u.n), answer_type: u.arrives.replace(/_/g, " "), form: "written", ...(groups.has(u.n) ? { page_group: groups.get(u.n), page_holds: rec.units.filter(x => groups.get(x.n) === groups.get(u.n)).map(x => x.name) } : {}), pieces }; });
     return { code: code(meta.course, meta.title, rec.kind), title: meta.title, course: meta.course, term: meta.term, kind: rec.kind, pages: page, identity: [], page_roles: Array(page).fill("exam"),
       uncoded_pages: [], printed_pages: page, formula_sheets: [], instructions: "", paper: { page: { ...PAGE } }, booklets: [], printed_by: "GradeLoop publish", exam_record: { version: rec.version, fingerprint }, boxes };
   }
@@ -92,6 +97,6 @@
     const full = await GLI.sha256Hex(GLI.canonical({ pages: ex.pages, paper: ex.paper, boxes: ex.boxes.map(b => ({ unit_id: b.unit_id, pieces: b.pieces })) })); const { code: c, title, ...rest } = ex;
     return { code: c, title, layout: full.slice(0, 8).toUpperCase(), ...rest };
   }
-  const GLPB = { FORMAT, KEYS, MAX_BYTES, PAGE, BOX, studentWords, studentPackage, strayKeys, packageText, packageName, code, examJson, layoutOf };
+  const GLPB = { FORMAT, KEYS, MAX_BYTES, PAGE, BOX, studentWords, studentPackage, pageGroups, strayKeys, packageText, packageName, code, examJson, layoutOf };
   if (typeof module !== "undefined" && module.exports) module.exports = GLPB; else root.GLPB = GLPB;
 })(typeof window !== "undefined" ? window : globalThis);

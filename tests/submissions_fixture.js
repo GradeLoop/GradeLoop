@@ -50,4 +50,27 @@ function bsz({ typedList = false, answers = {}, images = {}, extra = {}, jpg = (
   for (const e of entries) if (e[1] === null) e[1] = Buffer.from(JSON.stringify(p, null, 2));
   return zip(entries);
 }
-module.exports = { zip, bsz, sha, EXAM, RECORD, PUBLISHED, FP, OLD, OTHER, STEM };
+
+// ---------------------------------------------------------------- a mixed, handwritten assignment (the Submission File 1.0, section 3)
+// 1(a) and 1(b) share up to two pages; 2 takes up to three of its own; 3 one; then a typed, an image and a typed-and-image unit
+const page = (k, p) => ({ kind: "page", k, page: p, rect_mm: RECT }), pagesFrom = (p, n) => Array.from({ length: n }, (_, i) => page(i + 1, p + i));
+const HBOX = [["q00", "1(a)", 3, "handwritten", pagesFrom(1, 2), "g1"], ["q01", "1(b)", 2, "handwritten", pagesFrom(3, 2), "g1"], ["q02", "2", 10, "handwritten", pagesFrom(5, 3)], ["q03", "3", 5, "handwritten", pagesFrom(8, 1)], ["q04", "4", 5, "typed", [typed(9)]], ["q05", "5", 5, "image", [image(1, 10), image(2, 11)]], ["q06", "6", 5, "typed and image", [typed(12), image(1, 13)]]];
+const HEXAM = { ...EXAM, pages: 13, page_roles: Array(13).fill("exam"), boxes: HBOX.map(([unit_id, name, points, answer_type, pieces, g]) => ({ page: pieces[0].page, rect_mm: RECT, name, wording: name, points, people_only: answer_type === "image", drawn: false, unit_id, answer_type, form: "written", ...(g ? { page_group: g, page_holds: ["1(a)", "1(b)"] } : {}), pieces })) };
+const HRECORD = { units: HBOX.map((b, n) => ({ n, max_characters: /typed/.test(b[3]) ? 4000 : null, min_words: null })) };
+// on: the photographed pages in order, each the units it is labelled with; tpl: each page's answer page. The rest as bsz.
+const LAYOUT = { GBGEN1: "5F0B10BC" };
+function hand({ on = [["q00", "q01"], ["q02"], ["q02"], ["q03"]], tpl = () => "GBGEN1", jpg = () => null, extra = {}, change = () => {}, after = () => {} } = {}) {
+  const pic = (n, t) => jpg(n) || Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(t), Buffer.from([0xff, 0xd9])]), files = [[STEM + "_answers.pdf", Buffer.from("%PDF-1.4 invented")]], crops = {}, count = {}, name = Object.fromEntries(HBOX.map(b => [b[0], b])), pages = [];
+  on.forEach((us, i) => { const f = `page_${i + 1}.jpg`; files.push([f, pic(f, "photo " + (i + 1))]);
+    pages.push({ file: f, width: 1650, height: 2200, k: 1, n: 1, registration: "ok", marks_found: 4, marks_detected: ["NW", "NE", "SW", "SE"], marks_declined: [], residual_mm: 0.4, held_out_mm: 0, template: tpl(i), layout_id: LAYOUT[tpl(i)] || "00000000" });
+    for (const u of us) { const key = `${u}_${count[u] = (count[u] || 0) + 1}`, b = name[u] || [u, u, 1]; files.push([`crops/${key}.jpg`, pic(`crops/${key}.jpg`, "box of page " + (i + 1))]);
+      crops[key] = { region_id: "gen", part_id: b[1], unit_id: u, part_source: "student", page_k: 1, is_drawing: false, max_points: b[2], crop_source: "registration", student_review: "signed_off", quality_flags: [], file: `crops/${key}.jpg`, width: 1325, height: 1381, page_file: f, part_page: count[u], part_pages: 1, ink: "present", ink_bbox: { x0: 34, y0: 108, x1: 906, y1: 525 } }; } });
+  for (const n of ["q05_image_1.jpg", "q06_image_1.jpg"]) files.push([n, pic(n, n)]); for (const [n, b] of Object.entries(extra)) files.push([n, Buffer.from(b)]);
+  const p = { format: "gradeloop-submission-1.0", assignment_fingerprint: FP, course_code: "ENG99", assignment_id: "ENG99_Homework_1", input_mode: "handwritten", ai_feedback: false,
+    submission_data: { q00: { answer: null }, q01: { answer: null }, q02: { answer: null }, q03: { answer: null }, q04: { answer: "The first is larger.", images_submitted: 0 }, q05: { answer: null, images_submitted: 1 }, q06: { answer: "See my picture.", images_submitted: 1 } },
+    pages, crops, fixed_layout: { file: STEM + "_answers.pdf", geometry: "GBHW-1", pages: 8, parts: [] }, last_saved: "2027-01-04T20:15:00.000Z", personal_info_confirmed: true, personal_info_wording: "pi-1", app_version: "0ac10db" };
+  change(p); p.files = Object.fromEntries(files.map(([n, b]) => [n, sha(b)])); for (const [q, d] of Object.entries(p.submission_data)) if (typeof d.answer === "string") p.files[q + ".answer"] = sha(Buffer.from(d.answer, "utf8"));
+  const entries = [[STEM + ".json", null], ...files]; after(p, entries); for (const e of entries) if (e[1] === null) e[1] = Buffer.from(JSON.stringify(p, null, 2));
+  return zip(entries);
+}
+module.exports = { hand, HEXAM, HRECORD, zip, bsz, sha, EXAM, RECORD, PUBLISHED, FP, OLD, OTHER, STEM };

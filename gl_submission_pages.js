@@ -6,6 +6,7 @@
 //   Typed text   drawn by the browser at 300 dpi and placed as a picture: black Liberation Sans on white, its mathematics
 //                set by gl_typeset.js, as Typeset sets an exam's. It stays clear of where Return prints the score and the comment.
 //   Images       drawn again, upright and on white, so nothing hidden in the photo (a place, an author) is carried over.
+//   Handwriting  each crop on a page of its own, drawn again as an image is.
 //   No answer    a white page.
 // What a student typed is never dropped: mathematics that cannot be typeset, or that would hide or cover something, is
 // shown as typed with a mark; a character that cannot be drawn is shown as its code.
@@ -136,7 +137,7 @@
       for (const k of root.GLP.answerPages(exam)) {
         const page = out.addPage([W, H]), here = at.get(k), ans = here && answers[here.b.unit_id];
         // what this page is, above the answer's box, so no cut-out of the answer holds it (item 12). An empty page says it too
-        if (here) { const n = here.b.pieces.filter(p => p.kind === "image").length, what = here.p.kind === "typed" ? "typed answer" : n > 1 ? `picture ${here.p.k} of ${n}` : "picture";
+        if (here) { const n = here.b.pieces.filter(p => p.kind === "image").length, pp = here.b.pieces.filter(p => p.kind === "page").length, what = here.p.kind === "page" ? (pp > 1 ? `page ${here.p.k} of ${pp}` : "page") : here.p.kind === "typed" ? "typed answer" : n > 1 ? `picture ${here.p.k} of ${n}` : "picture";
           page.drawText(`${here.b.name}, ${what}`.replace(/[^\x20-\x7e]/g, "?"), { x: here.p.rect_mm[0] * PT, y: H - Math.max(5, here.p.rect_mm[1] - 6) * PT, size: 12, font: helv, color: L.rgb(0, 0, 0) }); }
         if (!ans) continue;
         const R = here.p.rect_mm, a = area(R), x0 = (R[0] + INSET.side) * PT, top = H - (R[1] + INSET.top) * PT;
@@ -161,7 +162,7 @@
   function layoutOk(exam) {
     const P = exam.paper && exam.paper.page, used = new Set(); if (!P || !Array.isArray(exam.boxes) || !exam.boxes.length || !Array.isArray(exam.identity)) return false;
     return exam.boxes.every(b => b.unit_id && Array.isArray(b.pieces) && b.pieces.length && b.pieces.every(p => {
-      const r = p.rect_mm, ok = (p.kind === "typed" || p.kind === "image") && root.GLP.bodyPage(p, exam) && !used.has(p.page) && Array.isArray(r) && r.length === 4
+      const r = p.rect_mm, ok = ["typed", "image", "page"].includes(p.kind) && root.GLP.bodyPage(p, exam) && !used.has(p.page) && Array.isArray(r) && r.length === 4
         && r[0] >= 0 && r[1] >= 0 && r[2] <= P.width && r[3] <= P.height && r[2] - r[0] > 40 && r[3] - r[1] > 40; used.add(p.page); return ok; }));
   }
   // A typed answer as Grade shows it: the same text, and the same rule for its mathematics, as on the answer page. What the

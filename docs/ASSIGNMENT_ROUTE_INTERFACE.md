@@ -49,6 +49,7 @@ Sections 1 and 2 are written by Publish (`gl_publish.js`, `GradeLoop_print.html`
 2. **A GradeLoop package is told from a Fall one by `format`,** and by nothing else.
 3. **Unit ids** are `q00`, `q01`, and so on: the unit's place `n`, as in `grading\rubric\q00.json` (`GLI.qid`). They match `^q[0-9]{2,}$` and are safe in a file name (`q02_image_1.jpg`). The app copies them and never makes its own.
 4. **Types:** `[typed]` is `Text`; `[image]` is `Image`; `[typed and image]` is `Text and Image`. `minWords` appears only when the tag gives a number. `maxImages` is 1 when the tag gives none, at most 5 for a unit, and at most 8 in all for an assignment (E143). A word count is at most 800.
+   **`[handwritten]` is `Handwritten`** (1.6; the GradeLoop Assignment File, version 1.0; E187, E193, E194), with `max_pages`, always written, 1 to 20, and `page_group` (`g1`, `g2`, in order) for parts of one problem that share pages. It has no `max_characters`, `minWords` or `maxImages`. `inputMode` is `handwritten` when any unit is, otherwise `electronic`.
 5. **A question without parts** is one problem with one subsection, whose description is empty; its words are the problem's.
 6. **Sub-parts** are subsections of the same problem, named `1(a)(i)`. The words of the part above them come first in its first sub-part, as on the printed exam. For a GradeLoop package the app shows `name`, not "Part A, B, C" by position.
 7. **Figures** are inline as `![<description>](data:image/png;base64,...)` on a line of their own (`figureBlocks.ts` in the app). Line breaks and `]` are taken out of a description, so the line stays one line.
@@ -67,7 +68,7 @@ Sections 1 and 2 are written by Publish (`gl_publish.js`, `GradeLoop_print.html`
 
 | File | What |
 |---|---|
-| `record\v<k>\exam_record.json` | The approved version, as for an exam (`docs/INTAKE_INTERFACE.md` 3.3), with `kind` `homework` or `lab`. Units gain `min_words`, `max_images`, `max_characters` (null when not used), and `arrives` gains `typed_and_image` |
+| `record\v<k>\exam_record.json` | The approved version, as for an exam (`docs/INTAKE_INTERFACE.md` 3.3), with `kind` `homework` or `lab`. Units gain `min_words`, `max_images`, `max_characters` (null when not used), and `arrives` gains `typed_and_image`. A handwritten unit of an assignment also has `max_pages`, and `shares_page`: true when it is written on the same pages as the unit just above it, in the same problem and with the same `max_pages`; other units have neither |
 | `exam\exam.json` | The layout the intake fills (below) |
 | `exam\questions\q<NN>.png` | Each question as the student sees it: Grade and the AI step show it beside the answer. On the exam route Sort and match cuts these from the print file; an assignment has none, so Publish makes them |
 | `publish\<COURSE>_<title>_OPEN_IN_APP.json` | The student package, to upload to Canvas |
@@ -102,6 +103,7 @@ Sections 1 and 2 are written by Publish (`gl_publish.js`, `GradeLoop_print.html`
 - **One entry in `boxes` for each unit,** in the units' order, so `boxes[n]`, `units[n]` and `q<NN>.json` stay the same unit.
 - **`page` and `rect_mm` are the piece that Check for names and the AI may see:** the typed piece where there is one, otherwise the first image, with `people_only: true`. Their code does not change.
 - **`pieces`** is read by Grade only, by the assistant grader package, which must carry every piece, and by the intake, which fills them.
+- **A handwritten unit** has `answer_type` `handwritten` and a piece of kind `page` for each page it may have. The parts of a page group each hold the whole page; their boxes add `page_group` and `page_holds`, the names of all its parts.
 - **One page for each piece.** An image unit of up to 3 has three pages; an image the student did not add leaves its page white.
 - **Pages count from 1, with no identity page.** The cover is page 1 of the body PDF, so page `k` is its page `k + 1` (`gl_answer_pages.js`, with `identity: []`). No exam released before 1.5 has an empty `identity`; the intake's tests cover it.
 
@@ -136,16 +138,21 @@ The first check that fails holds the file, and its code is recorded.
 | 3 | `assignment` | the fingerprint is not in `exam\publish.json`. An earlier version's is taken in, and marked with which |
 | 4 | `files` | `files` is missing; a hash differs; an entry is not in `files`; or a listed entry is absent. The same for each typed answer, below |
 | 5 | (none) | nothing is held. Identity-shaped keys, and entries that are in `files` but unknown, are dropped and recorded |
-| 6a | `unit` | a key in `submission_data` is not a unit of this assignment |
-| 6b | `piece` | too many images; a piece the unit's type does not take; `images_submitted` differs from the images present; an image that cannot be read |
-| 6c | `length` | text is over `max_characters`, or does not fit its page at 8 pt |
+| 6 | `unit` | a key in `submission_data`, or a crop's `unit_id`, is not a unit of this assignment |
+| 6 | `crop` | a crop has no `unit_id`, or its unit is not handwritten |
+| 6+ | `picture` | a crop's picture is missing or cannot be opened, or a picture in `crops/` is named by no crop (E200) |
+| 6+ | `piece` | too many images; a piece the unit's type does not take; `images_submitted` differs from the images present; an image that cannot be read |
+| 6+ | `length` | text is over `max_characters`, or does not fit its page at 8 pt |
+| 6a | `template` | a page's `template` and `layout_id` are not an accepted pair (`ANSWER_PAGES` in `gl_submissions.js`), or a crop's `page_file` is not in `pages` |
+| 6b | `shared` | one page is under units that are not one page group of the approved assignment |
+| 6c | `pages` | a unit has more crops than its `max_pages`; a page group has more pages than its maximum, each page counted once; or its parts do not all have the same pages |
 
 **Typed answers (E159).** `files` also holds `"<unit>.answer"` for each answer that is a string: the SHA-256 of its exact text in UTF-8; `null` has no entry. An answer that differs from its entry, that has none while others do, or that is gone while its entry stays, is held under step 4. A file with typed answers and no such entry was made before this check: it is taken in, and marked. **This finds a file altered outside the app, unless someone made its fingerprints again on purpose, or took the entries of all typed answers off the list: such a file is only marked. It is not a signature.**
 
 - **Late** is read from Canvas's mark, recorded, and never holds a file.
 - **Two files from one student in one download:** the higher upload number is used and the other recorded. If the one used is held, the intake does not fall back to the other; the instructor sees both.
 - **Fewer words than asked** is recorded and does not hold the file.
-- **Size limits:** a file that unpacks to more than 200 MB, or has more than 200 entries, is held at 1b, so one bad file cannot stop the page.
+- **Size limits:** a file that unpacks to more than 200 MB, or has more than 200 entries (two more for each page a handwritten unit may have), is held at 1b, so one bad file cannot stop the page.
 - **The zip reader is the intake's own.** It reads one entry at a time from the disk, and holds a file in which an entry name appears twice.
 
 ### 3.3 Letting a held file in
@@ -159,6 +166,9 @@ The instructor gives a name and a reason; the time is recorded. The file then co
 | `payload` | not possible: there is nothing to read |
 | `unit` | the unknown unit is left out and recorded |
 | `piece` | the readable pieces the unit has pages for are placed, in order; the rest are recorded |
+| `crop`, `picture` | the crop is left out of the answers and listed |
+| `template`, `shared` | the pages are used as labelled |
+| `pages` | the first pages are placed, up to the unit's maximum |
 | `length` | the text that fits is placed, and the page's last line says that the answer continues and is held by the instructor. The full text stays in the student's file |
 
 A file kept out is recorded in the same way.

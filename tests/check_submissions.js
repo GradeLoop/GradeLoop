@@ -73,18 +73,18 @@ async function plantedFaults() {
     ["4 an entry not in files", "files", F.bsz({ after: (p, e) => { e.push([F.STEM + "_answers.pdf", B("hello")]); } }), {}, "extra"],
     ["4 a listed entry that is absent", "files", F.bsz({ after: p => { p.files["gone.txt"] = "0".repeat(64); } }), {}, "missing"],
     ["4 no files list", "files", F.bsz({ after: p => { delete p.files; } }), {}, "none"],
-    ["6a an unknown unit", "unit", change(p => { p.submission_data.q77 = { answer: "x", images_submitted: 0 }; })],
-    ["6a an image for an unknown unit", "unit", F.bsz({ extra: { "q77_image_1.jpg": "x" } })],
-    ["6a no submission_data", "unit", F.bsz({ images: { q02: 0, q03: 0 }, change: p => { delete p.submission_data; } })],
-    ["6b too many images", "piece", F.bsz({ images: { q02: 3 } }), {}, "too_many_images"],
-    ["6b an image in a typed unit", "piece", F.bsz({ images: { q00: 1 } }), {}, "image_not_taken"],
-    ["6b text in an image unit", "piece", F.bsz({ answers: { q03: "typed here" } }), {}, "text_not_taken"],
-    ["6b images_submitted does not match", "piece", change(p => { p.submission_data.q02.images_submitted = 2; }), {}, "image_count"],
-    ["6b image numbers with a gap", "piece", F.bsz({ images: { q02: 0 }, extra: { "q02_image_2.jpg": EMPTY_JPG }, change: p => { p.submission_data.q02.images_submitted = 1; } }), {}, "image_count"],
-    ["6b an image that cannot be read", "piece", F.bsz({ jpg: n => n === jpg ? B("this is no image") : null }), {}, "image_unreadable"],
-    ["6b an answer that is not text", "piece", F.bsz({ answers: { q00: 42 } }), {}, "answer"],
-    ["6c 4,001 characters", "length", F.bsz({ answers: { q00: "\u{1F600}".repeat(4001) } }), {}, "characters"],
-    ["6c text that does not fit its page", "length", F.bsz(), { fits: async (t, u) => u.id !== "q00" }, "page"],
+    ["6 an unknown unit", "unit", change(p => { p.submission_data.q77 = { answer: "x", images_submitted: 0 }; })],
+    ["6 an image for an unknown unit", "unit", F.bsz({ extra: { "q77_image_1.jpg": "x" } })],
+    ["6 no submission_data", "unit", F.bsz({ images: { q02: 0, q03: 0 }, change: p => { delete p.submission_data; } })],
+    ["6+ too many images", "piece", F.bsz({ images: { q02: 3 } }), {}, "too_many_images"],
+    ["6+ an image in a typed unit", "piece", F.bsz({ images: { q00: 1 } }), {}, "image_not_taken"],
+    ["6+ text in an image unit", "piece", F.bsz({ answers: { q03: "typed here" } }), {}, "text_not_taken"],
+    ["6+ images_submitted does not match", "piece", change(p => { p.submission_data.q02.images_submitted = 2; }), {}, "image_count"],
+    ["6+ image numbers with a gap", "piece", F.bsz({ images: { q02: 0 }, extra: { "q02_image_2.jpg": EMPTY_JPG }, change: p => { p.submission_data.q02.images_submitted = 1; } }), {}, "image_count"],
+    ["6+ an image that cannot be read", "piece", F.bsz({ jpg: n => n === jpg ? B("this is no image") : null }), {}, "image_unreadable"],
+    ["6+ an answer that is not text", "piece", F.bsz({ answers: { q00: 42 } }), {}, "answer"],
+    ["6+ 4,001 characters", "length", F.bsz({ answers: { q00: "\u{1F600}".repeat(4001) } }), {}, "characters"],
+    ["6+ text that does not fit its page", "length", F.bsz(), { fits: async (t, u) => u.id !== "q00" }, "page"],
   ];
   const missed = [], leaked = [], hits = new Set();
   for (const [name, code, buf, o = {}, what] of cases) {
@@ -95,7 +95,8 @@ async function plantedFaults() {
   }
   check(`F1 each of ${cases.length} planted faults is held by its own step and no other`, !missed.length, missed);
   check("F2 let in, each goes on and meets no other fault; a file that cannot be opened cannot be let in", !leaked.length, leaked);
-  check("F3 every step that holds has a planted fault", J([...hits].sort()) === J(U.STEPS.map(s => s[1]).filter(c => c !== "student").sort()), [...hits]);
+  await handwritten();
+  check("F3 every step that holds has a planted fault", J([...new Set([...hits, ...handHits])].sort()) === J(U.STEPS.map(s => s[1]).filter(c => c !== "student").sort()), [...hits]);
   const cr = await run(F.bsz({ answers: { q00: "a\r\n".repeat(2000) } })), max = await run(F.bsz({ answers: { q00: "\u{1F600}".repeat(4000) } }));
   check("F4 4,000 characters pass: an emoji is one, and so is a line break", !cr.held && !max.held && cr.answers.q00.text === "a\n".repeat(2000), [cr.faults, max.faults]);
   const many = F.bsz({ answers: { q00: 42 }, change: p => { p.format = "x"; p.submission_data.q77 = {}; } }), got = [];
@@ -107,6 +108,50 @@ async function plantedFaults() {
   const spots = files.faults.filter(f => f.code === "files").map(f => [f.entry, f.what, f.unit || ""].join(" ")).sort();
   check("F7 an image that is changed, extra or missing is recorded with its unit beside its entry; what belongs to no unit has none (interface 3.5)",
     J(spots) === J(["gone.txt missing ", "q02_image_1.jpg changed q02", "q02_image_2.jpg extra q02", "q03_image_9.jpg missing q03", "q77_image_1.jpg extra "]), files.faults);
+}
+
+// ---- handwritten answers: the Submission File 1.0, sections 3 and 4 (the order of 29 December 2026, 15:22, P4; E187, E193, E194)
+const HASG = U.assignmentOf(F.HEXAM, F.HRECORD, F.PUBLISHED), hrun = (buf, letIn = [], o = {}) => { const blob = new Blob([buf]); return U.checkFile({ name: "x.bsz", size: blob.size, blob: async () => blob }, HASG, { image, letIn, ...o }); };
+const handHits = new Set();
+async function handwritten() {
+  const B = Buffer.from, seen = (r, q) => r.answers[q].images.map(b => (B(b).toString("latin1").match(/box of page \d+/) || [""])[0].slice(12)).join(), good = await hrun(F.hand());
+  check("W1 a mixed file is taken in: a shared page under both its parts, two pages of one unit in order, one page alone, and the typed and image answers", !good.held && !good.faults.length && !good.dropped.length && !good.unanswered.length && J(["q00", "q01", "q02", "q03"].map(q => seen(good, q))) === J(["1", "1", "2,3", "4"]) && good.answers.q04.text && good.answers.q05.images.length === 1 && good.answers.q06.text && good.answers.q06.images.length === 1, [good.held, good.faults, good.dropped]);
+  const full = await hrun(F.hand({ on: [["q00", "q01"], ["q00", "q01"], ["q02"], ["q02"], ["q02"]] }));
+  check("W2 a group with its full two pages and a unit with its full three; the unit with no page is unanswered", !full.held && seen(full, "q01") === "1,2" && seen(full, "q02") === "3,4,5" && J(full.unanswered) === J(["q03"]), [full.faults, full.unanswered]);
+  const none = await hrun(F.hand({ on: [] })), ten = await hrun(F.hand({ on: [["q02"], ["q02"]], change: p => { const c = p.crops, [a, b] = [c.q02_1, c.q02_2]; p.crops = { q02_2: b, q02_1: a }; } }));
+  check("W3 no page at all: the four handwritten units are unanswered; the order is the crop's number, not its place in the file", !none.held && J(none.unanswered) === J(["q00", "q01", "q02", "q03"]) && seen(ten, "q02") === "1,2", [none.faults, none.unanswered]);
+  check("W4 what the file says of its pages is recorded, not used: a crop said to hold no ink is an answer as any other", await (async () => { const r = await hrun(F.hand({ change: p => { p.crops.q03_1.ink = "none"; p.crops.q03_1.ink_bbox = null; } })); return !r.held && r.answers.q03.images.length === 1 && r.stated.crops["crops/q03_1.jpg"].ink === "none" && r.stated.pages[0].template === "GBGEN1" && r.stated.pages[0].residual_mm === 0.4; })());
+  const at = (e, n) => e.find(x => x[0] === n), cases = [
+    ["1b more entries than the assignment can have", "payload", F.hand({ extra: Object.fromEntries(Array.from({ length: 220 }, (_, i) => [`n${i}.txt`, "x"])) }), "size"],
+    ["4 a changed crop with its old fingerprint", "files", F.hand({ after: (p, e) => { at(e, "crops/q03_1.jpg")[1] = B([0xff, 0xd8, 1, 0xff, 0xd9]); } }), "changed"],
+    ["4 a changed photograph with its old fingerprint", "files", F.hand({ after: (p, e) => { at(e, "page_1.jpg")[1] = B("other"); } }), "changed"],
+    ["6 a crop of an unknown unit", "unit", F.hand({ on: [["q77"]] })],
+    ["6 a crop under a typed unit", "crop", F.hand({ on: [["q04"]] }), "not_handwritten"],
+    ["6 a crop with no unit", "crop", F.hand({ change: p => { p.crops.q03_1.unit_id = null; } }), "unlabelled"],
+    ["6 a crop without the unit's key", "crop", F.hand({ change: p => { delete p.crops.q03_1.unit_id; } }), "unlabelled"],
+    ["6+ a crop whose picture is not there", "picture", F.hand({ change: p => { p.crops.q02_3 = { ...p.crops.q02_2, file: "crops/q02_3.jpg" }; } }), "no_picture"],
+    ["6+ a picture that no crop names", "picture", F.hand({ extra: { "crops/unlabelled_1.jpg": "x" } }), "no_crop"],
+    ["6+ a crop picture that cannot be opened", "picture", F.hand({ jpg: n => n === "crops/q03_1.jpg" ? B("no image") : null }), "image_unreadable"],
+    ["6a an unknown answer page", "template", F.hand({ tpl: i => i ? "GBGEN1" : "GBGEN9" })],
+    ["6a a known answer page with another layout", "template", F.hand({ change: p => { p.pages[1].layout_id = "FFFFFFFF"; } })],
+    ["6a a crop from a page that is not listed", "template", F.hand({ change: p => { p.pages.pop(); } }), "not_listed"],
+    ["6b one page under two units of no group", "shared", F.hand({ on: [["q02", "q03"]] })],
+    ["6b one page under a group's part and another problem", "shared", F.hand({ on: [["q00", "q01", "q03"]] })],
+    ["6c more pages than the unit's maximum", "pages", F.hand({ on: [["q03"], ["q03"]] }), "too_many_pages"],
+    ["6c more pages than the group's maximum, each counted once", "pages", F.hand({ on: [["q00", "q01"], ["q00", "q01"], ["q00", "q01"]] }), "too_many_pages"],
+    ["6c a group's two parts on different pages", "pages", F.hand({ on: [["q00"], ["q01"]] }), "not_the_same_pages"],
+    ["6c a page under one part of a group only", "pages", F.hand({ on: [["q00"]] }), "not_the_same_pages"],
+    ["6+ typed text in a handwritten unit", "piece", F.hand({ change: p => { p.submission_data.q03.answer = "typed here"; } }), "text_not_taken"],
+    ["6+ an image entry for a handwritten unit", "piece", F.hand({ extra: { "q03_image_1.jpg": B([0xff, 0xd8, 0xff, 0xd9]) }, change: p => { p.submission_data.q03.images_submitted = 1; } }), "image_not_taken"]], missed = [], leaked = [];
+  for (const [name, code, buf, what] of cases) { const r = await hrun(buf); handHits.add(code); if (r.held !== code || r.faults.some(f => f.code !== code) || r.answers || (what && !r.faults.some(f => f.what === what))) missed.push([name, r.held, r.faults]);
+    const li = await hrun(buf, [code]); if (code === "payload" ? li.held !== "payload" : li.held || li.faults.some(f => f.code !== code) || !li.answers) leaked.push([name, li.held, li.faults]); }
+  check(`W5 each of ${cases.length} planted faults in a handwritten file is held by its own step and no other`, !missed.length, missed);
+  check("W6 let in, each goes on and meets no other fault", !leaked.length, leaked);
+  const l1 = await hrun(F.hand({ change: p => { p.crops.q03_1.unit_id = null; } }), ["crop"]), l2 = await hrun(F.hand({ on: [["q03"], ["q03"]] }), ["pages"]);
+  check("W7 let in: a page with no part is left out and listed, and no more pages are placed than the unit may have", J(l1.dropped) === J([{ entry: "crops/q03_1.jpg" }]) && l1.unanswered.includes("q03") && l2.answers.q03.images.length === 1, [l1.dropped, l1.unanswered]);
+  check("W8 a file of 230 entries is taken when the assignment allows that many pages", await (async () => { const big = { ...HASG, units: HASG.units.map(u => u.id === "q02" ? { ...u, pages: 130 } : u) }, buf = F.hand({ on: Array(110).fill(["q02"]) }), blob = new Blob([buf]), r = await U.checkFile({ name: "x.bsz", size: blob.size, blob: async () => blob }, big, { image }); return !r.held && r.answers.q02.images.length === 110; })());
+  const id = await hrun(F.hand({ change: p => { p.crops.q03_1.student_name = "Testfam0"; p.pages[0].email = "x"; } }));
+  check("W9 identity keys inside pages and crops are dropped and recorded", !id.held && J(id.dropped.map(d => d.key).sort()) === J(["crops.q03_1.student_name", "pages.0.email"]) && !J(id).includes("Testfam"), id.dropped);
 }
 
 async function dropped() {
