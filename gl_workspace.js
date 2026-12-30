@@ -1422,34 +1422,55 @@
     if (!el) return;
     const tick = el.tagName === "INPUT" && /^(checkbox|radio)$/.test(el.type), t = tick ? (el.closest("label") || el) : el;
     t.classList.toggle("need", state === "need"); t.classList.toggle("isdone", state === "isdone"); t.classList.toggle("partly", state === "part");
+    if (isField(el)) {      // a screen reader says "required", also once it is answered (F2 of the screen-reader pass)
+      if (state === "need" || state === "isdone") el.setAttribute("aria-required", "true"); else if (!tick && !el.value) el.removeAttribute("aria-required");
+      if (state !== "need") missingClear(el);
+    }
     const btn = el.tagName === "BUTTON" || el.getAttribute("role") === "button";
     if (btn) {
       if (state === "grey") { el.setAttribute("aria-disabled", "true"); el.dataset.why = why || "Not yet: finish the step above first."; el.disabled = false; whyShow(el); }   // never silent (rule 3)
       else { el.removeAttribute("aria-disabled"); delete el.dataset.why; whyClear(el); if (state === "need") el.disabled = false; }   // green may stay disabled ("Registered")
     }
   }
-  const whyOf = el => { const n = el.nextElementSibling; return n && n.classList.contains("whyline") ? n : null; };
+  const boxClear = b => { if (b._of) describe(b._of, b, false); b.remove(); };
+  const isField = el => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== "radio";
+  // ids named by aria-describedby, one put in or taken out; what a page named itself stays
+  let made = 0;
+  function describe(el, w, on) { if (!w.id) w.id = "glSays" + ++made; const ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(x => x && x !== w.id); if (on) ids.push(w.id); if (ids.length) el.setAttribute("aria-describedby", ids.join(" ")); else el.removeAttribute("aria-describedby"); }
+  // a field's name as its label says it, without what stands in the field
+  function fieldName(el) { const l = el.labels && el.labels[0], c = l && l.cloneNode(true); if (c) c.querySelectorAll("input, select, textarea, button, .whyline").forEach(x => x.remove()); return ((el.getAttribute("aria-label") || (c && c.textContent) || el.placeholder || "").replace(/\s+/g, " ").trim()).replace(/\s*[.:]$/, ""); }
+  // A held button was pressed and this field is still to answer: marked, with a line that says what to do (F2; the coordinator's words)
+  function missingSay(el) {
+    el.setAttribute("aria-invalid", "true"); const box = el.nextElementSibling; if (box && box.classList.contains("whybox")) boxClear(box);
+    if (el._says) return; const w = el._says = document.createElement("span"), n = fieldName(el); w.className = "whyline whymiss"; w.dataset.missing = "1"; w.textContent = n ? `Answer this to go on: ${n}${/[?!]$/.test(n) ? "" : "."}` : "Answer this to go on.";
+    (el.closest("label") || el).insertAdjacentElement("afterend", w); describe(el, w, true);
+  }
+  function missingClear(el) { if (!el._says && !el.hasAttribute("aria-invalid")) return; el.removeAttribute("aria-invalid"); if (el._says) { describe(el, el._says, false); el._says.remove(); el._says = null; } }
+  const whyOf = el => { const n = el.nextElementSibling; return n && n.classList.contains("whyline") && !n.dataset.missing ? n : null; };
   // a line the page wrote itself (data-problems) stays in its place, empty; one made here is taken away
-  function whyClear(el) { const w = whyOf(el); if (!w) return; if (w.dataset.problems) { if (w.textContent) w.textContent = ""; } else if (w.dataset.made) w.remove(); }
+  function whyClear(el) { const w = whyOf(el); if (!w) return; describe(el, w, false); if (w.dataset.problems) { if (w.textContent) w.textContent = ""; } else if (w.dataset.made) w.remove(); }
   function whyShow(el) {
     if (typeof document === "undefined") return;
     let w = whyOf(el);
     if (!w) { w = document.createElement("span"); w.className = "whyline"; w.dataset.made = "1"; w.setAttribute("role", "status"); el.insertAdjacentElement("afterend", w); }
-    const t = el.dataset.why || "Not yet."; if (w.textContent !== t) w.textContent = t;     // written only when it differs: a redraw never moves what the mouse is on (A6)
+    const t = el.dataset.why || "Not yet."; if (w.textContent !== t) w.textContent = t; describe(el, w, true);     // written only when it differs: a redraw never moves what the mouse is on (A6)
   }
   // The button that goes on, held with its reason: the line beside it, and the same line in the box that needs the change. No reason: it is the red one
   function hold(btn, why, box = null) {
     if (!btn) return; need(btn, why ? "grey" : "need", why);
-    const at = btn.closest("section") || document.body; let b = at.querySelector(".whybox"); if (!why || !box || (b && b.previousElementSibling !== box && b.parentElement !== box)) { if (b) b.remove(); b = null; }
+    const at = btn.closest("section") || document.body; let b = at.querySelector(".whybox"); if (!why || !box || (b && b.previousElementSibling !== box && b.parentElement !== box)) { if (b) boxClear(b); b = null; }
     if (!why || !box) return;
+    if (box.hasAttribute("aria-invalid")) { if (b) boxClear(b); return; }      // the field says it itself
     if (!b) { b = document.createElement("p"); b.className = "whyline whybox"; if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(box.tagName)) box.insertAdjacentElement("afterend", b); else box.append(b); }
-    if (b.textContent !== why) b.textContent = why;
+    if (b.textContent !== why) b.textContent = why; b._of = box; describe(box, b, true);      // said with the field, or with the group it is in
   }
   if (BROWSER) document.addEventListener("click", e => {
     const b = e.target && e.target.closest ? e.target.closest('[aria-disabled="true"]') : null; if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation(); whyShow(b);
     // brought into view: the first red field still to fill, with the cursor in it; with none, the line that says why (E94)
-    const first = pageRed("input.need, select.need, textarea.need"); if (first) { first.scrollIntoView({ block: "center" }); first.focus({ preventScroll: true }); } else whyOf(b).scrollIntoView({ block: "nearest" });
+    // the field is marked and says what to do; with no field to fill, the button to press first (F2)
+    const red = pageRed("input.need, select.need, textarea.need, label.need, [role=group].need") || pageRed("button.need"), first = red && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(red.tagName) ? red.querySelector("input:not(:disabled), select:not(:disabled), button:not(:disabled)") || red : red;
+    if (first) { if (isField(first) && !red.matches("[role=group]")) missingSay(first); first.scrollIntoView({ block: "center" }); first.focus({ preventScroll: true }); } else whyOf(b).scrollIntoView({ block: "nearest" });
   }, true);
   // Exactly one red button on a page: the next step (G8, W12, W14, W34). A page's facts can make several buttons possible at
   // once; the first one on the screen stays red and the others wait, drawn plain (.notnow). Kept true as the page changes.

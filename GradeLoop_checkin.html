@@ -576,10 +576,11 @@ async function listExams() {
     $("bOpenParent").onclick = async () => { if (await GLW.permit(parent, "readwrite")) listExams(); }; return; }
   taken = []; for await (const [n, h] of parent.entries()) if (h.kind === "directory") taken.push(n);
   const Y = await GLC.yourExams(parent); exams = Y.withCheckin; before = Y.before;
-  el.innerHTML = exams.length ? exams.map((x, i) => `<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span>${x.progress || ""}</div><span class="exnext">${esc(x.next)}</span><button class="small" data-exam="${i}">Open</button></div>`).join("")
+  const openWho = x => `Open ${x.title}` + ([...exams, ...before].filter(y => y.title === x.title).length > 1 ? `, folder ${x.name}` : "");      // each button names its own (F1)
+  el.innerHTML = exams.length ? exams.map((x, i) => `<div class="exrow"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span>${x.progress || ""}</div><span class="exnext">${esc(x.next)}</span><button class="small" data-exam="${i}" aria-label="${esc(openWho(x))}">Open</button></div>`).join("")
     : `<p class="muted">No exams in this folder yet.</p>`;
   // G11: the exams made before the check-in, listed like the others (a row each, with its own Open)
-  el.insertAdjacentHTML("beforeend", before.map((x, i) => `<div class="exrow" data-made="before-checkin"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div><span class="exnext">${esc(x.next)}</span><button class="small" data-before="${i}">Open</button></div>`).join(""));
+  el.insertAdjacentHTML("beforeend", before.map((x, i) => `<div class="exrow" data-made="before-checkin"><div><b>${esc(x.title)}</b>${x.term ? ` <span>${esc(x.term)}</span>` : ""}<span class="exfolder">${esc(x.name)}</span></div><span class="exnext">${esc(x.next)}</span><button class="small" data-before="${i}" aria-label="${esc(openWho(x))}">Open</button></div>`).join(""));
   if (!exams.length && before.length) el.querySelector("p.muted")?.remove();
   $("beforeBox").classList.add("hide"); $("beforeList").innerHTML = "";
 }

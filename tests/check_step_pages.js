@@ -54,7 +54,7 @@ const ownStyles = html => [...html.matchAll(/<script\b[\s\S]*?<\/script>|<style>
     grey && red && green && keeps && onLabel, JSON.stringify({ grey, red, green, keeps, onLabel }));
   const ws = read("gl_workspace.js");
   check("H4 a grey button, pressed, says why in one line, brings the first red field into view (E94) and does nothing else (one listener, before the page's own)",
-    /document\.addEventListener\("click", e => \{\s*const b = e\.target && e\.target\.closest \? e\.target\.closest\('\[aria-disabled="true"\]'\) : null; if \(!b\) return;\s*e\.preventDefault\(\); e\.stopImmediatePropagation\(\); whyShow\(b\);\s*\/\/[^\n]*\n\s*const first = pageRed\([^\n]*\n\s*\}, true\);/.test(ws));
+    /document\.addEventListener\("click", e => \{\s*const b = e\.target && e\.target\.closest \? e\.target\.closest\('\[aria-disabled="true"\]'\) : null; if \(!b\) return;\s*e\.preventDefault\(\); e\.stopImmediatePropagation\(\); whyShow\(b\);\s*(?:\/\/[^\n]*\n\s*)+const red = pageRed\([^\n]*\n[^\n]*missingSay\(first\);[^\n]*\n\s*\}, true\);/.test(ws));
   check("H5 the check-in colours its fields and buttons with GLW.need", /GLW\.need\(el, k === "red" \? "need" : k === "green" \? "isdone" : ""\)/.test(read("GradeLoop_checkin.html")));
 }
 

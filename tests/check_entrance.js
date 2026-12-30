@@ -160,7 +160,7 @@ function examFolder(name, c, { signed = false } = {}) {
     /<h1 tabindex="-1">Assessments in GradeLoop<\/h1>/.test(checkin) && /<button class="big" id="bNew">Check in an assessment<\/button>/.test(checkin) && /button\.big \{ font-size:18px;/.test(checkin)
     && /<details id="beforeBox" class="hide"><summary>Exams made before the check-in<\/summary>/.test(checkin) && /return openLegacy\(before\[\+b\]\);/.test(checkin) && /data-made="before-checkin"/.test(checkin) && !/about\.html/.test(checkin)
     && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = async \(\) => \{\n  \$\("changeRefuse"\)\.textContent = "";\n  const r = await GLW\.openExamsFolder\(\{ pick:/.test(checkin)
-    && /data-exam="\$\{i\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
+    && /data-exam="\$\{i\}" aria-label="\$\{esc\(openWho\(x\)\)\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
   check("Y5 no Project bar on the door or any check-in page", JSON.stringify(W.NO_PROJECT) === '["index.html","GradeLoop_checkin.html"]'
     && /if \(NO_PROJECT\.includes\(location\.pathname\.split\("\/"\)\.pop\(\) \|\| "index\.html"\)\) return null;/.test(read("gl_workspace.js")));
 

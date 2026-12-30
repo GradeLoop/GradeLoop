@@ -75,7 +75,7 @@ button.linkish { background:none; border:0; padding:2px 4px; color:var(--accent)
 @media (max-width: 640px) { .grid2 { grid-template-columns:minmax(0,1fr) !important; } }
 /* a window as narrow as 320 px (WCAG 1.4.10): text wraps, a control is never wider than the page, a table scrolls inside itself */
 body { overflow-wrap:break-word; } input, select, textarea, button, img, canvas, code { max-width:100%; } code { overflow-wrap:anywhere; }
-@media (max-width: 640px) { table { display:block; overflow-x:auto; } .grid2 > .whybox { grid-column:1 !important; } }
+@media (max-width: 640px) { table { display:block; overflow-x:auto; } .grid2 > .whybox, .grid2 > .whymiss { grid-column:1 !important; } }
 .tog { display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
 .tog input { position:absolute; opacity:0; width:1px; height:1px; }
 .tog-t { width:52px; height:28px; border-radius:14px; background:#b26b00; position:relative; transition:background .15s; flex:none; }
@@ -134,7 +134,7 @@ tr.rowpart > td:first-child { box-shadow:inset 5px 0 0 var(--part); }
 button[aria-disabled="true"] { background:#9aa1a9; border-color:#9aa1a9; color:#fff; cursor:not-allowed; }
 label.need, label.isdone { border-radius:6px; padding:2px 6px; display:inline-block; }
 .whyline { display:block; color:var(--bad); font-weight:600; font-size:14px; margin:4px 0 0; } .whyline:empty { display:none; }
-button + .whyline { display:inline-block; margin:0 0 0 8px; } button + .whyline:empty { display:none; } .actions > button + .whyline { margin:0; } .grid2 > .whybox { grid-column:2; margin:0; } .togs > .whybox { flex-basis:100%; }
+button + .whyline { display:inline-block; margin:0 0 0 8px; } button + .whyline:empty { display:none; } .actions > button + .whyline { margin:0; } .grid2 > .whybox, .grid2 > .whymiss { grid-column:2; margin:0; } .togs > .whybox { flex-basis:100%; }
 .fromci { color:var(--muted); font-size:13px; margin-left:6px; }
 /* the note goes with its field: a hidden field's note is hidden too (addendum 7, E7) */
 .hide + .fromci, [hidden] + .fromci { display:none; }
