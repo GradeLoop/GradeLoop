@@ -38,6 +38,7 @@
 <section id="choose" class="hide" data-gl-screen="submissions">
   <p class="row"><label><span data-w="27 your name"></span> <input id="by" type="text" autocomplete="off"></label></p>
   <ol id="steps" class="steps4"><li data-w="20 first"></li><li data-w="20 second"></li><li data-w="20 third"></li><li data-w="20 fourth"></li></ol>
+  <p class="muted" id="canvasNames" data-w="20 canvas"></p>
   <p class="row"><button id="pickZip" data-w="20 zip"></button> <button id="pickFolder" class="linkish" data-w="20 folder"></button></p>
 </section>
 
@@ -91,6 +92,7 @@ const WORDS = {
   "19 name": "Take in student files",
   "19 sentence": "Bring in the files students handed in through Canvas. GradeLoop checks each file, keeps names apart, and lays out the answers for grading.",
   "20 zip": "Choose the zip file from Canvas",
+  "20 canvas": "GradeLoop 1.6 reads assignment submissions as Canvas names them in its download.",
   "20 folder": "Unpacked it already? Choose the folder instead.",
   "20 first": "Download the submissions from Canvas.",
   "20 second": "Choose the zip file.",
