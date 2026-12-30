@@ -91,7 +91,7 @@ const TEXT = { 1: "It was testgiv2 and I together.", 2: "As Testfam3 said, the g
     check("L4 Where am I? keeps the step on the path, not done, and does not say it is off", S.path.includes("names") && S.done === false && !/off/.test(S.detail), J(S));
 
     // the record of use, made on its own page (E121)
-    const record = async dir => { await open("GradeLoop_reader.html", dir); await p.evaluate(() => { window.open = () => null; document.querySelector('[data-glr="make"]').click(); }); await until(() => /^Written/.test(document.querySelector('[data-glr="msg"]').textContent));
+    const record = async dir => { await open("GradeLoop_reader.html", dir); await p.evaluate(async d => { await GLR.write(await (await navigator.storage.getDirectory()).getDirectoryHandle(d)); }, dir);
       return p.evaluate(async d => { const t = await (await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(d)).getFileHandle("record_of_use.html")).getFile()).text(), x = new DOMParser().parseFromString(t, "text/html"), row = n => { const td = [...x.querySelectorAll("td")].find(e => e.textContent === n); return td ? td.nextElementSibling.innerHTML : ""; }; return [row("Privacy level"), row("Protections off")]; }, dir); };
     const KEPT = l => `None. Every protection is on.<br>The check-in's file had these switched off; GradeLoop kept them on: ${l}.`, rh = await record(HW);
     check("U1 the record of use of a homework whose check-in has the check off: every protection is on, and a second line says what the file had", J(rh) === J(["maximum", KEPT("Look for names in answers")]), J(rh));

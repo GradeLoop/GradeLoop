@@ -18,7 +18,7 @@ qpart = text[text.index("## Question 1"):]
 questions = re.split(r"^## Question (\d+)\s*$", qpart, flags=re.M)[1:]
 
 def figures(t):
-    """![](file) -> the author's image, centred, half the text width, never redrawn."""
+    """![](file) -> the author's image, centered, half the text width, never redrawn."""
     return re.sub(r"!\[[^\]]*\]\(([^)]+)\)", lambda m: "\\begin{center}\\includegraphics[width=0.5\\linewidth]{" + m.group(1) + "}\\end{center}", t)
 
 def plain_safe(t):
@@ -57,7 +57,7 @@ def code_blocks(t):
                   figures(t), flags=re.S)
 
 body, boxes, names = [], [], []   # names: the question or part each body item is, for messages
-SPACE = re.compile(r"^answer space:\s*([\d.]+)\s*cm(?:, with `([^`]+)` inside the box)?(?:, labelled (.+))?$", re.M)
+SPACE = re.compile(r"^answer space:\s*([\d.]+)\s*cm(?:, with `([^`]+)` inside the box)?(?:, labell?ed (.+))?$", re.M)
 fmt = lambda x: str(int(x)) if x == int(x) else str(x)
 
 TT = lambda s: "\\texttt{" + re.sub(r"([&%$#_{}])", r"\\\1", s.replace("\\", "\x00")).replace("\x00", "\\textbackslash{}").replace("~", "\\textasciitilde{}").replace("^", "\\textasciicircum{}") + "}"

@@ -67,7 +67,7 @@ GRADELOOP = {
         "options": [
             {"flag": "--assignment", "label": "The assignment's name in Canvas", "required": True},
             {"flag": "--course-url", "label": "The course's address, for the list of PDF links "
-             "(for example https://canvas.ucdavis.edu/courses/12345)", "required": False},
+             "(for example https://canvas.example.edu/courses/12345)", "required": False},
         ],
         "pdfs": True,
         "next": [

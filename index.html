@@ -26,11 +26,17 @@
 
 <main class="door">
   <h1>Exams and assignments, graded on your own computer.</h1>
-  <figure class="loop" id="doorLoop" aria-label="The GradeLoop steps, as a loop: every exam starts at Check-in"></figure>
+  <figure class="loop" id="doorLoop" role="presentation"></figure>
+  <h2>Have these ready</h2>
+  <ul id="ready">
+    <li><b>Your prepared folder:</b> the questions, any figures, the solutions and the rubric. <a href="help.html#prepare-to-use-gradeloop" target="_blank" rel="noopener">How to prepare it</a></li>
+    <li><b>The details:</b> the course, the term and the title; for an assignment, its due date.</li>
+    <li><b>Who grades which question.</b></li>
+  </ul>
+  <p>GradeLoop asks for each in turn. It begins with the folder that holds all your exams and assignments.</p>
   <h2>Do you already have GradeLoop's working folder?</h2>
   <div class="choices"><button id="bYes">Yes: open it</button><button class="quiet" id="bNo">No: help me make one</button></div>
   <p class="err" id="refuse" role="alert"></p>
-  <p class="muted">All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.</p>
   <p class="muted">GradeLoop keeps its own copy of each assessment in an assessment folder, inside GradeLoop's working folder.</p>
   <p class="muted">A window opens at Documents. Press New folder, name it, for example GradeLoop working folder, then press Select Folder.</p>
   <p class="muted">Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.</p>
@@ -44,7 +50,7 @@
   </details>
 </main>
 
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License, so anyone may use it, at no cost. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License, so anyone may use it, at no cost.<br>Version <span class="gl-version"></span></footer>
 <script src="gl_workspace.js"></script>
 <script>
 "use strict";
@@ -68,6 +74,7 @@ $("bNo").onclick = () => door(true);
 // a folder the browser still holds from an earlier visit: the button names it, and asks only for Allow; beside it, another folder
 GLW.DB.get("exams-parent").then(h => { if (h && h.name) { stored = h; GLW.doorRemembers(h, () => door(false, true)); } });
 </script>
+<script src="gl_record_of_use.js"></script>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body></html>

@@ -66,15 +66,15 @@ The Sort and match step's time depends on the computer and the size of the files
 
 ## The scanner setting that matters most
 
-**300 dpi, 8-bit greyscale, plain PDF, double-sided.** Check it on the first scan, every time; scanner software is easy to leave on another setting.
+**300 dpi, 8-bit grayscale, plain PDF, double-sided.** Check it on the first scan, every time; scanner software is easy to leave on another setting.
 
-- **Not black-and-white (1-bit).** In 1-bit mode every dot becomes fully black or fully white. Light pencil falls below the cut-off and breaks up or disappears, and nothing on screen shows that it was ever there. In a test with 24 synthetic pencil answers, a 1-bit scan lost 4 to 9 of them entirely; greyscale lost none. One of our quizzes was scanned in 1-bit, and the paper had gone back before anyone noticed.
+- **Not black-and-white (1-bit).** In 1-bit mode every dot becomes fully black or fully white. Light pencil falls below the cut-off and breaks up or disappears, and nothing on screen shows that it was ever there. In a test with 24 synthetic pencil answers, a 1-bit scan lost 4 to 9 of them entirely; grayscale lost none. One of our quizzes was scanned in 1-bit, and the paper had gone back before anyone noticed.
 - **Not a "compact" or "high compression" PDF.** Some scanners (for example Canon's "PDF (Compact)") store a low-resolution background with sharp outlines on top. It looks fine and reads badly.
-- **Not colour.** Colour adds nothing for pencil and ink on white paper and makes the files three times larger.
-- **White paper stays white.** If the scanner renders paper as light grey, turn on its background or white-level setting.
+- **Not color.** Color adds nothing for pencil and ink on white paper and makes the files three times larger.
+- **White paper stays white.** If the scanner renders paper as light gray, turn on its background or white-level setting.
 - **Double-feed detection on,** so the scanner stops when two sheets go through together.
 
-Greyscale files are large: about 140 MB for a stack of 10 booklets of 18 pages, 3 GB for a class of 200. Plan the disk space.
+Grayscale files are large: about 140 MB for a stack of 10 booklets of 18 pages, 3 GB for a class of 200. Plan the disk space.
 
 To check a scan: most scanner software shows the setting for the page on screen (the Ricoh shows `8bits,300dpi` in the status bar). From a command line, `pdfimages -list scan.pdf` (Poppler) should show `gray 8` at 300 dpi on every page and no `stencil` or `ccitt` lines.
 
@@ -89,7 +89,7 @@ The scans show each student's name and ID on the front page, so they are student
 
 ## Before the day
 
-1. **One scanner job for exams,** used for nothing else: 300 dpi greyscale, duplex, PDF, double-feed detection on, one output folder, file names with the exam's name and a counter of at least four digits (`EXAM_0001.pdf`), never overwriting a file.
+1. **One scanner job for exams,** used for nothing else: 300 dpi grayscale, duplex, PDF, double-feed detection on, one output folder, file names with the exam's name and a counter of at least four digits (`EXAM_0001.pdf`), never overwriting a file.
 2. **Set the job for this exam:** the file name, and the counter back to 1. Both were found left over from the exam before.
 3. **The output folder is empty.** Files left from an earlier exam end up in the wrong exam.
 4. **Ask the instructor for the count in writing:** booklets handed in with work, booklets written elsewhere (students with accommodations), and unused spares. Counting at the scanner settles what is in hand; only the instructor knows what should be.
@@ -131,7 +131,7 @@ After cutting, because cutting sheds paper dust, and before the control blank. D
 ### 4. Set up the feeder and scan the control blank
 
 1. Pull out every paper extension and stacker flap fully, the small front flap included. On our scanner, one flap left in caused jam after jam.
-2. Scan the control blank on its own. Check the setting (300 dpi greyscale), that every page is there and readable, and that there is no straight line where nothing is written. If there is a line, scan the same blank again; if it is still there, clean the glass again.
+2. Scan the control blank on its own. Check the setting (300 dpi grayscale), that every page is there and readable, and that there is no straight line where nothing is written. If there is a line, scan the same blank again; if it is still there, clean the glass again.
 3. Move the blank's file out of the output folder and set the counter back to 1, so it is not taken for a student's booklet.
 
 GradeLoop does not need the blank. It is the cheapest way to catch a wrong setting or dirty glass before 3,000 pages go through. When it would not work for us on the day, the instructor decided to scan without it.
@@ -146,7 +146,7 @@ GradeLoop does not need the blank. It is the cheapest way to catch a wrong setti
 
 **Why 10 booklets per file.** The size of a file is a trade-off, and 10 is where it settled for us:
 
-- **Jams will happen,** several times in a large exam. When one leaves you unsure what went through, the safe fix is to scan the stack again. With 10 booklets of 16 pages that is about 3 minutes; with 100 it is over half an hour, and a cancelled file of 100 is a hundred booklets to scan again.
+- **Jams will happen,** several times in a large exam. When one leaves you unsure what went through, the safe fix is to scan the stack again. With 10 booklets of 16 pages that is about 3 minutes; with 100 it is over half an hour, and a canceled file of 100 is a hundred booklets to scan again.
 - **Finding a booklet.** When Sort and match says a page of a booklet is missing, or the instructor needs one booklet back, the list and the file name say which stack it is in. Ten booklets are found in seconds; a pile of 100 is a search, with every sheet loose once the staples are off.
 - **Cutting and loading.** A stack of 10 is two cuts and two loads of 5, and it fits one envelope. An envelope cut open on two sides holds loose sheets in order better than a clip, takes the stack number on its face, and lets the stack slide out and back without catching a corner.
 - **The cost** is more files and more labels: 20 files for a class of 200, each a few seconds to finish and label. Larger stacks save little time and make every jam and every search dearer. Smaller ones add files without saving much.
@@ -181,16 +181,16 @@ Then press **Continue** on the exam's board to open Sort and match; [HELP.md](HE
 - **Do not click a job's tile to select it.** One click starts a scan. To change a job, go to Configure Jobs and pick it there.
 - **Never Cancel Batch on a student file.** It discards everything in the file. Use it only for the control blank.
 - The status bar shows `8bits,300dpi` and the page count for the open file.
-- Before opening the feeder after use, switch off, unplug and wait 15 minutes. The release tab is at the back of the top unit, not the grey tab at the front.
+- Before opening the feeder after use, switch off, unplug and wait 15 minutes. The release tab is at the back of the top unit, not the gray tab at the front.
 
 ## What has gone wrong for us, and the fix
 
 | What happened | The fix, now in the steps above |
 |---|---|
-| A whole quiz was scanned in black-and-white; faint pencil was lost and could not be recovered | Greyscale, checked on the control blank |
+| A whole quiz was scanned in black-and-white; faint pencil was lost and could not be recovered | Grayscale, checked on the control blank |
 | Straight lines on every page after cutting | Clean the glass after cutting; brush each stack's cut edge |
 | Hand counts disagreed with each other and with the scan; recounting held up scanning for most of an hour, and some booklets were never traced | Count with a QR reader, which lists every booklet number; compare with the instructor's written count; report the difference, do not search |
-| A batch of about 100 booklets was cancelled after a jam and every booklet in it had to be scanned again | Never cancel; continue into the same file. Stacks of 10 per file, so a stack scanned again costs little |
+| A batch of about 100 booklets was canceled after a jam and every booklet in it had to be scanned again | Never cancel; continue into the same file. Stacks of 10 per file, so a stack scanned again costs little |
 | Jam after jam | Every extension and stacker flap fully out; bottom edge aligned exactly before loading; after a jam, the sheets turned over (a bent corner is almost always the cause) |
 | Stacks fed face up, duplicates after jams, and whole exams rescanned to put them right | Leave order, orientation and duplicates to Sort and match; rescan only a page never captured |
 | A scanner preset saved a second copy of the scans where any user of the computer could read it | One exam job of your own; never the sample jobs |

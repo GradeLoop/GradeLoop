@@ -178,7 +178,7 @@ GradeLoop's screens show three things, so you always know where you are and what
 
 ### Keyboard and screen reader
 
-GradeLoop aims to work fully with a keyboard alone and with a screen reader, to the accessibility standard WCAG 2.1, levels A and AA. Before every release, an automatic accessibility check looks at every page, in light and in dark, and a failure stops the release. Marking a figure on a scanned page still needs a mouse or a touchpad. A student's handwritten or photographed answer is shown as a picture, labelled with its number. A pass by a person, with a keyboard alone and with a screen reader, is recorded in `docs\ACCESSIBILITY.md`, in the GradeLoop folder, once it is done; the details are there too.
+GradeLoop aims to work fully with a keyboard alone and with a screen reader, to the accessibility standard WCAG 2.1, levels A and AA. Before every release, an automatic accessibility check looks at every page, in light and in dark, and a failure stops the release. Marking a figure on a scanned page still needs a mouse or a touchpad. A student's handwritten or photographed answer is shown as a picture, labeled with its number. A pass by a person, with a keyboard alone and with a screen reader, is recorded in `docs\ACCESSIBILITY.md`, in the GradeLoop folder, once it is done; the details are there too.
 
 ## Stage 1: Check in
 
@@ -420,7 +420,7 @@ Every grade is saved as you go. If the computer cannot save a grade, for example
 
 **A typed answer** is shown as the student's own text. Any images the student added are shown with it. Click a picture twice to see it full screen; from the keyboard, press Enter on the picture, and Escape to close it.
 
-**Keyboard, if you prefer:** with an answer selected, keys **1** to **9** press items 1 to 9; with suggestions shown, **A** accepts the AI's suggestion; **Enter** moves to the next answer; **←** and **→** move back and forward. A rubric item is pressed with its number or the space bar; **Enter** always moves on. On any other button, **Enter** presses that button.
+**Keyboard, if you prefer:** with an answer selected, keys **1** to **9** press items 1 to 9; with suggestions shown, **A** accepts the AI's suggestion; **Enter** moves to the next answer; **←** and **→** move back and forward. A rubric item is pressed with its number or the space bar. With a screen reader, Enter on a rubric item that is not chosen gives it; on one that is chosen, Enter keeps it and goes to the next answer. To move without grading, use the right arrow key in focus mode. On any other button, **Enter** presses that button.
 
 ### Grading status
 

@@ -25,7 +25,7 @@
   - `.check li b`: a tie, two or three pages with different values for different things (question 3 of 10:56).
   - `.steps`: Home's `.steps` is the section listing the steps; on Check-in, Print and Scan in it is the step bar (the Builder's reading of ruling 3; named in the Builder's report).
   - `.thumbs`: a tie, two or three pages with different values for different things (question 3 of 10:56).
-  - `.warn`: Match's `.warn` is a warning box; on Names and Reader it is a text colour (the Builder's reading of ruling 3; named in the Builder's report).
+  - `.warn`: Match's `.warn` is a warning box; on Names and Reader it is a text color (the Builder's reading of ruling 3; named in the Builder's report).
 
 ## The rules that differ, with the settled value
 

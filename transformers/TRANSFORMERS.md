@@ -83,7 +83,7 @@ With `"pdfs": True`, the folder passed with `--pdf-dir` holds the graded PDFs' n
 
    The same from a command line, in the exam folder's `return` folder:
 
-   `python canvas.py grades grades.csv <fresh export>.csv --assignment "Midterm 1" --course-url https://canvas.ucdavis.edu/courses/12345 --pdf-dir .`
+   `python canvas.py grades grades.csv <fresh export>.csv --assignment "Midterm 1" --course-url https://canvas.example.edu/courses/12345 --pdf-dir .`
 
 5. In Canvas, open Grades, then Import, and choose `canvas_grades_import.csv`. Check the preview: nothing changes until you press Save Changes. Students not fully graded are not in the file, so their Canvas grade is left as it is. Large files can take a few minutes to appear.
 6. To return the graded exams, open each link in `canvas_pdf_manifest.csv` (SpeedGrader, for that student) and attach the named PDF as a comment file. The comment goes to the student, and Canvas may email them, depending on their notification settings.

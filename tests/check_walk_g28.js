@@ -19,7 +19,7 @@ const FILES = {
   const b = await chromium.launch(process.env.GL_CHROME ? { executablePath: process.env.GL_CHROME, args: ["--no-sandbox"] } : {}), errs = [];
   try {
     const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
-    await ctx.addInitScript(() => { window.__pick = []; window.showDirectoryPicker = async () => { const nm = window.__pick.shift(); if (!nm) throw new DOMException("cancelled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(nm); };
+    await ctx.addInitScript(() => { window.__pick = []; window.showDirectoryPicker = async () => { const nm = window.__pick.shift(); if (!nm) throw new DOMException("canceled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(nm); };
       FileSystemHandle.prototype.queryPermission = async () => "granted"; FileSystemHandle.prototype.requestPermission = async () => "granted"; });
     const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
     await p.route(u => !u.href.startsWith(B) && !/^blob:/.test(u.href), r => r.abort());
@@ -103,7 +103,7 @@ const FILES = {
       const f0 = { reds: await reds(), zip: await p.evaluate(() => document.querySelector("#sFolder [data-zip-pick]").className), text: await p.textContent("#sFolder .lead"), exam: await examWords(), pill: await p.evaluate(() => { const c = getComputedStyle(document.querySelector("#taskStrip .now")); return [c.backgroundColor, c.borderTopWidth, c.paddingLeft]; }), loop: await p.evaluate(() => { const g = document.querySelector("#glStepBar .mine .t"); return g && g.textContent; }), title: await p.title(), h1: await p.textContent("h1.word") };
       check(`N22 ${kind}: Choose your prepared folder is the one red button, the zip a quiet link`, J(f0.reds) === J(["Choose your prepared folder"]) && f0.zip === "linkish" && f0.text.includes(hw ? "holds your assignment, solutions" : "holds your exam, solutions") && (!hw || !f0.exam.length), J(f0));
       check(`N28 ${kind}: the stages do not look like buttons: no fill, no border, no padding`, J(f0.pill) === J(["rgba(0, 0, 0, 0)", "0px", "0px"]), J(f0.pill));
-      const how = await p.evaluate(async () => { const a = document.getElementById("howTo"), f = new URL(a.href).searchParams.get("doc"), r = await fetch(f); return [a.checkVisibility(), a.textContent, f, r.ok]; }), want = hw ? "ASSIGNMENT" : "EXAM";
+      const how = await p.evaluate(async () => { const a = document.getElementById("howTo"), box = a.closest("details"); if (box) box.open = true; const f = new URL(a.href).searchParams.get("doc"), r = await fetch(f); return [a.checkVisibility(), a.textContent, f, r.ok]; }), want = hw ? "ASSIGNMENT" : "EXAM";
       const q = await p.context().newPage(); await q.goto(await p.evaluate(() => document.getElementById("howTo").href)); await q.waitForFunction(() => document.querySelector("#doc h1, #doc h2")); const top = await q.evaluate(() => [document.querySelector("#doc h1, #doc h2").textContent, !!document.querySelector('#doc a[href="help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md"]')]); await q.close();
       check(`G29 ${kind}: How to prepare it opens the page for this kind of work${hw ? ", and its link to the exam guide opens" : ""}`, J(how) === J([true, "How to prepare it", `prompts/stage1/PREPARING_AN_${want}_FOR_GRADELOOP.md`, true]) && top[0].startsWith(hw ? "Preparing an assignment for GradeLoop" : "The AI helper route: preparing an exam for GradeLoop") && top[1] === hw, J([how, top]));
       if (!hw) continue;

@@ -328,7 +328,7 @@ No student data, ever: no class list, scans, names, booklet-to-student matches, 
 
 ### 5.4 Picking up again (ruled, 15:11)
 
-**Recognised by:** the instructor chooses the zip on the intake's folder screen (or a folder unzipped from it). GradeLoop recognises a post-prepared folder by `gradeloop\manifest.json` with `"gradeloop_post_prepared": 1`.
+**Recognized by:** the instructor chooses the zip on the intake's folder screen (or a folder unzipped from it). GradeLoop recognizes a post-prepared folder by `gradeloop\manifest.json` with `"gradeloop_post_prepared": 1`.
 
 **The checks, in order (E43 item 4):**
 1. **Against its own list:** every file in the zip is checked against the manifest's SHA-256s, with nothing missing and nothing extra. This check works on any computer.
@@ -401,7 +401,7 @@ From `gradeloop\pre_prepared\` and the version's recorded choices (`changes`, th
 
 ### 6.3 Who reads the tick (E45 (R6), ruled 15:14; the following release, E46)
 
-**In this release:** the AI reader, Grade and Check for names keep their 1.2 behaviour. Of the exam record's AI fields they read only `people_only` in `exam.json`, from the AI tick, as 1.2 already does. **In the following release**, tested together with the page redesign:
+**In this release:** the AI reader, Grade and Check for names keep their 1.2 behavior. Of the exam record's AI fields they read only `people_only` in `exam.json`, from the AI tick, as 1.2 already does. **In the following release**, tested together with the page redesign:
 
 - **The AI reader and Grade:** they already skip `people_only` boxes; no change.
 - **Check for names:** it checks only units with `ai` true, and only for the kinds that go to an **outside** service; a kind run by a local service sends nothing out and needs no check. What it checks is what would be sent: the reading of a `handwritten` answer, the text of a `typed` answer (S4). Its record says how many answers it left out as people only, and which kinds it covered.
@@ -524,7 +524,7 @@ All are invented, with no real exam and no real instructor's wording. They live 
 
 #### C1, the clean folders: each passes the prototype gate with no stop
 
-| Name | Shape (modelled on) |
+| Name | Shape (modeled on) |
 |---|---|
 | `F1_numbered_kindB` | "1." headings, bold-paragraph parts, kind B with the floor, one solution figure with its image (EEC 130B's shape) |
 | `F2_problem_smith` | "Problem 1: title (25 pts.)", paragraph parts, a Smith-chart-style figure drawn on (`answer` draw on figure), solution figures `Q4_2_solution_a` and `_b` given as descriptions only (EEC 130A Final's shape) |
@@ -601,7 +601,7 @@ All are invented, with no real exam and no real instructor's wording. They live 
 3. **The demo's answer spaces set on screen, one by one:** agreed.
 
 **The hooks N1 to N16:** each is built as written, with these notes.
-- **N2:** an unzipped folder, chosen through N1's folder picker, is also recognised by its `gradeloop\manifest.json` (section 5.4). The zip is read in the browser with no added library; a zip GradeLoop wrote is stored without compression, and a re-compressed zip is read with the browser's own `DecompressionStream`.
+- **N2:** an unzipped folder, chosen through N1's folder picker, is also recognized by its `gradeloop\manifest.json` (section 5.4). The zip is read in the browser with no added library; a zip GradeLoop wrote is stored without compression, and a re-compressed zip is read with the browser's own `DecompressionStream`.
 - **N4:** agreed. `record\` and `record\steps.json` are new folders and files in the exam folder; nothing in them is student data.
 - **N11:** agreed. Section 7 now says each run lists every failing check, so a planted fault is read by its own code even when it also disturbs a fingerprint.
 - **N13:** the check-in offers the three kinds, each with its own service and model fields beside it, as written (the ruling of 15:14 allows one service for all three; offering one per kind is within it).

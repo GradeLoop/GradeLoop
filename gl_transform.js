@@ -78,22 +78,23 @@ def _glt_run(path, argv, work):
 
   // what a transformer asks for, in its own words; for homework or a lab (work), "the assignment" (coordinator, 25 December 2026, 00:30)
   const wants = (C, work) => { const t = C.input || "the export from your learning system"; return work ? t.replace("the exam's assignment", "the assignment") : t; };
+  const MINE = `<button type="button" class="glt-mine quiet">Use my own transformer (.py)…</button>`;
   function panel(el, o) {
     const id = "glt" + Math.random().toString(36).slice(2, 7), $ = s => el.querySelector(s);
     let chosen = null, mine = null, exportFile = null, M = null;
     el.innerHTML = `<div class="glt">
       <p class="glt-row"><label>Your learning system: <select class="glt-sel" data-req="transformer"><option value="">loading…</option></select></label>
-        <button type="button" class="glt-mine quiet">Use my own transformer (.py)…</button></p>
+${o.kind === "grades" ? "" : MINE}</p>
       <p class="glt-in"></p>
       <div class="glt-opts"></div>
       <p><button type="button" class="glt-go" data-req="lmsGo">${o.kind === "classlist" ? "Make the class list" : "Make the file for your learning system"}</button></p>
       <pre class="glt-out hide"></pre>
       <div class="glt-next"></div>
-    </div>`;
+${o.kind === "grades" ? `      <details class="glt-other"><summary>Another learning system or your own transformer</summary><p>${MINE}</p></details>\n` : ""}    </div>`;
     const sel = $(".glt-sel");
     (async () => {
       const L = await list();
-      sel.innerHTML = L.length ? L.map(t => `<option value="${esc(t.file)}">${esc(t.lms)}</option>`).join("") : `<option value="">none shipped: use your own</option>`;
+      sel.innerHTML = L.length ? L.map(t => `<option value="${esc(t.file)}">${esc(t.lms)}</option>`).join("") : `<option value="">none shipped: use your own</option>`; if ($(".glt-other") && (!L.length || o.prefer === "")) $(".glt-other").open = true;
       const last = remember(o.key || "any").tr; if (last && L.some(t => t.file === last)) sel.value = last;
       // the check-in's learning system (phase 2b): it starts there, marked; another learning system has no transformer shipped
       if (o.prefer && L.some(t => t.file === o.prefer)) { sel.value = o.prefer; if (window.GLW && GLW.fromCheckin) GLW.fromCheckin(sel); }
@@ -140,7 +141,7 @@ def _glt_run(path, argv, work):
         $(".glt-in").innerHTML = `<button type="button" class="glt-pick">Choose the export…</button> <span class="glt-picked"></span>${give}`;
         $(".glt-pick").onclick = async () => {
           const [h] = await GLW.pick("file", { id: "gradeloop-lms-export", types: [{ description: "export", accept: { "text/csv": [".csv"] } }] }) || []; if (!h) return;
-          exportFile = { name: h.name, text: await (await h.getFile()).text() }; $(".glt-picked").textContent = h.name; ready();
+          exportFile = { name: h.name, text: await (await h.getFile()).text() }; $(".glt-picked").textContent = h.name; $(".glt-pick").classList.add("quiet"); ready();
         };
       }
     }
@@ -182,6 +183,7 @@ def _glt_run(path, argv, work):
 
   const css = document.createElement("style");
   css.textContent = `.glt { border:1px solid var(--line, #ddd); border-radius:8px; padding:4px 14px; margin:10px 0; }
+    .wait > .glt .glt-pick:not(.isdone) { background:transparent; color:var(--accent); border:1px solid var(--accent); }
     .glt .glt-out { background:var(--card, #f5f6f8); padding:10px; border-radius:6px; white-space:pre-wrap; font-size:13px; }
     .glt .glt-out.bad { border-left:4px solid var(--bad, #C10230); } .glt select { font:inherit; padding:4px; }
     .glt button.quiet { background:transparent; color:var(--accent, #022851); padding:6px 12px; }

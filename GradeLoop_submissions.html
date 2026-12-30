@@ -55,7 +55,7 @@
   <div class="card" id="nextBox"><p data-w="32 done"></p><div class="row" id="subNext"></div></div>
 </section>
 <details><summary>Details</summary><pre id="log"></pre></details>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 
 <script src="gl_workspace.js"></script>
 <script src="gl_record_of_use.js"></script>
@@ -132,7 +132,7 @@ const WORDS = {
   "26 crop": "A page in this file has no part, or a part that is not answered by hand:",
   "26 picture": "The picture of a page is missing, cannot be opened, or belongs to no part:",
   "26 template": "A page is not on an answer page GradeLoop knows:",
-  "26 shared": "One page is labelled with parts that do not share a page in this assignment:",
+  "26 shared": "One page is labeled with parts that do not share a page in this assignment:",
   "26 pages": "An answer has more pages than this assignment allows, or parts that share pages do not have the same pages:",
   "26 piece": "An answer does not match what the question takes: typed text, images, or the number of images; or an image cannot be read.",
   "26 no answers": "This file holds no answers.",
@@ -192,7 +192,7 @@ const readJSON = async (dir, ...path) => { try { return JSON.parse(await readTex
 const sub = async (dir, ...path) => { for (const p of path) dir = await dir.getDirectoryHandle(p, { create: true }); return dir; };
 const listOf = async dir => { const out = []; if (dir) for await (const [n, h] of dir.entries()) if (h.kind === "file") out.push([n, h]); return out; };
 const dirOr = async (dir, ...path) => { try { for (const p of path) dir = await dir.getDirectoryHandle(p); return dir; } catch (e) { return null; } };
-GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("work").classList.contains("hide"), onOpen: openAssignment });
+GLW.bar($("wsBar"), { accept: ["exam"], onOpen: openAssignment });
 
 // a comma-separated file: text, whose first line has at least two columns. Another kind of file renamed to .csv is not (an Excel file starts PK)
 const looksCsv = t => !/^\uFEFF?\s*(PK\x03|%PDF|<|\{)/.test(t) && !t.includes("\0") && (GLW.csvRows(t)[0] || []).length > 1;

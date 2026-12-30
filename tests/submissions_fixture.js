@@ -57,7 +57,7 @@ const page = (k, p) => ({ kind: "page", k, page: p, rect_mm: RECT }), pagesFrom 
 const HBOX = [["q00", "1(a)", 3, "handwritten", pagesFrom(1, 2), "g1"], ["q01", "1(b)", 2, "handwritten", pagesFrom(3, 2), "g1"], ["q02", "2", 10, "handwritten", pagesFrom(5, 3)], ["q03", "3", 5, "handwritten", pagesFrom(8, 1)], ["q04", "4", 5, "typed", [typed(9)]], ["q05", "5", 5, "image", [image(1, 10), image(2, 11)]], ["q06", "6", 5, "typed and image", [typed(12), image(1, 13)]]];
 const HEXAM = { ...EXAM, pages: 13, page_roles: Array(13).fill("exam"), boxes: HBOX.map(([unit_id, name, points, answer_type, pieces, g]) => ({ page: pieces[0].page, rect_mm: RECT, name, wording: name, points, people_only: answer_type === "image", drawn: false, unit_id, answer_type, form: "written", ...(g ? { page_group: g, page_holds: ["1(a)", "1(b)"] } : {}), pieces })) };
 const HRECORD = { units: HBOX.map((b, n) => ({ n, max_characters: /typed/.test(b[3]) ? 4000 : null, min_words: null })) };
-// on: the photographed pages in order, each the units it is labelled with; tpl: each page's answer page. The rest as bsz.
+// on: the photographed pages in order, each the units it is labeled with; tpl: each page's answer page. The rest as bsz.
 const LAYOUT = { GBGEN1: "5F0B10BC" };
 function hand({ on = [["q00", "q01"], ["q02"], ["q02"], ["q03"]], tpl = () => "GBGEN1", jpg = () => null, extra = {}, change = () => {}, after = () => {} } = {}) {
   const pic = (n, t) => jpg(n) || Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(t), Buffer.from([0xff, 0xd9])]), files = [[STEM + "_answers.pdf", Buffer.from("%PDF-1.4 invented")]], crops = {}, count = {}, name = Object.fromEntries(HBOX.map(b => [b[0], b])), pages = [];

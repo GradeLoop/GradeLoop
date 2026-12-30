@@ -1,6 +1,6 @@
 # The GradeLoop exam folder: specification
 
-**Version 0.6, 20 December 2026.** (Version 0.6 adds one thing to 0.5: a reference sheet may be a PDF. Version 0.5 changed how questions are labelled.) For instructors, and for anyone preparing an exam for GradeLoop by their own route. The prompts in this folder produce files in this form; prompt S brings files made any other way into it.
+**Version 0.6, 20 December 2026.** (Version 0.6 adds one thing to 0.5: a reference sheet may be a PDF. Version 0.5 changed how questions are labeled.) For instructors, and for anyone preparing an exam for GradeLoop by their own route. The prompts in this folder produce files in this form; prompt S brings files made any other way into it.
 
 ## What this is
 

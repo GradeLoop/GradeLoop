@@ -7,7 +7,7 @@
 // test tests\check_step_pages.js walks it.
 //
 // Red, green, grey (the work order's terms): red ("need") = required and possible now; green ("isdone") = done;
-// grey = not possible yet. A page states its facts (named true or false) and GLS.paint colours every action from them.
+// grey = not possible yet. A page states its facts (named true or false) and GLS.paint colors every action from them.
 // Prefill, never decide (design phase 2, rule 3): GLS.prefill gives each field the check-in's value; the person still
 // presses every button and signs every sign-off. Nothing here writes to checkin.json.
 // Runs in a browser (window.GLS) and in Node (module.exports), unchanged.
@@ -123,7 +123,7 @@
     A("grade", "The rubric", "rApprove", "Approve the rubric", ["rubricComplete"], "First finish what the line above the button still needs.", "approved", asked("a sign-off: pressed by the person")),
     F("grade", "Grading", "aiOn", "Show AI suggestions", false, from("services.ai_grading")),
     A("grade", "Grading", "handBack", "Done: hand this question back", [], "", "questionGraded", { part: "questionStarted", plainUnless: "questionStarted", ...asked("pressed by the grader: orange while some answers are graded, green when all are") }),
-    A("grade", "Rubrics and who grades what", "stepNext", "Continue: <next step>", ["allGraded"], "First grade every answer, or add every assistant grader's hand-back file.", "left", asked("the next step on the exam's path")),
+    A("grade", "Rubrics and who grades what", "stepNext", "Continue: <next step>", ["allGraded"], "First grade every answer, or bring in every assistant grader's grades.", "left", asked("the next step on the exam's path")),
 
     // ---------------------------------------------------------------- 6 Return
     A("ret", "Return", "make", "Make the returns", ["somethingGraded", "returnsReady"], "First finish what the list above still needs.", "made",
@@ -145,7 +145,7 @@
     if (r.plainUnless && !facts[r.plainUnless]) return { state: "", why: "" };
     return { state: "need", why: "" };
   }
-  // paint(page, facts, scope): every action and red field of the page that is on screen, coloured from the facts.
+  // paint(page, facts, scope): every action and red field of the page that is on screen, colored from the facts.
   // A row's element (several on screen, one per exam) is painted by paintRow. Returns what it painted.
   // A red field the page states no fact for is read from the field itself: ticked, or holding text (addendum 13, L2:
   // two such fields were left plain, because their pages never stated them). A fact the page states wins.
@@ -241,7 +241,7 @@
   // does, by its name only (addendum 2, A11: the same words and order as the loop, the board and Where am I?)
   const AFTER_SCAN = [["names", "Check for names", ": the AI on this computer looks for a name, ID or email a student wrote inside an answer, before anything is sent (required unless you switch it off there)."],
     ["reader", "AI assistance", ": reads the answers, and suggests rubric items for each question whose rubric is approved in Grade."],
-    ["grade", "Grade", ": approve each question's rubric, then grade yourself, and add the hand-back files of any assistant graders."],
+    ["grade", "Grade", ": approve each question's rubric, then grade yourself, and bring in the grades of any assistant graders."],
     ["return", "Return", ", when every question is graded."]];
   const nextSteps = path => AFTER_SCAN.filter(([id]) => !path || path.includes(id)).map(([, n, t]) => [n, t]);
   // The drafting list offers only the assistants the solver did not take (ruling of 16 December, 16:49).
@@ -326,11 +326,11 @@
     const L = ["> **Internal: not for publication.** GradeLoop project working document.", "",
       "# GradeLoop step pages: every required action and field", "",
       "Made from `gl_steps.js` (`node tools/make_step_inventory.js`); `tests/check_step_pages.js` checks that this file matches the table there. Work order of 16 December 2026, 22:00 (phase 2b), item 1.", "",
-      "**Terms.** A *required action* is a button, field or tick the person must act on before the step can go on. *Red* (`need`): required and possible now. *Green* (`isdone`): done. *Grey*: not possible yet; pressed, it says in one line what comes first. *Prefilled*: for an exam made through the check-in, the field holds the check-in's answer and shows \"From your check-in.\"; the person can still change it, and still presses every button.", ""];
+      "**Terms.** A *required action* is a button, field or tick the person must act on before the step can go on. *Red* (`need`): required and possible now. *Green* (`isdone`): done. *Gray*: not possible yet; pressed, it says in one line what comes first. *Prefilled*: for an exam made through the check-in, the field holds the check-in's answer and shows \"From your check-in.\"; the person can still change it, and still presses every button.", ""];
     for (const pg of Object.keys(PAGES)) {
       L.push(`## ${PAGE_TITLE[pg]} (\`${PAGES[pg]}\`)`, "", "| Step | Element | Kind | Red until done, then green | Prefilled from, or asked here because |", "|---|---|---|---|---|");
       for (const r of INVENTORY.filter(x => x.page === pg)) {
-        const rg = r.red ? (r.kind === "action" ? `yes (item 3)${r.ready.length ? `; grey until ${r.ready.join(", ")}: "${r.why}"` : ""}` : "yes (item 3)") : "no: optional";
+        const rg = r.red ? (r.kind === "action" ? `yes (item 3)${r.ready.length ? `; gray until ${r.ready.join(", ")}: "${r.why}"` : ""}` : "yes (item 3)") : "no: optional";
         const src = r.from ? `\`${r.from}\` (item 4)` : `asked here, because ${r.asked}`;
         L.push(`| ${r.step} | \`${r.id}\`${r.row ? " (one per exam)" : ""}: ${r.label} | ${r.kind} | ${rg} | ${src} |`);
       }

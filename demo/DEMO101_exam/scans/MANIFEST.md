@@ -1,6 +1,6 @@
 # Demo scans: manifest
 
-Both PDFs are synthetic: the demo exam printed to PDF, with invented answers written onto its pages as images, saved at 300 dpi greyscale. Every page is stamped "SYNTHETIC TEST PAGE: NO REAL STUDENT". No student wrote any of them.
+Both PDFs are synthetic: the demo exam printed to PDF, with invented answers written onto its pages as images, saved at 300 dpi grayscale. Every page is stamped "SYNTHETIC TEST PAGE: NO REAL STUDENT". No student wrote any of them.
 
 | File | Pages | Author | What is on it |
 |---|---|---|---|

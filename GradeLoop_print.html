@@ -28,7 +28,7 @@
 <section id="vA" data-gl-screen="author-format" class="hide">
   <h2 id="aTitle">Author</h2>
   <p class="lead">Your chat assistant writes your exam in GradeLoop's format; <b>you check every question here</b>.</p>
-  <p id="aText" class="muted"></p>
+  <div id="aText"></div>
   <div id="aProblems"></div>
   <p id="aFixed" class="muted"></p>
   <div id="aFigs"></div>
@@ -45,8 +45,10 @@
     <textarea id="aPasteText" rows="10" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin-bottom:8px;font-family:ui-monospace,Consolas,monospace;font-size:13px" placeholder="Paste here. The reply starts with a line such as: # EEC 1 Final: author input"></textarea>
     <button id="aPasteSave">Save it in the author folder and read it</button> <span id="aPasteMsg"></span>
   </div>
-  <p><button id="aReload" class="quiet">Read the author folder again</button> <span class="muted" style="font-size:14px">after you change a file in it yourself</span> <button id="aPasteOpen" class="quiet hide">Paste a corrected file from your chat assistant</button></p>
-  <p><button id="aAgain" class="quiet">Start Author again</button> <span class="muted" style="font-size:14px">a new, empty author folder; the earlier one is kept, renamed with today's date and time</span> <span id="aAgainMsg"></span></p>
+  <p><button id="aPasteOpen" class="quiet hide">Paste a corrected file from your chat assistant</button></p>
+  <details id="aOther"><summary>Other ways to start again</summary>
+  <p><button id="aReload" class="quiet">Read the author folder again</button> <span class="muted" style="font-size:14px">after you change a file in it yourself</span></p>
+  <p><button id="aAgain" class="quiet">Start Author again</button> <span class="muted" style="font-size:14px">a new, empty author folder; the earlier one is kept, renamed with today's date and time</span> <span id="aAgainMsg"></span></p></details>
 </section>
 <div id="glHost" style="position:absolute;left:-30000px;top:0" aria-hidden="true"></div>
 
@@ -61,10 +63,10 @@
 
 <section id="v3" data-gl-screen="print-confirm" class="hide">
   <h2>Confirm the exam</h2>
-  <p class="lead">Check the exam's details, answer boxes and page 2. <b>Turn every coloured field green, then press Make the proof.</b></p>
+  <p class="lead">Check the exam's details, answer boxes and page 2. <b>Fill in what is red, then press Make the proof.</b></p>
   <p class="err hide" id="intakeStop"></p>
   <div id="todo" style="position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:8px;margin-bottom:12px">
-  <p class="legend" style="margin:0;font-size:17px"><b>To do: turn every coloured field green.</b><span style="background:var(--bad)"></span><b>Red</b>: fill it in.<span style="background:#F18A00"></span><b>Amber</b>: a suggestion; click into it to confirm it. Then press <b>Make the proof</b> at the bottom.</p>
+  <p class="legend" style="margin:0;font-size:17px"><b>To do: turn every colored field green.</b><span style="background:var(--bad)"></span><b>Red</b>: fill it in.<span style="background:#F18A00"></span><b>Amber</b>: a suggestion; click into it to confirm it. Then press <b>Make the proof</b> at the bottom.</p>
   <p id="fieldStatus" style="margin:6px 0 0"></p>
   </div>
   <h3>1. Exam details</h3>
@@ -77,7 +79,7 @@
   </div>
   <p class="muted" id="tokHint"></p>
   <h3>2. Answer boxes</h3>
-  <p class="muted">One row per box, in reading order. Names are suggested from the text above each box. Every box may be graded with the AI's help unless you tick <b>people only</b>, for any reason (a box with a drawing inside is marked so you can see it, and decides nothing).</p>
+  <details><summary>About answer boxes</summary><p>One row per box, in reading order. Names are suggested from the text above each box. Every box may be graded with the AI's help unless you tick <b>people only</b>, for any reason (a box with a drawing inside is marked so you can see it, and decides nothing).</p></details>
   <table><thead><tr><th>Box</th><th>Page</th><th>Name (points table)</th><th>Full wording (box map)</th><th>Points</th><th>Graded by</th></tr></thead><tbody id="rows"></tbody></table>
   <p class="muted" id="total"></p>
   <h3>3. Page 2 and the scratch page</h3>
@@ -86,19 +88,21 @@
     <div><label for="f_statement">Statement on page 2, signed by the student (the standard text; edit or replace it for this exam)</label><textarea id="f_statement" rows="6"></textarea></div>
     <div><label><input type="checkbox" id="f_scratch" checked style="width:auto"> Add a scratch page at the end (not graded)</label></div>
   </div>
-  <p class="muted">The booklet: front page, page 2 (instructions, statement and signature, points table), your exam pages, your formula sheets (from <code>source\formula</code>), then the scratch page. Booklets are printed double-sided, so when the page count is odd a second scratch page is added: every page carries its code. Pages 1 and 2 carry the student's name and signature, so graders never see them.</p>
+  <details><summary>About the booklet's pages</summary><p>The booklet: front page, page 2 (instructions, statement and signature, points table), your exam pages, your formula sheets (from <code>source\formula</code>), then the scratch page. Booklets are printed double-sided, so when the page count is odd a second scratch page is added: every page carries its code. Pages 1 and 2 carry the student's name and signature, so graders never see them.</p></details>
   <button id="toProof">Make the proof</button>
 </section>
 
 <section id="vQ" data-gl-screen="print-questions" class="hide">
-  <p class="gatelab">Gate 1: question PII check</p>
+  <p class="gatelab">Gate 1: before printing, no question asks for personally identifiable information</p>
   <h2>Check the questions</h2>
-  <p class="lead">Your chat assistant checks that no question asks students for personal information. <b>Paste its reply below; you confirm.</b></p>
-  <p class="muted">A question that asks students for personal information (a name, an ID, an email address, a phone number, an address, or their health, family, money or where they live) puts that information into the answers. Before the print file is made, every question is checked: GradeLoop's rules first, then your own chat assistant, then you sign off on every question either check flags. <span id="qSource"></span></p>
+  <p class="lead">GradeLoop has checked every question. <b>Now paste your chat assistant's reply, and confirm.</b></p>
+  <details id="qWhy"><summary>Why this check</summary>
+    <p>A question that asks students for personal information (a name, an ID, an email address, a phone number, an address, or their health, family, money or where they live) puts that information into the answers. Before the print file is made, every question is checked: GradeLoop's rules first, then your own chat assistant, then you sign off on every question that either check flags. <span id="qSource"></span></p>
+    <p>The rules read words only and can miss indirect wording; the chat assistant reads the questions as a student would. GradeLoop cannot tell whether a reply came from a chat assistant: pasting a real reply is your responsibility.</p></details>
   <h3>1. GradeLoop's rules</h3>
   <div id="qRules"></div>
   <h3>2. Your chat assistant (required)</h3>
-  <p class="muted">Copy the prompt (it holds this exam's questions), paste it into a chat assistant of your choice, and paste its whole reply back here. The rules read words only and can miss indirect wording; the chat assistant reads the questions as a student would. GradeLoop cannot tell whether a reply came from a chat assistant: pasting a real reply is your responsibility.</p>
+  <p>Copy the prompt, paste it into a chat assistant, and paste its whole reply back here.</p>
   <p><button id="qCopy">Copy the prompt</button> <span id="qCopied" class="muted"></span></p>
   <details><summary>Show the prompt</summary><pre id="qPrompt"></pre></details>
   <label for="qReply" style="display:block;margin:12px 0 6px"><b>Paste the chat assistant's whole reply here</b></label>
@@ -113,13 +117,14 @@
     <p><button id="qSign">Sign off and save</button></p>
   </div>
   <p id="qStatus"></p>
-  <button id="qProof">Continue</button> <button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to choosing the folder</button>
+  <button id="qProof">Continue</button>
+  <details id="qOther"><summary>Other ways to start again</summary><p><button id="qAgain" class="quiet">Read the questions again</button> <button id="qBack" class="quiet">Back to choosing the folder</button></p></details>
 </section>
 
 <section id="v4" data-gl-screen="proof" class="hide">
   <h2>Proof: booklet 1, exactly as it will print</h2>
   <p class="lead">Booklet 1, exactly as it will print. <b>Read every page, type your name, then press Approve and make the print file.</b></p>
-  <p class="muted">Read every page. At the bottom, type your name and approve. The coloured labels show each box's wording, points and who grades it; they are on this proof only, not on the print file.</p>
+  <details><summary>What the colored labels mean</summary><p>The colored labels show each box's wording, points and who grades it. They are on this proof only, not on the print file.</p></details>
   <p class="muted hide" data-gl-checked></p>
   <div class="pages" id="proof"></div>
   <div class="form" style="grid-template-columns:1fr;margin-top:14px"><div><label for="f_by"><b>Print file approved by (your name):</b> every page above read, exactly as it will print.</label><input id="f_by" autocomplete="name"></div></div>
@@ -566,7 +571,7 @@ const GLA = (() => {
         const q = { qn, label: qLabel, stem: parts.length ? stem.replace(/^label:.*$/gm, "").trim() : "", parts: [] };
         for (const u of units) {
           const name = u.label ? `Question ${qn} (${u.label})` : `Question ${qn}`;
-          const pts = u.text.match(/^points:\s*([\d.]+)/m), space = u.text.match(/^answer space:\s*([\d.]+)\s*cm(?:, with `([^`]+)` inside the box)?(?:, labelled (.+))?\s*$/m);
+          const pts = u.text.match(/^points:\s*([\d.]+)/m), space = u.text.match(/^answer space:\s*([\d.]+)\s*cm(?:, with `([^`]+)` inside the box)?(?:, labell?ed (.+))?\s*$/m);
           const mc = u.text.match(/^answer: mark one of ((?:[A-Z] ?)+)\s*$/m), circ = /^answer: mark one circle\s*$/m.test(u.text);
           // the intake's additions (interface section 3.1.1): the label to print (E44), and a figure drawn on (E45 (R5))
           const lab = (u.text.match(/^label:\s*(.+?)\s*$/m) || [])[1] || null, draw = (u.text.match(/^answer: draw on figure (Q\d+_\d+)\s*$/m) || [])[1] || null;
@@ -815,7 +820,7 @@ const LOADED = Promise.race([(async () => {
   await (await t.getPage(1)).getViewport({ scale: 1 }); await GLW.closePdf(t);
   await ZXingWASM.readBarcodes(new ImageData(64, 64), { formats: ["QRCode"] });   // loads the QR reader
   await GLA.fontCSS(); await Promise.all([...document.fonts].map(f => f.load()));   // the KaTeX style sheet and fonts, for Author
-  for (const [k, f] of [["author", "PROMPT_author_input.md"], ["check", "PROMPT_check_author_input.md"]]) {   // the prompts Author hands out; the one copy is in examples
+  for (const [k, f] of [["author", "PROMPT_author_input.md"]]) {   // the prompt Author hands out; the one copy is in examples
     const r = await fetch("examples/" + f, { cache: "no-store" }); if (!r.ok) throw new Error("examples/" + f + " not found"); PROMPTS[k] = await r.text(); }
   { const r = await fetch("prompts/question_check.md", { cache: "no-store" }); if (!r.ok) throw new Error("prompts/question_check.md not found"); PROMPTS.questions = await r.text(); }
 })(), new Promise((_, no) => setTimeout(() => no(new Error("not all files arrived within 60 s")), 60000))]);
@@ -1169,7 +1174,7 @@ $("approve").onclick = async () => {
       page.cleanup(); continue;
     }
     if (!r.length || r[0].text !== GL.payload(cfg.code, tok, k, built.C, cfg.layout_code || cfg.layout)) bad.push(`${tok} page ${k}: the page code does not read back`);
-    for (const [cx, cy] of GL.MARK.centres) {                   // the centre 2 x 2 mm of each mark must be solid black
+    for (const [cx, cy] of GL.MARK.centres) {                   // the center 2 x 2 mm of each mark must be solid black
       const d = ctx.getImageData(Math.round((cx - 1) * mm), Math.round((GL.STRIP + cy - 1) * mm), Math.round(2 * mm), Math.round(2 * mm)).data;
       let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 80) dark++;
       if (dark < 0.9 * d.length / 4) { bad.push(`${tok} page ${k}: corner mark at ${cx}, ${cy} mm missing`); break; }
@@ -1180,7 +1185,7 @@ $("approve").onclick = async () => {
   }
   const good = total - bad.length;
   if (bad.length) { $("buildTitle").textContent = "Stopped: the print file did not check out"; $("buildText").innerHTML = `<span class="err">${GLW.count(bad.length, "problem")}; nothing was written.</span><ul>${bad.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`; log("self-check failed: " + bad.join("; ")); return; }
-  // the box map: booklet 1 with every box labelled (name, points, who grades it); for the instructor and the graders, never
+  // the box map: booklet 1 with every box labeled (name, points, who grades it); for the instructor and the graders, never
   // printed for students. Not the solutions: those come at Grade (addendum A3, André Knoesen's Chrome run of 16 December)
   const key = await PDFLib.PDFDocument.load(built.printBytes.slice());
   for (let i = key.getPageCount() - 1; i >= built.N; i--) key.removePage(i);
@@ -1227,8 +1232,8 @@ $("approve").onclick = async () => {
   await write(examDir, "approval.json", JSON.stringify(approval, null, 2));
   bar(1);
   $("buildTitle").textContent = "Print file ready";
-  $("buildText").innerHTML = `<span class="ok">${cfg.n} booklets, ${built.N} pages each (front, points page, ${built.roles.filter(r => r === "exam").length} exam, ${built.roles.filter(r => r === "formula").length} formula, ${built.roles.filter(r => r === "scratch").length} scratch), ${(built.printBytes.length / 1048576).toFixed(1)} MB:</span> <code>print\\${printName}</code>. Self-check passed on every page of every booklet (${good} of ${total}): page code and four corner marks on the ${built.C} coded pages, and no code on the ${built.N - built.C} reference and scratch pages, which Sort and match does not track. The box map (every answer box labelled; not for students) is <code>print\\boxmap_${cfg.code}_NOT_FOR_STUDENTS.pdf</code>. The exam's record is in <code>exam</code> (<code>exam.json</code>, <code>front_blank.pdf</code>, <code>approval.json</code>); Sort and match reads it from there.<div class="youdo">Send <code>print\\${printName}</code> to be printed: double-sided (flip on the long edge), on Legal paper, stapled in the top strip. After the exam, cut the strip off before scanning.</div>Fingerprint of the print file (SHA-256): <code style="word-break:break-all">${printSha}</code>
-    <div style="margin-top:14px"><button id="openPrint">Open the print file</button> <button id="openKey" class="quiet">Open the box map (not for students)</button></div><p class="muted" style="margin:6px 0 0">The box map: every answer box labelled, for you and the graders. Solutions come later, at Grade.</p><p id="printNext" style="margin-top:14px"></p>`;
+  $("buildText").innerHTML = `<span class="ok">${cfg.n} booklets, ${built.N} pages each (front, points page, ${built.roles.filter(r => r === "exam").length} exam, ${built.roles.filter(r => r === "formula").length} formula, ${built.roles.filter(r => r === "scratch").length} scratch), ${(built.printBytes.length / 1048576).toFixed(1)} MB:</span> <code>print\\${printName}</code>. Self-check passed on every page of every booklet (${good} of ${total}): page code and four corner marks on the ${built.C} coded pages, and no code on the ${built.N - built.C} reference and scratch pages, which Sort and match does not track. The box map (every answer box labeled; not for students) is <code>print\\boxmap_${cfg.code}_NOT_FOR_STUDENTS.pdf</code>. The exam's record is in <code>exam</code> (<code>exam.json</code>, <code>front_blank.pdf</code>, <code>approval.json</code>); Sort and match reads it from there.<div class="youdo">Send <code>print\\${printName}</code> to be printed: double-sided (flip on the long edge), on Legal paper, stapled in the top strip. After the exam, cut the strip off before scanning.</div>Fingerprint of the print file (SHA-256): <code style="word-break:break-all">${printSha}</code>
+    <div style="margin-top:14px"><button id="openPrint">Open the print file</button> <button id="openKey" class="quiet">Open the box map (not for students)</button></div><p class="muted" style="margin:6px 0 0">The box map: every answer box labeled, for you and the graders. Solutions come later, at Grade.</p><p id="printNext" style="margin-top:14px"></p>`;
   const openPdf = bytes => window.open(URL.createObjectURL(new Blob([bytes], { type: "application/pdf" })), "_blank");
   $("openPrint").onclick = () => openPdf(built.printBytes); $("openKey").onclick = () => openPdf(keyBytes);
   PF.printMade = true; paintReq(); await GLW.continueBar($("printNext"), root);
@@ -1271,7 +1276,7 @@ async function questionCheck() {
   const prints = await QC.fingerprints(qs, shaText), rules = qs.map(q => q.noText ? { flag: "none", reasons: [], rules: [] } : QC.checkQuestion(q.text));
   const noText = qs.filter(q => q.noText).length;
   $("qSource").textContent = cur.source === "author"
-    ? `The ${qs.length} questions are read from ${INTAKE ? "your questions file" : "your author input (author\\author_input.md)"}.`
+    ? `The ${GLW.count(boxState().length || qs.length, "question")} ${(boxState().length || qs.length) === 1 ? "is" : "are"} read from ${INTAKE ? "your questions file" : "your author file (author\\author_input.md)"}.${boxState().length > qs.length ? " A question with parts is checked as one; each part with its own answer box counts as a question." : ""}`
     : `The ${qs.length} items are read from the PDF's text layer.` + (noText ? ` ${GLW.count(noText, "page")} have no text layer: GradeLoop cannot read them, so you check them by sight and sign off on each.` : "");
   $("qRules").innerHTML = `<table><thead><tr><th>Item</th><th>Question</th><th>Flag</th><th>Reason</th></tr></thead><tbody>${qs.map((q, i) =>
     `<tr><td>${q.item}</td><td>${q.noText ? esc(q.label) : `${esc(QC.shownAs(q).label)} <span class="muted">${esc(QC.shownAs(q).words)} ...</span>`}</td><td>${q.noText ? '<b class="err">no text</b>' : FLAG[rules[i].flag]}</td><td>${q.noText ? "no text layer: check this page by sight" : esc(rules[i].reasons.join("; ")) || '<span class="muted">nothing found</span>'}</td></tr>`).join("")}</tbody></table>`;
@@ -1299,7 +1304,7 @@ async function questionCheck() {
         <td>${need ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.confirmed}" style="width:auto"> confirmed: asks for no personal information</label><br><label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.changed}" style="width:auto"> changed</label><br>` +
           (owned[i].length ? `<label><input type="radio" name="qd${q.item}" value="${QC.DECISIONS.never}" style="width:auto"> keep the question, but never send its answers</label> <span class="muted">(marks ${owned[i].map(esc).join(", ")} people only)</span>`
                            : '<span class="muted">keep, but never send its answers: no answer box found for this question</span>') : '<span class="muted">no flag</span>'}</td></tr>`; }).join("");
-    document.querySelectorAll("#qRows input[type=radio]").forEach(x => x.onchange = () => { decisions[+x.name.slice(2)] = x.value; paintSign(); });
+    document.querySelectorAll("#qRows input[type=radio]").forEach(x => x.onchange = () => { decisions[+x.name.slice(2)] = x.value; if (x.value === QC.DECISIONS.changed) $("qOther").open = true; paintSign(); });
     if (!GLW.nameFromCheckin($("q_by"), CKV && CKV.q_by)) GLW.fill(CKV, ["q_by"]); $("q_by").oninput = paintSign; $("qSignBlock").classList.remove("hide"); paintSign();
     log(`question check: reply read, ${qs.length} items`);
   };
@@ -1316,8 +1321,9 @@ async function questionCheck() {
   };
   const paintGate = async () => {
     const g = QC.gate(await readCheck(), prints, cur.source, boxState());
+    // not signed off yet: the red line beside the button says what is next. Only a sign-off that no longer holds is said here (W12)
     $("qStatus").className = g.ok ? "ok" : "err";
-    $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue." : "<b>Before you continue:</b> " + g.problems.map(esc).join(" ");
+    $("qStatus").innerHTML = g.ok ? "The questions are signed off (exam\\question_check.json). Continue." : (await readCheck()) ? g.problems.map(esc).join(" ") : "";
     PF.qGateOk = g.ok; paintReq();
   };
   await paintGate();
@@ -1399,13 +1405,9 @@ let authorPassed = false, AU = null;
 screen("v1");   // the page opens on choosing the folder: the strip, and "Next: ..." (O1)
 const PROMPTS = {};
 let addedNote = null;
-// The instructor's chat assistants, as the check-in lists them (rulings register E7): the first writes the author input; the
-// second opinion names a different one. None listed (an exam made with 1.1): no names.
+// The instructor's chat assistants, as the check-in lists them (rulings register E7): the first writes the author input. None listed (an
+// exam made with 1.1): no names. The second opinion is no longer offered here (E207).
 const chatsCK = () => (CK && CK.persona && Array.isArray(CK.persona.chat_assistants) ? CK.persona.chat_assistants : []).filter(Boolean);
-const secondOpinion = () => { const c = chatsCK(), who = c.length > 1 ? ` (${esc(c[1])})` : "";
-  return `<p id="aSecond" style="margin:8px 0 0"><b>Optional, a second opinion:</b> ask a different chat assistant${who} to compare your exam with the author file. It lists only the differences; nothing is rewritten.`
-    + (c.length === 1 ? ` Your check-in lists only ${esc(c[0])}; a second, different assistant is recommended.` : "")
-    + ` In a new chat there, attach your exam and <code>author\\author_input.md</code>, and paste the <button id="aCheckCopy" class="quiet" style="padding:2px 8px">checking prompt</button><span id="aCheckMsg"></span>.</p>`; };
 const whereOf = f => `Question ${f.question}${f.part ? " (" + f.part + ")" : ""}`;
 // The figures step is answered when a figure is boxed, or when "no figures" was said: by the check-in, or by the instructor in
 // Author (no_figures: true). An empty list without that answer, while the check-in says the exam has figures, is no answer
@@ -1767,11 +1769,9 @@ async function author(adir) {
   const built = saved ? saved.built : await buildExamPages(laid);
   AU.built = built; $("aPrinted").textContent = PRINTED_WARN; $("aPrinted").classList.toggle("hide", !(since === "changed" || (!was && await printRecord())));      // changed since the print file, or back from it
   if (saved) log("author: the exam is printed; its saved pages are opened, not laid out again");
-  $("aTitle").textContent = `Author: ${built.pages} exam pages, ${built.boxes.length} answer boxes. Check the content`; $("aTitle").className = "ok"; screen("author-content");
-  $("aText").innerHTML = "Read every question below against your exam: the wording, the mathematics, each figure in its place, the points and the size of each box. "
-    + "If anything is wrong: a figure, press <b>Check, redraw or add figures</b> below; the wording, mathematics, points or a box size, tell your chat assistant in the same chat what to change (ending with \"Give the whole corrected file again. Change nothing else.\"), then press <b>Paste a corrected file from your chat assistant</b> at the bottom and paste its reply. Author reads it again and you check again. "
-    + "The front page, page 2 and the page codes come next, in Print." + (refNote ? " " + esc(refNote) : "") + secondOpinion();   // N3, N4
-  $("aCheckCopy").onclick = () => copyText(PROMPTS.check, $("aCheckMsg"));
+  $("aTitle").textContent = `Author: ${built.pages} exam pages, ${GLW.count(built.boxes.length, "question")}. Check the content`; $("aTitle").className = "ok"; screen("author-content");
+  $("aText").innerHTML = "Check each question below against your exam. <b>A figure wrong or missing: Check, redraw or add figures. Anything else: tell your chat assistant, then Paste a corrected file.</b>"
+    + `<details id="aFixHow"><summary>How to fix something</summary><p>Read every question below against your exam: the wording, the mathematics, each figure in its place, the points and the size of each box. If anything is wrong: a figure, press <b>Check, redraw or add figures</b> below; the wording, mathematics, points or a box size, tell your chat assistant in the same chat what to change (ending with "Give the whole corrected file again. Change nothing else."), then press <b>Paste a corrected file from your chat assistant</b> at the bottom and paste its reply. Author reads it again and you check again. The front page, page 2 and the page codes come next, in Print.${refNote ? " " + esc(refNote) : ""}</p></details>`;
   // every figure as taken, with a way to take it again
   const names = [...new Set(R.figures.map(f => f.split("/").pop()))];
   if (names.length) {
@@ -1839,7 +1839,7 @@ function figQuestion(path, words = false) {
 }
 
 // the figures, marked on the instructor's own exam: every page of the exam file, each figure's rectangle drawn on it in
-// green and labelled. A figure without a rectangle (or picture) is drawn by dragging; any rectangle can be drawn again.
+// green and labeled. A figure without a rectangle (or picture) is drawn by dragging; any rectangle can be drawn again.
 // Each figure is then cut from the page at 300 dpi, exactly as printed, never redrawn. Where each came from is kept in
 // author\figures\where.json.
 // unboxed: figures the author input names, after the figures were boxed before the chat assistant, that nobody boxed
@@ -1985,13 +1985,13 @@ async function figureScreen(pre, unboxed = []) {
     chips(); paintAll();
   };
   document.onkeydown = e => { if ($("vA").classList.contains("hide") || !$("fsUndo")) return;
-    if (e.key === "Escape" && dragging) { dragging(); dragging = null; $("fsWarn").textContent = "Cancelled."; }
+    if (e.key === "Escape" && dragging) { dragging(); dragging = null; $("fsWarn").textContent = "Canceled."; }
     else if (e.key === "Escape" && pending) doUndo();
     else if (e.key === "Enter" && pre && ["fsQn", "fsPart"].includes(document.activeElement?.id)) { e.preventDefault(); $("fsAdd").click(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !["TEXTAREA", "INPUT"].includes(document.activeElement?.tagName)) { e.preventDefault(); doUndo(); } };
   $("fsNone").onclick = async () => { await putFile(AU.adir, "figures_checked.json", noFigures()); log("author: no figures in this exam (said in Author)"); if (pre) await step0(AU.adir); else await author(AU.adir); };
   $("fsUse").onclick = async () => {
-    // the same facts as the button's colour, here too: a rectangle waiting for its question, or none boxed when the check-in says figures
+    // the same facts as the button's color, here too: a rectangle waiting for its question, or none boxed when the check-in says figures
     if (pending) { $("fsWarn").innerHTML = "Not saved: " + $("fsLeft").querySelector(".err").innerHTML; return; }
     if (ckFigures() && !all.some(n => rects[n] || pic(n))) { $("fsWarn").textContent = NONE_YET; return; }
     GLW.need($("fsUse"), "grey", "Saving the figures: wait a moment."); $("fsWarn").textContent = "";
@@ -2106,7 +2106,7 @@ $("aAgain").onclick = async () => {
 $("aGo").onclick = () => authorApprove();
 $("a_by").oninput = paintBy;
 </script>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

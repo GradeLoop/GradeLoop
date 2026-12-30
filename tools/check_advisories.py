@@ -8,7 +8,7 @@ Why: pdf.js 3.11.174, pinned until 1.1, carried a published fault (advisory GHSA
 GradeLoop's release steps looked for. This script asks, for every library in lib_sources.json, a public advisory
 database for advisories affecting the pinned version: the npm registry's own advisory service (the one `npm audit`
 uses) for npm packages, and PyPI's record of each release (its "vulnerabilities", from the Python advisory database)
-for the Pyodide wheels. Downloads that are not packages (licence texts, fonts) are named as not checked.
+for the Pyodide wheels. Downloads that are not packages (license texts, fonts) are named as not checked.
 
 It needs the network, so it is not part of the offline suites: the certifier runs it for every release, and
 THIRD_PARTY_NOTICES.md records the date and release it was last run for.

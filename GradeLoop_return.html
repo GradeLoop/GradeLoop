@@ -17,10 +17,7 @@
 <body>
 <header class="top"><h1 class="word">GradeLoop Return</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#return" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
-<p class="lead">Return joins names to grades again, and makes each student's graded PDF and the grades file. <b>Press Make the returns.</b></p>
-<p class="muted">Gives each student their graded <span data-work="assignment">exam</span> back: their own pages with the score and comment on every answer, a cover with the total, and GradeLoop's grades file, <code>grades.csv</code>, which a transformer turns into the file your learning system (Canvas or another) imports. This is the only step that puts names back on the work, so its files go into the assessment folder's <code>return</code> folder, apart from the graders'.</p>
-
-<p><b>This step joins names to grades again.</b> Until now the answers travelled by booklet number only; the returns and the grades file hold names, and are student records.</p>
+<p class="lead">Return makes each student's graded PDF and the grades file for your learning system. <b>Press Make the returns.</b></p>
 <div id="wsBar"></div>
 <p class="muted hide" id="routeLine"></p>
 <p id="err" class="err"></p>
@@ -45,15 +42,19 @@
   <p id="savedLine"></p>
   <p id="gradesLine" class="hide"></p>
   <h2>To your learning system</h2>
-  <p class="muted">A transformer turns <code>return\grades.csv</code> into the file your learning system imports, and writes it into <code>return</code>. It runs in this page: nothing is sent anywhere. Then you import that file yourself, in your learning system.</p>
+  <p>GradeLoop makes the grades file your learning system imports. Nothing is sent: you import it yourself.</p>
   <div id="lmsOut"></div>
-  <div class="youdo" data-auto id="sentBox"><b>Last, yourself:</b> import the file into your learning system (check its preview, then save), and give each student their graded PDF. Then tick here, so <b>Where am I?</b> shows this <span data-work="assignment">exam</span> as finished.
+  <div class="youdo" data-auto id="sentBox">Import the file into your learning system (check its preview, then save), and give each student their graded PDF. Then tick here, so <b>Where am I?</b> shows this <span data-work="assignment">exam</span> as finished.
     <label class="youdo-tick" style="margin-top:6px"><input type="checkbox" id="sentTick"> Done: the grades and the graded <span data-work="assignments">exams</span> are with the students</label> <span id="sentMsg" class="muted"></span></div>
   <p id="retNext" style="margin-top:10px"></p>
-  <div id="recordBox" style="margin-top:14px"></div>
 </section>
 
-<details><summary>Details</summary><pre id="log"></pre></details>
+<!-- W11 (30 December 2026): what is not needed to act stands here, closed -->
+<details id="retWhat"><summary>What Return does</summary>
+  <p>Each student gets their own pages back, with the score and comment on every answer, and a cover with the total. The grades file, <code>grades.csv</code>, is turned into the file your learning system (Canvas or another) imports. Until now the answers carried booklet numbers only; the returns and the grades file hold names and are student records, so they are saved in the assessment folder's <code>return</code> folder, apart from the graders' files.</p></details>
+<details><summary>Details</summary>
+  <p id="recordLine" class="hide">Your record of use is saved in this folder as <code>record_of_use.html</code>: what GradeLoop sent, when, to which AI provider, and every sign-off. It stays on this computer.</p>
+  <pre id="log"></pre></details>
 
 <script src="gl_workspace.js"></script>
 <script src="gl_submissions.js"></script>
@@ -114,9 +115,13 @@ GLW.bar($("wsBar"), { accept: ["exam"], onOpen: async h => {
   await checkFolder();
 } });
 let SUBS = null, ONLY = null, RETALL = false;     // the intake's record of an assignment; the students whose returns are made on their own (handed in again), null for everyone
-let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], CKR = {}, gradedAnswers = 0, ungraded = 0, waiting = "";     // waiting: the questions with answers not graded, and who has them; gradedAnswers: answers with a score, of the exams to return
+let root, exam, matches = [], grades = {}, roster = [], bodies, toReturn = [], CKR = {}, gradedAnswers = 0, ungraded = 0, lastGrade = 0;     // lastGrade: when the newest grade was given; gradedAnswers: answers with a score, of the exams to return
 const isWork = () => !!(exam && exam.kind && exam.kind !== "exam");   // homework or a lab, as Publish wrote it in exam.json
-GLR.mount($("recordBox"), () => root, s => log(s));
+// the record of use, by itself (E208): the returns or the tick stand even when it cannot be written, and the page says so
+async function recordNow() {
+  try { await GLR.write(root, log); $("recordLine").classList.remove("hide"); GLW.saveFailed($("doneText")); }
+  catch (e) { log("NOT SAVED: record_of_use.html: " + e.message); GLW.saveFailed($("doneText"), "The record of use was not saved", e, "make the returns again"); }
+}
 
 // the page's own words that say exam, on an assignment (coordinator, 24 December 2026, 23:30)
 function workWords() {
@@ -124,7 +129,7 @@ function workWords() {
 }
 
 async function checkFolder() {
-  gradedAnswers = 0; ungraded = 0;
+  gradedAnswers = 0; ungraded = 0; lastGrade = 0;
   $("err").textContent = "";
   grades = {};
   const items = []; const line = (m, label, text) => `<li><span class="${m}">${m === "okmark" ? "✓" : m === "warnmark" ? "!" : m === "badmark" ? "✗" : "\u2007"}</span><b>${label}</b><span>${text}</span></li>`, item = (...x) => items.push(line(...x));
@@ -165,7 +170,7 @@ async function checkFolder() {
     for await (const [n, h] of rdir.entries()) if (h.kind === "file" && /^q\d+\.csv$/.test(n)) {
       let rub = null; try { rub = JSON.parse(await readText(await gdir.getDirectoryHandle("rubric"), n.replace(/\.csv$/, ".json"))); } catch (e) {}
       for (const r of parseCSV(await (await h.getFile()).text()).slice(1)) {
-        let score = r[2] === "" ? null : +r[2];
+        let score = r[2] === "" ? null : +r[2]; lastGrade = Math.max(lastGrade, Date.parse(r[6]) || 0);
         const items = (r[7] || "").split(" ").filter(Boolean), now = rub && rub.status === "approved" && items.length ? rubScore(rub, items) : undefined;
         if (now !== undefined) score = now;
         grades[r[0] + "|" + r[1]] = { score, comment: r[4] || "", rescored: now !== undefined && now !== (r[2] === "" ? null : +r[2]) };
@@ -190,11 +195,10 @@ async function checkFolder() {
     // the questions still to grade, each with who has it (W5, W6)
     let who = {}; try { who = JSON.parse(await readText(gdir, "assign.json")); } catch (e) { /* no question given to anyone */ }
     const open = exam.boxes.map((b, i) => ({ name: b.name + (who["q" + String(i).padStart(2, "0")] ? ` (given to ${who["q" + String(i).padStart(2, "0")]})` : ""), n: toReturn.filter(x => (grades[x.ex + "|" + i] || {}).score != null).length })).filter(x => x.n < toReturn.length);
-    waiting = open.map(x => x.name).join(", ");
     item(missing ? "warnmark" : "okmark", "Grades", esc(`${gradedAnswers} of ${gradedAnswers + missing} answers graded` + (open.length ? "; " + open.map(x => `${x.name}: ${x.n} of ${toReturn.length}`).join("; ") : "")));
   } catch (e) { ready = false; if (e !== "shown") item("badmark", "Grades", "the <code>grading</code> folder is incomplete (no exam\\exam.json or results)"); }
   try { const made = JSON.parse(await readText(await root.getDirectoryHandle("handoff"), "packages.json")), wait = made.filter(m => !m.handed_back && !m.replaced_by);
-    if (wait.length) item("warnmark", "Assistant grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Add their hand-back files on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
+    if (wait.length) item("warnmark", "Assistant grader packages", `${wait.length} not handed back yet: ${wait.map(m => `${m.grader} (${m.questions.map(q => (exam && exam.boxes[+q.slice(1)] || {}).name || q).join(", ")})`).join("; ")}. Bring in their grades on the grading page first, or their questions are returned ungraded`); } catch (e) { /* no packages made */ }
   try { bodies = await (await root.getDirectoryHandle("output")).getDirectoryHandle("bodies"); } catch (e) { ready = false; item("badmark", "Answer pages", "no output\\bodies: run Sort and match first"); }
   $("checklist").innerHTML = items.join(""); $("checklist").classList.remove("hide"); drawAgain();
   // some answers not graded: allowed, with a warning, and Make the returns is not red (addendum 7, E3); every answer graded: red
@@ -202,12 +206,13 @@ async function checkFolder() {
   // G6: some graded, some not: stop here, the usual path is to grade them (no file is made before the choice)
   const stop = someMissing && !PARTLY_OK; $("makeWarn").textContent = someMissing && !stop ? GLS.ungradedLine(ungraded) : ""; $("makeWarn").classList.toggle("hide", !someMissing || stop);      // said once (W5)
   $("retStop").classList.toggle("hide", !stop);
-  if (stop) $("returnStop").textContent = `${GLW.count(ungraded, "answer")} ${ungraded === 1 ? "is" : "are"} not graded yet: ${waiting}. The usual path is to grade them first.`;
+  if (stop) $("returnStop").textContent = `Some answers are not graded yet: ${ungraded} of ${ungraded + gradedAnswers}.`;      // which, and who has them: the Grades line above
   $("make").classList.toggle("hide", stop); paintRet({ returnsReady: ready, somethingGraded: gradedAnswers > 0, allGraded: gradedAnswers > 0 && ungraded === 0 });     // nothing graded: nothing returned (R1, A18)     // grey until the list above is complete
   // returns made before: the learning-system box is offered for that grades.csv straight away
-  $("done").classList.add("hide");
+  $("done").classList.add("hide"); $("recordLine").classList.toggle("hide", !(await root.getFileHandle("record_of_use.html").then(() => true, () => false))); oneSolid(false);
   try { const ret = await root.getDirectoryHandle("return"), f = await (await ret.getFileHandle("grades.csv")).getFile();
     $("doneText").innerHTML = `The returns were made on ${new Date(f.lastModified).toLocaleString()}. If grades changed since, press <b>Make the returns</b> again first.`;
+    const fresh = !stop && lastGrade <= f.lastModified; $("doneHead").classList.toggle("hide", !fresh || ungraded > 0); if (fresh) paintRet({ made: true }); oneSolid(fresh);
     $("done").classList.remove("hide"); lmsOut(ret, await lastAgain(ret)); } catch (e) { /* not made yet */ }
 }
 
@@ -254,7 +259,7 @@ async function sentDraw(ret) {
   $("sentTick").onchange = async () => {
     if ($("sentTick").checked) { let lms = ""; try { lms = JSON.parse(localStorage.getItem("glt:" + exam.code) || "{}").tr || ""; } catch (e) {}
       try { const w = await (await ret.getFileHandle("sent_to_lms.json", { create: true })).createWritable();
-      await w.write(JSON.stringify({ gradeloop_sent: 1, at: new Date().toISOString(), lms: lms.replace(/\.py$/, "") }, null, 1)); await w.close(); log("ticked: grades and graded exams with the students"); GLW.saveFailed($("sentBox")); }
+      await w.write(JSON.stringify({ gradeloop_sent: 1, at: new Date().toISOString(), lms: lms.replace(/\.py$/, "") }, null, 1)); await w.close(); log("ticked: grades and graded exams with the students"); GLW.saveFailed($("sentBox")); await recordNow(); }
       catch (e) { log("NOT SAVED: " + e.message); await sentDraw(ret); return GLW.saveFailed($("sentBox"), "The tick was not saved", e, "tick it again"); } }
     else { try { await ret.removeEntry("sent_to_lms.json"); } catch (e) {} log("tick taken off"); }
     await sentDraw(ret); GLW.where({});
@@ -277,6 +282,8 @@ async function lmsOut(ret, again = null) {      // again: the folder of the stud
     write: async (name, bytes) => { await GLW.writeFile(at, name, bytes); log("written by the transformer: " + atName + name); if (/_grades_import\.csv$/.test(name)) whereSaved(at, atName); } });
 }
 
+// One solid button at a time (W11): Choose the export is solid only once the returns are made and none is out of date
+function oneSolid(on) { $("lmsOut").classList.toggle("wait", !on); $("make").classList.toggle("quiet", on); }
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "ret")
 const RTF = {};
 function paintRet(more = {}) { Object.assign(RTF, more); GLS.paint("ret", RTF); }
@@ -362,14 +369,15 @@ async function makeReturns() {
   if (some) { const mine = new Set(toReturn.map(x => x.sid)), k = people.map(r => mine.has(r.sid)); await GLW.writeFile(to, "grades.csv", lines.filter((l, i) => !i || k[i - 1]).join("\n") + "\n"); }
   await GLW.writeFile(ret, "grades.csv", lines.join("\n") + "\n");
   if (some) await GLW.writeFile(ret, "again.json", JSON.stringify({ gradeloop_again: 1, at: new Date().toISOString(), folder: to.name, students: toReturn.length }, null, 1) + "\n"); else await ret.removeEntry("again.json").catch(() => {});
-  $("prog").classList.add("hide"); $("done").classList.remove("hide");
+  $("prog").classList.add("hide"); $("done").classList.remove("hide"); $("doneHead").classList.remove("hide"); oneSolid(true);
   $("doneHead").textContent = PARTLY ? `${toReturn.length} returns made (partly graded)` : "Ready to return";
   $("doneText").innerHTML = `<span class="ok">One PDF per student</span>, named by student number and name, plus <code>grades.csv</code>: ${count.graded} graded, ${count.partial} partly graded, ${count.no_exam} ${isWork() ? "with no file handed in" : "with no exam"}.`; if (some) { ONLY = null; $("againLine").classList.add("hide"); } RETALL = false;
   log(`returns written: ${toReturn.length}; grades.csv rows ${people.length} (${count.graded} graded, ${count.partial} partial, ${count.no_exam} ${isWork() ? "not handed in" : "no exam"})`);
+  await recordNow();
   lmsOut(ret, some ? to : null);
 }
 </script>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

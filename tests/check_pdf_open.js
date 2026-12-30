@@ -48,7 +48,7 @@ if (typeof openPdf !== "function") openPdf = async () => null;
   check("2b openPdf passes isEvalSupported: false and its own wasmUrl, even when the caller asked otherwise",
     seen && seen.isEvalSupported === false && seen.wasmUrl === null, JSON.stringify(seen && { ...seen, data: "[bytes]" }));
   check("2c openPdf passes the caller's other options and gives the document", seen && seen.verbosity === 0 && seen.data instanceof Uint8Array && doc === "the document");
-  check("2d the browser gets it as GLW.openPdf, with GLW.closePdf, GLW.pdfjs and GLW.pdfWorkerFailed", /const API = \{ openPdf, closePdf, pdfjs, pdfWorkerFailed,/.test(ws) && /window\.GLW = API/.test(ws));
+  check("2d the browser gets it as GLW.openPdf, with GLW.closePdf, GLW.pdfjs and GLW.pdfWorkerFailed", /const API = \{ openFolder, openPdf, closePdf, pdfjs, pdfWorkerFailed,/.test(ws) && /window\.GLW = API/.test(ws));
   const destroys = files.filter(f => f !== "tests/check_pdf_open.js").flatMap(f => fs.readFileSync(path.join(ROOT, f), "utf8").split(/\r?\n/).map((l, i) => /\.destroy\(\)/.test(l.replace(/\/\/.*$/, "")) && !(f === "gl_workspace.js" && /async function closePdf/.test(l)) ? `${f}:${i + 1}` : null).filter(Boolean));
   check("2e every document is closed through GLW.closePdf (pdf.js 6 has no destroy() on a document)", destroys.length === 0, destroys.join(", "));
 

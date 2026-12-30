@@ -22,7 +22,7 @@ About 10 minutes, once. After that, starting GradeLoop is one double-click.
 
 **A window for commands (Mac and Linux only).** On a Mac, **Terminal** is a window where you paste a command and press Enter. You need Terminal only for the one-line checks below, and you can close Terminal afterwards. Nothing you paste there changes your files.
 
-**Copy and paste, do not type.** Every command below is in a grey box. On GitHub, each box has a copy button at the right; elsewhere, select the whole line and copy the line (Command+C on a Mac, Ctrl+C on Linux). Paste the line into Terminal with Command+V (Mac) or Ctrl+Shift+V (Linux), then press Enter.
+**Copy and paste, do not type.** Every command below is in a gray box. On GitHub, each box has a copy button at the right; elsewhere, select the whole line and copy the line (Command+C on a Mac, Ctrl+C on Linux). Paste the line into Terminal with Command+V (Mac) or Ctrl+Shift+V (Linux), then press Enter.
 
 ### 1. Get GradeLoop
 
@@ -85,7 +85,7 @@ On a Mac or Linux computer, GradeLoop needs Python 3.8 or later. Python only ser
 1. Open the GradeLoop folder and double-click `start_GradeLoop.cmd` (File Explorer may show the file as `start_GradeLoop`, of type "Windows Command Script").
 2. **The first time only,** a blue box may say "Windows protected your PC". Press **More info**, then **Run anyway**.
 3. A window opens (Windows PowerShell). The first time, the window downloads the libraries GradeLoop's pages run on (about 40 MB, a minute or two). Then your browser opens GradeLoop's first screen.
-4. **Leave that window open** while you grade; you may minimise the window. Closing the window stops GradeLoop.
+4. **Leave that window open** while you grade; you may minimize the window. Closing the window stops GradeLoop.
 5. If Windows asks whether to allow PowerShell on networks, press **Cancel**: GradeLoop talks only to your own computer.
 
 **macOS**

@@ -29,12 +29,12 @@ GradeLoop aims to work fully with a keyboard alone and with a screen reader. Its
 
 **Grade was heard again on 30 December 2026,** on GradeLoop 1.6.0 with NVDA, after a fix. Enter on a rubric button goes to the next answer and keeps the grade, in browse mode and in focus mode. The new score is read aloud. A number key gives a rubric item in focus mode, and "Clear this grade" takes the grade off.
 
-**To move between answers with a screen reader,** press Enter, or the right arrow key in focus mode. In browse mode the right arrow key reads the page, as it does everywhere in NVDA.
+**To move between answers.** With a screen reader, Enter on a rubric item that is not chosen gives it; on one that is chosen, Enter keeps it and goes to the next answer. To move without grading, use the right arrow key in focus mode. In browse mode the right arrow key reads the page, as it does everywhere in NVDA.
 
 Required fields were changed in 1.6.0, and have not been heard with a screen reader since. This pass was made by one person who does not use a screen reader every day. If you do, we would like to hear what you find.
 
 **Known limit.** Marking a figure on a scanned page needs a mouse or a touchpad.
 
-**Handwriting stays a picture.** A student's handwritten or photographed answer is shown as an image, labelled with its number.
+**Handwriting stays a picture.** A student's handwritten or photographed answer is shown as an image, labeled with its number.
 
 **To report a problem,** open an issue on GitHub and say which page and what happened. Please put no student information in it.

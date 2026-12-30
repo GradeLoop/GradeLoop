@@ -35,7 +35,7 @@ const check = (t, c, d) => { n++; if (c) ok++; console.log((c ? "PASS  " : "FAIL
     // the folder window answers with the next folder named in window.__pick (N1); private storage needs no permission
     await ctx.addInitScript(() => {
       window.__pick = [];
-      window.showDirectoryPicker = async () => { const nm = window.__pick.shift(); if (!nm) throw new DOMException("cancelled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(nm); };
+      window.showDirectoryPicker = async () => { const nm = window.__pick.shift(); if (!nm) throw new DOMException("canceled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(nm); };
       const H = globalThis.FileSystemHandle && FileSystemHandle.prototype;
       if (H) { H.queryPermission = async () => "granted"; H.requestPermission = async () => "granted"; }
     });

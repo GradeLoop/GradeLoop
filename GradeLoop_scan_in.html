@@ -30,16 +30,17 @@
 <section id="v1" data-gl-screen="scan">
   <h2 id="v1Head">Choose the assessment folder</h2>
   <p class="lead">Sort and match puts every scanned page back in its booklet, and matches each booklet to its student. <b>Put the class list and the scans in their folders, then press Start.</b></p>
-  <p class="muted" id="scanFrom">The assessment folder Print made: it holds the <code>exam</code> files. GradeLoop reads from it and writes everything it makes into it, nowhere else.</p>
   <div class="youdo" data-auto id="youdoInputs"><b>Before Sort and match,</b> in File Explorer: put the class list in the assessment folder's <code>classlist</code> folder, and the scanner's PDFs in its <code>scans</code> folder. The class list is either GradeLoop's own <code>classlist.csv</code> (columns <code>student_id</code>, <code>name</code>), or the gradebook export from your learning system (Canvas or another): GradeLoop then makes <code>classlist.csv</code> from it here.</div>
   <div id="wsBar"></div>
   <p class="muted hide" id="routeLine"></p>
   <div id="forExams" class="hide"><p><b>Sort and match is for exams. For an assignment, use Take in student files.</b></p><p><button type="button" id="toSubs">Take in student files</button></p></div>
   <ul class="check hide" id="checklist"></ul>
   <div id="lmsIn" class="hide"><h2>Make the class list from your learning system's export</h2>
-    <p class="muted">A transformer turns the export into GradeLoop's <code>classlist\classlist.csv</code>. It runs in this page: nothing is sent anywhere. The export stays as it is.</p><div id="lmsInBox"></div></div>
+    <div id="lmsInBox"></div>
+    <details><summary>How the class list is made</summary><p>A transformer turns the export into GradeLoop's <code>classlist\classlist.csv</code>. It runs in this page: nothing is sent anywhere. The export stays as it is.</p></details></div>
   <button id="start" class="hide">Start</button>
   <p id="err1" class="err"></p>
+  <details id="scanFrom"><summary>Which folder is this?</summary><p>The assessment folder Print made: it holds the <code>exam</code> files. GradeLoop reads from it and writes everything it makes into it, nowhere else.</p></details>
 </section>
 
 <section id="v2" class="hide" data-gl-screen="scan-calls">
@@ -51,7 +52,7 @@
 
 <section id="v3" class="hide" data-gl-screen="scan-run">
   <h2>Your calls</h2>
-  <p class="lead">GradeLoop could not decide these booklets alone. <b>Make a call for each one.</b></p>
+  <p class="lead">GradeLoop could not decide these booklets alone. <b>Choose the student for each one.</b></p>
   <p class="muted" id="callsIntro"></p>
   <div id="calls"></div>
 </section>
@@ -188,7 +189,7 @@ async function render(page, fx, fy, fw, fh) {
 
 // ---- 1 Start
 let root, examDir, scanFiles = [], examText, blankBytes, classText, exam;
-GLW.bar($("wsBar"), { accept: ["exam"], canChange: () => $("v1") && !$("v1").classList.contains("hide"), onOpen: openExam });
+GLW.bar($("wsBar"), { accept: ["exam"], onOpen: openExam });
 $("toSubs").onclick = () => { location.href = "GradeLoop_submissions.html"; };
 async function openExam(h) {
   $("err1").textContent = ""; root = h; $("v1Head").classList.add("hide");     // the folder is open: no "Choose the assessment folder" (A10a)
@@ -221,7 +222,7 @@ async function openExam(h) {
     window.EX = exObj;
     const s = JSON.parse(exObj.load_classlist(classText));
     if (s.refused) throw new Error(esc(s.refused));     // the reason in full; what it quotes from the list is text, never markup
-    item(true, "Class list", `${s.students} students; ${s.saved_line}` + (s.set_aside_rows ? `; ${s.set_aside_rows} rows set aside` : ""));
+    item(true, "Class list", `${GLW.count(s.students, "student")}; ${s.saved_line}` + (s.set_aside_rows ? `; ${s.set_aside_rows} rows set aside` : ""));
   } catch (e) { ready = false; item(false, "Class list", "<code>classlist\\classlist.csv</code>: " + (e.type ? esc(String(e.message).trim().split("\n").pop()) : e.message || String(e))); }     // e.type: an error of the Python engine, a traceback whose last line says what went wrong
   try {
     const sdir = await root.getDirectoryHandle("scans");
@@ -976,7 +977,7 @@ async function write() {
     .map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join("");
 }
 </script>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

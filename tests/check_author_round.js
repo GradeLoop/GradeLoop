@@ -77,12 +77,7 @@ const CASES = ["ar99_one", "ar99_two"];
     check("N2 the prompt says to number each question as the exam does", r.prompt.includes("Number each question as the exam numbers it"));
     check("N3 one assistant: step 0 says Open a new chat in Claude", /Open a new chat in Claude/.test(r.ar99_one.s0) && !/ChatGPT, Gemini, Copilot/.test(r.ar99_one.s0), r.ar99_one.s0.slice(0, 300));
     check("N3 two assistants: step 0 names the first", /Open a new chat in Claude/.test(r.ar99_two.s0));
-    check("N3 and N4 two assistants: the content check's second opinion names the other one, in the order's words",
-      /Check the content/.test(r.ar99_two.title) && (r.ar99_two.second || "").startsWith("Optional, a second opinion: ask a different chat assistant (Gemini) to compare your exam with the author file. It lists only the differences; nothing is rewritten.") && r.ar99_two.button,
-      `${r.ar99_two.title} | ${r.ar99_two.second}`);
-    check("N3 one assistant: a second, different assistant is recommended",
-      /Check the content/.test(r.ar99_one.title) && (r.ar99_one.second || "").startsWith("Optional, a second opinion: ask a different chat assistant to compare your exam with the author file. It lists only the differences; nothing is rewritten. Your check-in lists only Claude; a second, different assistant is recommended."),
-      `${r.ar99_one.title} | ${r.ar99_one.second}`);
+    check("N4 the content check offers no second opinion, with one assistant or two (E207)", [r.ar99_one, r.ar99_two].every(x => /Check the content/.test(x.title) && !x.second && !x.button), JSON.stringify([r.ar99_one, r.ar99_two].map(x => [x.title, x.second])));
     check("no page errors", errs.length === 0, errs.join(" | "));
   } catch (e) { check("the run", false, e && e.stack); }
   finally {

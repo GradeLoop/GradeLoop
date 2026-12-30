@@ -29,8 +29,8 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
     const p = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage(), errs = [];
     p.on("pageerror", e => errs.push(e.message));
     await p.route(u => !u.href.startsWith(B), r => r.abort());
-    // the colour of a field or button as GLW.need sets it: red ("need"), green ("isdone"), grey (aria-disabled), or plain
-    const colour = id => p.evaluate(id => { const el = document.getElementById(id); if (!el) return "missing";
+    // the color of a field or button as GLW.need sets it: red ("need"), green ("isdone"), grey (aria-disabled), or plain
+    const color = id => p.evaluate(id => { const el = document.getElementById(id); if (!el) return "missing";
       const t = /^(checkbox|radio)$/.test(el.type) ? (el.closest("label") || el) : el;
       return t.classList.contains("isdone") ? "green" : el.getAttribute("aria-disabled") === "true" ? "grey" : t.classList.contains("need") ? "red" : "plain"; }, id);
     // a paste or a tick: the value changes and the field's own event fires, as when a person does it
@@ -42,23 +42,23 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
     // L1: Print, Questions. Read the reply is grey until a reply is pasted, then red (the next thing to do)
     await open("GradeLoop_print.html");
     await p.evaluate(() => paintReq());                          // the page's own first paint, as when the Questions step opens
-    const before = await colour("qRead"); await put("qReply", "BEGIN QUESTION CHECK\n(an invented reply)"); const after = await colour("qRead");
+    const before = await color("qRead"); await put("qReply", "BEGIN QUESTION CHECK\n(an invented reply)"); const after = await color("qRead");
     check("L1 Print: pasting the reply turns Read the reply from grey to red", before === "grey" && after === "red", `${before} -> ${after}`);
-    await put("qReply", ""); const cleared = await colour("qRead");
+    await put("qReply", ""); const cleared = await color("qRead");
     check("L1 Print: emptying the reply box turns Read the reply grey again", cleared === "grey", cleared);
-    await put("aPasteText", "an invented reply"); const save = await colour("aPasteSave");
+    await put("aPasteText", "an invented reply"); const save = await color("aPasteSave");
     check("L1 Print, Author: pasting the chat's reply turns Save it red", save === "red", save);
 
     // L2: Grade, a rubric. The reply box is red while empty, green once it holds the reply
     await open("GradeLoop_grade.html");
     await p.evaluate(() => paintGrade());
-    const g0 = await colour("sReply"); await put("sReply", "@@SOLUTION invented @@END"); const g1 = await colour("sReply");
+    const g0 = await color("sReply"); await put("sReply", "@@SOLUTION invented @@END"); const g1 = await color("sReply");
     check("L2 Grade: the rubric's reply box (sReply) is red while empty and green once pasted into", g0 === "red" && g1 === "green", `${g0} -> ${g1}`);
 
     // L2: Return. The last tick is red until ticked, green once ticked
     await open("GradeLoop_return.html");
     await p.evaluate(() => paintRet());
-    const r0 = await colour("sentTick"); await put("sentTick", true); const r1 = await colour("sentTick");
+    const r0 = await color("sentTick"); await put("sentTick", true); const r1 = await color("sentTick");
     check("L2 Return: Done: the grades and the graded exams are with the students (sentTick) is red until ticked, green once ticked", r0 === "red" && r1 === "green", `${r0} -> ${r1}`);
     check("no page error", errs.length === 0, errs.slice(0, 3).join(" | "));
   } finally { await b.close(); srv.close(); }

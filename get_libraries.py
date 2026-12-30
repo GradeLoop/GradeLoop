@@ -5,7 +5,7 @@ GradeLoop's own files are under the MIT License (see LICENSE). The libraries
 the pages run on are not part of this repository: this script downloads each
 one, once, from the project's own official distribution, checks every file
 against the SHA-256 written in lib_sources.json, and saves it in lib/ together with that
-library's own licence text. After that GradeLoop runs with no network.
+library's own license text. After that GradeLoop runs with no network.
 Any file in lib/ that lib_sources.json does not list (an earlier release's
 library, after an update) is removed, and each one is named.
 
@@ -112,7 +112,7 @@ def unlisted():
 
 # The software bill of materials (ruling E114): lib_sources.json in a standard format, CycloneDX 1.5, for the tools that
 # institutions read such lists with. A name in lib_sources.json reads "pdf.js 6.5.438 (Apache 2.0)": the name, the version
-# (a licence text has none) and the licence. No time and no random number goes in, and the line ends are always LF, so
+# (a license text has none) and the license. No time and no random number goes in, and the line ends are always LF, so
 # the same list always gives the same bytes, on every system. tests/check_sbom.py checks it.
 SBOM = "sbom.cdx.json"
 NPM = re.compile(r"^https://registry\.npmjs\.org/((?:@[^/]+/)?[^/]+)/-/[^/]+-(\d[^/]*)\.tgz$")
@@ -121,13 +121,13 @@ NPM = re.compile(r"^https://registry\.npmjs\.org/((?:@[^/]+/)?[^/]+)/-/[^/]+-(\d
 def sbom_bytes():
     components = []
     for s in SOURCES:
-        what, licence = re.match(r"^(.*?) \((.*)\)$", s["name"]).groups()
+        what, license = re.match(r"^(.*?) \((.*)\)$", s["name"]).groups()
         named = re.match(r"^(.*?) (\d+(?:\.\d+)+)(?: .*)?$", what)
         c = {"type": "library", "name": named.group(1) if named else what}
         if named:
             c["version"] = named.group(2)
         c["description"] = s["name"]
-        c["licenses"] = [{"license": {"name": licence}}]
+        c["licenses"] = [{"license": {"name": license}}]
         npm = NPM.match(s["url"])
         if npm:
             c["purl"] = "pkg:npm/%s@%s" % (npm.group(1).replace("@", "%40"), npm.group(2))
@@ -149,7 +149,7 @@ def main():
     if a.sbom:
         with open(os.path.join(HERE, SBOM), "wb") as f:
             f.write(sbom_bytes())
-        print("written: %s, %d libraries and licence texts, %d files." % (SBOM, len(SOURCES), sum(len(s["files"]) for s in SOURCES)))
+        print("written: %s, %d libraries and license texts, %d files." % (SBOM, len(SOURCES), sum(len(s["files"]) for s in SOURCES)))
         return 0
 
     # 1 What is already in place and correct

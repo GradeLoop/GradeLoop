@@ -3,7 +3,7 @@
     python tests/check_privacy_sentence.py      (from the GradeLoop folder; Python 3.8 or later, nothing to install)
 
 Step: none; the check covers the documents and pages of every step.
-Invariants: the check changes no behaviour. The check keeps the one public statement of invariants 1, 2 and 3
+Invariants: the check changes no behavior. The check keeps the one public statement of invariants 1, 2 and 3
 (names and IDs stay on the computer; one cut-out answer per request with nothing identifying; answers screened
 for names first) in one wording, so that a reader in any place reads the same promise.
 

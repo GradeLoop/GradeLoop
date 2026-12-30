@@ -37,9 +37,9 @@ fig.patch.set_facecolor("white")
 ax.set_facecolor("white")
 
 xs = list(range(0, 301, 5))
-for p, colour in SCANNER_LINES:
+for p, color in SCANNER_LINES:
     ys = [minutes(x, p, SCANNER_RATE) / 60 for x in xs]
-    ax.plot(xs, ys, color=colour, linewidth=2, solid_capstyle="round")
+    ax.plot(xs, ys, color=color, linewidth=2, solid_capstyle="round")
     ax.text(303, ys[-1], f"{p} pages", color=INK, va="center", fontsize=9)
 
 cx = [x for x in xs if minutes(x, COPIER_PAGES, COPIER_RATE) / 60 <= 8]

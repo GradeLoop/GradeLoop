@@ -64,7 +64,7 @@ const CASE = "db99_exam";
     const toConfirm = async () => {
       await p.click("#choose");
       await until(() => !document.getElementById("vQ").classList.contains("hide") || !document.getElementById("v2").classList.contains("hide"));
-      if (!(await hidden("vQ"))) { await signOff(); await p.click("#qAgain");
+      if (!(await hidden("vQ"))) { await signOff(); await p.evaluate(() => { document.getElementById("qOther").open = true; }); await p.click("#qAgain");
         await until(() => document.getElementById("qProof").getAttribute("aria-disabled") !== "true"); await p.click("#qProof"); }
       await until(() => !document.getElementById("v2").classList.contains("hide"));
       await p.click("#toConfirm"); await until(() => !document.getElementById("v3").classList.contains("hide"));

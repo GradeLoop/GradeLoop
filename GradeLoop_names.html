@@ -17,7 +17,7 @@
 <body>
 <header class="top"><h1 class="word">GradeLoop Check for names</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
-<p class="gatelab">Gate 3: submission PII check</p>
+<p class="gatelab">Gate 3: before anyone grades, no answer shows a student's name, ID or email</p>
 
 <!-- 1 the grading folder -->
 <section id="v1" data-gl-screen="names-folder">
@@ -67,14 +67,14 @@
 <details id="more" data-gl-why><summary>Details</summary>
   <p>A student sometimes writes a name, a student ID or an email inside an answer. Before any answer goes to an AI provider (in AI assistance), <b>the AI on this computer</b>, a small model run by Ollama, looks at every cut-out answer and holds back any that shows one. Nothing leaves this computer, and nothing the model reads is written down: only what kind of thing it saw.</p>
   <p id="worksOn">It works on the <code>grading</code> folder that Sort and match made inside the assessment folder: the answers by booklet number only.</p>
-  <p id="namesWhy">It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus.</p>
+  <p id="namesWhy">It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your institution.</p>
   <p>It needs Ollama, with the model <code id="localModel"></code>, installed on this computer (<a href="help.html#check-for-names" target="_blank" rel="noopener">Help</a>). On a computer with an NVIDIA graphics card it takes about a second an answer; on a laptop without one, about 40 seconds.</p>
   <p>It starts by itself once the blank boxes are confirmed.</p>
   <p id="againRow"><button type="button" class="small quiet" id="checkAgain">Check every answer again (rarely needed)</button></p>
   <h3>Log</h3>
   <div id="log"></div>
 </details>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 
 <script src="gl_workspace.js"></script>
 <script src="gl_record_of_use.js"></script>
@@ -107,7 +107,7 @@ const aiDir = () => root.getDirectoryHandle("ai", { create: true });
 async function saveAI(i) { AI[i].updated = new Date().toISOString(); await writeFile(await aiDir(), qid(i) + ".json", JSON.stringify(AI[i], null, 1)); }
 
 // ---------------------------------------------------------------- the grading folder
-GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => !localRun, onOpen: openFolder });
+GLW.bar($("wsBar"), { accept: ["exam", "grading"], onOpen: openFolder });
 // data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
 async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
 async function openFolderNow(h, kind) {
@@ -151,7 +151,7 @@ function estimate(el = $("namesEstimate")) {
   const todo = []; for (const b of aiUnits()) for (const ex of exams) if (inScope(b.i, ex)) { const a = AI[b.i].answers[ex] || {}; if (!(a.local && a.local.model === LOCAL_MODEL && okd(b.i, ex)) && !a.cleared) todo.push(1); }
   const N = todo.length, M = blankSet().size, C = counts();
   if (!N && C.done && el.id === "namesEstimate") { el.textContent = `${GLW.count(C.tot, "answer")} checked${M ? `; ${GLW.count(M, "blank box", "blank boxes")} skipped` : ""}.`; return N; }      // finished: nothing left to estimate (N7)
-  el.textContent = `Answers to check: ${N} (${GLW.count(exams.length, noun())}, ${GLW.count(aiUnits().length, "answer")} each), ${M} blank box${M === 1 ? "" : "es"} skipped; about ${dur(N * PER_ANSWER())} on this computer`;
+  el.textContent = `Answers to check: ${N} (${GLW.count(exams.length, noun())}, ${GLW.count(aiUnits().length, "answer")} each)${el.id === "blankEstimate" || !M ? "" : `, ${GLW.count(M, "blank box", "blank boxes")} skipped`}; about ${dur(N * PER_ANSWER())} on this computer`;
   return N;
 }
 // the one count of the page, its bar, its lines and Where am I? (N5). AGAIN: the answers a second check has not come to yet

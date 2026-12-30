@@ -93,7 +93,7 @@ function examFolder(name, c, { signed = false } = {}) {
     && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board"/.test(checkin) && fs.readdirSync(ROOT).filter(f => /\.html$/.test(f)).every(f => !/<svg viewBox="-150 -44 1110 464"/.test(read(f))));
   check("A2 the loop's steps carry the table's names, Check-in first, the same on every page", JSON.stringify(pts(L1).map(x => x.name)) === JSON.stringify(TABLE), pts(L1).map(x => x.name).join(", "));
   check("A3 the Check-in point: on the loop before Typeset, opening the check-in on the board; the next step before signing, done after",
-    pts(L1)[0].id === "checkin" && pts(L1)[1].id === "author" && /<g class="st next" id="lp-checkin"[^>]*><a href="GradeLoop_checkin\.html">/.test(L0)
+    pts(L1)[0].id === "checkin" && pts(L1)[1].id === "author" && /<g class="st next" id="lp-checkin"[^>]*><g class="lk" data-lp="GradeLoop_checkin\.html">/.test(L0)
     && pts(L1)[0].cls.includes("done") && pts(L0)[0].cls.includes("next")
     && S1.items.find(x => x.id === "checkin").done === true && S0.items.find(x => x.id === "checkin").done === false && !(await W.examStatus(new Dir("DEMO101_Quiz_FQ2026"))).items.some(x => x.id === "checkin"));
   // the coordinator's fixes of 15:30 (3 and 5): the name in the loop's middle, and its "You are here"
@@ -110,14 +110,14 @@ function examFolder(name, c, { signed = false } = {}) {
   // ------------------------------------------------------------------ 3. The door (index.html)
   const doorPage = read("index.html");
   const visible = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const DOOR_WORDS = ["Working on this computer: nothing sent", "Help", "Exams and assignments, graded on your own computer.", "All you need to start is your exam: a PDF, a Word file, or photos of a handwritten draft.", "GradeLoop keeps its own copy of each assessment in an assessment folder, inside GradeLoop's working folder.",
+  const DOOR_WORDS = ["Working on this computer: nothing sent", "Help", "Exams and assignments, graded on your own computer.", "Have these ready", "GradeLoop asks for each in turn. It begins with the folder that holds all your exams and assignments.", "GradeLoop keeps its own copy of each assessment in an assessment folder, inside GradeLoop's working folder.",
     "Do you already have GradeLoop's working folder?", "Yes: open it", "No: help me make one",
     "A window opens at Documents. Press New folder, name it, for example GradeLoop working folder, then press Select Folder.",
     "Your browser (Chrome or Edge) asks to let GradeLoop see that folder. Press Allow. GradeLoop reads and writes only inside it.", "What GradeLoop does"];
   check("D1 the door: its header, both buttons and their lines, as written; What GradeLoop does closed, with what About said, Help in a new tab, and no link to About (addendum 6, D1)",
     DOOR_WORDS.every(w => visible(doorPage).includes(w)) && /<details><summary>What GradeLoop does<\/summary>/.test(doorPage) && !/about\.html/.test(doorPage.replace(/<!--[\s\S]*?-->/g, ""))
     && visible(doorPage).includes("Students write on paper.") && /More in <a href="help\.html" target="_blank" rel="noopener">Help<\/a>/.test(doorPage)
-    && (doorPage.match(/<li>/g) || []).length === 3 && !visible(doorPage).includes("Welcome to GradeLoop."), DOOR_WORDS.filter(w => !visible(doorPage).includes(w)).join(" | "));
+    && (doorPage.match(/<li>/g) || []).length === 6 && !visible(doorPage).includes("Welcome to GradeLoop."), DOOR_WORDS.filter(w => !visible(doorPage).includes(w)).join(" | "));
   const progDir = new Dir("GradeLoop-1.1").put("gl_workspace.js", "").put("start_GradeLoop.cmd", "").put("index.html", "");
   const withAuthor = new Dir("DEMO101_Final"); withAuthor.dir("author");
   const R = async d => W.examsFolderRefusal(d);
@@ -162,7 +162,7 @@ function examFolder(name, c, { signed = false } = {}) {
     && /<button class="quiet" id="bFormat">Only format an exam<\/button>/.test(checkin) && /\$\("bChangeParent"\)\.onclick = async \(\) => \{\n  \$\("changeRefuse"\)\.textContent = "";\n  const r = await GLW\.openExamsFolder\(\{ pick:/.test(checkin)
     && /<button class="small quiet" data-exam="\$\{i\}" aria-label="\$\{esc\(openWho\(x\)\)\}">Open<\/button>/.test(checkin) && /\$\{esc\(x\.next\)\}/.test(checkin));
   check("Y5 no Project bar on the door or any check-in page", JSON.stringify(W.NO_PROJECT) === '["index.html","GradeLoop_checkin.html"]'
-    && /if \(NO_PROJECT\.includes\(location\.pathname\.split\("\/"\)\.pop\(\) \|\| "index\.html"\)\) return null;/.test(read("gl_workspace.js")));
+    && /if \(!box && NO_PROJECT\.includes\(location\.pathname\.split\("\/"\)\.pop\(\) \|\| "index\.html"\)\) return null;/.test(read("gl_workspace.js")));
 
   // ------------------------------------------------------------------ 5. The services: "How can GradeLoop help with your exam?"
   const TICK_WORDS = [["Format exam for printing", "Your draft becomes GradeLoop's exam pages; you check every question."], ["Print booklets", "One booklet per student, with QR codes."],
@@ -214,7 +214,7 @@ function examFolder(name, c, { signed = false } = {}) {
   check("B3 Continue: <step name> hands this exam to the step page and opens it; at Submission it goes on to Take in",
     B1.continueName === "Hand out" && B1.page === "GradeLoop_print.html" && Bday.hereName === "Submission" && Bday.continueName === "Take in" && Bday.page === "GradeLoop_scan_in.html"
     && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(checkin) && /`Continue: \$\{B\.continueName\}`/.test(checkin)
-    && checkin.includes("Opens on this exam. Nothing to choose.") && /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\);/.test(checkin));
+    && !checkin.includes("Opens on this exam. Nothing to choose.") && /async function rememberExamFolder\(h\) \{ await GLW\.DB\.set\("exam-folder", h\);/.test(checkin));
   check("B4 AI assistance comes before Grade when it is on the path; Return after Grade; every step done ends the path",
     Brd.hereName === "AI assistance" && Brd.page === "GradeLoop_reader.html" && Bdone.here === "done" && Bdone.continueTo === null
     && C.board(filled(c => c.services.ai_grading = false), mkS("names")).hereName === "Grade");
@@ -304,7 +304,7 @@ function examFolder(name, c, { signed = false } = {}) {
     C.examChoice(TW[0]) === "DEMO 101 Engineering 6 Final Examination, Winter 2020 (Engineering6_FinalExamination_WQ2020_4)"
     && /earlier\.map\(\(x, i\) => `<option value="\$\{i\}">\$\{esc\(GLC\.examChoice\(x\)\)\}<\/option>`\)/.test(checkin));
   const boardSec = checkin.slice(checkin.indexOf('<section id="v-board"'), checkin.indexOf("</section>", checkin.indexOf('<section id="v-board"')));
-  const order = ['id="boardTitle"', 'id="boardPath"', 'id="boardHere"', 'id="bdNeeds"', 'id="bContinue"', 'id="contLine"', '<details id="contract">', 'id="bToChange"'].map(t => boardSec.indexOf(t));
+  const order = ['id="boardTitle"', 'id="boardPath"', 'id="boardHere"', 'id="bdNeeds"', 'id="bContinue"', '<details id="contract">', 'id="bToChange"'].map(t => boardSec.indexOf(t));
   const beforeNeeds = boardSec.slice(0, boardSec.indexOf('id="bdNeeds"'));
   check("K3 the board, top to bottom: heading, path, You are here, the step's needs (plain, no box), Continue, its line, the agreement box, then the two links, smaller",
     order.every((x, i) => x >= 0 && (!i || x > order[i - 1])) && (beforeNeeds.match(/<details/g) || []).length === (beforeNeeds.match(/<\/details>/g) || []).length
@@ -312,14 +312,14 @@ function examFolder(name, c, { signed = false } = {}) {
   check("K4 Hand out's needs line, as written", W.STEP.author.needs === "GradeLoop lays out your prepared exam with an answer box for every answer; you check the questions and approve the print file.");
   check("K5 the header of the door and the check-in: the label \"Working on this computer: nothing sent\" beside Help, in place of the old line (E186); the door's two grey lines one size",
     [doorPage, checkin].every(h => /<span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent<\/span><a href="help\.html" target="_blank" rel="noopener">Help<\/a><\/span><\/header>/.test(h))
-    && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 4);     // phase 2b: "All you need to start is your exam" first (ruling of 21:03)
+    && /\.door p\.muted\{font-size:15px;margin:6px 0 0\}/.test(doorPage) && (doorPage.match(/<p class="muted">/g) || []).length === 3);     // what to have ready stands above the question, as a list (E190)
 
   // ------------------------------------------------------------------ the door with the loop (work order of 19:25, design's Amendment to section 1)
   const at = t => doorPage.indexOf(t);
-  const ord = ['<header class="top">', "<h1>Exams and assignments, graded on your own computer.</h1>", '<figure class="loop"', "<h2>Do you already have GradeLoop's working folder?</h2>",
-    'id="bYes"', 'id="bNo"', '<p class="err" id="refuse"', '<p class="muted">All you need to start is your exam', '<p class="muted">GradeLoop keeps its own copy of each assessment in an assessment folder', '<p class="muted">A window opens at Documents',
+  const ord = ['<header class="top">', "<h1>Exams and assignments, graded on your own computer.</h1>", '<figure class="loop"', "<h2>Have these ready</h2>", "<h2>Do you already have GradeLoop's working folder?</h2>",
+    'id="bYes"', 'id="bNo"', '<p class="err" id="refuse"', '<p class="muted">GradeLoop keeps its own copy of each assessment in an assessment folder', '<p class="muted">A window opens at Documents',
     '<p class="muted">Your browser (Chrome or Edge)', "<details><summary>What GradeLoop does</summary>"].map(at);
-  check("L1 the door, top to bottom: header, headline, the loop, the question and both buttons, the grey lines (the first: all you need to start is your exam; then GradeLoop's working folder), What GradeLoop does",
+  check("L1 the door, top to bottom: header, headline, the loop, what to have ready (E190), the question and both buttons, the grey lines, What GradeLoop does",
     ord.every((x, i) => x >= 0 && (!i || x > ord[i - 1])), ord.join(","));
   const dsvg = W.loopSVG({ mode: "door" });
   check("L2 the door's loop is the one loop (GLW.drawLoop, addendum 5, C3; tests/door_loop.js retired): the eight points and the Check-in point; no link inside it, no key",

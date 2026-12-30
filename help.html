@@ -38,7 +38,7 @@ li{margin:4px 0}
 <div id="contents"><b>Contents</b><button type="button" id="navBtn" aria-expanded="false" aria-controls="nav">Contents</button><nav id="nav" aria-label="Contents"></nav></div>
 <div id="doc">Loading the help.</div>
 </div>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 <script>
 // The help is HELP.md, in the GradeLoop folder: one text for this page and for GitHub. A small reader turns its
 // headings, paragraphs, lists (one inside another), tables, quotes, blocks of code, links, bold, italics and code into this
@@ -50,6 +50,7 @@ const DOCS = { "HELP.md": "GradeLoop help", "GRADESCOPE.md": "Grading in Gradesc
   "prompts/stage1/GRADELOOP_INPUT_SPEC_v0.7.md": "GradeLoop's input format",
   "prompts/stage1/PASTE_THIS_MESSAGE.md": "The message to paste, with GradeLoop's input format",
   "prompts/stage1/GRADELOOP_PROMPT_A_EXAM_v0.17.md": "Prompt A: the exam prompt",
+  "prompts/stage1/GRADELOOP_PROMPT_A_ASSIGNMENT_v0.18.md": "Prompt A: the assignment prompt",
   "prompts/stage1/GRADELOOP_PROMPT_B_FIGURE_v0.16.md": "Prompt B: the figure prompt",
   "prompts/stage1/GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.16.md": "Prompt C: the solutions-from-PDF prompt",
   "prompts/stage1/GRADELOOP_PROMPT_D_SOLUTIONS_v0.16.md": "Prompt D: the solve prompt",
@@ -132,6 +133,7 @@ if (DOC !== "HELP.md") document.querySelector("header .links").insertAdjacentHTM
 fetch(DOC, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(); return r.text(); }).then(render)
   .catch(() => { document.getElementById("doc").textContent = ""; document.getElementById("err").textContent = "The help could not be read: GradeLoop is not running. Start it again, or read " + DOC + " in the GradeLoop folder."; });
 </script>
+<script src="gl_record_of_use.js"></script>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body></html>

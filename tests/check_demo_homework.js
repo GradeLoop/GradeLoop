@@ -39,7 +39,7 @@ const maker = f => cp.spawnSync(python[0], [...python[1], path.join(ROOT, "tools
       && pics.length === 4 && pics.every(([d, n]) => get(d, n).includes("drawn by a program") && man.includes(n)), [ids.map(m => m[1]), pics]);
 
     const ctx = await b.newContext({ viewport: { width: 1400, height: 900 } }); await ctx.addInitScript(() => { window.__pick = [];
-      window.showDirectoryPicker = async () => { const n = window.__pick.shift(); if (!n) throw new DOMException("cancelled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(n); };
+      window.showDirectoryPicker = async () => { const n = window.__pick.shift(); if (!n) throw new DOMException("canceled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(n); };
       FileSystemHandle.prototype.queryPermission = async () => "granted"; FileSystemHandle.prototype.requestPermission = async () => "granted"; });
     const p = await ctx.newPage(), errs = [], outside = [], asked = []; let named = null; p.setDefaultTimeout(15000); p.on("pageerror", e => errs.push(e.message)); p.on("dialog", d => d.accept().catch(() => {}));
     await p.route(u => !u.href.startsWith(B) && !/^(blob|data):/.test(u.href), async r => { const u = r.request().url(), json = o => r.fulfill({ contentType: "application/json", body: J(o) });

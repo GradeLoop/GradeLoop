@@ -138,8 +138,8 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     check("G1a the blank-box page (names-blank) lists exactly the blank boxes of the AI units, by booklet/unit; its words as the interface gives them",
       blankShown && JSON.stringify(bx) === JSON.stringify(["991/Q1", "992/Q2"]) && words.head === "2 answer boxes look blank" && words.look === "Look them over" && words.go === "Go ahead without looking"
       && words.line === "GradeLoop skips these: they are not checked for names and never sent to an AI provider. When in doubt, it counts a box as written.", JSON.stringify({ bx, words }));
-    check("G2a the estimate before starting, from the real count: answers to check (exams, answers each), the blank boxes skipped",
-      /^Answers to check: 10 \(4 exams, 3 answers each\), 2 blank boxes skipped; about .+ on this computer$/.test(words.est), words.est);
+    check("G2a the estimate before starting, from the real count: answers to check (exams, answers each); the blank boxes are said once, above it",
+      /^Answers to check: 10 \(4 exams, 3 answers each\); about .+ on this computer$/.test(words.est), words.est);
     await p.click("#blankLook");
     const started = await until(() => document.getElementById("namesProgress").hasAttribute("data-total"), null, 20000);
     const done = await until(() => /^Checked \d+ of \d+ answers/.test(document.getElementById("localMsg").textContent), null, 120000);
@@ -161,7 +161,7 @@ const NAMES = ["Q1", "Q2", "Q3", "Q4"];
     const g2w = await p.evaluate(() => ({ why: document.getElementById("namesWhy").textContent, prog: document.getElementById("namesProgress").textContent, est: document.getElementById("namesEstimate").textContent, again: document.getElementById("checkAgain").textContent,
       inDetails: !!document.getElementById("checkAgain").closest("details[data-gl-why]"), ollama: !document.getElementById("ollamaNeed").classList.contains("hide") }));
     check("G2c the words: the precaution line, the finished line in place of the progress line (N7), Check every answer again (rarely needed) under Details; the Ollama line not shown",
-      g2w.why === "It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus." && g2w.prog === "" && /^\d+ answers checked; 2 blank boxes skipped\.$/.test(g2w.est)
+      g2w.why === "It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your institution." && g2w.prog === "" && /^\d+ answers checked; 2 blank boxes skipped\.$/.test(g2w.est)
       && g2w.again === "Check every answer again (rarely needed)" && g2w.inDetails && !g2w.ollama, JSON.stringify(g2w));
     // ---------------------------------------------------------------- AI assistance before any rubric: G14, G7 (A2), G3a
     await open("GradeLoop_reader.html"); await openCase();

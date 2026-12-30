@@ -44,13 +44,13 @@ function check(name, ok, detail) { results.push({ ok: !!ok }); console.log(`${ok
           if (a.x0 < vb.x || a.y0 < vb.y || a.x1 > vb.x + vb.width || a.y1 > vb.y + vb.height) outside.push(a.t);
           for (let j = i + 1; j < boxes.length; j++) { const c = boxes[j]; if (a.x0 < c.x1 - 1 && c.x0 < a.x1 - 1 && a.y0 < c.y1 - 1 && c.y0 < a.y1 - 1) over.push(`${a.t} / ${c.t}`); } }
         const fb = fig.getBoundingClientRect(), mid = document.body.getBoundingClientRect();
-        const centred = o.mode !== "step" || Math.abs((fb.left + fb.right) / 2 - (mid.left + mid.right) / 2) < 2;
+        const centered = o.mode !== "step" || Math.abs((fb.left + fb.right) / 2 - (mid.left + mid.right) / 2) < 2;
         const noCentre = o.mode !== "step" || !fo;
-        fig.remove(); return { name, n: boxes.length, over, outside, centred, noCentre, width: Math.round(fb.width) };
+        fig.remove(); return { name, n: boxes.length, over, outside, centered, noCentre, width: Math.round(fb.width) };
       });
     });
-    for (const c of cases) check(`E6 ${c.name}: ${c.n} texts, none overlapping, none outside the drawing${c.name.startsWith("step") ? "; centred, no centre text" : ""}`,
-      c.n > 0 && !c.over.length && !c.outside.length && c.centred && c.noCentre, JSON.stringify({ over: c.over, outside: c.outside, centred: c.centred, noCentre: c.noCentre, width: c.width }));
+    for (const c of cases) check(`E6 ${c.name}: ${c.n} texts, none overlapping, none outside the drawing${c.name.startsWith("step") ? "; centered, no center text" : ""}`,
+      c.n > 0 && !c.over.length && !c.outside.length && c.centered && c.noCentre, JSON.stringify({ over: c.over, outside: c.outside, centered: c.centered, noCentre: c.noCentre, width: c.width }));
     // E7b: the notes of hidden fields, on every step page
     for (const f of ["GradeLoop_print.html", "GradeLoop_scan_in.html", "GradeLoop_match.html", "GradeLoop_names.html", "GradeLoop_reader.html", "GradeLoop_grade.html", "GradeLoop_return.html"]) {
       await p.goto(`http://127.0.0.1:${PORT}/${f}?noauto=1`); await p.waitForTimeout(600);

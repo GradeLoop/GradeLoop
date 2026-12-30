@@ -103,7 +103,7 @@
   ]
  },
  {
-  "name": "fontkit licence text (MIT; the package does not carry it, so it is taken from the upstream fontkit project)",
+  "name": "fontkit license text (MIT; the package does not carry it, so it is taken from the upstream fontkit project)",
   "url": "https://raw.githubusercontent.com/foliojs/fontkit/d65a577ea30bfce9ce84dc8045860b2abbc1968b/LICENSE",
   "files": [
    {
@@ -251,7 +251,7 @@
   ]
  },
  {
-  "name": "qrcode-generator licence text (MIT)",
+  "name": "qrcode-generator license text (MIT)",
   "url": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/517b9e6c3882f3ad28e4f776bbf1e1495869dc4c/LICENSE",
   "files": [
    {
@@ -330,7 +330,7 @@
   ]
  },
  {
-  "name": "Pyodide licence text (MPL 2.0)",
+  "name": "Pyodide license text (MPL 2.0)",
   "url": "https://raw.githubusercontent.com/pyodide/pyodide/0.27.5/LICENSE",
   "files": [
    {
@@ -352,7 +352,7 @@
   ]
  },
  {
-  "name": "opencv-python 4.10.0.84 for Pyodide (MIT packaging; OpenCV Apache 2.0; components under their own licences)",
+  "name": "opencv-python 4.10.0.84 for Pyodide (MIT packaging; OpenCV Apache 2.0; components under their own licenses)",
   "url": "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/opencv_python-4.10.0.84-cp312-cp312-pyodide_2024_0_wasm32.whl",
   "files": [
    {

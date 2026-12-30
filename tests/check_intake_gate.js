@@ -119,11 +119,11 @@ run("RS2 a reference sheet named and not in the folder: the stop reference-sheet
 run("RS3 two reference sheets named: the stop reference-sheet-many, telling the instructor to combine them into one PDF", f => { withRef(f, "[REFERENCE SHEET: a.pdf]\n[REFERENCE SHEET: b.pdf]"); f["a.pdf"] = PDF0; f["b.pdf"] = PDF0; },
   "stop:reference-sheet-many", r => /combine the sheets into one PDF/.test(r.findings[0].text));
 run("RS4 a PDF the exam does not name: reported as file-unused, no stop", f => { f["old_sheet.pdf"] = PDF0; }, "report:file-unused", r => r.ok && r.findings[0].files[0] === "old_sheet.pdf");
-{ const f = folder(); withRef(f, "A table of resistor colours.\n\n[FIGURE Q5_1: the colour table]\n\nhanded out separately: a calculator rule sheet\n\n[REFERENCE SHEET: formula_sheet.pdf]");
+{ const f = folder(); withRef(f, "A table of resistor colors.\n\n[FIGURE Q5_1: the color table]\n\nhanded out separately: a calculator rule sheet\n\n[REFERENCE SHEET: formula_sheet.pdf]");
   f["formula_sheet.pdf"] = PDF0; f["figures/Q5_1.png"] = PNG;
   const g = GLI.gate(f), t = GLI.authorInput({ labels: "generic", units: GLI.unitsFrom(g, {}).map(u => ({ ...u, form: u.form || "written" })) }, g, {}, 2);
   check("RS5 the author input carries the reference text and its figure Q5_1 under \"## Reference material\", without the handed-out line or the sheet's own line, then \"## Reference sheets\" with pages 1-2 and the file (section 3.1.1)",
-    g.ok && /## Reference material \(optional\)\n\nA table of resistor colours\.\n\n!\[\]\(figures\/Q5_1\.png\)\n\n## Reference sheets \(optional\)\n\npages: 1-2\nfile: formula_sheet\.pdf\n/.test(t) && !/handed out separately|REFERENCE SHEET/.test(t), t.slice(t.indexOf("## Reference"))); }
+    g.ok && /## Reference material \(optional\)\n\nA table of resistor colors\.\n\n!\[\]\(figures\/Q5_1\.png\)\n\n## Reference sheets \(optional\)\n\npages: 1-2\nfile: formula_sheet\.pdf\n/.test(t) && !/handed out separately|REFERENCE SHEET/.test(t), t.slice(t.indexOf("## Reference"))); }
 // E170: from a unit's words only the points phrase read as its points comes off; the instructor's own split stays (27 December 2026)
 { const split = (from, to) => { const f = folder(); f["ZZ999_exam.md"] = f["ZZ999_exam.md"].replace(from, () => to); const g = GLI.gate(f); return [g, GLI.authorInput({ labels: "generic", units: GLI.unitsFrom(g, {}).map(u => ({ ...u, form: u.form || "written" })) }, g, {}, 2)]; };
   const [g1, t1] = split("**(a)** (4 points) Find its power.", "**(a)** (4 points) Find its power (1 point) and its energy in an hour (3 points).");

@@ -403,7 +403,7 @@
   // The one state of a page (the Certifier's T22b; design v2, rule 6): its reds, whether Next is available, and, for
   // every element that can be red, "red", "green" or "none". Green means an action this page asks for now is done;
   // "none" means nothing asks for it yet (an empty Assessment folder box before a file is chosen is neither red nor green).
-  // The page takes every colour and Next from this one object, and from nothing else.
+  // The page takes every color and Next from this one object, and from nothing else.
   function pageState(c, page, ui = {}) {
     const R = reds(c, page, ui), red = new Set(R.map(r => r.key));
     const asks = new Set(REQUIRED.filter(([p, pg, , applies]) => pageOf(page).includes(pg) && applies(c)).map(([p]) => p));
@@ -458,7 +458,7 @@
     [/\bABSK[A-Za-z0-9+/=]{20,}/, "an Amazon Bedrock API key"],
     [/\bsk-[A-Za-z0-9_-]{20,}/, "an API key"],
   ];
-  // No catch-all for long strings: it refused GradeLoop's own folder names (D3). A key is recognised by the known
+  // No catch-all for long strings: it refused GradeLoop's own folder names (D3). A key is recognized by the known
   // formats above and by a field named as a key (KEY_NAMES).
   const KEY_NAMES = /^(api_?key|key|secret|token|password|aws_secret_access_key|authorization)$/i;
   const PATH_FIELDS = new Set(["exam.file", "exam.folder_name", "grading.gradescope.upload_folder", "started_from.exam_folder"]);

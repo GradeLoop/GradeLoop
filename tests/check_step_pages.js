@@ -50,12 +50,12 @@ const ownStyles = html => [...html.matchAll(/<script\b[\s\S]*?<\/script>|<style>
   GLW.need(b, "isdone"); const green = b.has("isdone") && !b.has("need");
   const r = el("BUTTON"); r.disabled = true; GLW.need(r, "isdone"); const keeps = r.disabled && r.has("isdone");
   const lab = el("LABEL"), tick = el("INPUT", "checkbox"); tick.closest = () => lab; GLW.need(tick, "need"); const onLabel = lab.has("need") && !tick.has("need");
-  check("H3 GLW.need: grey keeps the button pressable and holds its reason; red and green set .need and .isdone; a green button may stay disabled (Registered); a tick is coloured on its label",
+  check("H3 GLW.need: grey keeps the button pressable and holds its reason; red and green set .need and .isdone; a green button may stay disabled (Registered); a tick is colored on its label",
     grey && red && green && keeps && onLabel, JSON.stringify({ grey, red, green, keeps, onLabel }));
   const ws = read("gl_workspace.js");
   check("H4 a grey button, pressed, says why in one line, brings the first red field into view (E94) and does nothing else (one listener, before the page's own)",
-    /document\.addEventListener\("click", e => \{\s*const b = e\.target && e\.target\.closest \? e\.target\.closest\('\[aria-disabled="true"\]'\) : null; if \(!b\) return;\s*e\.preventDefault\(\); e\.stopImmediatePropagation\(\); whyShow\(b\);\s*(?:\/\/[^\n]*\n\s*)+const red = pageRed\([^\n]*\n[^\n]*missingSay\(first\);[^\n]*\n\s*\}, true\);/.test(ws));
-  check("H5 the check-in colours its fields and buttons with GLW.need", /GLW\.need\(el, k === "red" \? "need" : k === "green" \? "isdone" : ""\)/.test(read("GradeLoop_checkin.html")));
+    /document\.addEventListener\("click", e => \{\s*const b = e\.target && e\.target\.closest \? e\.target\.closest\('\[aria-disabled="true"\]'\) : null; if \(!b\) return;\s*e\.preventDefault\(\); e\.stopImmediatePropagation\(\); asked = b; whyShow\(b\);\s*(?:\/\/[^\n]*\n\s*)+const red = pageRed\([^\n]*\n[^\n]*missingSay\(first\);[^\n]*\n\s*\}, true\);/.test(ws));
+  check("H5 the check-in colors its fields and buttons with GLW.need", /GLW\.need\(el, k === "red" \? "need" : k === "green" \? "isdone" : ""\)/.test(read("GradeLoop_checkin.html")));
 }
 
 // ------------------------------------------------------------------ 3 every required action red until done, then green
@@ -68,7 +68,7 @@ const LATER = new Set();
   const loads = Object.entries(GLS.PAGES).filter(([, f]) => { const h = read(f), at = order.map(x => h.indexOf(`<script src="${x}"></script>`)); return !(at.every(x => x > 0) && at.every((x, i) => !i || x > at[i - 1])); });
   check("R1 every step page loads gl_workspace.js, gl_record_of_use.js, gl_checkin.js and gl_steps.js, in that order", !loads.length, loads.map(([p]) => p).join(", "));
   const unpainted = Object.keys(GLS.PAGES).filter(pg => !new RegExp(`GLS\\.(paint|paintRow)\\("${pg}"`).test(src[pg]));
-  check("R2 every step page colours its required actions through GLS.paint (and GLW.need)", !unpainted.length, unpainted.join(", "));
+  check("R2 every step page colors its required actions through GLS.paint (and GLW.need)", !unpainted.length, unpainted.join(", "));
   // the walk: each red element of each page, before, possible, done
   const bad = [];
   // G2: a row with a part is plain until started, orange while started, green when finished; never red
@@ -80,7 +80,7 @@ const LATER = new Set();
     for (const f of r.ready) { const part = GLS.state(r.page, r.id, { ...ready, [f]: false }); if (part.state !== "grey") bad.push(`${r.page} ${r.id} without ${f}`); }
   }
   check("R3 the walk: every required action is grey with its reason until possible, red when possible, green when done; every red field red until done, then green", !bad.length, bad.join(", "));
-  // every element is on its page, and the page states each fact its colour depends on
+  // every element is on its page, and the page states each fact its color depends on
   const missing = [], facts = [];
   for (const r of GLS.INVENTORY.filter(x => !LATER.has(x.page + " " + x.id))) {
     const inTf = ["lmsGo", "transformer"].includes(r.id), h = inTf ? tf : src[r.page];
@@ -89,7 +89,7 @@ const LATER = new Set();
     if (r.kind === "action" && r.id !== "lmsGo" && r.id !== "stepNext") for (const f of [...r.ready, r.done]) if (!new RegExp(`\\b${f}\\b`).test(h)) facts.push(`${r.page} ${r.id}: ${f}`);
   }
   check("R4 every element in the table is on its page", !missing.length, missing.join(", "));
-  check("R5 every page states the facts its actions are coloured from", !facts.length, facts.join("; "));
+  check("R5 every page states the facts its actions are colored from", !facts.length, facts.join("; "));
   // no button does nothing silently: no step page disables a button; a grey button says why (GLW.need)
   const allowed = ['document.querySelectorAll("button").forEach(b => { b.disabled = true; })', '$("gate").disabled = true', '$("gate").disabled = false', "c.disabled = true", "c.disabled = false", 'else $(".glt-go").disabled = st === "grey"'];
   const silent = [];
@@ -190,7 +190,7 @@ const LATER = new Set();
   const visible = h => h.replace(/<script\b[\s\S]*?<\/script>/g, m => m.replace(/\/\/[^\n]*/g, "")).replace(/<!--[\s\S]*?-->/g, "");
   const keyWord = Object.entries(pages).filter(([, h]) => /key copy|\bkey_\$\{|Open the key/i.test(visible(h))).map(([pg]) => pg);
   check("W1 the box map: \"Open the box map (not for students)\", with its line; no page calls it a key (A3)",
-    p.includes('<button id="openKey" class="quiet">Open the box map (not for students)</button>') && p.includes("The box map: every answer box labelled, for you and the graders. Solutions come later, at Grade.")
+    p.includes('<button id="openKey" class="quiet">Open the box map (not for students)</button>') && p.includes("The box map: every answer box labeled, for you and the graders. Solutions come later, at Grade.")
     && p.includes("`boxmap_${cfg.code}_NOT_FOR_STUDENTS.pdf`") && !keyWord.length, keyWord.join(", "));
   // a pasted reply kept as soon as it is read, shown again on return (A2): on stand-in folder handles
   class File_ { constructor(t) { this.t = t; } async text() { return this.t; } }
@@ -235,7 +235,7 @@ const LATER = new Set();
   check("W8 each step on a step page opens with one plain line: what it is for and what to do, the key instruction in bold (rule 4)", !noLead.length, noLead.join(", "));
   // 1.5.2, item 4a: three gates are named, each at the top of its screen; no page names gate 2, 5 or 6. Item 3: Look them over is the red one.
   { const all = fs.readdirSync(ROOT).filter(f => /^(GradeLoop_\w+|index)\.html$|^gl_\w+\.js$/.test(f)).flatMap(f => [...read(f).matchAll(/Gate \d[^<`"\n]*/g)].map(m => `${f}: ${m[0]}`)).sort();
-    check("W8b the gates' names are on their screens, word for word, and no other gate is named", JSON.stringify(all) === JSON.stringify(["GradeLoop_intake.html: Gate 1: question PII check", "GradeLoop_names.html: Gate 3: submission PII check", "GradeLoop_print.html: Gate 1: question PII check", "GradeLoop_reader.html: Gate 4: send gate"])
+    check("W8b the gates' names are on their screens, word for word, and no other gate is named", JSON.stringify(all) === JSON.stringify(["GradeLoop_intake.html: Gate 1: before printing, no question asks for personally identifiable information", "GradeLoop_names.html: Gate 3: before anyone grades, no answer shows a student's name, ID or email", "GradeLoop_print.html: Gate 1: before printing, no question asks for personally identifiable information", "GradeLoop_reader.html: Gate 4: the last check before anything goes to the AI provider"])
       && /data-gl-screen="intake-gate"[^>]*>\n\s*<p class="gatelab">/.test(read("GradeLoop_intake.html")) && /<section id="vQ"[^>]*>\n\s*<p class="gatelab">/.test(read("GradeLoop_print.html")) && /<\/nav>\n<p class="gatelab">/.test(read("GradeLoop_names.html")) && /<section id="v3"[^>]*>\n\s*<p class="gatelab">/.test(read("GradeLoop_reader.html")), all.join(" | "));
     check("W8c on the submission PII check, Look them over is the red button, always, and Go ahead without looking a plain one", /GLW\.need\(\$\("blankLook"\), "need"\); GLW\.need\(\$\("blankGo"\), ""\);/.test(read("GradeLoop_names.html")) && /<button type="button" class="quiet" id="blankGo">Go ahead without looking<\/button>/.test(read("GradeLoop_names.html"))); }
   const ck = read("GradeLoop_checkin.html");
@@ -247,7 +247,7 @@ const LATER = new Set();
     p.includes("<b>Add your exam as a PDF.</b> Your exam has figures. GradeLoop cuts them out of a PDF of your exam, and there isn't one here yet. <button id=\"aAddPdf\"") && /GLW\.need\(\$\("aAddPdf"\), "need"\);/.test(p));
 }
 
-// ------------------------------------------------------------------ 6 painting, on a stand-in page: every red action of every page coloured
+// ------------------------------------------------------------------ 6 painting, on a stand-in page: every red action of every page colored
 {
   globalThis.GLW = require(path.join(ROOT, "gl_workspace.js"));
   const mk = (id, tag) => { const c = new Set(), a = {}; return { id, tagName: tag, type: "", dataset: {}, disabled: true, nextElementSibling: null, cls: c, attr: a,
@@ -263,7 +263,7 @@ const LATER = new Set();
       if (done[r.id] !== "isdone" || !e.cls.has("isdone") || e.cls.has("need") || e.attr["aria-disabled"]) wrong.push(`${pg} ${r.id} done: ${done[r.id]}`);
     }
   }
-  check("R8 GLS.paint colours every required action of every page on screen: grey or red before, green once done (GLW.need sets the classes)", !wrong.length, wrong.join(", "));
+  check("R8 GLS.paint colors every required action of every page on screen: grey or red before, green once done (GLW.need sets the classes)", !wrong.length, wrong.join(", "));
 }
 
 // ------------------------------------------------------------------ addendum 2 (A6 to A19) and addendum 3 (B1)
@@ -312,12 +312,12 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     /if \(root && !localRun && done\) \{[^\n]*\n\s*GLW\.continueAfter\(\$\("namesNext"\), examFolder, "names"\)/.test(n) && /const ckOff = !GATEJ && ck\.gate === false;/.test(n));
   const rows = ["scan lmsGo", "scan voidAll", "scan start", "scan okCall", "scan confirmCalls", "scan mkGrading", "match okKept", "names goLocal", "reader goRead", "reader goSuggest", "reader qTick", "grade writeRubric", "grade toGrade", "grade handBack", "ret make"];
   const missing = rows.filter(k => !GLS.INVENTORY.some(x => x.page + " " + x.id === k && x.red));
-  check("A13 every required action the walk met is in the inventory, coloured from its facts (a rubric's button is red only for the first one still to approve, G2 and G8): Make the class list, Start, Void all ticked, Confirm this student, Confirm these calls and write, Make the grading folder; Confirm; Check every answer; Read, Suggest and their question ticks; Write the rubric, Go to grading, Done: hand this question back; Make the returns",
-    !missing.length && /<button id="voidAll" class="need">/.test(s) && /data-q="\$\{b\.i\}" data-req="qTick"/.test(r) && /GLS\.paintRow\("reader", "qTick", c, \{ ticked: c\.checked \}\)/.test(r)
-    && /<button class="small \$\{x\.ok \? "quiet" : x\.b\.i === firstRub \? "need" : ""\}" data-rub="\$\{x\.b\.i\}" data-req="writeRubric">/.test(g) && /<button class="small need" data-rub="\$\{b\.i\}" data-req="writeRubric">/.test(g), missing.join(", "));
+  check("A13 every required action the walk met is in the inventory, colored from its facts (a rubric's button is red only for the first one still to approve, G2 and G8): Make the class list, Start, Void all ticked, Confirm this student, Confirm these calls and write, Make the grading folder; Confirm; Check every answer; Read, Suggest and their question ticks; Write the rubric, Go to grading, Done: hand this question back; Make the returns",
+    !missing.length && /<button id="voidAll" class="need">/.test(s) && /data-q="\$\{b\.i\}" data-req="qTick"/.test(r) && /askedTick \? "need" : ""\)/.test(r)
+    && /<button class="small \$\{x\.b\.i === firstRub \? "need" : ""\}" data-rub="\$\{x\.b\.i\}" data-req="writeRubric">/.test(g) && /<button class="small need" data-rub="\$\{b\.i\}" data-req="writeRubric">/.test(g), missing.join(", "));
   check("A14 the grey buttons the walk found say why when pressed: Confirm this student, Confirm (kept exams), Use these solutions until a reply is pasted, Go to grading until every rubric is approved",
     /data-req="okCall" aria-disabled="true" data-why=/.test(s) && /GLS\.paintRow\("match", "okKept"/.test(read("GradeLoop_match.html"))
-    && /const reply = \{ sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2", exUseK: "exReplyK" \};/.test(g) && /Object\.assign\(GF, \{ solutionsOk: G\.ok, rubricsReady: !noRub\.length/.test(g)
+    && /const reply = \{ sUse: "sReply", dUse: "dReply", exUse1: "exReply1", exUse2: "exReply2", exUseK: "exReplyK" \};/.test(g) && /solutionsOk: G\.ok, rubricsReady: !noRub\.length/.test(g)
     && GLS.state("grade", "toGrade", {}).state === "grey");
 }
 
@@ -344,16 +344,16 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   const tabs = Object.entries(GLS.PAGES).filter(([, f]) => { const m = read(f).match(/<nav class="glsteps"[^>]*>([\s\S]*?)<\/nav>/); return !m || m[1] !== '<a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>'; }).map(([pg]) => pg);
   check("A19a no step page has the numbered tabs; at the top, the one loop, smaller (addendum 5, C3): the eight steps by name, in order, no numbers, this exam's lit, the page open marked \"You are here\", Your board beside",
     !tabs.length && ptsOf(bar).length === 8 && W.STEPS.every(s => bar.includes(`>${s.name}<`)) && !/class="n"[^>]*>\d/.test(bar)
-    && /<g class="st off mine" id="lp-grade"[^>]*aria-current="page">/.test(bar) && />You are here<\/text>/.test(bar) && /if \(here\(\)\) stepBar\(null\);/.test(ws) && /stepBar\(S\);/.test(ws)
+    && /<g class="st off mine" id="lp-grade"[^>]*>/.test(bar) && />You are here<\/text>/.test(bar) && /if \(here\(\)\) stepBar\(null\);/.test(ws) && /stepBar\(S\);/.test(ws)
     && /drawLoop\(bar, \{ mode: "step", S, page: PAGE_STEP\[page\] \}\);/.test(ws) && /\.loop-step \{ max-width:/.test(css), tabs.join(", "));
   check("A19b a format-only exam's Grade page: Grade is grey and no link, the page says \"Grade is not part of this exam's agreement.\" with Update the agreement, and nothing else on it acts",
-    JSON.stringify(path0) === '["checkin","author"]' && !/href="GradeLoop_grade\.html"/.test(bar) && /<g class="st next" id="lp-author"[^>]*><a href="GradeLoop_print\.html">/.test(bar)
+    JSON.stringify(path0) === '["checkin","author"]' && !/data-lp="GradeLoop_grade\.html"/.test(bar) && /<g class="st next" id="lp-author"[^>]*><g class="lk" data-lp="GradeLoop_print\.html">/.test(bar)
     && W.offLine("grade") === `Grade is not part of this exam's agreement. <a href="GradeLoop_checkin.html#change">Update the agreement</a>`
     && /for \(const el of document\.body\.children\) if \(!\["HEADER", "NAV", "FOOTER", "SCRIPT", "ASIDE"\]\.includes\(el\.tagName\) && el\.id !== "offLine" && el\.id !== "glStepBar" && !el\.inert\) \{ el\.inert = true;/.test(ws)
     && /body\.offpath > \[data-offinert\] \{ display:none !important; \}/.test(css) && /offPath\(PAGE_STEP\[page\], !!\(S && S\.path && !S\.path\.includes\(PAGE_STEP\[page\]\)\), !!\(S && S\.work\)\);/.test(ws));
   const all = W.loopSVG({ mode: "step", S: { items: [], name: "x" }, page: "author" });
   check("A19c an exam with no check-in has no path: every step lit, each with a page a link, as 1.1",
-    !/class="st off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`href="${s.page}"`)));
+    !/class="st off/.test(all) && W.STEPS.filter(s => s.page).every(s => all.includes(`data-lp="${s.page}"`)));
   const titles = Object.entries(GLS.PAGES).filter(([pg]) => pg !== "match").filter(([pg, f]) => !read(f).includes(`<header class="top"><h1 class="word">GradeLoop ${{ print: "Typeset", scan: "Sort and match" }[pg] || W.STEP[W.PAGE_STEP[f]].name}</h1>`)).map(([pg]) => pg);
   const numbered = Object.entries(GLS.PAGES).filter(([, f]) => /\b(2b|[1-6]) (Typeset|Sort and match|Check for names|AI assistance|Grade|Return|Name kept exams)\b/.test(read(f).split("\n").filter(l => !l.trim().startsWith("//")).join("\n"))).map(([pg]) => pg);
   check("A19d the page titles: Typeset and Sort and match keep their own (E192), every other page has its step's name; no step numbers on any step page",
@@ -389,8 +389,8 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
   check("C3a one loop: its drawing is in gl_workspace.js only (GLW.loopSVG), and the door, the board, a step page and an exam made before the check-in show the same points, by the same names, in the step table's order",
     JSON.stringify(files) === '["gl_workspace.js"]' && names.every(n => n === names[0]) && names[0] === JSON.stringify(W.STEPS.map(x => [x.id, x.name])), files.join(", ") + " " + names.join(" | "));
   check("C3b what differs, and only that: the door has Start here (gold), no link and no key; the board has this exam's progress and the key, and says You are here once, under the loop, not inside it (addendum 17, L2); a step page is smaller and marks the page open; an exam with no check-in has every step lit",
-    /<g class="st lit start" id="lp-checkin"/.test(door) && !/<a /.test(door) && !/class="key"/.test(door) && door.includes("<b>Every exam or assignment starts at Check-in</b>")
-    && /class="key"/.test(board) && !board.includes("You are here") && /\$\("boardHere"\)\.textContent = B\.here === "done" \? "Every step is done\." : `You are here: \$\{B\.hereName\}`/.test(ck) && pts(board)[0].cls[0] === "done" && pts(board)[1].cls[0] === "next" && /<a href="GradeLoop_print\.html">/.test(board)
+    /<g class="st lit start" id="lp-checkin"/.test(door) && !/data-lp|<a /.test(door) && !/class="key"/.test(door) && door.includes("<b>Every exam or assignment starts at Check-in</b>")
+    && /class="key"/.test(board) && !board.includes("You are here") && /\$\("boardHere"\)\.textContent = B\.here === "done" \? "Every step is done\." : `You are here: \$\{B\.hereName\}`/.test(ck) && pts(board)[0].cls[0] === "done" && pts(board)[1].cls[0] === "next" && /data-lp="GradeLoop_print\.html"/.test(board)
     && /class="loopsvg loop-step"/.test(step) && !/class="d"/.test(step) && /<g class="st off mine" id="lp-grade"/.test(step) && !/foreignObject|class="mark"/.test(step)
     && !pts(old).some(x => x.cls.includes("off")) && /\.loop-step \{ max-width:760px; margin:4px auto 10px; \}/.test(read("gl_style.css")));
   const LB = (ck.match(/function drawLegacyBoard\(\) \{[\s\S]*?\n\}/) || [""])[0];
@@ -478,13 +478,13 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /<p id="makeWarn" class="hide"><\/p>\n<button id="make" class="hide">Make the returns<\/button>/.test(r)
     && /\$\("makeWarn"\)\.textContent = someMissing && !stop \? GLS\.ungradedLine\(ungraded\) : "";/.test(r), JSON.stringify([none, some, all]));
   const g = read("GradeLoop_grade.html");
-  check("E4 an exam with a check-in: every step page shows its folder's name with no Change (GLW.bar and Grade's own line, with or without a check-in: W9); on the other pages an exam with no check-in keeps Change; a grader package can open another",
-    /const fixed = k\.kind === "exam" && !!\(await checkin\(h\)\);/.test(ws) && /\$\{fixed \? "" : ` <button class="quiet small" data-change>Change<\/button>`\}/.test(ws)
+  check("E4 an exam with a check-in: every step page shows its folder's name with no Change (GLW.bar and Grade's own line, with or without a check-in: W9); a grader package can open another",
+    !/data-change/.test(ws)
     && !/>Change<\/button>`\}<\/div>/.test(g) && /\$\{mode === "instructor" \? "" : ` <button class="quiet small" id="openChange">Open another package<\/button>`\}/.test(g)
     && Object.values(GLS.PAGES).every(f => !/data-change>Change/.test(read(f))));
   const rd = read("GradeLoop_reader.html");
   check("E7a AI assistance, with a signed service: the line asks only for the key, naming the service (and region)",
-    GLS.keyLine({ prov: "bedrock", region: "us-west-2" }) === "Paste your API key for Amazon Bedrock, us-west-2." && /\$\("youdoKey"\)\.textContent = GLS\.keyLine\(v\);/.test(rd));
+    GLS.keyLine({ prov: "bedrock", region: "us-west-2" }) === "Paste your API key for Amazon Bedrock, us-west-2." && /\$\("youdoKey"\)\.textContent = GLS\.keyLine\(v\) \+ /.test(rd));
   check("E7b a \"From your check-in.\" note goes with its field: a hidden field's note is hidden (gl_style.css; the browser test is check_layout.js)",
     /\.hide \+ \.fromci, \[hidden\] \+ \.fromci \{ display:none; \}/.test(read("gl_style.css")));
   const names = W.STEPS.map(s => s.name).concat(["Name kept exams", "Match page", "check for names", "grading page"]).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
@@ -562,7 +562,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
 // H1 (E186, 29 December 2026): the header's line gave its place to the label; the sentence itself stays in Help and on AI assistance
 {
   const LINE = "Runs on this computer. Only AI assistance sends answers out, with no names.", has = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && read(f).includes(LINE)).sort();
-  check("H1 \"Runs on this computer. Only AI assistance sends answers out, with no names.\" is on Help and on AI assistance, below the header, and on no other page", JSON.stringify(has) === '["GradeLoop_reader.html","help.html"]' && has.every(f => !/<header[\s\S]*Runs on this computer[\s\S]*<\/header>/.test(read(f))), has.join(", "));
+  check("H1 \"Runs on this computer. Only AI assistance sends answers out, with no names.\" is on Help, below the header, and on no other page: on AI assistance the badge and the band say it (W12)", JSON.stringify(has) === '["help.html"]' && has.every(f => !/<header[\s\S]*Runs on this computer[\s\S]*<\/header>/.test(read(f))), has.join(", "));
 }
 
 // G7 (S6 order, 18 December 2026): no shipped document names a step by a number, or the old Home page (1.2's steps have

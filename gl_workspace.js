@@ -154,7 +154,7 @@
     return: [200, 320, 28, 200, 374, "middle", "graded PDFs, grades file"],
   };   // every label below its point, on every page (addendum 17, L1): above the bottom row, a label met the purple arc
   const LOOP_WORK_SMALL = { author: "one student file for all", examday: "students hand in their files", scan: "names kept apart" };   // an assignment's
-  // the step pages' loop has no small lines and no centre text (addendum 7, E6): these labels move clear of their points
+  // the step pages' loop has no small lines and no center text (addendum 7, E6): these labels move clear of their points
   const LOOP_STEP_LABEL = { checkin: [88, 20, "middle"], names: [728, 196, "end"] };
   // "You are here" on a step page (Y2, 29 December 2026): the words' x, y and anchor, clear of every label, and the arrow from them to the point
   const LOOP_HERE = { checkin: [2, 71, "end", "M10,64 L46,64"], author: [200, -20, "middle", "M200,-11 L200,17"], examday: [420, -20, "middle", "M420,-11 L420,25"], scan: [640, -20, "middle", "M640,-11 L640,17"], names: [872, 112, "middle", "M856,122 L807,160"],
@@ -174,8 +174,9 @@
   const doneLine = S => S && S.work ? "This assignment is finished." : "This exam is finished.";
   function loopSVG(o = {}) {
     const mode = o.mode || "door", S = o.S || null, path = S && S.path ? S.path : null;
-    const at = o.here || (S ? hereStep(S, path) : null), idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
-    const order = STEPS.map(x => x.id);
+    const order = STEPS.map(x => x.id), itemOf = id => S && (S.items || []).find(it => it.id === id), neverRan = id => { const it = itemOf(id), g = itemOf("grade"); const r = itemOf("reader"); return !!((id === "names" || id === "reader") && it && !it.done && g && g.done && !(r && r.begun)); };      // begun: an answer was read or suggested on by the AI, so nothing was skipped
+    let at = o.here || (S ? hereStep(S, path) : null); if (S && at === "names" && neverRan("names")) at = hereStep({ ...S, items: S.items.filter(it => it.id !== "names") }, path);      // skipped: the drawing goes on past it
+    const idx = path && at ? (at === "done" ? path.length : path.indexOf(at)) : -1;
     const drawn = x => !(S && S.noAi && (x.id === "names" || x.id === "reader"));      // E167: with AI off the loop leaves these two out
     const pts = STEPS.filter(drawn).map(x => stepOf(S, x.id)).map((st, nth, all) => {
       const [x, y, r, lx0, ly0, anchor0, small0] = LOOP_AT[st.id], small = (S && S.work && LOOP_WORK_SMALL[st.id]) || small0, [lx, ly, anchor] = (mode === "step" && LOOP_STEP_LABEL[st.id]) || [lx0, ly0, anchor0], on = !path || path.includes(st.id), i = path ? path.indexOf(st.id) : order.indexOf(st.id);
@@ -183,24 +184,29 @@
       const j = path ? i : order.indexOf(st.id), k = path ? idx : at === "done" ? order.length : order.indexOf(at);
       // an exam made before the check-in has no check-in to be done: its Check-in point plain (lit), neither done nor to do
       const noCheckin = !path && st.id === "checkin" && S && !(S.items || []).some(it => it.id === "checkin");
+      // skipped (30 December 2026): no check-in, or, with every answer graded, Check for names or AI assistance not done. One
+      // drawing and one word for them. A step this exam never had (a format-only exam's Grade) is off, not skipped.
+      const skipped = noCheckin || neverRan(st.id);
       const state = mode === "door" || noCheckin ? "lit" : !on ? "off" : !S ? "lit" : j < k ? "done" : j === k ? "next" : "later";
       const start = mode === "door" && st.id === "checkin", mine = (mode === "step" || mode === "mini") && st.id === o.page;
+      const up = noCheckin && mode !== "mini" ? (mode === "step" ? 22 : 11) : 0, dx = noCheckin && mode === "board" ? 8 : 0;      // two words above the point: clear of it and of the dotted line
       const name = start ? "Start here" : st.name, link = mode !== "door" && on && st.page;
       const inner = `<circle cx="${x}" cy="${y}" r="${r}"/>` +
-        `<text class="t" x="${lx}" y="${ly}" text-anchor="${anchor}">${esc(name)}</text>`, beside = (state === "done" ? `<text class="n" aria-hidden="true" x="${x}" y="${y}">✓</text>` : "") + (noCheckin ? `<text class="d" aria-hidden="true" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">not used</text>` : small && mode !== "step" ? `<text class="d" aria-hidden="true" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +   // G11: an exam made before the check-in
+        `<text class="t" x="${lx + dx}" y="${ly - up}" text-anchor="${anchor}">${esc(name)}</text>`, beside = (state === "done" && !skipped ? `<text class="n" aria-hidden="true" x="${x}" y="${y}">✓</text>` : "") + (skipped && mode !== "mini" ? `<text class="skip" aria-hidden="true" x="${lx + dx}" y="${ly - up + (mode === "step" ? 23 : 21)}" text-anchor="${anchor}">skipped</text>` : small && mode !== "step" ? `<text class="d" aria-hidden="true" x="${lx}" y="${ly + 20}" text-anchor="${anchor}">${esc(small)}</text>` : "") +   // G11: an exam made before the check-in
         (mine ? (mode === "step" ? `<path class="to" d="${LOOP_HERE[st.id][3]}" marker-end="url(#loopHere)"/>` : "") + `<text class="you" aria-hidden="true" x="${LOOP_HERE[st.id][0]}" y="${LOOP_HERE[st.id][1]}" text-anchor="${LOOP_HERE[st.id][2]}">You are here</text>` : "");
-      // read as steps: each its name and where it stands, in words; the drawing itself is a list (E177)
-      const said = `Step ${nth + 1} of ${all.length}, ${name}${mine ? ": you are here" : ""}${noCheckin || state === "off" ? ": not used" : state === "done" ? ": done" : state === "next" ? ": next" : ""}${small && mode !== "step" && !noCheckin ? ": " + small : ""}`;
-      return `<g class="st ${state}${noCheckin ? " notused" : ""}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc((S && S.work && LOOP_WORK_HOVER[st.id]) || LOOP_HOVER[st.id])}" role="listitem" aria-label="${esc(said)}"${mine ? ' aria-current="page"' : ""}>` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
-        (link ? `<a href="${st.page}"><title>${esc(said)}</title>${inner}</a>` : inner) + beside + `</g>`;
+      // said when a step is pointed at. A screen reader hears the drawing as one picture (W11), and has every step, as a link, in Where am I?
+      const said = `Step ${nth + 1} of ${all.length}, ${name}${mine ? ": you are here" : ""}${skipped ? ": skipped" : state === "off" ? ": not used" : state === "done" ? ": done" : state === "next" ? ": next" : ""}${small && mode !== "step" && !skipped ? ": " + small : ""}`;
+      return `<g class="st ${skipped ? "skipped" : state}${start ? " start" : ""}${mine ? " mine" : ""}" ${mode === "mini" ? "" : `id="lp-${st.id}" `}data-step="${st.id}" data-t="${esc(st.name)}" data-d="${esc((S && S.work && LOOP_WORK_HOVER[st.id]) || LOOP_HOVER[st.id])}" >` + (mode === "mini" ? `<title>${esc(st.name)}</title>` : "") +
+        (link ? `<g class="lk" data-lp="${st.page}"><title>${esc(said)}</title>${inner}</g>` : inner) + beside + `</g>`;
     }).join("\n  ");
     const mid = mode === "door" ? `<b>Every exam or assignment starts at Check-in</b><span>then follows the loop, one step at a time.</span>`
       : !S ? `<b>The steps of an exam</b><span>Point at a step to see what it does.</span>`
       : mode === "board" ? `<b>${loopName(S)}</b>`   // the board says "You are here" once, in its line under the loop (addendum 17, L2)
       : `<b>${loopName(S)}</b><span>${at === "done" ? doneLine(S) : "You are here: " + esc(stepOf(S, at).name)}</span>`;
-    const title = STEPS.filter(drawn).map(x => stepOf(S, x.id).name).join(", then ") + ", and back to the students";
+    const all = STEPS.filter(drawn), where = mode === "step" ? o.page : at, nw = all.findIndex(x => x.id === where);
+    const title = mode === "door" ? `The loop: ${all.length} steps, from ${stepOf(S, all[0].id).name} to ${stepOf(S, all.at(-1).id).name}` : where === "done" ? `The loop: all ${all.length} steps done` : nw < 0 ? `The loop: ${all.length} steps` : `The loop: ${stepOf(S, all[nw].id).name}, step ${nw + 1} of ${all.length}`;
     const box = t => mode === "mini" ? t.replace('viewBox="-150 -44 1110 464"', 'viewBox="36 12 790 366"') : t;   // the panel's small copy: no words, so the track fills it
-    return box(`<svg viewBox="-150 -44 1110 464" role="list" aria-label="${esc(title)}" class="loopsvg loop-${mode}">
+    return box(`<svg viewBox="-150 -44 1110 464" ${mode === "mini" ? 'aria-hidden="true"' : `role="img" aria-label="${esc(title)}"`} class="loopsvg loop-${mode}"><g aria-hidden="true">
   ${mode === "step" ? `<defs><marker id="loopHere" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>` : ""}
   <path class="seg none" d="M200,60 L420,60"/>
   <path class="seg names" d="M420,60 L640,60 A130,130 0 0 1 770,190"/>
@@ -214,7 +220,7 @@
   <text class="mark" aria-hidden="true" x="40" y="224" text-anchor="end">back to students</text>`}
   ${pts}
   ${mode === "step" || mode === "mini" ? "" : `<foreignObject x="245" y="138" width="350" height="104"><div xmlns="http://www.w3.org/1999/xhtml" class="midbox">${mid}</div></foreignObject>`}
-</svg>`) + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>${S && S.work ? "numbers only, no names" : "booklet numbers only"}: what ${S && S.noAi ? "" : "the AI provider and "}assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
+</g></svg>`) + (mode === "board" ? `<ul class="key"><li><i style="background:var(--names)"></i>names present: on this computer only</li><li><i style="background:var(--nonames)"></i>${S && S.work ? "numbers only, no names" : "booklet numbers only"}: what ${S && S.noAi ? "" : "the AI provider and "}assistant graders see</li><li><i style="background:var(--none)"></i>no student work yet</li><li><span class="pk pk-done"></span>done <span class="pk pk-next"></span>next <span class="pk pk-later"></span>still to do</li></ul>` : "");
   }
   // The exam's name in the loop's middle is never clipped (addendum 17, L3): it wraps at a word or after an underscore
   // (never inside a word, A4); a name still wider than the box is drawn smaller until it fits.
@@ -234,6 +240,8 @@
     el.querySelectorAll(".st").forEach(g => { const on = () => { if (m) m.innerHTML = `<b>${esc(g.dataset.t)}</b><span>${esc(g.dataset.d)}</span>`; }, off = () => { if (m) m.innerHTML = keep; };
       g.addEventListener("mouseenter", on); g.addEventListener("mouseleave", off); g.addEventListener("focusin", on); g.addEventListener("focusout", off); });
   }
+  // a step of the drawing, pressed with the mouse, opens its page
+  if (BROWSER) document.addEventListener("click", e => { const g = e.target.closest && e.target.closest("[data-lp]"); if (g) location.href = g.getAttribute("data-lp"); });
   // The page Continue opens for a step: Submission has none, so its Continue goes on to Take in (coordinator, 12:55).
   const continueStep = id => id === "examday" ? "scan" : id;
   // Where a step's Continue goes, and what it is called (P1, E19, E25, E59). The authoring step's page depends on the
@@ -437,10 +445,8 @@
       if (k.kind === "exam" || key === "exam-folder") { await DB.set("exam-folder", h); await DB.set("grade-package", null); }
       else await DB.set(key, h);
       projH = h; projKind = k.kind; projDraw();
-      // an exam with a check-in: its folder's name, no Change; another exam is opened from Assessments in GradeLoop (addendum 7, E4)
-      const fixed = k.kind === "exam" && !!(await checkin(h));
-      el.innerHTML = `<div class="glws glws-on"><span>${esc(opts.openLabel || "Assessment folder")}: <b>${esc(h.name)}</b></span>${fixed ? "" : ` <button class="quiet small" data-change>Change</button>`}${opts.infoFor ? ` <button class="quiet small" data-info aria-expanded="false">What is in it?</button>` : ""}</div>`;
-      const ch = el.querySelector("[data-change]"); if (ch) ch.onclick = () => { if (!opts.canChange || opts.canChange()) render(); };
+      // the folder's name, once, and no Change: another folder is opened from the board or the first screen (addendum 7, E4; W9)
+      el.innerHTML = `<div class="glws glws-on"><span>${esc(opts.openLabel || "Assessment folder")}: <b>${esc(h.name)}</b></span>${opts.infoFor ? ` <button class="quiet small" data-info aria-expanded="false">What is in it?</button>` : ""}</div>`;
       const ib = el.querySelector("[data-info]"), info = opts.infoFor && document.getElementById(opts.infoFor);   // the start page: what is in the assessment folder, opened beside it
       if (ib && info) { ib.onclick = () => { info.open = !info.open; ib.setAttribute("aria-expanded", info.open); ib.textContent = info.open ? "Hide what is in it" : "What is in it?"; }; }
       try { await opts.onOpen(h, k.kind); if (typeof whereRefresh === "function") whereRefresh(); } catch (e) { render(`Could not open <code>${esc(h.name)}</code>: ${esc(e.message || e)}`, "glws-err"); }
@@ -541,7 +547,7 @@
     [PAGES.scan]: ["names", "This page holds names", "student records: the scans with their front pages, and the class list"],
     [PAGES.match]: ["names", "This page holds names", "student records: front pages and the class list"],
     [PAGES.subs]: ["names", "This page holds names", "student records"],
-    [PAGES.names]: ["names", "This page may hold names", "answers by booklet number, not yet checked for a name, ID or email a student wrote inside one: student records until checked"],
+    [PAGES.names]: ["names", "This page may hold names", "answers by booklet number; a student may have written a name, ID or email inside one, so they are student records until checked"],
     [PAGES.reader]: ["nonames", "No names on this page", "answers by booklet number only"], [PAGES.grade]: ["nonames", "No names on this page", "answers by booklet number only"],
     [PAGES.ret]: ["names", "This page holds names", "student records: this step joins names to grades again"] };
   const DATA_TAG = { [PAGES.scan]: "with names", [PAGES.match]: "with names", [PAGES.subs]: "with names", [PAGES.names]: "may hold names", [PAGES.reader]: "no names", [PAGES.grade]: "no names", [PAGES.ret]: "with names" };
@@ -614,7 +620,7 @@
   const ownPages = (b, ex) => ((OWNP[ex] || {})[b.unit_id]) || null;
   function aiPages(b, ex) { const p = (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).filter(x => x.kind === "page"); if (!p.length) return [{ page: b.page, rect_mm: b.rect_mm, at: 1 }];
     const own = ownPages(b, ex); return own ? own.at.map((pdf, k) => ({ kind: "page", k: k + 1, at: k + 1, pdf, page: (p[k] || p[0]).page, rect_mm: b.rect_mm })) : p; }
-  // the parts on this student's pages of this answer: as labelled on a page let in, otherwise the page group's
+  // the parts on this student's pages of this answer: as labeled on a page let in, otherwise the page group's
   const holdsOf = (b, ex) => (ownPages(b, ex) || {}).holds || b.page_holds || [];
   // A page not handed in is a page with nothing on it at all, every point of it white: it is not looked at and not sent. A page
   // with the faintest mark is. When all are so, the first stands for the answer, as an empty box does.
@@ -758,6 +764,7 @@
   // <assessment folder>\record\who_grades.json: who grades each question ("" is the instructor), what assistant graders see of the AI's
   // work, who chose and saved it and when, with every earlier plan in history. It is kept outside grading\, which Sort and match
   // makes again. Written by Bring in your exam's Who grades screen only; Grade, Where am I? and the record of use read it here.
+  const viewSaid = v => { const t = VIEWS[v] || ""; return t.charAt(0).toLowerCase() + t.slice(1); };      // after a colon, in lower case
   const VIEWS = { both: "The typed reading and the suggested rubric items", reading: "The typed reading only", suggestions: "The suggested rubric items only", neither: "Neither: the handwriting only" };
   const viewFlags = v => ({ reading: v === "both" || v === "reading", suggestions: v === "both" || v === "suggestions" });
   const viewName = f => f.reading && f.suggestions ? "both" : f.reading ? "reading" : f.suggestions ? "suggestions" : "neither";
@@ -947,7 +954,7 @@
     // A typed answer needs no reading (E47 (4)): the step is there for its suggestions, so it is done once they are made.
     const qDone = x => x.typed ? !suggOn || x.nSugg === x.nSend : readOn ? x.nRead === x.nSend : (!suggOn || x.nSugg === x.nSend);
     const allRead = Qn && Qs.every(qDone);
-    add({ id: "reader", step: "4", title: "AI assistance", optional: !(S.path && S.path.includes("reader")) || (N * Qn > 0 && Qs.every(x => x.nGraded === N)), href: PAGES.reader, done: !!allRead,
+    add({ id: "reader", step: "4", title: "AI assistance", optional: !(S.path && S.path.includes("reader")) || (N * Qn > 0 && Qs.every(x => x.nGraded === N)), href: PAGES.reader, done: !!allRead, begun: Qs.some(x => x.nSugg || (!x.typed && x.nRead)),
       detail: !Qn ? "reads every answer, then suggests rubric items" : Qs.every(x => x.typed) ? `${Qs.filter(x => x.nSugg === x.nSend).length} of ${count(Qn, "question")} suggested`
         : `${Qs.filter(x => !x.typed && x.nRead === x.nSend).length} of ${count(Qs.filter(x => !x.typed).length, "question")} read, ${Qs.filter(x => x.nSugg === x.nSend).length} suggested`,
       sub: Qs.map(x => ({ name: x.name, done: qDone(x), detail: `${x.typed ? "" : `${x.nRead}/${x.nSend} read, `}${x.nSugg}/${x.nSend} suggested${!x.ok && !x.nSugg ? " (suggesting needs the rubric)" : ""}` })) });
@@ -959,7 +966,7 @@
     { const so = S.items.find(x => x.id === "solutions"), ru = S.items.find(x => x.id === "rubric"); if (so) { (so.atGrade ? so : ru).same = true; ru.title = so.title; } }
     const total = N * Qn, graded = Qs.reduce((s, x) => s + x.nGraded, 0);
     const graders = [...new Set(Qs.filter(x => x.who).map(x => x.who))];
-    const out = graders.map(w => { const m = made.filter(m => m.grader === w && !m.replaced_by).pop(); return !m ? `${esc(w)}'s package to make` : !m.handed_back ? `${esc(w)}'s hand-back to add` : ""; }).filter(Boolean);
+    const out = graders.map(w => { const m = made.filter(m => m.grader === w && !m.replaced_by).pop(); return !m ? `${esc(w)}'s package to make` : !m.handed_back ? `${esc(w)}'s grades to bring in` : ""; }).filter(Boolean);
     add({ id: "grade", step: "5b", title: "Grading", href: PAGES.grade, done: total > 0 && graded === total,
       detail: !total ? "you, or assistant graders by package" : `${graded} of ${count(total, "answer")} graded${out.length ? "; " + out.join("; ") : ""}`,
       sub: Qs.map(x => ({ name: x.name, done: x.nGraded === N, n: x.nGraded, of: N,
@@ -1039,6 +1046,8 @@
   // links stay in view at its top; the list, with live progress, below. From 1280 px wide it is open and the page makes room
   // for it; narrower, it starts as a tab at the edge and, opened, lies over the page. × folds it; the choice is kept, once for
   // all exams (gl-where, in the browser: open or folded). It holds no student data, and the list is read again every time.
+  // the folder of the exam this page has open, or null: none on the first page, on Help and on an assistant grader's package
+  const openFolder = async () => { if (whereOff || !(onCheckin() || here()) || here() === "index.html") return null; const w = await whereFolder(); return w && !w.closed ? w.h : null; };
   const DOCK = BROWSER && window.matchMedia ? window.matchMedia("(min-width: 1280px)") : { matches: false };
   let whereOpen = null, whereGo = null;      // whereOpen: pressed open or folded on this page, on a narrow window
   const wherePref = () => { try { return localStorage.getItem("gl-where") === "folded" ? "folded" : "open"; } catch (e) { return "open"; } };
@@ -1161,11 +1170,11 @@
   // No Project bar on the door or on any check-in page (design 2a, section 2; finding 3): the check-in names its exam itself
   const NO_PROJECT = ["index.html", "GradeLoop_checkin.html"];
   function projEl() {
-    if (NO_PROJECT.includes(location.pathname.split("/").pop() || "index.html")) return null;
+    const box = document.querySelector("[data-gl-project]:not(.hide)"); if (!box && NO_PROJECT.includes(location.pathname.split("/").pop() || "index.html")) return null;
     let el = document.getElementById("glwProj"); if (el) return el;
     el = document.createElement("div"); el.id = "glwProj"; el.className = "hide";
     const steps = document.querySelector(".glsteps");
-    if (steps) steps.insertBefore(el, steps.firstChild); else return null;
+    if (box) box.append(el); else if (steps) steps.insertBefore(el, steps.firstChild); else return null;
     return el;
   }
   async function projDraw() {
@@ -1179,14 +1188,14 @@
       if (projEditing) return; el.classList.remove("hide"); el.innerHTML = `<b>${esc(n)}</b>`; document.title = titleOf(n + " | " + projBase); return; }
     let P; try { P = await project(h); } catch (e) { return; }
     if (projEditing) return;
-    const canEdit = k === "exam" || k === "empty";
+    const canEdit = !!el.closest("[data-gl-project]") && (k === "exam" || k === "empty");      // kept or changed on the board only (W12); a step page shows the name
     el.classList.remove("hide"); document.title = titleOf(P.name ? P.name + " | " + projBase : projBase);
-    el.innerHTML = `<em class="glw-pl">Project:</em> <b>${esc(P.name)}</b>${P.set ? "" : ' <em class="glw-sug">suggested</em>'}` +
+    el.innerHTML = !canEdit ? `<b>${esc(P.name)}</b>` : `<em class="glw-pl">Name on the returns:</em> <b>${esc(P.name)}</b>${P.set ? "" : ' <em class="glw-sug">suggested</em>'}` +
       (canEdit ? (P.set ? "" : ' <button type="button" class="glw-pkeep">Keep</button>') + ' <button type="button" class="glw-pedit">Change</button>' : "");
     const keep = el.querySelector(".glw-pkeep"); if (keep) keep.onclick = async () => { await setProject(h, P.name); projDraw(); };
     const ed = el.querySelector(".glw-pedit"); if (ed) ed.onclick = () => {
       projEditing = true;
-      el.innerHTML = `<label><em class="glw-pl">Project:</em> <input type="text" maxlength="80" value="${esc(P.name)}" aria-label="Project name"></label> <button type="button" class="glw-psave">Save</button> <button type="button" class="glw-pcancel">Cancel</button>
+      el.innerHTML = `<label><em class="glw-pl">Name on the returns:</em> <input type="text" maxlength="80" value="${esc(P.name)}" aria-label="Name on the returns"></label> <button type="button" class="glw-psave">Save</button> <button type="button" class="glw-pcancel">Cancel</button>
         <small class="glw-pnote">A course and exam name, for example EEC 170 Midterm 2, Fall 2026. Never student information.</small>`;
       const inp = el.querySelector("input"); inp.focus(); inp.select();
       const done = async save => { const v = inp.value.replace(/\s+/g, " ").trim(); if (save && v) await setProject(h, v); projEditing = false; projDraw(); };
@@ -1256,10 +1265,10 @@
     [/\bThis exam's board/g, "This assignment's board"], [/\bBack to the exam's board/g, "Back to the assignment's board"], [/\bThe steps of this exam/g, "The steps of this assignment"],
     [/\bthis exam's steps/g, "this assignment's steps"], [/\b([Bb])ring in your exam/g, "$1ring in your assignment"],
     [/\bRegister the exam first \(Your exam\)/g, "Register the assignment first (Your assignment)"], [/\bRegister the exam/g, "Register the assignment"],
-    [/\bOpens on this exam\./g, "Opens on this assignment."], [/\bTypeset: your exam, the print file, the exam's layout/g, "Publish: your assignment and the file students open"], [/^Typeset$/g, "Publish"], [/\bExam Profile/g, "Assignment details"],
+    [/\bTypeset: your exam, the print file, the exam's layout/g, "Publish: your assignment and the file students open"], [/^Typeset$/g, "Publish"], [/\bExam Profile/g, "Assignment details"],
     [/same answer units as the exam/g, "same answer units as the assignment"], [/what the print shop lays out/g, "what students see in the app"], [/\bLabels printed on the exam/g, "Labels students see"],
     [/one approval covers the whole exam/g, "one approval covers the whole assignment"], [/also after the print file is made/g, "also after the assignment is published"],
-    [/\bby booklet number/g, "by assignment number"],
+    [/\bby booklet number/g, "by assignment number"], [/\bcarried booklet numbers only/g, "carried assignment numbers only"],
     [/Check each against the handwriting/g, "Check each against the student's answer"], [/graded from the handwriting/g, "graded from the student's answer"],
     [/Read the handwriting \(OCR\)/g, "Read the answers"], [/^ the handwriting \(OCR\)/g, " the answers"], [/each handwritten answer/g, "each answer"], [/ Blank space below the writing is not shown in the list; each answer is sent whole\./g, " Each answer is sent whole."],
     [/Nothing written in the box/g, "Nothing in the picture"], [/see the whole box/g, "see the whole picture"], [/\bGraded exams:/g, "Graded assignments:"], [/\bwith no exam\b/g, "with no file"], [/(\d) no exam\b/g, "$1 not handed in"],
@@ -1274,7 +1283,8 @@
     [/The zip holds your exam, solutions and rubric/g, "The zip holds your assignment, solutions and rubric"], [/GradeLoop's records about this exam:/g, "GradeLoop's records about this assignment:"],
     [/the approval and the print record\./g, "the approval and, once you have published it, the record of what you published."], [/the zip's own exam, solutions and rubric again/g, "the zip's own assignment, solutions and rubric again"],
     [/^The exam$/g, "The assignment"], [/^Your exam$/g, "Your assignment"], [/keeps a copy in this exam's folder/g, "keeps a copy in this assignment's folder"], [/^GradeLoop Typeset$|(?<=\| )GradeLoop Typeset$/g, "GradeLoop: Publish"],
-    [/\bRequired unless you switch it off there\./g, "Always on for a homework or lab."], [/\(required unless you switch it off there\)/g, "(always on for a homework or lab)"], [/it holds this exam's questions/g, "it holds this assignment's questions"],
+    [/^(Gate .: before) printing,/g, "$1 publishing,"],
+    [/\bRequired unless you switch it off there\./g, "Always on for a homework or lab."], [/\(required unless you switch it off there\)/g, "(always on for a homework or lab)"],
   ];
   const workText = t => WORK_WORDS.reduce((s, [a, b]) => s.replace(a, b), t);
   const OWN_WORDS = "script, style, textarea, pre:not(.glt-out), code, .typedans, .reading, [data-gl-own]", WORK_ATTR = ["title", "aria-label", "data-t"];
@@ -1300,7 +1310,7 @@
   st2.textContent = `.gldata { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; padding:10px 16px; margin:-6px 0 16px; border-radius:8px;
       border:2px solid #9aa5b1; border-left-width:10px; background:#f3f4f6; color:#223; }
     .gldata-t { font-size:20px; font-weight:800; letter-spacing:.02em; text-transform:uppercase; } .gldata-s { font-size:15px; }
-    /* colours of their own: red and green already mean "to do" and "done" */
+    /* colors of their own: red and green already mean "to do" and "done" */
     .gldata-names { border-color:#7B1FA2; background:#f3eefa; color:#4a2370; } .gldata-nonames { border-color:#A9C1D6; background:#eef2f6; color:#2f4a63; }
     @media (prefers-color-scheme: dark) { .gldata { background:#22262b; color:#dde; } .gldata-names { background:#2c2240; color:#d6c2f2; } .gldata-nonames { background:#1f2a35; color:#bcd0e3; } }`;
   document.head.appendChild(st2);
@@ -1416,9 +1426,9 @@
   }
   // ------------------------------------------------------------------ red until done, then green; grey says what comes first
   // (work order of 16 December 2026, 22:00, the rule of André Knoesen, 21:37). One helper for the check-in and every step
-  // page; the colours are .need, .isdone and [aria-disabled] in gl_style.css. state: "need" (red: required and possible now),
+  // page; the colors are .need, .isdone and [aria-disabled] in gl_style.css. state: "need" (red: required and possible now),
   // "isdone" (green: done), "part" (orange: started, not finished), "grey" (not possible yet: the button stays pressable, and the line beside it says why, at once: N19, 27 December 2026),
-  // or "" (plain). A tick box is coloured on its label.
+  // or "" (plain). A tick box is colored on its label.
   // A picture or a box that is pressed with the mouse, for the keyboard too: it takes the focus, says what it is, and Enter or Space
   // presses it as a click does (WCAG 2.1.1). on: whether it is pressed in now, or undefined for one that only opens something.
   function pressable(el, name, on) {
@@ -1462,6 +1472,15 @@
     let w = whyOf(el);
     if (!w) { w = document.createElement("span"); w.className = "whyline"; w.dataset.made = "1"; w.setAttribute("role", "status"); el.insertAdjacentElement("afterend", w); }
     const t = el.dataset.why || "Not yet."; if (w.textContent !== t) w.textContent = t; describe(el, w, true);     // written only when it differs: a redraw never moves what the mouse is on (A6)
+    tidySoon();
+  }
+  // At most one of these lines at a time on the screen (W12, 30 December 2026): the first in the page's order, or the one of the button just
+  // pressed. The others stay in the page for a screen reader, which hears each with its button.
+  let tidying = false, asked = null;
+  function tidySoon() { if (tidying || !BROWSER) return; tidying = true; requestAnimationFrame(() => { tidying = false; tidyWhy(); }); }
+  function tidyWhy() {
+    const L = [...document.querySelectorAll(".whyline")].filter(w => w.textContent && !w.dataset.missing && !w.classList.contains("whybox") && w.previousElementSibling && w.previousElementSibling.getClientRects().length && !w.closest("aside"));
+    const mine = asked && asked.isConnected && L.includes(whyOf(asked)) ? whyOf(asked) : L[0]; for (const w of L) w.classList.toggle("whylater", w !== mine);
   }
   // The button that goes on, held with its reason: the line beside it, and the same line in the box that needs the change. No reason: it is the red one
   function hold(btn, why, box = null) {
@@ -1474,7 +1493,7 @@
   }
   if (BROWSER) document.addEventListener("click", e => {
     const b = e.target && e.target.closest ? e.target.closest('[aria-disabled="true"]') : null; if (!b) return;
-    e.preventDefault(); e.stopImmediatePropagation(); whyShow(b);
+    e.preventDefault(); e.stopImmediatePropagation(); asked = b; whyShow(b);
     // brought into view: the first red field still to fill, with the cursor in it; with none, the line that says why (E94)
     // the field is marked and says what to do; with no field to fill, the button to press first (F2)
     const red = pageRed("input.need, select.need, textarea.need, label.need, [role=group].need") || pageRed("button.need"), first = red && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(red.tagName) ? red.querySelector("input:not(:disabled), select:not(:disabled), button:not(:disabled)") || red : red;
@@ -1608,7 +1627,7 @@
   function stepBar(S) {
     const nav = BROWSER ? document.querySelector(".glsteps") : null, page = here(); if (!nav || !page) return;
     let bar = document.getElementById("glStepBar");
-    if (!bar) { bar = document.createElement("figure"); bar.id = "glStepBar"; bar.setAttribute("aria-label", "The steps of this exam"); nav.after(bar); }
+    if (!bar) { bar = document.createElement("figure"); bar.id = "glStepBar"; bar.setAttribute("role", "presentation"); nav.after(bar); }
     drawLoop(bar, { mode: "step", S, page: PAGE_STEP[page] });
     offPath(PAGE_STEP[page], !!(S && S.path && !S.path.includes(PAGE_STEP[page])), !!(S && S.work));
   }
@@ -1634,7 +1653,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openPdf, closePdf, pdfjs, pdfWorkerFailed, loadPages, holdsOf, pageMates, mateOut, aiPages, handedIn, stacked, sharedPage, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
+  const API = { openFolder, openPdf, closePdf, pdfjs, pdfWorkerFailed, loadPages, holdsOf, pageMates, mateOut, aiPages, handedIn, stacked, sharedPage, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewSaid, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

@@ -12,10 +12,10 @@
   format an exam, Change a few entries and Review changes. Writes checkin.json (format 2) and agreement.html into the
   assessment folder. Step: the check-in, before 1 Typeset. Invariants: 1, 4, 6 and 9. Every rule is in gl_checkin.js
   (GLC); this page draws and saves. Design of record: docs\CHECKIN_DESIGN_v2_2026-12-15.md.
-  The look is GradeLoop's own (design v2, rule 1): the header, step bar, buttons, boxes and colours of the step pages
+  The look is GradeLoop's own (design v2, rule 1): the header, step bar, buttons, boxes and colors of the step pages
   (GradeLoop_names.html), the "You do this" boxes of gl_workspace.js (red until done, then green), and its switch.
 -->
-<!-- GradeLoop's base styles (body, header, headings, buttons, colours), shared by every page: gl_style.css (design v2,
+<!-- GradeLoop's base styles (body, header, headings, buttons, colors), shared by every page: gl_style.css (design v2,
      rule 1; To-Do item 9). This page's own block holds only what the check-in alone has. -->
 <link rel="stylesheet" href="gl_style.css">
 <style>
@@ -215,10 +215,10 @@
   <div class="actions"><button class="quiet" data-back>Back</button><button data-next>Next</button><span class="whyline" data-problems="exam" role="status"></span></div>
 </section>
 
-<!-- 4a Before you run Scan in -->
+<!-- 4a Before you run Take in -->
 <section id="v-before" data-view data-section="before">
   <span class="essential">Essential</span>
-  <h1 tabindex="-1">Before you run Scan in</h1>
+  <h1 tabindex="-1">Before you run Take in</h1>
   <p class="muted">One job for you. Scan in stops if the scans are missing, and GradeLoop cannot do it for you.</p>
   <div class="youdo" data-auto id="ydScans"><b>The scans.</b> Your job, after the exam: put every scan in this folder, inside the assessment folder. GradeLoop looks for scans here and nowhere else.
     <br><code id="locScans"></code><br><button class="small" data-select="scans" data-req="scans">Select this folder</button>
@@ -232,7 +232,7 @@
   <h1 tabindex="-1">Grading</h1>
   <div class="box grid2"><label for="g_in">Grade in</label><select id="g_in" data-p="grading.grade_in"><option value="gradeloop">GradeLoop</option><option value="gradescope">Gradescope</option><option value="paper">On paper, by hand</option></select></div>
   <p class="muted" id="paperLine">Graders mark the booklets themselves. GradeLoop formats and prints the exam; nothing else is needed here.</p>
-  <p class="muted" data-show="gradeloopRoute" id="solutionsLine">You will make the solutions and rubrics before the exam is given: right after the print file, in GradeLoop's grading page.</p>
+  <p class="muted" data-show="gradeloopRoute" id="solutionsLine"></p>
   <div data-show="belowGradeIn">
     <div data-show="gradescope">
       <div class="box grid2">
@@ -294,7 +294,8 @@
 <!-- 6 The board (design 2a, section 4) -->
 <section id="v-board" data-view data-gl-screen="checkin-board">
   <h1 tabindex="-1" id="boardTitle"></h1>
-  <figure class="loop" id="boardPath" aria-label="The steps of this exam"></figure>
+  <div id="boardProject" class="hide" data-gl-project></div>
+  <figure class="loop" id="boardPath" role="presentation"></figure>
   <p class="muted hide" id="legacyLine">This exam was made before the check-in: every step is open, as before.</p>
   <p class="herel" id="boardHere"></p>
   <p id="boardPublished" class="hide"></p>
@@ -302,7 +303,6 @@
   <div id="boardTasks"></div>
   <p class="needs" id="bdNeeds"></p>
   <div class="actions"><button class="big" id="bContinue">Continue</button></div>
-  <p class="muted" id="contLine">Opens on this exam. Nothing to choose.</p>
   <details id="contract"><summary>Your agreement</summary>
     <div class="box"><h3>GradeLoop will</h3><ul id="bdWill"></ul><h3>You will</h3><ul id="bdYou"></ul>
       <div class="tokrow" id="bdTokens" role="group" aria-label="Your answers that set the path"></div>
@@ -315,7 +315,7 @@
       <tr><td><code>identity</code>, <code>output</code></td><td>Sort and match: who wrote which booklet (names)</td></tr>
       <tr><td><code>grading</code></td><td>Sort and match makes it; Check for names, AI assistance and Grade work in it: answers by booklet number, rubrics, AI readings, grades (no names)</td></tr>
       <tr><td><code>gradescope</code></td><td>Sort and match, if you grade in Gradescope: the files to upload (names)</td></tr>
-      <tr><td><code>handoff</code></td><td>Grade: packages for assistant graders, and their hand-back files (no names)</td></tr>
+      <tr><td><code>handoff</code></td><td>Grade: packages for assistant graders, and the files with their grades (no names)</td></tr>
       <tr><td><code>return</code></td><td>Return: graded PDFs and the grades file (names)</td></tr>
     </table>
     <p class="muted">Assistant graders never get the assessment folder: they get a package from Grade. More in <a href="help.html#one-folder-for-each-exam" target="_blank" rel="noopener">Help: one folder for each exam</a>.</p></div></details>
@@ -364,7 +364,7 @@
   <div class="actions"><button class="quiet" id="bDiscard">Discard all</button><button id="bSaveChanges">Save changes</button></div>
 </section>
 
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 <script src="gl_workspace.js"></script>
 <script src="gl_record_of_use.js"></script>
 <script src="gl_checkin.js"></script>
@@ -520,7 +520,7 @@ function refresh() {
   $("aiLine").textContent = svc === "none" ? "People grade every answer. No AI provider is used." : "Your key is asked for at grading time and never saved.";
   $("providerFacts").innerHTML = GLC.providerFacts(C).map(x => `<p class="muted" data-provider-fact="${x.provider}">${esc(x.text)}</p>`).join("");
   $("paperLine").classList.toggle("hide", C.grading.grade_in !== "paper");
-  setText($("solutionsLine"), GLW.isOnline(C) ? "Your prepared folder brings its own solutions and rubrics; you approve them on Bring in your exam." : "You will make the solutions and rubrics before the exam is given: right after the print file, in GradeLoop's grading page.");
+  setText($("solutionsLine"), GLW.isOnline(C) || C.exam.source === "prepared_folder" ? "Your prepared folder brings its own solutions and rubrics; you approve them on Bring in your exam." : "You will make the solutions and rubrics before the exam is given: right after the print file, in GradeLoop's grading page.");
   $("letterWas").classList.toggle("hide", !ui.letterWas);      // E164: the file had said Letter
   const nB = GLC.booklets(C); setText($("e_booklets"), nB == null ? "" : `${nB} booklets`);
   // Your path, redrawn on every tick: the step names of this route, in order (the board's path for the same answers)
@@ -542,7 +542,7 @@ function refresh() {
   setText($("locScans"), `${fn} › scans`);
   drawBooklet(GLC.booklet(C, view));
   // Red until done, green when done, nothing when nothing asks; Next held while anything on the page is red. Every
-  // colour and Next come from one object, GLC.pageState (the Certifier's T22b), and from nothing else.
+  // color and Next come from one object, GLC.pageState (the Certifier's T22b), and from nothing else.
   for (const sec of document.querySelectorAll("section[data-section]")) {
     const pg = sec.dataset.section, st = GLC.pageState(C, pg, ui);
     for (const el of sec.querySelectorAll("[data-req]")) { const k = st.state(el.dataset.req); GLW.need(el, k === "red" ? "need" : k === "green" ? "isdone" : ""); }
@@ -866,7 +866,7 @@ function drawBoard() {
   GLW.drawLoop($("boardPath"), { mode: "board", here: B.here, S: { path: B.path, noAi: GLC.aiOff(C), work: GLC.isWork(C), items: status ? status.items : [], title: $("boardTitle").textContent, name: dir ? dir.name : "" } });
   $("boardHere").textContent = B.here === "done" ? "Every step is done." : `You are here: ${B.hereName}`;
   drawTasks(); drawDue();
-  $("bContinue").classList.toggle("hide", !B.continueTo); $("contLine").classList.toggle("hide", !B.continueTo || B.continueTo === "checkin");
+  $("bContinue").classList.toggle("hide", !B.continueTo);
   $("bContinue").textContent = B.continueTo ? `Continue: ${B.continueName}` : ""; GLW.need($("bContinue"), B.continueTo ? "need" : "");
   if (B.continueScreen) $("bContinue").setAttribute("data-gl-continue", B.continueScreen); else $("bContinue").removeAttribute("data-gl-continue");
   $("bdWill").innerHTML = L.will.map(x => `<li>${esc(x.text)}</li>`).join(""); $("bdYou").innerHTML = L.you.map(x => `<li>${esc(x.text)}${x.step ? stepLink(x.step) : ""}</li>`).join("");
@@ -897,10 +897,10 @@ function drawLegacyBoard() {
   GLW.drawLoop($("boardPath"), { mode: "board", S: { items: S.items || [], name: dir.name } });
   $("boardHere").textContent = at === "done" ? "Every step is done." : `You are here: ${GLW.STEP[at].name}`;
   drawTasks();
-  $("bContinue").classList.toggle("hide", !go); $("contLine").classList.toggle("hide", !go);
+  $("bContinue").classList.toggle("hide", !go);
   $("bContinue").textContent = go ? `Continue: ${GLW.STEP[go].name}` : ""; GLW.need($("bContinue"), go ? "need" : "");
   $("bdNeeds").textContent = at === "done" ? "Nothing: this exam is done." : GLW.STEP[at].needs;
-  GLW.where({ folder: dir });
+  $("boardProject").classList.remove("hide"); GLW.where({ folder: dir });
 }
 // Continue: the check-in itself goes on where something is still to answer, else to the agreement; every other step
 // hands this exam to its page and opens it

@@ -29,24 +29,23 @@
 <section id="sFolder" data-gl-screen="intake-folder" class="hide">
   <h2>Your prepared folder</h2>
   <p class="lead">Choose the folder that holds your exam, solutions and rubric. <b>GradeLoop checks it and keeps a copy in this exam's folder.</b></p>
-  <p class="muted">Go into the folder, then press <b>Select Folder</b>.</p>
   <div class="row"><button type="button" id="folderPick" data-gl-primary>Choose your prepared folder</button> <input type="file" id="zipPick" accept=".zip" aria-label="A zip file" class="hide"></div>
   <p><button type="button" class="linkish" data-zip-pick>Or choose a zip GradeLoop gave you</button></p>
   <ol id="zipCheckFolder" class="hide"></ol>
-  <p class="muted" data-gl-oneline>GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
-  <p class="muted">No folder yet? <a id="howTo" href="help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>: one suggested route, with its prompts, in the GradeLoop folder under <code>prompts\stage1</code>.</p>
   <details data-gl-why><summary>What happens and why</summary>
+    <p data-gl-oneline>GradeLoop reads the folder as it is and never changes it; your files stay where they are.</p>
+    <p>Go into the folder, then press <b>Select Folder</b>.</p>
+    <p>No folder yet? <a id="howTo" href="help.html?doc=prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md" target="_blank" rel="noopener">How to prepare it</a>: one suggested route, with its prompts, in the GradeLoop folder under <code>prompts\stage1</code>.</p>
     <p>The folder holds your exam, its solutions and its rubric as Markdown files, and any figures as images (the specification is in the GradeLoop folder, under <code>prompts\stage1</code>). GradeLoop goes by what each file contains, not by its name.</p>
     <p>GradeLoop copies the Markdown files and the images, byte for byte, into this exam's folder, under <code>record\pre_prepared</code>, and works from that copy. It then checks the copy, exactly and the same way every time, and lists anything to fix. Nothing about any student is in this folder.</p>
   </details>
 </section>
 
 <section id="sGate" data-gl-screen="intake-gate" class="hide">
-  <p class="gatelab">Gate 1: question PII check</p>
+  <p class="gatelab">Gate 1: before printing, no question asks for personally identifiable information</p>
   <h2>Checking your folder</h2>
   <p class="lead" id="gateLead"></p>
   <div class="row" id="gateButtons"><button type="button" id="gateContinue" class="hide">Continue</button><button type="button" id="gateAgain">Check the folder again</button><button type="button" class="linkish hide" id="gateOther">Choose a different folder</button><button type="button" class="quiet" id="gateCopy">Copy the list for a chat assistant</button><span id="gateCopied" class="muted"></span></div>
-  <p class="muted" data-gl-oneline>GradeLoop goes on only when nothing in the list stops it; it does not judge whether a question or a solution is right.</p>
   <p class="gateErr hide" id="gateError"></p>
   <ol id="gateList"></ol>
   <p class="muted" id="rolesLine"></p>
@@ -56,6 +55,7 @@
   <table class="roles"><thead><tr><th>File</th><th>GradeLoop takes it to be</th></tr></thead><tbody id="rolesBody"></tbody></table>
   </details>
   <details data-gl-why><summary>What happens and why</summary>
+    <p data-gl-oneline>GradeLoop goes on only when nothing in the list stops it; it does not judge whether a question or a solution is right.</p>
     <p>GradeLoop stops when a file is missing or two files could be the same one, when points do not add up, when the three files do not have the same answer units, when an answer unit has no worked solution or no final answer, when the rubric's kind is missing or its items do not add up, when a figure has no image or an image is not used, when reference material is missing, or when mathematics cannot be typeset.</p>
     <p>It repairs citation marks left by a chat assistant and a file wrapped in a code block, and tells you. It points out, without stopping, a line asking for a name or ID, a reference to a page of the original paper, final answers worded differently in the solutions and the rubric, and a file that does not end with END OF FILE.</p>
     <p>Fix what it lists in your own folder (or paste the list to the chat assistant that made the files), then press <b>Check the folder again</b>: GradeLoop copies the folder again and checks the new copy.</p>
@@ -67,14 +67,14 @@
   <p class="lead">Every place a student answers, with its points and its answer box. <b>Change anything that is not right, then press These are right: continue.</b></p>
   <div class="row"><button type="button" id="unitsContinue" data-gl-primary>These are right: continue</button> <span id="unitsSaid" role="status"></span></div>
   <p id="frozenSay" class="hide"><b>This exam is printed. Its questions, points and answer spaces are fixed. Only a rubric can still change, in Grade.</b> <button type="button" class="quiet" id="goBackToProof">Go back to Proof</button></p>
-  <p class="muted" data-gl-oneline>What you set here is what the print shop lays out and what the graders grade; any one unit can be changed.</p>
-  <p class="muted" id="otherFolder">A different folder means a new exam.</p>
   <p id="unitsDeep" class="hide" data-code="labels-deep"></p>
   <p><label>Labels printed on the exam: <select id="labelsChoice" data-f="labels"><option value="generic">GradeLoop's own (1, 1(a), 1(a)(i))</option><option value="as written">Your own, exactly as written</option></select></label></p>
   <table class="units"><thead><tr><th>GradeLoop's label</th><th>Your label</th><th>Points</th><th data-show-exam>Answer space (cm)</th><th>How the answer arrives</th><th data-show-exam>How the student answers</th><th data-show-work class="hide">Words asked for</th><th data-show-work class="hide">Images allowed</th><th data-show-hand class="hide">Pages, at most</th><th data-show-hand class="hide">Shares a page with</th><th class="aiCol">AI may read it</th></tr></thead><tbody id="unitsBody"></tbody></table>
   <p data-show-hand class="hide">Parts that share a page are written on the same sheet, one below the other. Their pages count together toward one maximum.</p>
   <p id="unitsTotal" class="muted"></p>
   <details data-gl-why><summary>What happens and why</summary>
+    <p data-gl-oneline>What you set here is what the print shop lays out and what the graders grade; any one unit can be changed.</p>
+    <p id="otherFolder">A different folder means a new exam.</p>
     <p>An answer unit is one place where a student answers: a question without parts, a part, or a sub-part. Each gets its own points and its own answer box. GradeLoop gives each part 10 cm and each question without parts 15 cm; a value GradeLoop chose is marked until you change it.</p>
     <p>How the answer arrives: handwritten on the printed exam. How the student answers: in a written box, by marking one of the lettered choices, or by drawing on the figure printed in the box.</p>
     <p>Every change you make is recorded with your name and the time.</p>
@@ -88,13 +88,13 @@
   <div class="row" id="whoRow"><label>Solved by: <input type="text" id="solvedBy" autocomplete="off" placeholder="who solved the questions"></label> <span class="whyline" id="solvedByWhy">Say who solved the questions.</span>
     <label>Drafted by: <input type="text" id="draftedBy" autocomplete="off" placeholder="who drafted the rubrics"></label> <span class="whyline" id="draftedByWhy">Say who drafted the rubrics.</span></div>
   <div class="row"><label>Approved by: <input type="text" id="intakeBy" autocomplete="name"></label> <button type="button" id="intakeApprove" data-gl-primary>Approve the solutions and rubrics</button> <span id="approveMsg"></span></div>
-  <p class="muted" data-gl-oneline>The rubric's final answer is the one used for grading; one approval covers the whole exam, with your name and the time.</p>
   <div id="certBox" class="hide"><h3>GradeLoop's check of its own files</h3>
     <p id="certSay"></p>
     <ol id="certList"></ol>
     <div class="row"><button type="button" class="quiet" id="certAgain">Check again</button> <button type="button" class="quiet" id="toUnits" data-gl-goto="intake-units">Change the answer units</button> <button type="button" class="quiet hide" id="toWho" data-gl-goto="intake-who">Continue: Who grades</button></div></div>
   <table><thead><tr><th>Unit</th><th>Points</th><th>Final answer (the rubric's)</th><th>Grading items</th></tr></thead><tbody id="approveBody"></tbody></table>
   <details data-gl-why><summary>What happens and why</summary>
+    <p data-gl-oneline>The rubric's final answer is the one used for grading; one approval covers the whole exam, with your name and the time.</p>
     <p>The solutions and the rubric came with your folder. GradeLoop shows each unit's final answer as the rubric gives it, and, where the solutions word it differently, theirs beside it, for you to compare (E26). Kind A items add points from zero; kind B items take points off the unit's points, and a unit's score never goes below zero.</p>
     <p>When you approve, GradeLoop writes version 1 of the exam record and the files the print shop and the grading shop read, and records who approved and when. A later change makes a new version, never an edit in place.</p>
   </details>
@@ -105,19 +105,21 @@
   <p class="lead">You grade every question unless you change it here. You can come back to this screen and change it at any time, also after the print file is made.</p>
   <table class="who"><thead><tr><th>Question</th><th>Who grades it</th></tr></thead><tbody id="whoBody"></tbody></table>
   <datalist id="whoNames"></datalist>
-  <p class="muted">A name you type once is offered again for the other questions. The name appears on the package and in the record of use.</p>
   <div id="graderView" class="hide">
     <h3>What assistant graders see of the AI's work</h3>
     <p>Choose one. You always see both the typed reading and the suggested rubric items.</p>
     <div id="viewRows"></div>
-    <p class="muted">Your choice is recorded with your name and the time, written into each package, and shown in the record of use.</p>
-  </div>
+    </div>
   <div id="whoChange" class="box hide" role="alertdialog" aria-labelledby="whoChangeSay">
     <p id="whoChangeSay"></p>
     <div class="row"><button type="button" id="whoChangeSave">Save the change</button> <button type="button" class="quiet" id="whoChangeCancel">Cancel</button></div></div>
   <div class="row"><button type="button" id="whoSave" data-gl-primary>Save who grades</button> <span id="whoSaid" role="status"></span></div>
   <ul id="whoMissing" class="whyline"></ul>
   <div class="row"><button type="button" class="hide" id="toZip" data-gl-goto="intake-zip">Continue: Your exam's zip</button></div>
+  <details data-gl-why><summary>What happens and why</summary>
+    <p>A name you type once is offered again for the other questions. The name appears on the package and in the record of use.</p>
+    <p>Your choice is recorded with your name and the time, written into each package, and shown in the record of use.</p>
+  </details>
 </section>
 
 <section id="sZip" data-gl-screen="intake-zip" class="hide">
@@ -125,7 +127,6 @@
   <p class="lead">Keep this zip in place of your prepared folder: it holds your exam as it now stands, with the print record, so you can pick it up again without going through the steps again. <b id="zipDo">Press Save your exam's zip.</b></p>
   <div class="row"><button type="button" id="zipSave" data-gl-primary>Save your exam's zip</button> <span id="zipSaid"></span></div>
   <div id="zipNextHome"></div>
-  <p class="muted" data-gl-oneline>It holds your files, GradeLoop's records about this exam and booklet codes; never anything about a student.</p>
   <ol id="zipCheck"></ol>
   <div class="row"><button type="button" class="quiet hide" id="zipAsNew">Take it in as a new prepared folder</button></div>
   <div id="givenBox" class="hide"><p id="givenSay"></p>
@@ -135,6 +136,7 @@
     <p id="givenNext"></p></div>
   <div class="row"><button type="button" class="quiet" data-zip-pick>Choose a zip GradeLoop gave you</button> <button type="button" class="quiet" data-gl-goto="intake-approve" id="zipBack">Back to the solutions and rubrics</button> <button type="button" class="quiet" data-gl-goto="intake-units" id="zipUnits">Change the answer units</button></div>
   <details data-gl-why><summary>What happens and why</summary>
+    <p data-gl-oneline>It holds your files, GradeLoop's records about this exam and booklet codes; never anything about a student.</p>
     <p>The zip holds your exam, solutions and rubric as they now stand (the rubric with any edits), the figures, the folder you brought, and GradeLoop's records about this exam: the check, every version with what changed, by whom and when, every check of GradeLoop's own files, the approval and the print record. Each record names the GradeLoop that made it. It holds no class list, no scans, no names and no grades: it is written from a fixed list, never by copying the assessment folder.</p>
     <p>Before it gives you the zip, GradeLoop checks the zip's own exam, solutions and rubric again, as it checked your folder. When you choose a zip later, GradeLoop checks every file in it against the zip's own list, and against the last version it gave you for this exam.</p>
     <p>It is also what to send with a problem report: it shows exactly what GradeLoop had, with nothing about any student.</p>
@@ -940,7 +942,7 @@ async function writeVersion(v) {
   await GLW.writeFile(vd, "exam_record.json", JSON.stringify(v.record, null, 2) + "\n");
 }
 </script>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 <script src="gl_net.js"></script>
 <script src="gl_version.js"></script>
 </body>

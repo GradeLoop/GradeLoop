@@ -24,7 +24,7 @@
 (function (root) {
   // The only fields the bug-report summary may hold. "about" is GradeLoop and the browser; "run" is each AI assistance run.
   const SUMMARY_FIELDS = {
-    about: ["gradeloop_version", "browser", "made_at", "runs"],
+    about: ["gradeloop_version", "browser", "page", "screen", "made_at", "runs"],
     run: ["step", "service", "model", "name_check", "runs_per_answer", "started_at", "duration_seconds",
           "answers_sent", "calls", "calls_failed", "held_back", "kept_out", "error_messages"],
     checkin: ["checkin_saved_at", "privacy_level", "protections_off", "agreement_signed_at"],
@@ -125,7 +125,7 @@
       ? `Bedrock setup confirmed by ${bedrockChecklist.by}, ${humanDate(bedrockChecklist.at)}: five points.` : "";
     // what assistant graders see, as chosen under Who grades (E106); nothing when no plan is on record, or nobody was asked
     const w = whoGrades, V = w && w.saved && w.applies ? root.GLW || require("./gl_workspace.js") : null;
-    const graderView = !V ? "" : !V.assistants(w).length ? "Assistant graders: none." : w.view ? `What assistant graders see: ${V.VIEWS[w.view]}, chosen by ${w.chosen_by} on ${humanDate(w.chosen_at)}.` : "";
+    const graderView = !V ? "" : !V.assistants(w).length ? "Assistant graders: none." : w.view ? `What assistant graders see: ${V.viewSaid(w.view)}, chosen by ${w.chosen_by} on ${humanDate(w.chosen_at)}.` : "";
     return { about: { gradeloop_version: version, browser, made_at: madeAt, runs: runs.length, exam_code: examCode }, runs, signoffs, bedrock, graderView, checkin: checkinFacts(checkin, checkinFile, runs.length > 0) };
   }
 
@@ -133,7 +133,7 @@
   function bugSummary(f) {
     const value = v => Array.isArray(v) ? (v.length ? v.join(" | ") : "none") : String(v ?? "");
     const lines = ["GradeLoop bug-report summary (no answers, no AI replies, no names, no booklet numbers)"];
-    for (const k of SUMMARY_FIELDS.about) lines.push(`${k}: ${value(f.about[k])}`);
+    for (const k of SUMMARY_FIELDS.about) if (k in f.about) lines.push(`${k}: ${value(f.about[k])}`);
     f.runs.forEach((r, i) => { lines.push(`run ${i + 1}`); for (const k of SUMMARY_FIELDS.run) lines.push(`  ${k}: ${value(r[k])}`); });
     if (f.checkin) { lines.push("check-in"); for (const k of SUMMARY_FIELDS.checkin) lines.push(`  ${k}: ${value(f.checkin[k])}`); }
     return lines.join("\n");
@@ -170,7 +170,7 @@ ${f.checkin ? `<h2>Check-in</h2>
 <h2>Sign-offs</h2>
 ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><th>Detail</th></tr></thead><tbody>${signRows}</tbody></table>` : "<p>None recorded yet.</p>"}
 <h2>For a bug report</h2>
-<p class="m">The text below holds no answers, no AI replies, no names and no booklet numbers. It is what <b>Copy for a bug report</b> copies; paste it into a bug report if you wish.</p>
+<p class="m">The text below holds no answers, no AI replies, no names and no booklet numbers. It is what <b>Report a problem</b> copies; paste it into a bug report if you wish.</p>
 <pre>${esc(bugSummary(f))}</pre>
 </body></html>
 `;
@@ -191,47 +191,58 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
       bedrockChecklist: await (async () => { const d = await sub(examFolder, "grading", "ai"); return d && await json(d, "bedrock_checklist.json"); })(),
       intake: !!(await sub(examFolder, "record", "pre_prepared")), givenBack: await (async () => { const r = await sub(examFolder, "record"); return r && await json(r, "given_back.json"); })() };
   }
-  // The exam's zip, for a problem report (interface section 5.7, E43 item 8): an exam brought in from a prepared folder
-  // has a zip that shows exactly what GradeLoop had, with no student data. The line names the last zip given and where
-  // it was saved; it is shown beside the button, never added to the summary (SUMMARY_FIELDS stays as it is).
-  function zipHint(r) {
-    if (!r || !r.intake) return "";
-    const z = r.givenBack && Array.isArray(r.givenBack.zips) ? r.givenBack.zips.at(-1) : null;
-    return z && z.name && !/^\(/.test(z.name)
-      ? `Also attach this exam's zip, ${z.name}, from where your browser saved it (usually Downloads): it shows exactly what GradeLoop had, with no student data. A newer one: Bring in your exam, Save your exam's zip.`
-      : "Also attach this exam's zip: on Bring in your exam, press Save your exam's zip, then attach the file (usually in Downloads). It holds no student data.";
-  }
   const pageVersion = () => (root.GL_VERSION ? `${root.GL_VERSION.version} (${root.GL_VERSION.date})` : "unknown");   // gl_version.js, the one place
 
-  // mount(el, getExamFolder, log): the "Your record of use" box, on the AI assistance page and the Return page.
-  function mount(el, getExamFolder, log = () => {}) {
-    el.innerHTML = `<b>Your record of use.</b> What GradeLoop sent, when, and to which AI provider, and every sign-off, in one page in the assessment folder (<code>record_of_use.html</code>). The record stays on this computer: GradeLoop sends it nowhere.
-      <p style="margin:8px 0 0"><button class="quiet" data-glr="make">Make the record of use</button> <button class="quiet" data-glr="copy">Copy for a bug report</button> <span data-glr="msg" class="muted"></span></p>
-      <p class="muted hide" data-glr="zip" style="margin:6px 0 0"></p>`;
-    const msg = t => { el.querySelector('[data-glr="msg"]').textContent = t; };
-    const build = async () => {
-      const dir = getExamFolder();
-      if (!dir) { msg("Open the assessment folder first: the record is made from it."); return null; }
-      const all = await readAll(dir), f = facts({ ...all, version: pageVersion(), browser: navigator.userAgent, madeAt: new Date().toISOString() });
-      return { dir, f, all };
-    };
-    el.querySelector('[data-glr="make"]').onclick = async () => {
-      const b = await build(); if (!b) return;
-      const html = recordHTML(b.f);
-      const w = await (await b.dir.getFileHandle("record_of_use.html", { create: true })).createWritable(); await w.write(html); await w.close();
-      window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank");
-      msg(`Written: record_of_use.html in the assessment folder (${b.f.runs.length} ${b.f.runs.length === 1 ? "run" : "runs"}, ${b.f.signoffs.length} ${b.f.signoffs.length === 1 ? "sign-off" : "sign-offs"}).`); log("record of use written: record_of_use.html");
-    };
-    el.querySelector('[data-glr="copy"]').onclick = async () => {
-      const b = await build(); if (!b) return;
-      const t = bugSummary(b.f);
-      try { await navigator.clipboard.writeText(t); msg("Copied: the summary holds no answers, no AI replies, no names and no booklet numbers."); }
-      catch (e) { msg("The browser did not allow copying: make the record of use and copy the summary at its end."); }
-      const z = zipHint(b.all), ze = el.querySelector('[data-glr="zip"]'); ze.textContent = z; ze.classList.toggle("hide", !z);
-      log("bug-report summary copied");
+  async function build(dir, more = {}) {
+    const all = dir ? await readAll(dir) : {}, f = facts({ ...all, version: pageVersion(), browser: navigator.userAgent, madeAt: new Date().toISOString() });
+    Object.assign(f.about, more); return { f };
+  }
+  // write(dir): record_of_use.html, written by GradeLoop itself each time the returns are made and when the exam is ticked
+  // as finished, over the one before (E208). Nothing is asked and nothing opens.
+  async function write(dir, log = () => {}) {
+    const { f } = await build(dir), w = await (await dir.getFileHandle("record_of_use.html", { create: true })).createWritable(); await w.write(recordHTML(f)); await w.close();
+    log("record of use written: record_of_use.html"); return f;
+  }
+
+  // Report a problem, on every page (E209): asked in the page, never in a browser dialog. Cancel puts the page back; Yes copies
+  // the summary (SUMMARY_FIELDS, with the page and its screen, both fixed words of GradeLoop) and opens the issue page, to which
+  // nothing is sent: the person pastes. The control is the last item of the footer, at its right end, on every page.
+  const ISSUES = "https://github.com/GradeLoop/GradeLoop/issues/new";
+  function screenNow() {
+    const seen = [...document.querySelectorAll("[data-gl-screen]")].filter(x => x.getClientRects().length && !x.closest("#glwPanel")).map(x => x.getAttribute("data-gl-screen"));
+    return { page: location.pathname.split("/").pop() || "index.html", screen: [...new Set(seen)].join(", ") || "none" };
+  }
+  function report() {
+    const at = document.querySelector("footer"); if (!at || document.getElementById("glReport")) return;
+    const b = document.createElement("button"); b.type = "button"; b.id = "glReport"; b.className = "quiet"; b.textContent = "Report a problem"; b.setAttribute("aria-expanded", "false");
+    const words = document.createElement("span"); words.append(...at.childNodes); at.append(words, b); at.classList.add("withreport");
+    const line = document.createElement("div"); line.id = "glReportSaid"; line.setAttribute("role", "status"); at.after(line);      // there from the start, so that a screen reader reads what is put in it
+    let box = null;
+    const close = () => { if (box) box.remove(); box = null; b.setAttribute("aria-expanded", "false"); b.focus({ preventScroll: true }); };
+    document.addEventListener("click", () => { line.textContent = ""; }, true);      // read, then gone with the next press
+    b.onclick = () => {
+      if (box) return close();
+      const now = screenNow();      // read before the question is drawn
+      box = document.createElement("div"); box.id = "glReportBox"; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-labelledby", "glReportAsk"); box.setAttribute("aria-describedby", "glReportWhat");
+      box.innerHTML = `<p><b id="glReportAsk">Make a bug report?</b> <span id="glReportWhat">GradeLoop copies a summary with no names, answers or booklet numbers, and opens GradeLoop's issue page for you to paste it.</span></p>
+        <p><button type="button" id="glReportYes">Yes, make a bug report</button> <button type="button" class="quiet" id="glReportNo">Cancel</button></p>`;
+      box.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
+      at.after(box); b.setAttribute("aria-expanded", "true");
+      box.querySelector("#glReportNo").onclick = close;
+      box.querySelector("#glReportYes").onclick = async () => {
+        let dir = null, r; try { dir = root.GLW && root.GLW.openFolder ? await root.GLW.openFolder() : null; r = await build(dir, now); } catch (e) { r = await build(null, now); }
+        const t = bugSummary(r.f); let ok = true; try { await navigator.clipboard.writeText(t); } catch (e) { ok = false; }
+        window.open(ISSUES, "_blank", "noopener,noreferrer");
+        if (ok) { close(); line.textContent = "Summary copied. GradeLoop's issue page opens in a new tab: paste it, and describe the problem in words. Attach nothing from a real exam."; return; }
+        box.innerHTML = `<p id="glReportRefused" tabindex="-1"><b>The browser did not allow copying.</b> Copy this summary into GradeLoop's issue page, which opens in a new tab, and describe the problem in words. Attach nothing from a real exam.</p>
+          <textarea readonly rows="8" aria-label="The summary for your bug report"></textarea><p><button type="button" class="quiet" id="glReportNo">Close</button></p>`;
+        box.querySelector("textarea").value = t; box.querySelector("#glReportNo").onclick = close; box.querySelector("#glReportRefused").focus();
+      };
+      box.querySelector("#glReportYes").focus();
     };
   }
 
-  const GLR = { zipHint, SUMMARY_FIELDS, PROTECTIONS, protectionsOn, checkinFacts, humanDate, mask, facts, bugSummary, recordHTML, readAll, mount };
+  const GLR = { SUMMARY_FIELDS, PROTECTIONS, protectionsOn, checkinFacts, humanDate, mask, facts, bugSummary, recordHTML, readAll, write, report };
+  if (typeof document !== "undefined") { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", report); else report(); }
   if (typeof module !== "undefined" && module.exports) module.exports = GLR; else root.GLR = GLR;
 })(typeof window !== "undefined" ? window : globalThis);

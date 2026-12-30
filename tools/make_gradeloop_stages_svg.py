@@ -1,6 +1,6 @@
 """GradeLoop figure for the README: the six steps as the loop drawn on the Home page.
 Writes docs/gradeloop_stages.svg: python tools/make_gradeloop_stages_svg.py docs/gradeloop_stages.svg
-Same geometry and colours as index.html (light theme); a white background so it reads on any page.
+Same geometry and colors as index.html (light theme); a white background so it reads on any page.
 UC Davis palette: Aggie Blue #022851, Aggie Gold #FFBF00; Proxima Nova, Arial fallback.
 The steps are named, never numbered, in the loop's order (the lead maintainer's ruling R2, 16 December 2026, and
 17 December 2026 for this picture); tests/check_step_pages.js reads this picture's text for step numbers."""

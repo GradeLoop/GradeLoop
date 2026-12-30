@@ -25,7 +25,7 @@ const H = "(a) (5 points)", kit = word => ({
     await ctx.addInitScript(() => { window.__pick = []; window.__no = null; const f = FileSystemFileHandle.prototype.createWritable;
       FileSystemFileHandle.prototype.createWritable = async function (...a) { if (window.__no && new RegExp(window.__no).test(this.name)) throw new DOMException("no space", "QuotaExceededError"); return f.apply(this, a); };
       const rm = FileSystemDirectoryHandle.prototype.removeEntry; FileSystemDirectoryHandle.prototype.removeEntry = async function (k, ...a) { if (window.__stay && k === window.__stay) throw new DOMException("in use", "NoModificationAllowedError"); return rm.call(this, k, ...a); };
-      window.showDirectoryPicker = async () => { const nm = window.__pick.shift(); if (!nm) throw new DOMException("cancelled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(nm); };
+      window.showDirectoryPicker = async () => { const nm = window.__pick.shift(); if (!nm) throw new DOMException("canceled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(nm); };
       FileSystemHandle.prototype.queryPermission = async () => "granted"; FileSystemHandle.prototype.requestPermission = async () => "granted"; });
     const p = await ctx.newPage(); p.setDefaultTimeout(10000); p.on("pageerror", e => errs.push(e.message)); await p.route(u => !u.href.startsWith(B) && !/^blob:/.test(u.href), r => r.abort());
     const until = async (fn, arg, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn, arg)) return true; await p.waitForTimeout(120); } return false; };

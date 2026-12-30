@@ -12,7 +12,7 @@
   - the checker's hooks are adopted (section 0);
   - the exact words are given;
   - the existing test set is used for E35 and E57;
-  - section 8 lists the changed behaviours;
+  - section 8 lists the changed behaviors;
   - section 6 now holds only what is still open.
 - **Agreed:** revision 2, by the coordinator, 09:37, with C11 to C13. The checker sealed against it at `ade2e02` (12:38).
 - **This text, the first build commit:** C11 to C13 and the seal's readings 1 to 7 are written in (sections 6, P5, P6).
@@ -119,7 +119,7 @@ It starts at the door with the browser's storage cleared and reaches the print f
 - **The result:** on a prepared folder, "Exam written and checked" is never done until Print has written `source\exam_pages.pdf`, and every Continue (the board's, line 785 of `GradeLoop_checkin.html`, and each page's `#stepNext`) opens Print. That includes before Bring in your exam has made version 1.
 - **The pages:** Print, opened then, finds no version and drops to its folder screen. The intake page (`GradeLoop_intake.html`) is not in `PAGES` (`gl_workspace.js` line 442), so no step can name it.
 
-**Behaviour proposed** (`INTAKE_INTERFACE.md` section 1; E19, E25; HELP line 91):
+**Behavior proposed** (`INTAKE_INTERFACE.md` section 1; E19, E25; HELP line 91):
 - **Before version 1 is checked:** on the prepared route, the authoring step's page is **Bring in your exam**. The board's Continue, Where am I?'s link and every `#stepNext` open it, and the step's line reads "Bring in your exam: the folder, the answer units, one approval".
 - **Once version 1 is checked (the last run of the latest version `ok`):** the board's Continue goes **straight to Proof** on Print (E59).
 - **The zip screen:** "Save your exam's zip" stays an optional step there (E59). The screen also gains the way on, a link "Go on to Proof" (`#toPrint`, `href="GradeLoop_print.html"`).
@@ -145,7 +145,7 @@ The fix is one level up: the step's page and its done test come from the route, 
 - **Switching off:** under Maximum, every protection switch is drawn disabled (`GradeLoop_checkin.html` line 391, `disabled: max`). So a protection cannot be switched off under Maximum at all, and the instructor has to find the Level box first.
 - **Switching back on:** the rule is one way. `gl_checkin.js` line 141 turns every protection on when Level is Maximum, and `GradeLoop_checkin.html` line 420 does the same on choosing Maximum. Nothing sets Level back to Maximum when all five are on, so Level stays "Custom" with every protection on (the 1.3 walk's F2).
 
-**Behaviour proposed (E53, as ruled):**
+**Behavior proposed (E53, as ruled):**
 - The switches are always enabled.
 - Under Maximum, switching one off moves Level to Custom, recorded as now (the check-in's change record). There is no lock (A6).
 - Switching all five back on shows Maximum again.
@@ -167,7 +167,7 @@ The fix is one level up: the step's page and its done test come from the route, 
 
 Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line 8 links only `gl_style.css`), so rendered maths would also need `lib/katex/katex.min.css`.
 
-**Behaviour proposed:**
+**Behavior proposed:**
 - **Where maths renders (C3):** wherever exam text is shown in the intake. That is the approval screen (final answers, grading items), the answer-unit screen, and the gate's list of findings. It is rendered with KaTeX in Print's options.
 - **What is not touched:** the text stored is never changed, only what is shown.
 - **One helper:** `GLI.mathHTML(text)` gives the escaped text with each `$...$` and `$$...$$` rendered. A formula KaTeX cannot read is shown as written, with the gate's own finding.
@@ -185,7 +185,7 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 - `here()` (line 684) knows only the pages in `PAGES` (line 442), which has no intake page.
 - `PAGE_STEP` (line 445) and `DATA` (line 447) have no entry for it either.
 
-**Behaviour proposed:** Bring in your exam has Where am I? like every step page, with its step lit and its data badge ("No student work on this page"). It comes with P1's `PAGES.intake`, the same one entry used everywhere.
+**Behavior proposed:** Bring in your exam has Where am I? like every step page, with its step lit and its data badge ("No student work on this page"). It comes with P1's `PAGES.intake`, the same one entry used everywhere.
 
 **Hooks:** `#glwBtn` and `#glwPanel` on `GradeLoop_intake.html`.
 
@@ -197,7 +197,7 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 
 **Root cause.** This was not built in 1.3 (E49 moved it). The check-in asks rubric scoring and who solves and drafts on every route (`gl_steps.js` prefill and `gl_checkin.js` REQUIRED), though on the prepared route the folder already says them.
 
-**Behaviour proposed (the 1.2 walk, 06:51):**
+**Behavior proposed (the 1.2 walk, 06:51):**
 - On the prepared route, the check-in does not ask rubric scoring or who solved and drafted.
 - The intake reads the rubric's kind A/B from the folder (`GLI.gate`'s `kind`). **The folder wins** over any earlier check-in answer (C4; E18, E49).
 - **Reading 4 (coordinator, 12:43; ruled):** input spec 0.6 defines no "solved by" or "drafted by" lines. So in 1.4 the approval screen **always** asks "Solved by" and "Drafted by" on the prepared route:
@@ -224,7 +224,7 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 
 **Root cause.** These are wordings, ruled and not built.
 
-**Behaviour proposed:**
+**Behavior proposed:**
 - a reminder at the top, "Check every line and change what is wrong.";
 - "GradeLoop will send … with no names to <service>";
 - "Keep a record of use" says what it is and where it is written (`record_of_use.html` in the exam folder);
@@ -255,7 +255,7 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 
 **Root cause.** The lists are fixed in code: `GLC.MODELS` and `AI_SERVICES` in `gl_checkin.js`, and the reader's own list.
 
-**Behaviour (E61):**
+**Behavior (E61):**
 - **The AI reader** fetches the service's model list once the key is typed, with "Test the connection".
 - **The check-in** shows the last list fetched in this browser, with the built-in list as the fallback.
 - **The "type its ID" box** stays on both pages.
@@ -290,7 +290,7 @@ Nothing renders the `$...$` in it. The page also links no KaTeX stylesheet (line
 
 **Root cause.** It was not written.
 
-**Behaviour proposed:** a short HELP section that covers:
+**Behavior proposed:** a short HELP section that covers:
 - what each service is;
 - who pays;
 - what is sent (no names);
@@ -311,7 +311,7 @@ It contains nothing that goes stale.
 
 The 1.2 walk recorded "andre" typed in place of the check-in's name.
 
-**Behaviour proposed:**
+**Behavior proposed:**
 - The name shown is the check-in's `persona.name`, read-only, with "Not you? Change it at the check-in." as a link.
 - An exam with no check-in keeps a typed field (E15).
 
@@ -326,7 +326,7 @@ The 1.2 walk recorded "andre" typed in place of the check-in's name.
 - So the same layout gets a new code each time it is made.
 - This is why the 1.3 replay test (R2) had to leave `layout` out.
 
-**Behaviour proposed:** the layout code is a hash of what decides the layout, never of a saved file's bytes:
+**Behavior proposed:** the layout code is a hash of what decides the layout, never of a saved file's bytes:
 - **the version:** the version fingerprint on the prepared route, or `source\` text and figure bytes on the Author route;
 - **the geometry:** the box geometry and the page roles;
 - **the reference sheets:** their bytes;
@@ -353,7 +353,7 @@ These pages change in this release, for the first time since 1.2 (E46 lifted by 
 
 **Root cause.** It was not built (E46 deferred it). Check for names reads every box, blank or not (`GradeLoop_names.html`).
 
-**Behaviour proposed (E35):**
+**Behavior proposed (E35):**
 - Blank boxes are found by `GLW.trimBlank`, leaning to "not blank" when in doubt.
 - They are shown on one page to confirm: **Look them over** or **Go ahead without looking**, recorded with name and time.
 - A blank box is neither checked nor sent to the AI service.
@@ -376,7 +376,7 @@ These pages change in this release, for the first time since 1.2 (E46 lifted by 
 - the AI request never holds a blank box.
 
 **A1, the ink rule (coordinator, 14:13; C13 written out):** a box is "not blank" if it holds any mark that is:
-- darker than grey 170;
+- darker than gray 170;
 - at least 4 mm in from the box edge;
 - at least 1 mm (4 pixels at 100 dpi) across, in either direction.
 
@@ -390,7 +390,7 @@ Otherwise the box is blank. This replaces 1.3's row rule ("more than 3 dark pixe
 - Every box with ordinary working must be "not blank".
 - The truly empty boxes of set 1 must be blank.
 
-**The truly empty boxes of set 1** are listed here as read from the images, for the checker to confirm from the images before the seal. To read them, all 53 unplanted boxes were drawn at full size and at half size, and each was measured for ink darker than grey level 140, 15 pixels in from the frame. Set 1 has 68 boxes: 15 planted, 4 with ordinary working, and 49 empty.
+**The truly empty boxes of set 1** are listed here as read from the images, for the checker to confirm from the images before the seal. To read them, all 53 unplanted boxes were drawn at full size and at half size, and each was measured for ink darker than gray level 140, 15 pixels in from the frame. Set 1 has 68 boxes: 15 planted, 4 with ordinary working, and 49 empty.
 
 - **Working (4), must be "not blank":**
   - `QAF163_q1c` and `QAF163_q1g`: "True";
@@ -412,11 +412,11 @@ Otherwise the box is blank. This replaces 1.3's row rule ("more than 3 dark pixe
 
 **Root cause.** These are wordings and the estimate, not built.
 
-**Behaviour proposed:**
+**Behavior proposed:**
 - **The precaution line:** "It rarely finds one. Its value is the record: GradeLoop notes that every answer sent was checked, which you can show your campus."
 - **The estimate before starting, from the real count:** "Answers to check: N, M blank boxes skipped; about T on this computer".
 - **Measured time left** while it runs (U-9, U-10).
-- **The rarely-needed button:** "Check every answer again" moves under Details, labelled "(rarely needed)".
+- **The rarely-needed button:** "Check every answer again" moves under Details, labeled "(rarely needed)".
 - **What is counted:** answers, not questions ("10 exams, 5 answers each").
 - **The Ollama line:** the requirement shows only when Ollama is missing, with the fix.
 
@@ -437,7 +437,7 @@ Withdrawn in 1.4.1 (E110): GradeLoop checks, signs and blocks nothing for the AI
 
 **Root cause.** The protection is worded, since 1.3, as the instructor's commitment; the AI reader does not act on it (E50 (2)).
 
-**Behaviour proposed (E54, TODO 4):**
+**Behavior proposed (E54, TODO 4):**
 - **When it shows:** with `ai_keeps_nothing` on and Bedrock chosen, the AI reader shows the five points of HELP's "Setting up Amazon Bedrock" as a checklist.
 - **How it is worded:** as the instructor's own confirmation, never as GradeLoop's check, with no claim of any institution's approval.
 - **Before it is ticked:** nothing is sent until every point is ticked, once per exam folder.
@@ -472,7 +472,7 @@ Withdrawn in 1.4.1 (E110): GradeLoop checks, signs and blocks nothing for the AI
 
 **Root cause.** This was deferred from 1.3. The check-in records `grading.ai_use` per kind (`gl_checkin.js`, `aiSettle`) since `8fb84b8`, but the AI reader still sends one request to one service (`GradeLoop_reader.html`), reading `grading.ai`.
 
-**Behaviour proposed (E40, E47 (3)):**
+**Behavior proposed (E40, E47 (3)):**
 - each kind that is on goes to its own service and model;
 - the call asks only for what is on;
 - reading (OCR) is first, and only for `arrives: handwritten`;
@@ -504,7 +504,7 @@ The body and headers are as in 1.3 (`GradeLoop_reader.html`, `service()`). Each 
 - W1 (`e993e07`) stopped the bulk-accept overwrite, but the grades record has no `how` column. `grading\results\qNN.csv` carries the score only (`gl_workspace.js` reads columns up to 7, line 590).
 - The bulk-accept button does not say its count.
 
-**Behaviour proposed (E36):**
+**Behavior proposed (E36):**
 - **The record:** each score records `how` (`by hand`, `accepted AI, this answer`, `accepted AI, all at once`) and `ai_differs` (yes or no).
 - **The button:** it gives the count it will fill.
 - **Hand-graded answers:** they are marked "graded by you" and never touched.
@@ -529,7 +529,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 **Root cause.** It was not built. Return makes the files whatever is graded (`GradeLoop_return.html`).
 
-**Behaviour proposed (E37):**
+**Behavior proposed (E37):**
 - Return stops, saying the usual path is left.
 - **Go back and grade** is the main button.
 - **Make them anyway** is a deliberate step, recorded with name and time (A6, U-13).
@@ -548,13 +548,13 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 **Tests (check_return, new or extended):** ungraded answers stop, both ways, the record.
 
-### G7. Suggest grey until the rubrics are approved (the 1.2 walk, 09:42)
+### G7. Suggest gray until the rubrics are approved (the 1.2 walk, 09:42)
 
 **Root cause.** `#goSuggest` (`GradeLoop_reader.html` line 70) is a plain button whatever the rubrics' state.
 
-**A2 (coordinator, 14:13):** when no question is ticked, `#goSuggest` stays grey, with the reason for the first AI-allowed question whose rubric is not approved: "First approve the rubric of <name>, in Grade." Once every AI-allowed question's rubric is approved, it is pressable.
+**A2 (coordinator, 14:13):** when no question is ticked, `#goSuggest` stays gray, with the reason for the first AI-allowed question whose rubric is not approved: "First approve the rubric of <name>, in Grade." Once every AI-allowed question's rubric is approved, it is pressable.
 
-**Behaviour proposed:** grey (`GLW.need(..., "grey", <reason>)`) until each ticked question's rubric is approved. The reason reads, exactly, "First approve the rubric of <question>, in Grade.", naming the first unapproved one.
+**Behavior proposed:** gray (`GLW.need(..., "gray", <reason>)`) until each ticked question's rubric is approved. The reason reads, exactly, "First approve the rubric of <question>, in Grade.", naming the first unapproved one.
 
 **Hooks:** `#goSuggest[aria-disabled]` and its `data-why`.
 
@@ -564,7 +564,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 **Root cause.** Grade always offers check-out (`GradeLoop_grade.html` lines 105, 136, 1084 to 1085: "Check out", "free").
 
-**Behaviour proposed:**
+**Behavior proposed:**
 - **One grader (C10):** decided by the check-in alone (no other graders), not by who has opened Grade. Then there is no check-out, and every question shows "available".
 - **With other graders:** a question shows "available" or "being graded by <name>", in place of "free" and "you have Q1".
 
@@ -576,7 +576,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 **Root cause.** Grade's approval overwrites `approved_by` and `approved_at` in `rubric\qNN.json`. The intake already writes `history` (interface section 3.4), but Grade does not append to it.
 
-**Behaviour proposed:** every approval in Grade appends `{ status, by, at }` to the rubric file's `history`; nothing is overwritten.
+**Behavior proposed:** every approval in Grade appends `{ status, by, at }` to the rubric file's `history`; nothing is overwritten.
 
 **Hooks:** `rubric\qNN.json` `history`.
 
@@ -586,7 +586,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 **Root cause.** After a run the reader shows token counts.
 
-**Behaviour (E60):**
+**Behavior (E60):**
 - **The line:** "about $X at the service's published price, checked <date>", not tokens.
 - **The price:** a dated published price written into GradeLoop, updated each release.
 - **Where it lives:** `gl_prices.js`, holding for each service and model `{ "input_per_mtok", "output_per_mtok", "checked": "<date>", "source": "<provider's price page>" }`.
@@ -605,7 +605,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 - Your exams lists exams made before the check-in under a separate heading;
 - the Check-in point of such an exam looks undone.
 
-**Behaviour proposed:**
+**Behavior proposed:**
 - "–" is explained: `#totLegend` reads "– : not graded yet";
 - older exams are listed like new ones (title, term, next step, Open);
 - the Check-in point of an exam made before the check-in is drawn as "not used", not undone (U-11).
@@ -620,7 +620,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 - **The AI reader:** it is "optional" in `examStatus`, so `hereStep` skips it (line 98). It returns to it only when the next line is Grade (line 106).
 - **The check-in's order:** the check-in's path when Grade or the AI reader is unticked comes from `stepPath` (line 70), whose order is STEPS' order. The walk saw Return and Check for names placed wrongly there.
 
-**Behaviour proposed:** after Check for names, Continue names the AI reader whenever it is on the path; with Grade or the AI reader unticked, Return and Check for names follow in the loop's order.
+**Behavior proposed:** after Check for names, Continue names the AI reader whenever it is on the path; with Grade or the AI reader unticked, Return and Check for names follow in the loop's order.
 
 **Tests:** check_step_pages, three paths.
 
@@ -628,7 +628,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 **Root cause.** This was deferred from 1.3. Check for names reads every box, including people-only ones (`people_only: true` in `exam.json`), which are never sent.
 
-**Behaviour proposed:** units marked people only, and blank boxes (G1), are not checked. The record says "every answer sent was checked".
+**Behavior proposed:** units marked people only, and blank boxes (G1), are not checked. The record says "every answer sent was checked".
 
 **Hooks:** the grading folder's `ai\name_check.json` gains `skipped: { "people_only": [<unit>, ...], "blank": <count> }`. Its existing fields (`required`, `changed_at`, `history`) are kept.
 
@@ -640,7 +640,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 
 **Root cause.** `GradeLoop_reader.html` line 78: the `#addList` button and the text "and, if you add it, any name in the class list". A4 says no class-list comparison is needed.
 
-**Behaviour proposed:** the button and its words go; the reader's own checks after reading stay.
+**Behavior proposed:** the button and its words go; the reader's own checks after reading stay.
 
 **Hooks:** no `#addList`; a grep of served files for "class list too" finds nothing.
 
@@ -691,7 +691,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 - So the solutions line is drawn inside "Author and Print". It is not a stage of its own between the print file and Exam day, as the loop (E10, E16) and the task list (`gl_steps.js` TASKS: printfile, solutions, examday) have it.
 - **It shows only after printing:** the line is added only when the exam is printed and graded here (`examStatus`, line ~551).
 
-**Behaviour proposed:**
+**Behavior proposed:**
 - the panel lists **Solutions and rubrics** as its own heading between the print file and Exam day, as the loop and the board do;
 - the same name comes from `GLS.taskName("solutions")`;
 - once scanned in, it is drawn at Grade (E16, unchanged).
@@ -722,7 +722,7 @@ Older files without them still read; a missing `how` is shown as "not recorded".
 4. **P5:** the approval screen always asks "Solved by" and "Drafted by" (P5 above).
 5. **P10:** checked by its fields, by equality on a reprint, and by change when one answer space changes.
 6. **Walk B:** Q4 is marked people only.
-7. **G1:** the drawn faint case is grey 160 on white, and the ink rule must call it "not blank".
+7. **G1:** the drawn faint case is gray 160 on white, and the ink rule must call it "not blank".
 
 **Settled (written into the sections above):**
 
@@ -775,9 +775,9 @@ Items 1 to 4 were agreed by the coordinator (section 2 of the 09:25 note). Items
 
 ## 8. What 1.4 changes from 1.2 and 1.3 (for the checker to mark "re-expected for 1.4")
 
-Each line is a behaviour a 1.2 or 1.3 check expects, the change, and the ruling.
+Each line is a behavior a 1.2 or 1.3 check expects, the change, and the ruling.
 
-| # | Page | 1.2 or 1.3 behaviour | 1.4 behaviour | Ruling |
+| # | Page | 1.2 or 1.3 behavior | 1.4 behavior | Ruling |
 |---|---|---|---|---|
 | 1 | Board, every `#stepNext` | Prepared route: Continue opens Print | Opens Bring in your exam until version 1 is checked, then Proof | E59, E19, E25 |
 | 2 | Where am I? | Not on the intake page | On it | P4 (plan) |
@@ -795,7 +795,7 @@ Each line is a behaviour a 1.2 or 1.3 check expects, the change, and the ruling.
 | 14 | AI reader | Bedrock sends with no checklist; the Anthropic API allowed with keep-nothing on | Checklist before sending; the Anthropic API refused with keep-nothing on (until 1.4.1, E110) | E50, E54 |
 | 15 | AI reader | One request to one service | One request per kind on, to its own service | E40, E46, E47 |
 | 16 | AI reader | `#addList`, "Check against the class list too" | Removed | E55 |
-| 17 | AI reader | Suggest always pressable | Grey until rubrics are approved | Plan G7 |
+| 17 | AI reader | Suggest always pressable | Gray until rubrics are approved | Plan G7 |
 | 18 | AI reader | Cost in tokens | "about $X at the service's published price, checked <date>" | E60 |
 | 19 | Grade | `results\qNN.csv`, 8 columns | 10 columns (`how`, `ai_differs`) | E36 |
 | 20 | Grade | Check-out and "free" with one grader | No check-out; "available" | C10 |

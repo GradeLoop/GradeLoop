@@ -241,8 +241,8 @@
   },
   {
    "type": "library",
-   "name": "fontkit licence text",
-   "description": "fontkit licence text (MIT; the package does not carry it, so it is taken from the upstream fontkit project)",
+   "name": "fontkit license text",
+   "description": "fontkit license text (MIT; the package does not carry it, so it is taken from the upstream fontkit project)",
    "licenses": [
     {
      "license": {
@@ -565,8 +565,8 @@
   },
   {
    "type": "library",
-   "name": "qrcode-generator licence text",
-   "description": "qrcode-generator licence text (MIT)",
+   "name": "qrcode-generator license text",
+   "description": "qrcode-generator license text (MIT)",
    "licenses": [
     {
      "license": {
@@ -760,8 +760,8 @@
   },
   {
    "type": "library",
-   "name": "Pyodide licence text",
-   "description": "Pyodide licence text (MPL 2.0)",
+   "name": "Pyodide license text",
+   "description": "Pyodide license text (MPL 2.0)",
    "licenses": [
     {
      "license": {
@@ -823,11 +823,11 @@
    "type": "library",
    "name": "opencv-python",
    "version": "4.10.0.84",
-   "description": "opencv-python 4.10.0.84 for Pyodide (MIT packaging; OpenCV Apache 2.0; components under their own licences)",
+   "description": "opencv-python 4.10.0.84 for Pyodide (MIT packaging; OpenCV Apache 2.0; components under their own licenses)",
    "licenses": [
     {
      "license": {
-      "name": "MIT packaging; OpenCV Apache 2.0; components under their own licences"
+      "name": "MIT packaging; OpenCV Apache 2.0; components under their own licenses"
      }
     }
    ],

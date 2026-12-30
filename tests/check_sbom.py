@@ -9,7 +9,7 @@ Why: an institution's tools read this file in place of lib_sources.json, so the 
      committed one, and nothing else is written there. (Where Git turned the committed file's line ends into Windows', they
      are read as LF; the script itself always writes LF.)
   2. every file of lib_sources.json, with its SHA-256, is in it, under the library it comes from, and nothing else is
-  3. each library's name, version, licence and download address are those of lib_sources.json; an npm one has its purl
+  3. each library's name, version, license and download address are those of lib_sources.json; an npm one has its purl
   4. it has the fields CycloneDX 1.5 requires, with allowed values, and no time or serial number
   5. planted faults, each caught: one SHA-256 changed in sbom.cdx.json; one file left out; one library's version changed
 It ends with PASS (exit 0) or FAIL (exit 1), with one line per check.
@@ -49,9 +49,9 @@ def problems(bom, sources):
         version = " " + c["version"] if "version" in c else ""
         lic = [x.get("license", {}).get("name") for x in c.get("licenses", [])]
         if not who.startswith(c.get("name", "?") + version) or len(lic) != 1 or not who.endswith("(%s)" % lic[0]) or c.get("description") != who:
-            out.append("3: %s: name, version or licence" % who)
-        if bool(version) == ("licence text" in who):
-            out.append("3: %s: every library has a version; a licence text has none" % who)
+            out.append("3: %s: name, version or license" % who)
+        if bool(version) == ("license text" in who):
+            out.append("3: %s: every library has a version; a license text has none" % who)
         if c.get("externalReferences") != [{"type": "distribution", "url": s["url"]}]:
             out.append("3: %s: the download address" % who)
         m = re.match(r"^https://registry\.npmjs\.org/(.+)/-/", s["url"])
@@ -83,7 +83,7 @@ def main():
     bom = json.loads(committed.decode("utf-8"))
     bad = problems(bom, sources)
     for n, label in (("2", "every file of lib_sources.json, with its SHA-256, is listed under its library, and nothing else is"),
-                     ("3", "each library's name, version, licence, download address and purl are those of lib_sources.json"),
+                     ("3", "each library's name, version, license, download address and purl are those of lib_sources.json"),
                      ("4", "the fields CycloneDX 1.5 requires, with allowed values; no time, no serial number")):
         mine = [b for b in bad if b.startswith(n)]
         results.append((n + " " + label, not mine, "; ".join(mine)))

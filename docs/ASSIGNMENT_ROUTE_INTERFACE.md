@@ -167,7 +167,7 @@ The instructor gives a name and a reason; the time is recorded. The file then co
 | `unit` | the unknown unit is left out and recorded |
 | `piece` | the readable pieces the unit has pages for are placed, in order; the rest are recorded |
 | `crop`, `picture` | the crop is left out of the answers and listed |
-| `template`, `shared` | the pages are used as labelled |
+| `template`, `shared` | the pages are used as labeled |
 | `pages` | the first pages are placed, up to the unit's maximum |
 | `length` | the text that fits is placed, and the page's last line says that the answer continues and is held by the instructor. The full text stays in the student's file |
 

@@ -12,7 +12,7 @@ About 10 minutes, once. Do the three parts in order. After that, starting GradeL
 
 **A window for commands (Mac and Linux only).** On a Mac, **Terminal** is a window where you paste a command and press Enter. You need it only for the one-line checks below, and you can close it afterwards. Nothing you paste there changes your files.
 
-**Copy and paste, do not type.** Every command below is in a grey box. On GitHub, each box has a copy button at its right; elsewhere, select the whole line and copy it (Command+C on a Mac, Ctrl+C on Linux). Paste it into Terminal with Command+V (Mac) or Ctrl+Shift+V (Linux), then press Enter.
+**Copy and paste, do not type.** Every command below is in a gray box. On GitHub, each box has a copy button at its right; elsewhere, select the whole line and copy it (Command+C on a Mac, Ctrl+C on Linux). Paste it into Terminal with Command+V (Mac) or Ctrl+Shift+V (Linux), then press Enter.
 
 **A folder's address, the same way.** In File Explorer (Windows), click in the bar at the top that shows the folder's name: it turns into the full address, for example `C:\Users\you\Documents\GradeLoop-main`. Press Ctrl+C to copy it. In Finder (macOS), right-click the folder while holding Option and choose **Copy as Pathname**.
 
@@ -78,7 +78,7 @@ On a Mac or Linux computer, GradeLoop needs Python 3.8 or later. Python only ser
 1. Open the GradeLoop folder and double-click `start_GradeLoop.cmd` (File Explorer may show it as `start_GradeLoop`, of type "Windows Command Script"). Nothing needs to be installed first.
 2. **The first time only,** a blue box may say "Windows protected your PC". Press **More info**, then **Run anyway**.
 3. A window opens (Windows PowerShell). The first time, it downloads the libraries GradeLoop's pages run on (about 40 MB, a minute or two). Then your browser opens GradeLoop's first screen, the door.
-4. **Leave that window open** while you use GradeLoop; you may minimise it. Closing it stops GradeLoop.
+4. **Leave that window open** while you use GradeLoop; you may minimize it. Closing it stops GradeLoop.
 5. If Windows asks whether to allow PowerShell on networks, press **Cancel**: GradeLoop talks only to your own computer and needs no network access.
 
 ### macOS

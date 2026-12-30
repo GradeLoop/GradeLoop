@@ -95,7 +95,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("3a a new check-in: Name red on Persona, and the chat assistants (AI help with solutions and rubrics needs two, ruling of 16:52); the exam file, Create, students and extra copies red on Exam Profile; Select this folder red on Before Scan in, for the scans only: nothing asks about a class list (E178); Paper on Legal",
     keys(b0, "persona", ui0) === "persona.name,persona.chat_assistants" && keys(b0, "services", ui0) === "exam.kind" && keys(b0, "exam", ui0) === "exam.source,exam.printing.students,exam.printing.extra_copies,create" && keys({ ...b0, exam: { ...b0.exam, source: "author" } }, "exam", ui0) === "exam.file,exam.printing.students,exam.printing.extra_copies,create"
     && keys(b0, "before", ui0) === "scans" && !/<b>The class list\.<\/b>|data-select="classlist"|locClass/.test(page) && b0.exam.printing.paper === "legal" && !/<option value=""><\/option>/.test(page));
-  // 3a2 (André Knoesen, 18:36): 1.2's behaviour pinned. A check-in from before this release has no exam.source: it loads as
+  // 3a2 (André Knoesen, 18:36): 1.2's behavior pinned. A check-in from before this release has no exam.source: it loads as
   // Author and an exam, shows exactly 1.2's reds on the exam page, and its agreement's AI line is 1.2's, word for word.
   { const old = JSON.parse(C.serialize(C.settle(C.blank()), { now: NOW })); delete old.exam.source; delete old.exam.kind; delete old.grading.ai_use;
     const o = C.load(old), f12 = JSON.parse(C.serialize(filled(), { now: NOW })); delete f12.exam.source; delete f12.exam.kind; delete f12.grading.ai_use;
@@ -312,7 +312,7 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   const visible = page.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
   check("F4 no Letter choice, and no choice of paper (E164); no visible text names an internal document (To-Do, a work order, a ruling, a finding)",
     !/<option[^>]*>[^<]*Letter/i.test(page) && !/exam\.printing\.paper/.test(page) && !/To-Do|work order|\bruling\b|\bfinding\b/i.test(visible));
-  check("F5 the row is labelled Paper size and says Legal; a file that says letter is read, saved and agreed as Legal, and is told apart (E164)", page.includes('<span>Paper size</span><b id="paperSays">GradeLoop prints on Legal paper.</b>') && !C.REQUIRED.some(r => r[0] === "exam.printing.paper")
+  check("F5 the row is labeled Paper size and says Legal; a file that says letter is read, saved and agreed as Legal, and is told apart (E164)", page.includes('<span>Paper size</span><b id="paperSays">GradeLoop prints on Legal paper.</b>') && !C.REQUIRED.some(r => r[0] === "exam.printing.paper")
     && (() => { const l = JSON.parse(text); l.exam.printing.paper = "letter"; const t = JSON.stringify(l), o = C.load(t); return C.saidLetter(t) && !C.saidLetter(text) && o.exam.printing.paper === "legal" && JSON.parse(C.serialize(o, { now: NOW })).exam.printing.paper === "legal" && JSON.stringify(C.agreementLines(o)) === JSON.stringify(C.agreementLines(text)) && JSON.stringify(C.agreementLines(o)).includes("on Legal paper"); })()
     && C.LABEL["exam.printing.paper"][0] === "Paper size" && !/>Paper</.test(page));
   const kept = JSON.parse(C.serialize(C.load({ ...JSON.parse(text), exam: { ...JSON.parse(text).exam, page2: { signed_statement: true, scratch_page: true, instructions: "Show your work." } } }), { now: NOW }));
@@ -349,8 +349,8 @@ const sub = (d, n) => (d && d.items.get(n)) || new Dir("(missing)");      // a f
   check("D7 a key in Title is red on Exam Profile and holds Next, with Create already pressed",
     !C.nextAvailable(keyIns, "exam", uiAll) && C.pageState(keyIns, "exam", uiAll).state("exam.title") === "red" && /data-req="exam\.title"/.test(page)
     && !C.nextAvailable(v(c => c.persona.department = NAME), "persona", { ...uiAll, classNames: C.classListNames(CLASS) }));
-  // 4. Every colour and Next from the one state: no separate path
-  check("D8 every colour and Next come from GLC.pageState only; Created is green", (refreshSrc.match(/\.disabled = /g) || []).length === 2
+  // 4. Every color and Next from the one state: no separate path
+  check("D8 every color and Next come from GLC.pageState only; Created is green", (refreshSrc.match(/\.disabled = /g) || []).length === 2
     && !/GLC\.(reds|nextAvailable)\(/.test(refreshSrc) && !/ui\.(scans|classlist)/.test(refreshSrc)
     && C.pageState(filled(), "exam", uiAll).state("create") === "green" && /button\.isdone:disabled \{ opacity:1; \}/.test(fs.readFileSync(path.join(ROOT, "gl_style.css"), "utf8"))
     && ["services", "persona", "privacy", "exam", "before", "grading", "format"].every(pg => states.every(c => uis.every(u => { const st = C.pageState(c, pg, u); return st.next === !st.reds.length && st.reds.every(r => st.state(r.key) === "red"); }))));

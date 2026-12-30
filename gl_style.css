@@ -10,7 +10,7 @@ body { background:var(--bg); color:var(--fg); font:16px/1.5 "Proxima Nova", Aria
 header.top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:18px 0 12px; border-bottom:4px solid var(--gold); margin:0 0 14px; position:sticky; top:0; z-index:800; background:var(--bg); }
 header.top .word { font-size:22px; font-weight:800; color:var(--accent); letter-spacing:-.01em; margin:0; }
 header.top .links { display:flex; gap:16px; align-items:center; flex-wrap:wrap; } header.top .links a { font-weight:600; }
-/* on this computer, or sending to the AI provider: the words say it, the colour repeats it (E186) */
+/* on this computer, or sending to the AI provider: the words say it, the color repeats it (E186) */
 .net { font-size:14px; font-weight:700; border-radius:12px; padding:2px 10px; background:var(--ok); color:var(--bg); } .net.sending { background:#FFBF00; color:#1d1d1f; }
 h1 { font-size:22px; margin:0; }
 h2 { font-size:19px; margin:0 0 8px; }
@@ -28,6 +28,7 @@ h2 { font-size:19px; margin:0 0 8px; }
 .muted { color:var(--muted); }
 .sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }      /* read by a screen reader, not shown */
 button { font:inherit; padding:10px 20px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+#make.quiet.isdone { background:transparent; color:var(--ok); }
 button.quiet { background:transparent; color:var(--accent); }
 button:disabled { opacity:.45; cursor:default; }
 .pages { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0; }
@@ -85,13 +86,22 @@ body { overflow-wrap:break-word; } input, select, textarea, button, img, canvas,
 .tog input:checked + .tog-t::after { left:27px; }
 .tog input:focus-visible + .tog-t { outline:3px solid #FFBF00; outline-offset:2px; }
 .tog input:disabled + .tog-t { opacity:.5; }
+/* Report a problem (E209): the footer's last item, at its right end; its question stands just above the footer, clear of the panels */
+footer.withreport { display:flex; align-items:center; justify-content:space-between; gap:4px 18px; } footer.withreport #glReport { flex:none; font-size:12px; line-height:16px; min-height:24px; padding:3px 7px; margin:0; border-width:1px; }
+#glReportBox p { margin:0 0 8px; } #glReportBox p:last-child { margin:0; } #glReportBox textarea { width:100%; box-sizing:border-box; }
+#glReportSaid:empty { display:none; }
+#glReportBox, #glReportSaid { padding:12px 14px; border-radius:8px; font-size:15px; position:fixed; right:max(20px, calc((100% - 1060px) / 2)); bottom:calc(var(--foot) + 8px); z-index:795; width:min(460px, calc(100vw - 40px)); box-sizing:border-box; max-height:70vh; overflow:auto; margin:0; background:var(--bg); border:2px solid var(--accent); }
+html.glw-dock :is(#glReportBox, #glReportSaid) { right:360px; } html.gs-dock :is(#glReportBox, #glReportSaid) { right:310px; }
+@media (max-width:760px), (max-height:480px) { footer.withreport { flex-wrap:wrap; } #glReportBox, #glReportSaid { position:static; width:auto; max-height:none; margin:0 0 12px; } }
+@media print { #glReport, #glReportBox, #glReportSaid { display:none; } }
 /* the copyright line stays in view, at the bottom of the window on every page (F1, 29 December 2026); the page ends above it. In a window too
    narrow or too low for it, 200% zoom on a laptop among them, it stands at the end of the page as text does */
-:root { --foot:44px; }
+:root { --foot:48px; }
 footer { position:fixed; left:0; right:0; bottom:0; z-index:790; box-sizing:border-box; height:var(--foot); align-content:center; padding:0 max(20px, calc((100% - 1060px) / 2)); background:var(--bg); border-top:1px solid var(--line); font-size:13px; line-height:18px; color:var(--muted); }
 body { padding-bottom:calc(var(--foot) + 24px); } html { scroll-padding-bottom:calc(var(--foot) + 12px); }
-html.glw-dock footer { right:340px; } html.gs-dock footer { right:290px; }
-@media (max-width:760px), (max-height:480px), print { :root { --foot:0px; } footer { position:static; height:auto; margin:36px 0 12px; padding:8px 0 0; } }
+html.glw-dock footer { right:340px; padding:0 max(20px, calc((100% - 1400px) / 2)); } html.gs-dock footer { right:290px; padding:0 max(20px, calc((100% - 1350px) / 2)); }      /* centered beside the panel, as the page is */
+@media (max-width:1030px) { :root { --foot:66px; } } @media (max-width:1180px) { html.gs-dock { --foot:66px; } }      /* the first line needs two there */
+@media (max-width:760px), (max-height:480px), print { :root, html.gs-dock { --foot:0px; } footer, html.glw-dock footer, html.gs-dock footer { position:static; height:auto; margin:36px 0 12px; padding:8px 0 0; } }
 .okmark { color:var(--ok); font-weight:700; }
 .badmark { color:var(--bad); font-weight:700; }
 .seq { margin:0 0 8px 20px; padding:0; }
@@ -112,7 +122,7 @@ pre.prompt { white-space:pre-wrap; background:var(--bg); border:1px solid var(--
 code { font-size:90%; }
 .nexttodo { color:var(--bad); font-weight:600; }
 .nextdone { color:var(--ok); font-weight:600; }
-/* One colour rule on every page (André Knoesen, 26 December 2026, 10:20; G2): red is the one thing to do now, orange (--part)
+/* One color rule on every page (André Knoesen, 26 December 2026, 10:20; G2): red is the one thing to do now, orange (--part)
    is started and not finished, green is done, and nothing else uses these three. "You are here" and a choice made are navy. */
 /* Red until done, then green; grey: not possible yet (work order of 16 December 2026, 22:00; the rule of 21:37). One set for the
    check-in and every step page, set by GLW.need; a grey button stays pressable and, pressed, says in one line what comes first. */
@@ -133,7 +143,7 @@ tr.rowpart > td:first-child { box-shadow:inset 5px 0 0 var(--part); }
 .qprog span.done { border-color:var(--ok); color:var(--ok); font-weight:600; } .qprog span.part { border-color:var(--part); color:var(--part); font-weight:600; }
 button[aria-disabled="true"] { background:#9aa1a9; border-color:#9aa1a9; color:#fff; cursor:not-allowed; }
 label.need, label.isdone { border-radius:6px; padding:2px 6px; display:inline-block; }
-.whyline { display:block; color:var(--bad); font-weight:600; font-size:14px; margin:4px 0 0; } .whyline:empty { display:none; }
+.whyline { display:block; color:var(--bad); font-weight:600; font-size:14px; margin:4px 0 0; } .whyline:empty, .whyline.whylater { display:none !important; }
 button + .whyline { display:inline-block; margin:0 0 0 8px; } button + .whyline:empty { display:none; } .actions > button + .whyline { margin:0; } .grid2 > .whybox, .grid2 > .whymiss { grid-column:2; margin:0; } .togs > .whybox { flex-basis:100%; }
 .fromci { color:var(--muted); font-size:13px; margin-left:6px; }
 /* the note goes with its field: a hidden field's note is hidden too (addendum 7, E7) */
@@ -155,15 +165,17 @@ body.offpath > [data-offinert] { display:none !important; }
 .loop .seg.names { stroke:var(--names); } .loop .seg.nonames { stroke:var(--nonames); } .loop .seg.none { stroke:var(--none); }
 .loop .seg.next { stroke:var(--none); stroke-dasharray:2 22; }
 .loop .fork { fill:none; stroke:var(--names); stroke-width:4; stroke-dasharray:7 7; stroke-linecap:round; }
-.loop .st a { cursor:pointer; text-decoration:none; } .loop .st > text { pointer-events:none; }
+.loop .st .lk { cursor:pointer; text-decoration:none; } .loop .st > text { pointer-events:none; }
 .loop .st circle { fill:var(--bg); stroke:var(--accent); stroke-width:3; }
 .loop .st .n { font:800 19px "Proxima Nova", Arial, sans-serif; fill:#fff; text-anchor:middle; dominant-baseline:central; }
 .loop .st .t { font:700 17px "Proxima Nova", Arial, sans-serif; fill:var(--fg); }
 .loop .st .d { font:15px "Proxima Nova", Arial, sans-serif; fill:var(--muted); }
+.loop .st .skip { font:600 17px "Proxima Nova", Arial, sans-serif; fill:var(--fg); } .loop-step .st .skip { font-size:21px; }
+.loop .st.skipped circle { fill:var(--card); stroke:var(--muted); stroke-dasharray:6 5; stroke-width:3; }
 .loop .st .you { font:700 20px "Proxima Nova", Arial, sans-serif; fill:var(--accent); }
 .loop .st .to { fill:none; stroke:var(--accent); stroke-width:5; stroke-linecap:round; }
-.loop .st a:hover circle, .loop .st a:focus-visible circle { stroke-width:5; }
-.loop .st a:focus-visible { outline:none; } .loop .st a:focus-visible circle { stroke:var(--gold); }
+.loop .st .lk:hover circle { stroke-width:5; }
+
 .loop .st.done circle { fill:var(--ok); stroke:var(--ok); }
 .loop .st.next circle { stroke:var(--bad); stroke-width:7; }
 .loop .st.later circle { stroke:var(--none); }
@@ -174,7 +186,7 @@ body.offpath > [data-offinert] { display:none !important; }
 .loop .midbox { height:104px; display:flex; flex-direction:column; justify-content:center; text-align:center; font:15px/1.4 "Proxima Nova", Arial, sans-serif; color:var(--muted); }
 .loop .midbox b { font-size:18px; color:var(--fg); margin-bottom:3px; }
 .loop .midbox b, .loop .midbox span { overflow-wrap:normal; word-break:normal; hyphens:none; }
-/* the step pages' loop: centred, no centre text, no small lines (addendum 7, E6) */
+/* the step pages' loop: centered, no center text, no small lines (addendum 7, E6) */
 .loop-step { max-width:760px; margin:4px auto 10px; }
 .loop-step .st .t { font-size:24px; } .loop-step .mark { font-size:20px; } .loop-step .midbox { font-size:22px; } .loop-step .midbox b { font-size:24px; }
 .loop .key { display:flex; flex-wrap:wrap; gap:6px 22px; margin:4px 0 0; padding:0; list-style:none; font-size:15px; color:var(--muted); }

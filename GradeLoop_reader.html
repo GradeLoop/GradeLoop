@@ -14,7 +14,6 @@
 <body>
 <header class="top"><h1 class="word">GradeLoop AI assistance</h1><span class="links"><span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html#ai-assistance" target="_blank" rel="noopener">Help</a></span></header>
 <nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam's board">Your board</a></nav>
-<p class="muted" id="sendsLine">Runs on this computer. Only AI assistance sends answers out, with no names. Sends only the cut-out answers you confirm.</p>
 
 <!-- 1 the grading folder -->
 <div id="notSaved" class="box hide"></div>
@@ -24,13 +23,13 @@
 
 <!-- 2 the service and the questions -->
 <section id="v2" class="hide" data-gl-screen="reader">
-  <p class="lead">The AI provider types out each answer and suggests rubric items. <b>Paste your API key, tick the questions, then press Read or Suggest.</b></p>
+  <p class="lead">The AI provider types out each answer and suggests rubric items, with no names sent. <b>Paste your API key, tick the questions, then press Read or Suggest.</b></p>
   <p class="muted hide" id="routeLine"></p>
-  <p id="examLine"></p>
   <div class="box" id="nameBox"></div>
+  <p id="examLine"></p>
 
   <h2>The AI provider</h2>
-  <div class="youdo" data-auto id="youdoKey">Choose the AI provider and paste your own API key for it below. GradeLoop comes with none.</div>
+  <div class="youdo" data-auto id="youdoKey">Choose the AI provider and paste your own API key. GradeLoop comes with none, and forgets the key when you close it. Use an AI provider your institution approves for this kind of student work.</div>
   <div class="box">
     <p class="hide" id="signedSvc" style="margin:0 0 10px"></p>
     <div class="grid2">
@@ -52,7 +51,6 @@
       <label for="key2" class="key2 hide" id="key2Label">API key, second AI provider</label>
       <input type="password" id="key2" class="key2 hide" autocomplete="off" spellcheck="false" style="width:100%" placeholder="Paste your key. It is kept only while GradeLoop is open.">
     </div>
-    <p id="keyLine" style="margin:10px 0 0">The key is forgotten when you close GradeLoop. Use an AI provider your institution approves for this kind of student work.</p>
     <p class="muted hide" id="modelListNote"></p>
     <p class="muted" id="kindsLine"></p>
     <p class="err hide" id="provRefused"></p>
@@ -75,7 +73,7 @@
 
 <!-- 3 before sending: the prompt in full, what is sent, a look at the answers -->
 <section id="v3" class="hide" data-gl-screen="reader-confirm">
-  <p class="gatelab">Gate 4: send gate</p>
+  <p class="gatelab">Gate 4: the last check before anything goes to the AI provider</p>
   <h2 id="cTitle"></h2>
   <p class="lead">Read what will be sent. <b>Tick the box, then press Send.</b></p>
   <div class="box" id="cWhat"></div>
@@ -124,12 +122,11 @@
   <p><button class="small quiet" id="test">Test the connection</button> <span id="testMsg" class="muted">(sends one short line of text, no student work, and asks the AI provider for its list of models)</span></p>
   <h3>Names written inside answers</h3>
   <p>Answers held back by Check for names are listed here too. After reading, GradeLoop also checks every typed reading on this computer for an email address, a number shaped like a student ID, the AI's own [NAME], [ID] or [EMAIL] mark. A flagged answer is held back: nothing about it is sent, to read or to suggest, unless you clear it.</p>
-  <div class="box" id="recordBox"></div>
   </div>
   <h3>Log</h3>
   <div id="log"></div>
 </details>
-<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License. Version <span class="gl-version"></span>.</footer>
+<footer>Copyright © 2026 The Regents of the University of California, Davis campus. GradeLoop is released under the MIT License.<br>Version <span class="gl-version"></span></footer>
 
 <script src="gl_workspace.js"></script>
 <script src="gl_answer_pages.js"></script>
@@ -177,7 +174,6 @@ async function readJSON(dir, name) { try { return JSON.parse(await (await (await
 async function writeFile(dir, name, data) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); }
 async function sha256(data) { const b = typeof data === "string" ? new TextEncoder().encode(data) : data; return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); }
 const aiDir = () => root.getDirectoryHandle("ai", { create: true });
-GLR.mount($("recordBox"), () => examFolder, s => log(s));
 async function saveAI(i) { AI[i].updated = new Date().toISOString(); await writeFile(await aiDir(), qid(i) + ".json", JSON.stringify(AI[i], null, 1)); }
 const UNSAVED = GLW.unsaved($("notSaved"), i => saveAI(i));      // readings or suggestions in the page and not on disk (order of 27 December 2026, 18:30)
 let logLines = [], logName = "";
@@ -187,7 +183,7 @@ async function callLog(entry) {     // ai\log\<run>.jsonl: one line per call, wh
 }
 
 // ---------------------------------------------------------------- 1 the grading folder
-GLW.bar($("wsBar"), { accept: ["exam", "grading"], canChange: () => $("v4").classList.contains("hide") && $("v3").classList.contains("hide"), onOpen: openFolder });
+GLW.bar($("wsBar"), { accept: ["exam", "grading"], onOpen: openFolder });
 // data-gl-busy="1" while the folder opens (interface section 0): removed once the page shows its result
 async function openFolder(h, kind) { return GLW.whileBusy(() => openFolderNow(h, kind)); }
 async function openFolderNow(h, kind) {
@@ -216,7 +212,7 @@ async function openFolderNow(h, kind) {
       $("signedSvc").innerHTML = `<b>AI provider:</b> ${esc(GLS.SERVICE_NAME[v.prov])}${v.prov === "bedrock" ? `, ${esc(v.region)}` : ""} · <b>Model:</b> <code>${esc(v.model)}</code> <span class="fromci">From your signed agreement.</span> <a href="GradeLoop_checkin.html#change">Update the agreement</a>`;
       $("signedSvc").classList.remove("hide");
       // the service is fixed by the contract: the line asks only for the key (addendum 7, E7)
-      $("youdoKey").textContent = GLS.keyLine(v); } }
+      $("youdoKey").textContent = GLS.keyLine(v) + " GradeLoop comes with none, and forgets the key when you close it. Use an AI provider your institution approves for this kind of student work."; } }
   await kindsLoad();
   for (const b of Q) {
     AI[b.i] = (await readJSON(await aiDir(), qid(b.i) + ".json")) || { question: b.name, answers: {} };
@@ -410,7 +406,7 @@ function nextStep(i, nr, ns, old) {
   const A = AI[i].answers, live = exams.filter(ex => !GLW.keptOut(A[ex]) && !BLANK.has(`${ex}/${Q[i].name}`)), n = live.length;   // an answer kept out, or a blank box, is not counted
   nr = live.filter(ex => hasWords(i, ex)).length; ns = live.filter(ex => isSugg(A[ex])).length;
   const todo = t => `<span class="nexttodo">${t}</span>`;
-  if (GATE && !COUNT().done) return todo(`<a href="GradeLoop_names.html">Check for names first</a>`);      // nothing is read before every answer is checked (N13)
+  if (GATE && !COUNT().done) return "Check for names";      // nothing is read before every answer is checked (N13)
   if (nr < n && isTyped(i)) return todo(`Open <a href="GradeLoop_submissions.html">Take in student files</a> once, then come back`);
   if (nr < n) return todo(nr ? "Read the rest" : "Read it");
   if (!rubOk(i)) return todo(RUB[i] && RUB[i].status === "approved" ? `Add the final answer first (<a href="GradeLoop_grade.html">Grade</a>)` : `Write the rubric first (<a href="GradeLoop_grade.html">Grade</a>)`);
@@ -433,7 +429,8 @@ function table() {
 }
 const ticked = () => [...document.querySelectorAll("[data-q]:checked")].map(c => +c.dataset.q);
 // Red until done, then green; grey says what comes first (work order of 16 December 2026, 22:00; gl_steps.js, page "reader")
-const RF = {};
+const RF = {}; let askedTick = false;
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#goRead, #goSuggest") && !ticked().length) { askedTick = true; paintReader(); } }, true);
 function paintReader(more = {}) {
   Object.assign(RF, more); const wait = !!$("send").dataset.wait;
   GLS.paint("reader", { ...RF, solutionsOk: SOL_OK, sendOk: SOL_OK || !plan || plan.step !== "suggest", keyIn: !!$("key").value.trim(), f_key: !!$("key").value.trim(), f_model: !!$("model").value.trim(), ticked: ticked().length > 0,
@@ -446,7 +443,7 @@ function paintReader(more = {}) {
   // W24: said in full above the button, whatever is ticked; not when this exam's check-in has Suggest off, where it would lead nowhere
   $("suggestNeeds").classList.toggle("hide", !(exam && Q.some(b => !rubOk(b.i)) && kindSpec("suggest")));
   // the question ticks Read and Suggest need: red until one is ticked, then the ticked ones green (addendum 2, A13)
-  const any = ticked().length > 0; for (const c of document.querySelectorAll("[data-q]")) { if (any && !c.checked) GLW.need(c, ""); else GLS.paintRow("reader", "qTick", c, { ticked: c.checked }); }
+  const any = ticked().length > 0; for (const c of document.querySelectorAll("[data-q]")) GLW.need(c, c.checked ? "isdone" : !any && askedTick ? "need" : "");      // plain until a button is pressed with none ticked (W12)
 }
 GLS.watch("reader", () => paintReader());   // every field in gl_steps.js repaints as it changes
 document.addEventListener("change", e => { if (e.target && e.target.matches && e.target.matches("[data-q]")) paintReader(); });
@@ -808,9 +805,8 @@ async function gateLoad() { const j = await readJSON(await aiDir(), "name_check.
 const COUNT = () => GLW.namesCount(Q, exams, i => AI[i].answers, BLANK);      // the one count (N5)
 function nameBox() {
   const { tot, chk, held } = COUNT();
-  $("nameBox").innerHTML = `<b><a href="GradeLoop_names.html">Check for names</a></b>: ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. ` +
-    `<span class="${chk === tot ? "ok" : GATE ? "err" : ""}">${chk} of ${GLW.count(tot, "answer")} checked</span>${held ? `, ${held} held back (listed below)` : ""}.` +
-    (GATE && chk < tot ? ` Read and Suggest send only checked answers: <a href="GradeLoop_names.html">check the rest in Check for names</a>.` : "");
+  $("nameBox").innerHTML = GATE && chk < tot ? `<b>Check for names first:</b> ${chk} of ${GLW.count(tot, "answer")} checked${held ? `, ${held} held back (listed below)` : ""}. AI assistance sends only checked answers. <a href="GradeLoop_names.html">Go to Check for names</a>`
+    : `<b><a href="GradeLoop_names.html">Check for names</a></b>: ${GATE ? "required" : '<span class="warn">switched off by the instructor</span>'}. <span class="${chk === tot ? "ok" : ""}">${chk} of ${GLW.count(tot, "answer")} checked</span>${held ? `, ${held} held back (listed below)` : ""}.`;
 }
 window.addEventListener("beforeunload", e => { if (UNSAVED.count() || (!$("v4").classList.contains("hide") && $("rDone").classList.contains("hide"))) { e.preventDefault(); e.returnValue = ""; return; } $("key").value = ""; });   // calls in flight, or readings not saved: ask before leaving
 </script>
