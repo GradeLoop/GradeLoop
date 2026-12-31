@@ -4,7 +4,7 @@
 
 **What changed in each release.**
 
-## 1.6.0, Sunday 3 January 2027
+## 1.6.0, Wednesday 30 December 2026
 
 **A homework or a lab can be answered by hand, and grading is easier to follow.** Every exam and assignment folder opens as before. 1.5.2 was never released: its changes, listed below under its own heading, are in 1.6.0.
 
