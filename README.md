@@ -139,7 +139,7 @@ The videos are narrated by "Anna", a synthetic voice, and were made with the hel
 
 **How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The AI provider gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only. In more detail:
 
-- **Frontier models see the exam, not the students.** The chat assistant that prepares the exam is given the questions only, never student work.
+- **Frontier models see the exam, not the students.** The chat assistant that helps prepare the exam is given the exam, its solutions and its rubric, never student work.
 - **No online server holds student data.** Scans, class lists and grades stay in folders on the instructor's computer. No file leaves it unless a person sends it.
 - **Names are separated from the answers at the first step.** Sort and match reads the front page on the instructor's computer; from then on, answers travel by booklet number only. Assistant graders never see names: each gets a package, a zip of the answers to that assistant grader's questions by booklet number, and sends back one small file of grades. Names rejoin the grades only at Return.
 - **The student ID is read from bubbles, not handwriting, with no AI involved.** Anything uncertain is shown to a person, never guessed.
@@ -236,7 +236,7 @@ The AI works in **two separate steps**, each with its own prompt:
 
 **Why two steps:** the grader can check the reading against the handwriting on its own, before any judgment is involved; a reading error is not hidden inside a grade; and when the instructor changes the rubric, only the second step runs again, not the reading.
 
-**The prompts are published:** [prompts/read.md](prompts/read.md) and [prompts/suggest.md](prompts/suggest.md), and, for the instructor's own chat assistant, [prompts/solve.md](prompts/solve.md), [prompts/rubric_draft.md](prompts/rubric_draft.md) and, for the whole exam at once, [prompts/solve_all.md](prompts/solve_all.md) and [prompts/rubric_draft_all.md](prompts/rubric_draft_all.md), so that anyone can read exactly what the model is asked to do. Before any API call is made, the app shows the prompt in full, with what each call adds to it and how many calls there will be, and the instructor confirms. Every call is written to a log in the grading folder (`ai\log`): the text sent, a fingerprint (SHA-256) of each image, the model, and the reply.
+**The prompts are published:** [prompts/read.md](prompts/read.md) and [prompts/suggest.md](prompts/suggest.md), with [prompts/read_pages.md](prompts/read_pages.md) and [prompts/suggest_pages.md](prompts/suggest_pages.md) for a homework or a lab written by hand, and, for the instructor's own chat assistant, [prompts/solve.md](prompts/solve.md), [prompts/rubric_draft.md](prompts/rubric_draft.md) and, for the whole exam at once, [prompts/solve_all.md](prompts/solve_all.md) and [prompts/rubric_draft_all.md](prompts/rubric_draft_all.md), so that anyone can read exactly what the model is asked to do. Before any API call is made, the app shows the prompt in full, with what each call adds to it and how many calls there will be, and the instructor confirms. Every call is written to a log in the grading folder (`ai\log`): the text sent, a fingerprint (SHA-256) of each image, the model, and the reply.
 
 ### Learning systems: Canvas and others
 
