@@ -32,7 +32,7 @@
 ### Every page
 
 - **One line says what a page is for,** and what is not needed to act stands closed under Details. One solid button at a time, and at most one red line.
-- **Report a problem (E209)** stands at the bottom right of every page. It asks first, then copies a summary with no names, answers or booklet numbers, and opens GradeLoop's issue page.
+- **Report a problem (E209, E219)** stands at the bottom right of every page. It says first that reports are public, then gives the steps on GitHub. Only its last button copies a summary, with no names, answers or booklet numbers, and opens GradeLoop's issue page.
 - **A step you skipped says so on the loop.** To a screen reader the loop is one picture that says where you are; the steps are links in Where am I?
 - **The first screen lists what to have ready.**
 - **Two prompts for the questions file,** one for an exam and one for an assignment.

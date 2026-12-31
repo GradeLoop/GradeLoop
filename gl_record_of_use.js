@@ -204,9 +204,10 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     log("record of use written: record_of_use.html"); return f;
   }
 
-  // Report a problem, on every page (E209): asked in the page, never in a browser dialog. Cancel puts the page back; Yes copies
-  // the summary (SUMMARY_FIELDS, with the page and its screen, both fixed words of GradeLoop) and opens the issue page, to which
-  // nothing is sent: the person pastes. The control is the last item of the footer, at its right end, on every page.
+  // Report a problem, on every page (E209, E219): asked in the page, never in a browser dialog, on two screens. The first says that
+  // reports are public; the second gives the steps on GitHub, and only its last button copies the summary (SUMMARY_FIELDS, with the
+  // page and its screen, both fixed words of GradeLoop) and opens the issue page, to which nothing is sent. Cancel puts the page back.
+  // The person pastes. The control is the last item of the footer, at its right end, on every page.
   const ISSUES = "https://github.com/GradeLoop/GradeLoop/issues/new";
   function screenNow() {
     const seen = [...document.querySelectorAll("[data-gl-screen]")].filter(x => x.getClientRects().length && !x.closest("#glwPanel")).map(x => x.getAttribute("data-gl-screen"));
@@ -224,12 +225,19 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
       if (box) return close();
       const now = screenNow();      // read before the question is drawn
       box = document.createElement("div"); box.id = "glReportBox"; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-labelledby", "glReportAsk"); box.setAttribute("aria-describedby", "glReportWhat");
-      box.innerHTML = `<p><b id="glReportAsk">Make a bug report?</b> <span id="glReportWhat">GradeLoop copies a summary with no names, answers or booklet numbers, and opens GradeLoop's issue page for you to paste it.</span></p>
-        <p><button type="button" id="glReportYes">Yes, make a bug report</button> <button type="button" class="quiet" id="glReportNo">Cancel</button></p>`;
+      box.tabIndex = -1; box.innerHTML = `<p><b id="glReportAsk">Report a problem to GradeLoop?</b> <span id="glReportWhat">Reports go on GradeLoop's public GitHub page, where anyone can read them.</span></p>
+        <p><button type="button" id="glReportYes">Yes, report a problem</button> <button type="button" class="quiet" id="glReportNo">Cancel</button></p>`;
       box.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
       at.after(box); b.setAttribute("aria-expanded", "true");
       box.querySelector("#glReportNo").onclick = close;
-      box.querySelector("#glReportYes").onclick = async () => {
+      box.querySelector("#glReportYes").onclick = () => {
+        box.innerHTML = `<p><b id="glReportAsk">On GitHub:</b></p>
+          <ol id="glReportWhat"><li>Sign in. A free GitHub account is needed.</li><li>Paste the summary with Ctrl+V, and say in words what you did, what you expected and what you saw.</li><li>Name no student, and attach nothing from a real exam.</li></ol>
+          <p><button type="button" id="glReportGo">Copy the summary and open GitHub</button> <button type="button" class="quiet" id="glReportNo">Cancel</button></p>`;
+        box.querySelector("#glReportNo").onclick = close; box.querySelector("#glReportGo").onclick = e => { if (e.detail < 2) go(); };      // the second half of a double press on Yes is not a press here
+        box.focus();      // on the steps, not on the button: they are read out, and Enter pressed twice opens nothing
+      };
+      const go = async () => {
         let dir = null, r; try { dir = root.GLW && root.GLW.openFolder ? await root.GLW.openFolder() : null; r = await build(dir, now); } catch (e) { r = await build(null, now); }
         const t = bugSummary(r.f); let ok = true; try { await navigator.clipboard.writeText(t); } catch (e) { ok = false; }
         window.open(ISSUES, "_blank", "noopener,noreferrer");

@@ -91,7 +91,7 @@ body { overflow-wrap:break-word; } input, select, textarea, button, img, canvas,
 .tog input:disabled + .tog-t { opacity:.5; }
 /* Report a problem (E209): the footer's last item, at its right end; its question stands just above the footer, clear of the panels */
 footer.withreport { display:flex; align-items:center; justify-content:space-between; gap:4px 18px; } footer.withreport #glReport { flex:none; font-size:12px; line-height:16px; min-height:24px; padding:3px 7px; margin:0; border-width:1px; }
-#glReportBox p { margin:0 0 8px; } #glReportBox p:last-child { margin:0; } #glReportBox textarea { width:100%; box-sizing:border-box; }
+#glReportBox p { margin:0 0 8px; } #glReportBox p:last-child { margin:0; } #glReportBox ol { margin:0 0 10px; padding-left:22px; } #glReportBox:focus { outline:none; } #glReportBox textarea { width:100%; box-sizing:border-box; }
 #glReportSaid:empty { display:none; }
 #glReportBox, #glReportSaid { padding:12px 14px; border-radius:8px; font-size:15px; position:fixed; right:max(20px, calc((100% - 1060px) / 2)); bottom:calc(var(--foot) + 8px); z-index:795; width:min(460px, calc(100vw - 40px)); box-sizing:border-box; max-height:70vh; overflow:auto; margin:0; background:var(--bg); border:2px solid var(--accent); }
 html.glw-dock :is(#glReportBox, #glReportSaid) { right:360px; } html.gs-dock :is(#glReportBox, #glReportSaid) { right:310px; }
