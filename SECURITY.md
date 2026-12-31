@@ -6,10 +6,7 @@
 
 ## Reporting a problem
 
-If you find a security or privacy problem in GradeLoop, please report the problem privately, not in a public issue, in either of two ways:
-
-- on GitHub: open the repository, choose the **Security** tab, then **Report a vulnerability**; or
-- by email to GradeLoop's lead maintainer, named in [GOVERNANCE.md](GOVERNANCE.md) (at present aknoesen@ucdavis.edu), with "GradeLoop security" in the subject.
+If you find a security or privacy problem in GradeLoop, please report the problem privately, not in a public issue. On GitHub, open the repository, choose the **Security** tab, then [**Report a vulnerability**](https://github.com/GradeLoop/GradeLoop/security/advisories/new). In GradeLoop, **Report a problem**, at the bottom right of every page, leads there too. Only the maintainer sees the report.
 
 Describe what you found, how to reproduce the problem, and which version (the release, or the commit).
 
