@@ -697,7 +697,7 @@ function paintNext() {
   if (onScreen("who")) drawTasks(id === "toZip" ? "intake-zip" : "intake-who", id === "stepNext" && !frozen);
   if (onScreen("zip")) $("zipDo").textContent = `Press ${(id === "zipSave" ? $("zipSave") : $("stepNext") || { textContent: "Continue" }).textContent}.`;
 }
-const openZip = () => { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; show("zip"); return zipState().then(paintNext); };
+const openZip = () => { if (!zipping) { $("zipCheck").innerHTML = ""; $("zipSaid").textContent = ""; } show("zip"); return zipState().then(paintNext); };
 $("toZip").onclick = openZip;
 $("toWho").onclick = () => inTurn(async () => { WHO = await GLW.whoGrades(root); return WHO.applies ? openWho() : openZip(); });
 
@@ -811,9 +811,17 @@ function zipGate(files, rec) {
   }
   return { diff, r };
 }
-$("zipSave").onclick = () => inTurn(saveZip);
+// Every press ends in "Saved", a list or a red line (30 December): the page answers at the press, not when the press gets its turn, so a
+// press that waits for the step before it says so, one pressed again meanwhile is the same press, and one that was dropped says it.
+let zipping = false;
+$("zipSave").onclick = async () => {
+  if (zipping) return; zipping = true; say("zipCheck", []); $("zipSaid").textContent = WRITING; $("zipSave").setAttribute("data-gl-busy", "");
+  try { await inTurn(saveZip); }
+  finally { zipping = false; $("zipSave").removeAttribute("data-gl-busy"); if ($("zipSaid").textContent === WRITING) $("zipSaid").textContent = "";
+    if (!$("zipSaid").textContent && !$("zipCheck").children.length) $("zipSaid").innerHTML = `<span class="err">The zip was not saved. Press ${esc($("zipSave").textContent)} again.</span>`; }
+};
+const WRITING = "Writing the zip, then checking it before it is given.";
 async function saveZip() { let given = "";
-  say("zipCheck", []); $("zipSaid").textContent = "Writing the zip, then checking it before it is given."; $("zipSave").setAttribute("data-gl-busy", "");
   try {
     let k = await lastVersion(), rec = await jsonOf(root, "record", "v" + k, "exam_record.json");
     const made = await rubricsFromGrade(rec); if (made) { rec = made; k = rec.version; }
@@ -844,7 +852,7 @@ async function saveZip() { let given = "";
     // looked like a zip given and recorded. It is said now, with what to do.
     $("zipSaid").innerHTML = given ? `<span class="err">${esc(given)} is in your downloads, but GradeLoop could not record it in the assessment folder (${esc(e.message || e)}). Press Save your exam's zip again.</span>`
       : `<span class="err">GradeLoop could not write the zip (${esc(e.message || e)}).</span>`;
-  } finally { $("zipSave").removeAttribute("data-gl-busy"); if (/^Writing the zip/.test($("zipSaid").textContent)) $("zipSaid").textContent = ""; }
+  }
 }
 
 // choosing a zip GradeLoop gave (section 5.4): its own list first, then this assessment folder; a changed zip is never resumed

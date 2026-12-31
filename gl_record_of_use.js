@@ -224,7 +224,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
     b.onclick = () => {
       if (box) return close();
       const now = screenNow();      // read before the question is drawn
-      box = document.createElement("div"); box.id = "glReportBox"; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-labelledby", "glReportAsk"); box.setAttribute("aria-describedby", "glReportWhat");
+      box = document.createElement("div"); box.id = "glReportBox"; box.setAttribute("role", "alertdialog"); box.setAttribute("aria-labelledby", "glReportAsk"); box.setAttribute("aria-describedby", "glReportWhat glReportSafe");
       box.tabIndex = -1; box.innerHTML = `<p><b id="glReportAsk">Report a problem to GradeLoop?</b> <span id="glReportWhat">Reports go on GradeLoop's public GitHub page, where anyone can read them.</span></p>
         <p><button type="button" id="glReportYes">Yes, report a problem</button> <button type="button" class="quiet" id="glReportNo">Cancel</button></p>`;
       box.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
@@ -233,6 +233,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
       box.querySelector("#glReportYes").onclick = () => {
         box.innerHTML = `<p><b id="glReportAsk">On GitHub:</b></p>
           <ol id="glReportWhat"><li>Sign in. A free GitHub account is needed.</li><li>Paste the summary with Ctrl+V, and say in words what you did, what you expected and what you saw.</li><li>Name no student, and attach nothing from a real exam.</li></ol>
+          <p id="glReportSafe">A security or privacy problem? Do not post it. Use <a href="https://github.com/GradeLoop/GradeLoop/security/advisories/new" target="_blank" rel="noopener noreferrer">Report a vulnerability</a> on GradeLoop's GitHub Security tab, which only the maintainer sees.</p>
           <p><button type="button" id="glReportGo">Copy the summary and open GitHub</button> <button type="button" class="quiet" id="glReportNo">Cancel</button></p>`;
         box.querySelector("#glReportNo").onclick = close; box.querySelector("#glReportGo").onclick = e => { if (e.detail < 2) go(); };      // the second half of a double press on Yes is not a press here
         box.focus();      // on the steps, not on the button: they are read out, and Enter pressed twice opens nothing
