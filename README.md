@@ -77,6 +77,8 @@ Answer 001 is right: 2.5 of 2.5. Answer 002 takes the phase as α − kd cos φ,
 
 On two final exams in December 2026, 294 booklets in all, Sort and match took about 20 minutes of computer time and about 3 minutes of a person's time. It matched every booklet to the same student as a slower route, checked fully by hand, that had taken several hours. Print and Sort and match have been used on engineering exams at UC Davis since Fall 2026; grading and return in GradeLoop are new in this release (see [What is in this release](#what-is-in-this-release)).
 
+You can run every test we run: `node tests/run_all.js`, about 25 minutes on a computer with two processor cores ([VERIFYING.md](VERIFYING.md), check H, says what to install). It shows a line as each test file starts and ends. A test file that takes twice its normal time is stopped, and the run fails and names it.
+
 ## Try it in 15 minutes
 
 1. **Install:** follow [INSTALL.md](INSTALL.md), click by click for Windows, macOS and Linux. **GradeLoop is a local app: it runs on your computer and uses your browser as its screen; nothing of it is on the web.** A small local server on your computer hands it its pages:
