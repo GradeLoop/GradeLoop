@@ -35,6 +35,8 @@ While you work, GradeLoop goes online for one thing only: **AI assistance, if yo
 
 ## Prepare to use GradeLoop
 
+**In a hurry, with a homework or a lab?** [GradeLoop Assignments: Quick Start](QUICK_START_ASSIGNMENTS.md) takes you from your questions to the posted assignment. This section says the same in full, for an exam too.
+
 ### Step 1: Create your "prepared" folder for this assessment
 
 Create a folder for this assessment only. This Help calls it your "prepared" folder. When you are done, it will hold:

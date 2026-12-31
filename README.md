@@ -2,17 +2,20 @@
 
 # GradeLoop
 
-**Paper exams, with AI help at every step: from your draft to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The AI provider gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only.
+**Exams, homework and labs, with AI help at every step: from your questions to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The AI provider gets only cut-out answers, one at a time, with no name, ID or booklet number, screened first on your computer for names written inside. Assistant graders see answers by booklet number only.
 
-GradeLoop is free software from the University of California, developed at UC Davis, for instructors who examine on paper. It is a local app: it runs on your own computer and uses your browser as its screen. There is no website, no online server and no account, and no student file leaves your computer unless you send it.
+GradeLoop is open-source software from the University of California, developed at UC Davis, for instructors who give exams on paper, and homework or labs online. The software itself costs nothing. GradeLoop is a local app: it runs on your own computer and uses your browser as its screen. There is no website, no online server and no account, and no student file leaves your computer unless you send it.
 
-**[Watch the videos](https://gradeloop.github.io/)**: what GradeLoop is in five minutes, then each step.
+**[Watch the videos](https://gradeloop.github.io/)**: what GradeLoop is in two minutes, then in three, then a full introduction and each step.
 
 **Start here:**
 
 | You are | Start with |
 |---|---|
 | An instructor | [Watch the videos](https://gradeloop.github.io/), then [INSTALL.md](INSTALL.md) and the demo exam |
+| Preparing a homework or lab | [GradeLoop Assignments: Quick Start](QUICK_START_ASSIGNMENTS.md) |
+| Preparing an exam | GradeLoop Exams: Quick Start [LINK: exams quick start] |
+| A student handing in work | [The GradeLoop Student Submission app](https://gradeloop.github.io/GradeLoop-Student-Submission/) |
 | An assistant grader with a package | [ASSISTANT_GRADERS.md](ASSISTANT_GRADERS.md) |
 | Staff scanning exams | [SCANNING.md](SCANNING.md) |
 | Reviewing GradeLoop for your institution | [VERIFYING.md](VERIFYING.md) |
@@ -21,11 +24,15 @@ GradeLoop is free software from the University of California, developed at UC Da
 
 The principles GradeLoop is built on: [PRINCIPLES.md](PRINCIPLES.md). Who GradeLoop is for, and how requests and releases are handled: [GOVERNANCE.md](GOVERNANCE.md).
 
-![GradeLoop in six steps, in this order: Typeset, Sort and match, Check for names (on this computer), AI assistance, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope](docs/gradeloop_stages.svg)
+![An exam in GradeLoop, in six steps, in this order: Typeset, Sort and match, Check for names (on this computer), AI assistance, Grade, Return, and back to the students; or, after Sort and match, grade in Gradescope](docs/gradeloop_stages.svg)
 
-## From a handwritten problem to the printed exam
+## From your questions to the printed exam
 
-An exam can start as anything the instructor has: a Word file, a PDF, or, as here, a problem written by hand with a hand-drawn figure, photographed with a phone on a desk, shadows and all. No scanner, and nothing typed or redrawn by the instructor.
+**You start with your own questions, in any form:** written by hand, in Word or in LaTeX. With GradeLoop's published prompts, the chat assistant you already use turns the questions, solutions and rubric into files in GradeLoop's input format ([the input specification](prompts/stage1/GRADELOOP_INPUT_SPEC_v0.7.md)), with each figure as an image, in one folder: the "prepared" folder. You read and correct everything ([Help: Prepare to use GradeLoop](HELP.md#prepare-to-use-gradeloop)).
+
+**Bring in your exam.** GradeLoop copies the prepared folder and checks every file. It then shows every place a student answers for you to confirm, and takes one approval of the solutions and rubrics. Print shows a proof of the first booklet, exactly as it will print, and makes one numbered booklet for each student. Each change after the approval is a new, checked version. You get the exam back as a zip that holds the exam and GradeLoop's records about it, never anything about a student.
+
+**Or let GradeLoop format the exam with you (Author).** This is the other choice at the check-in, for an exam only. It can start from a Word file, a PDF, or, as here, a problem written by hand with a hand-drawn figure, photographed with a phone on a desk, shadows and all. No scanner, and nothing typed or redrawn by the instructor.
 
 **The instructor's handwritten problem, with its hand-drawn figure:**
 
@@ -41,8 +48,6 @@ An exam can start as anything the instructor has: a Word file, a PDF, or, as her
 
 Every step is in [examples/5_EEC130B_handwritten](examples/5_EEC130B_handwritten/): the photos, the AI's first reply, GradeLoop's correction message, the corrected input, and [the whole printed booklet](examples/5_EEC130B_handwritten/print_sample.pdf) (PDF).
 
-**Or bring in a prepared folder.** An exam already written as Markdown (exam, solutions and rubric in the form of [the input specification](prompts/stage1/GRADELOOP_INPUT_SPEC_v0.7.md), figures as images) is brought in as it is: GradeLoop checks the folder, shows every answer unit for the instructor to confirm, takes one approval of the solutions and rubrics, and lays out the print file with no further steps. Each change after that is a new, checked version, and the instructor gets the exam back as a zip that holds the exam and GradeLoop's records about it, never anything about a student.
-
 ## On exam day, and after
 
 **Every booklet gets a front page.** The student fills in the ID as bubbles and writes the name in boxes; Sort and match reads the bubbles to match each booklet to its student. Here, filled in by hand for an invented student, and scanned.
@@ -51,7 +56,7 @@ Every step is in [examples/5_EEC130B_handwritten](examples/5_EEC130B_handwritten
 
 **Sort and match.** After the exam, the booklets are scanned (300 dpi grayscale), in any order and either way up. Scanning is the slowest step and the one most likely to go wrong; [SCANNING.md](SCANNING.md) says how to do it reliably and how long to allow. Sort and match, on the instructor's computer, puts every page back in its booklet from the QR codes and matches each booklet to its student from the bubbles, using the class list (GradeLoop's own `classlist.csv`, made from the gradebook export of the course's learning system; see [Learning systems](#learning-systems-canvas-and-others)). It asks a person only about what it cannot settle: a missing page, an unused booklet, an ID it cannot match. Here, both booklets were matched with no question asked. Sort and match then makes the grading folder, inside the assessment folder: the answer pages by booklet number, with no names. Taking the front page off is not quite enough, because students sometimes write their name or ID inside an answer; how GradeLoop deals with that is in [Names written inside answers](#names-written-inside-answers).
 
-**The rubric, before grading.** For each question, the instructor writes a rubric on the grading page: the items a grader looks for, each with its points, and the question's final answer, and approves it. Grading starts only once every question has an approved rubric with its final answer. The items can be drafted with a chat assistant of the instructor's choice, by copy and paste, from the question and the instructor's final answer (no student work): the AI works the problem, and drafts a worked solution and the items only if its result agrees with the instructor's; the instructor keeps, changes or adds items, and approves. An instructor without a final answer can have a chat assistant solve the question first, checks the solution, and drafts the items in a different chat ([Help: Grade](HELP.md#grade)).
+**The solutions and rubrics, before grading.** Grading starts only once every question has an approved rubric with its final answer. The rubric holds the items a grader looks for, each with its points. With a prepared folder, the solutions and rubrics come in with the exam, and the instructor approves them once, before anything is printed ([Help: Bring in your exam](HELP.md#bring-in-your-exam)). A rubric can still be changed on the grading page: every graded answer is then scored again by the new rubric. The solutions and rubrics can be the instructor's own, or be drafted with a chat assistant: one chat assistant solves every question, a different one checks the solutions, and the instructor settles any disagreement and reads every rubric. No student work is given to a chat assistant. An exam made with Author gets its solutions and rubrics on the grading page, by copy and paste with a chat assistant of the instructor's choice, and they are approved there.
 
 **Grading on screen.** A grader checks out one question and sees it as printed at the top, then every student's answer below, by booklet number only, never by name. Clicking a rubric item, or pressing its number key, scores the answer. In the picture, the problem above has been answered by hand on two booklets (invented students), scanned, and read in by Sort and match. Above each handwritten answer is a typed reading of it, mathematics included, as AI assistance shows it: the grader checks it against the handwriting, and grades the handwriting. In this picture the two readings were typed in for illustration, not made by an AI assistance run.
 
@@ -73,9 +78,23 @@ Answer 001 is right: 2.5 of 2.5. Answer 002 takes the phase as α − kd cos φ,
 
 **Return.** When every question is graded, Return makes one graded PDF per student, with the score and comment on every answer and the total on a cover page, and the grades file to import into the gradebook. Names rejoin the grades only here, on the instructor's computer.
 
+## Homework and labs
+
+A homework or a lab goes through the same check-in, the same **Bring in** and the same grading as an exam. No paper, no scans and no booklets: students answer in an app of their own.
+
+**What students can be asked for.** For each part, the instructor chooses how the answer arrives: typed, an image, typed with an image, or written by hand. An image is always graded by people only.
+
+**Publish.** GradeLoop makes the one file every student opens, with the questions and figures and without the solutions or rubrics. The instructor posts that file in the course's learning management system.
+
+**The student's side.** Each student opens the file in the [GradeLoop Student Submission app](https://gradeloop.github.io/GradeLoop-Student-Submission/), a web page, and types answers, adds images, or writes by hand on an answer page and photographs it. The app sends no answer anywhere ([VERIFYING.md, check T](VERIFYING.md)). The app makes one file, whose name ends in `.bsz`, and the student hands that file in through the learning management system.
+
+**Take in student files.** The instructor downloads the submissions and the gradebook export, and chooses both. On the instructor's computer, GradeLoop checks each file, matches it to its student, and lays out the answers by number, with no names. A file GradeLoop cannot be sure of is held, with the reason, for the instructor to decide. GradeLoop 1.6 reads submissions as Canvas names them in its download.
+
+**Then as for an exam:** Check for names, AI assistance if the instructor uses it, Grade and Return. For a homework or a lab, the check for names cannot be switched off while AI assistance is used. To try it with an invented homework, see [demo/DEMO101_homework](demo/DEMO101_homework/README.md).
+
 ## Does it work?
 
-On two final exams in December 2026, 294 booklets in all, Sort and match took about 20 minutes of computer time and about 3 minutes of a person's time. It matched every booklet to the same student as a slower route, checked fully by hand, that had taken several hours. Print and Sort and match have been used on engineering exams at UC Davis since Fall 2026; grading and return in GradeLoop are new in this release (see [What is in this release](#what-is-in-this-release)).
+On two final exams in December 2026, 294 booklets in all, Sort and match took about 20 minutes of computer time and about 3 minutes of a person's time. It matched every booklet to the same student as a slower route, checked fully by hand, that had taken several hours. Print and Sort and match have been used on engineering exams at UC Davis since Fall 2026. What has been tried of the other steps is in [What is in this release](#what-is-in-this-release).
 
 You can run every test we run: `node tests/run_all.js`, about 25 minutes on a computer with two processor cores ([VERIFYING.md](VERIFYING.md), check H, says what to install). It shows a line as each test file starts and ends. A test file that takes twice its normal time is stopped, and the run fails and names it.
 
@@ -85,25 +104,34 @@ You can run every test we run: `node tests/run_all.js`, about 25 minutes on a co
    - **Windows:** Windows PowerShell, already on every Windows computer. Nothing to install, no administrator rights.
    - **Mac:** Python 3. Most Macs do not have it yet: install it once (about 5 minutes, [INSTALL.md](INSTALL.md) shows how), which asks for the Mac's password; on a Mac your campus manages, ask IT.
    - **Linux:** Python 3, already on most Linux computers.
-2. **Run the demo exam:** [demo/](demo/) has an invented exam, class list and scans. Its README takes you from Sort and match to returned grades, without printing or scanning anything. The video [7 Try it yourself](#videos) takes the same exam from start to finish.
+2. **Run the demo exam:** [demo/](demo/) has an invented exam, class list and scans. Its README takes you from Sort and match to returned grades, without printing or scanning anything.
 3. **Your own exam:** [HELP.md](HELP.md) says what to bring to each step and where everything is kept. The same help opens from every GradeLoop page.
 
 **You need:** Google Chrome or Microsoft Edge (Firefox and Safari cannot yet read and write folders on your computer); on a Mac or Linux computer, Python 3.8 or later (see above); for your own exams, a sheet-fed document scanner that scans both sides in one pass and writes 300 dpi grayscale PDF (see [SCANNING.md](SCANNING.md): scanning is the slowest step, about an hour for 100 booklets), a handheld QR reader for counting the booklets as they come back (strongly recommended; SCANNING.md says why), and a class list exported from your gradebook (Canvas today).
 
 ## Videos
 
-Eight short narrated videos, with captions (CC), play in your browser at **[gradeloop.github.io](https://gradeloop.github.io/)**. Start with the first: what GradeLoop is, in five minutes.
+Short narrated videos, with captions (CC). Start with the first two; go further only as far as you need.
+
+**What GradeLoop is**
+
+| Video | For | Length |
+|---|---|---|
+| [GradeLoop in Two Minutes]([LINK: two]) | Anyone: the loop from your questions to graded work back with your students, and why a person decides every score | 1:44 |
+| [GradeLoop in Three Minutes]([LINK: three]) | Instructors: the whole loop, the busy work GradeLoop takes on, and what happens to student information | 3:08 |
+| [An Introduction for Instructors]([LINK: intro]) | Instructors deciding whether GradeLoop fits their course: how it works, step by step, and what you can trust. Follows "GradeLoop in Three Minutes" | [?] |
+
+**Using GradeLoop**
 
 | Video | What it shows | Length |
 |---|---|---|
-| [What GradeLoop is](https://gradeloop.github.io/) | The whole loop in five minutes: how GradeLoop helps at every step, from your draft to your gradebook, while respecting student privacy | 5:07 |
-| [AI in GradeLoop](https://gradeloop.github.io/#ai) | The three kinds of AI model GradeLoop uses, what each one is given, and why | 6:34 |
-| [Author and Print](https://gradeloop.github.io/#author-and-print) | From a handwritten problem to printed, numbered booklets | 6:30 |
-| [Sort and match](https://gradeloop.github.io/#sort-and-match) | Every scanned page back in its booklet, each booklet matched to its student | 3:20 |
-| [Check for names, and the AI reader](https://gradeloop.github.io/#check-for-names-and-ai-reader) | Names written inside answers caught on your computer, then the AI reader | 3:06 |
-| [Rubrics and grading](https://gradeloop.github.io/#rubrics-and-grading) | A rubric drafted with a chat assistant, grading on screen, a second grader | 4:35 |
-| [Return](https://gradeloop.github.io/#return) | One graded PDF per student, and the grades for the gradebook | 2:11 |
-| [7 Try it yourself](https://gradeloop.github.io/#try-it-yourself) | The demo exam from start to finish, to repeat on your own computer | 4:42 |
+| [Preparing an Assignment]([LINK: assignment]) | A homework or lab, from your material to the file your students open in the GradeLoop Student Submission app | 7:25 |
+| [Example: Preparing One Real Exam]([LINK: exam]) | A real exam, from the instructor's own material to printed booklets | 7:22 |
+| [With an AI Helper]([LINK: helper]) | Writing solutions and rubrics with your own chat assistant, guided by GradeLoop's prompts | 6:07 |
+| [Your Own Solutions and Rubrics]([LINK: own]) | Bringing in solutions and rubrics you already have, in your own words | 3:41 |
+| [For Assistant Graders]([LINK: graders]) | For the graders an instructor shares the work with: grading on screen, by booklet number | 6:17 |
+
+The videos are narrated by "Anna", a synthetic voice, and were made with the help of AI.
 
 ## Student privacy
 
@@ -149,13 +177,15 @@ GradeLoop 1.6.0, 30 December 2026. What changed, release by release: [CHANGELOG.
 
 | Step | Status |
 |---|---|
-| Typeset | In use since Fall 2026 (as Author and Print); prepared-folder route added December 2026 |
-| Bring in your exam: a prepared folder (exam, solutions and rubric as Markdown) checked, confirmed once and laid out for print | New in this release; tested on invented folders and on the demo exam |
-| Sort and match, with the hand-off to Gradescope (good practice for the upload: [GRADESCOPE.md](GRADESCOPE.md)) | In use since Fall 2026 |
-| AI assistance: read, then suggest | New in this release; tested against a simulated AI provider, and with the Anthropic API on the demo exam. Two AI providers: the Anthropic API, and Amazon Bedrock in the institution's own AWS account (tested against a simulated Bedrock) |
-| Rubric, Grade and Return | New in this release; tried on one exam and on the demo exam |
-| Check for names: a local model looks for names before anything is sent, behind a switch the instructor sets; blank answer boxes confirmed once and skipped | Blank boxes new in 1.4; needs Ollama. Tested on invented exams and on GradeLoop's own test set (92 handwritten boxes) |
-| Learning systems (class list in, grades out) | New in this release: generic files, and a transformer for Canvas, tested on Canvas sandbox courses with a few students |
+| Check-in, and the board that shows where each assessment stands | Since 1.2 |
+| Bring in: a prepared folder (questions, solutions and rubric) checked, confirmed and approved once | Since 1.3 for an exam; since 1.5 for a homework or a lab. The Author route, for an exam only, is still there |
+| Print | In use on exams since Fall 2026 |
+| Sort and match, with the hand-off to Gradescope (good practice for the upload: [GRADESCOPE.md](GRADESCOPE.md)) | In use on exams since Fall 2026 |
+| Homework and labs: Publish, the GradeLoop Student Submission app, Take in student files | Typed and image answers since 1.5; **answers written by hand since 1.6.** Tested with invented students |
+| Check for names: a local model looks for names before anything is sent; needs Ollama | Tested on invented exams and on GradeLoop's own test set (92 handwritten boxes). Typed answers since 1.5; every page of a handwritten homework or lab since 1.6 |
+| AI assistance: read, then suggest | Tested against a simulated AI provider, and with the Anthropic API on the demo exam. Two AI providers: the Anthropic API, and Amazon Bedrock in the institution's own AWS account (tested against a simulated Bedrock) |
+| Grade and Return | Tried on one exam and on the demo exam. **New in 1.6:** a grading status panel, and an answer not graded yet looks not graded |
+| Learning systems (class list in, grades out) | Generic files, and a transformer for Canvas, tested on Canvas sandbox courses with a few students |
 
 With AI assistance's suggestions on, the grading page puts similar answers next to each other (all correct, right idea, no credit, unsure), so a run of alike answers can be graded in a row.
 
@@ -177,7 +207,9 @@ GradeLoop prints the exam so that each page says what it is:
 
 ### Preparing the exam with a chat assistant
 
-You need not learn GradeLoop's input format. Author, the first step of GradeLoop Print, hands you one prompt for every exam. Paste it into the chat assistant you already use, in its ordinary chat window: no API and no key, and a free version is often enough (we tested Gemini, ChatGPT, Microsoft 365 Copilot and a small model run on a laptop), attach your exam, and paste the reply back. Author checks the reply, repairs small slips, and lists anything it cannot fix in words you can send back to the chat. Figures are cut from your exam exactly as printed, never redrawn. Read every page before you approve: no check replaces reading the wording. The prompt and five worked examples, four from real exams and one from a handwritten draft, are in [examples/](examples/).
+You need not learn GradeLoop's input format. **For a prepared folder,** the prompts are in [prompts/stage1](prompts/stage1/): for the questions (one for an exam, one for an assignment), a figure, the solutions (copied from your PDF, or new ones), a check of the solutions, the rubric, and a last tidy-up. [Help](HELP.md#way-2-with-an-ai-helper) says which to give when, and GradeLoop checks the finished folder.
+
+**On the Author route,** Author hands you one prompt for every exam. Paste it into the chat assistant you already use, in its ordinary chat window: no API and no key, and a free version is often enough (we tested Gemini, ChatGPT, Microsoft 365 Copilot and a small model run on a laptop), attach your exam, and paste the reply back. Author checks the reply, repairs small slips, and lists anything it cannot fix in words you can send back to the chat. Figures are cut from your exam exactly as printed, never redrawn. Read every page before you approve: no check replaces reading the wording. The prompt and five worked examples, four from real exams and one from a handwritten draft, are in [examples/](examples/).
 
 **Or lay out the pages yourself.** Write the exam in LaTeX or Word from a template in [templates/](templates/), with each answer area a drawn box, and give GradeLoop Print the PDF; Print checks it page by page against a short list of rules (page size, free margins for the QR code, boxes) and goes on from there. No chat assistant is needed on this route.
 
@@ -187,7 +219,7 @@ GradeLoop keeps AI models in three kinds, by what each may see:
 
 | Kind | Where it runs | What it may see | Used for |
 |---|---|---|---|
-| **A. LLM chat assistant** (ChatGPT, Gemini, Copilot, Claude or another) | Anywhere, the instructor's choice: the ordinary chat window, no API and no key; a free version is often enough | The exam only, never student work | Preparing the exam (Author); helping draft each question's worked solution and rubric, which the instructor checks and approves (Grade) |
+| **A. LLM chat assistant** (ChatGPT, Gemini, Copilot, Claude or another) | Anywhere, the instructor's choice: the ordinary chat window, no API and no key; a free version is often enough | The exam only, never student work | Preparing the questions; helping draft each question's worked solution and rubric, which the instructor checks and approves |
 | **B. Local model** | On the instructor's computer only | Student work, which never leaves that computer | Flagging names written inside answers before anything is sent (on by default; the instructor can switch the check off (not for a homework or lab), but should keep the check on whenever AI assistance is used) |
 | **C. Frontier model, through an AI provider** | Online, by API calls from the app (no chat window): a frontier model (for example Claude), through an AI provider the institution should approve for this kind of student work; what is kept is set by the AI provider's terms and the institution's agreement | One cut-out answer at a time and the question it answers; no name, no booklet number; only after the instructor has seen the prompt and confirmed | Reading handwriting (OCR), then suggesting rubric items (see [Reading and suggesting with AI](#reading-and-suggesting-with-ai)) |
 
@@ -195,7 +227,7 @@ Names written inside answers are dealt with in five layers; see [Names written i
 
 ### Reading and suggesting with AI
 
-Handwritten answers in engineering and science are hard to read by machine: equations, subscripts, arrows, crossed-out working and small sketches. In our tests, only frontier models, the most capable AI models, read them reliably, so AI assistance uses one (kind C above), reached through an AI provider the institution should approve for this kind of student work. GradeLoop 1.0.0 offers two: the Anthropic API, and Amazon Bedrock in the institution's own AWS account. Both are set up for Anthropic's Claude. Other frontier models can be expected to work well too; using one today needs a change to the code, and an option to choose another model is planned. The app reaches the model by **API calls**, one call per cut-out answer for each step, not through a chat window: no person pastes student work into a chat, and every call is made the same way, with the same prompt. **You provide the API key** (an Anthropic API key, or a Bedrock API key): GradeLoop comes with none. The key you paste is kept in the browser's memory only while GradeLoop is open, on every page and tab; it is forgotten about 15 seconds after the last GradeLoop tab closes, or at once when you press Forget the key, and it is never written to a file. It is never kept in the browser's storage either, and it is sent only to the AI provider you chose.
+Handwritten answers in engineering and science are hard to read by machine: equations, subscripts, arrows, crossed-out working and small sketches. In our tests, only frontier models, the most capable AI models, read them reliably, so AI assistance uses one (kind C above), reached through an AI provider the institution should approve for this kind of student work. GradeLoop offers two: the Anthropic API, and Amazon Bedrock in the institution's own AWS account. Both are set up for Anthropic's Claude. Other frontier models can be expected to work well too; using one today needs a change to the code, and an option to choose another model is planned. The app reaches the model by **API calls**, one call per cut-out answer for each step, not through a chat window: no person pastes student work into a chat, and every call is made the same way, with the same prompt. **You provide the API key** (an Anthropic API key, or a Bedrock API key): GradeLoop comes with none. The key you paste is kept in the browser's memory only while GradeLoop is open, on every page and tab; it is forgotten about 15 seconds after the last GradeLoop tab closes, or at once when you press Forget the key, and it is never written to a file. It is never kept in the browser's storage either, and it is sent only to the AI provider you chose.
 
 The AI works in **two separate steps**, each with its own prompt:
 
