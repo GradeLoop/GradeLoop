@@ -3,7 +3,7 @@
 //   node tests/run_all.js check_tabs ...     only the files named
 // A line as each file starts and as it ends, with the seconds it took. Each file has its own time limit: twice its normal time (tests/normal_times.json),
 // at least 60 seconds; 300 for a file not listed there yet. Over it, the file is stopped and the run fails, naming the file and what it was waiting on.
-// The whole run has a limit too, twice its normal time. A limit is never raised to let a slow test pass: a slow test is a finding.
+// The whole run has a limit too, twice its normal time and never below that of a file in it. A limit is never raised to let a slow test pass: a slow test is a finding.
 // --limit <seconds> lowers the limits, to test this file (tests/check_run_all.js); it cannot raise one. --tree <folder> runs the tests of another folder.
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), { spawn, spawnSync } = require("child_process");
@@ -14,7 +14,7 @@ const key = f => f.endsWith(".py") ? path.basename(f) : path.basename(f, ".js"),
 const all = [...fs.readdirSync(path.join(ROOT, "tests")).filter(f => /^check_.*\.(js|py)$/.test(f) || f === "intake_fixture.js").sort().map(f => "tests/" + f), "tools/check_privacy.py"].filter(f => fs.existsSync(path.join(ROOT, f)));
 const unknown = args.filter(a => !all.some(f => key(f) === a)); if (unknown.length) { console.error("No such test: " + unknown.join(", ")); process.exit(2); }
 const files = all.filter(f => !args.length || args.includes(key(f))), last = files.filter(f => key(f) === "check_accessibility"), pair = files.filter(f => !last.includes(f));      // the longest one runs by itself, at the end
-const NORMAL_ALL = files.reduce((s, f) => s + (NORMAL[key(f)] || 60) / (last.includes(f) ? 1 : WORKERS), 0), WHOLE = Math.min(LOWER * files.length, Math.max(120, 2 * NORMAL_ALL));
+const NORMAL_ALL = files.reduce((s, f) => s + (NORMAL[key(f)] || 60) / (last.includes(f) ? 1 : WORKERS), 0), WHOLE = Math.max(Math.min(LOWER * files.length, Math.max(120, 2 * NORMAL_ALL)), ...files.map(f => limit(key(f)) + 10));      // never below a file's own limit: a stuck file is stopped, and named, by its own
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "gradeloop_tests_")), T0 = Date.now(), failed = [], live = new Map();
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.round(s) % 60).padStart(2, "0")}`, say = t => console.log(`${mmss(Math.floor((Date.now() - T0) / 1000))}  ${t}`);
 const lines = p => { try { return fs.readFileSync(p, "utf8").replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/).filter(x => x.trim()); } catch (e) { return []; } };
@@ -24,6 +24,7 @@ function stop(c) {
   const send = s => { try { process.kill(-c.pid, s); } catch (e) {} }; send("SIGTERM"); setTimeout(() => send("SIGKILL"), 5000).unref();      // SIGTERM first: Playwright then closes its browser
 }
 let n = 0, whole = false;
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { say("Stopped by you. Still running: " + [...live.keys()].join(", ")); for (const s of live.values()) s(); setTimeout(() => { fs.rmSync(out, { recursive: true, force: true }); process.exit(130); }, 500); });
 const one = f => new Promise(done => {
   const k = key(f), no = `${++n}/${files.length}`, t = Date.now(), lim = limit(k), py = f.endsWith(".py"), txt = path.join(out, k + ".txt"), err = path.join(out, k + ".err");
   say(`START ${no} ${k} (normal ${NORMAL[k] ? NORMAL[k] + " s" : "not known"}, limit ${lim} s)`);
@@ -41,7 +42,7 @@ const one = f => new Promise(done => {
   c.on("error", x => end(1, x.message)); c.on("close", code => end(code));
 });
 (async () => {
-  say(`${files.length} test files, ${WORKERS} at a time; normal time about ${Math.max(1, Math.round(NORMAL_ALL / 60))} min, limit ${Math.ceil(WHOLE / 60)} min`);
+  say(`${files.length} test files, ${WORKERS} at a time; normal time about ${Math.max(1, Math.round(NORMAL_ALL / 60))} min, limit ${Math.ceil(WHOLE)} s for the whole run`);
   const over = setTimeout(() => { whole = true; say(`The whole run is over its limit of ${Math.ceil(WHOLE / 60)} min. Still running: ${[...live.keys()].join(", ")}`); for (const s of live.values()) s(); }, WHOLE * 1000);
   const q = [...pair], worker = async () => { while (q.length && !whole) await one(q.shift()); };
   await Promise.all(Array.from({ length: WORKERS }, worker)); for (const f of last) if (!whole) await one(f);
