@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, ".."), J = JSON.stringify, MIME = { ".html": "
 let n = 0, ok = 0; const check = (t, y, d = "") => { n++; if (y) ok++; console.log(`${y ? "PASS" : "FAIL"}  ${t}${y ? "" : `  (${String(d).slice(0, 1500)})`}`); };
 const PAGES = fs.readdirSync(ROOT).filter(f => /\.html$/.test(f) && f !== "about.html").sort();
 const ASK = "Report a problem to GradeLoop? Reports go on GradeLoop's public GitHub page, where anyone can read them.";
-const STEPS = ["Sign in. A free GitHub account is needed.", "Paste the summary with Ctrl+V, and say in words what you did, what you expected and what you saw.", "Name no student, and attach nothing from a real exam."];
+const STEPS = ["Sign in. A free GitHub account is needed.", "Paste the summary with Ctrl+V (Cmd+V on a Mac), and say in words what you did, what you expected and what you saw.", "Name no student, and attach nothing from a real exam."];
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" }); r.end(d); }); }); await new Promise(r => srv.listen(8887, "127.0.0.1", r));
   const B = "http://127.0.0.1:8887/", b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));

@@ -26,6 +26,8 @@
 - **The keys stand above the answers,** and a switch shows only when it has something to change.
 - **An assistant grader's package shows only what grading needs,** and leaves out every answer on the same page as one held for a possible name.
 - **Before you sign,** in the check-in, says in short what GradeLoop is and what VERIFYING.md holds.
+- **Return says more about the grades file:** the folder it is in, and a warning when the assignment and its column in Canvas are out of different points. It remembers that the file was made, and asks once more if you tick Done with no file.
+- **When every step is done,** a line says so, with one plain button, Back to your board.
 - **The record of use makes itself (E208):** Return writes `record_of_use.html` in the assessment folder when the returns are made, and again when you tick Done.
 - **An assistant grader's package:** Grade says what it will show from what the folder holds, not from the choice alone.
 

@@ -45,6 +45,7 @@
   <h2>To your learning system</h2>
   <p>GradeLoop makes the grades file your learning system imports. Nothing is sent: you import it yourself.</p>
   <div id="lmsOut"></div>
+  <p id="pointsWarn" class="warn hide"></p>
   <div class="youdo" data-auto id="sentBox">Import the file into your learning system (check its preview, then save), and give each student their graded PDF. Then tick here, so <b>Where am I?</b> shows this <span data-work="assignment">exam</span> as finished.
     <label class="youdo-tick" style="margin-top:6px"><input type="checkbox" id="sentTick"> Done: the grades and the graded <span data-work="assignments">exams</span> are with the students</label> <span id="sentMsg" class="muted"></span></div>
   <p id="retNext" style="margin-top:10px"></p>
@@ -250,6 +251,13 @@ function drawAgain() {
 
 // GradeLoop's grades.csv -> the learning system's import file, by a transformer, written into return
 // the last tick: return\sent_to_lms.json in the assessment folder, read by Where am I?; making the returns again after it shows the line red again
+let AT = null, MADE = false, ASKED = false;      // where the last returns are; a file made by a transformer since the page opened; Done was ticked once with no file
+// the file for the learning system is there, and not older than the returns
+async function fileMade() {
+  if (MADE) return true; if (!AT) return false; let g = null; try { g = await (await AT.getFileHandle("grades.csv")).getFile(); } catch (e) { return false; }
+  for await (const [k, h] of AT.entries()) if (h.kind === "file" && /_grades_import\.csv$/.test(k) && (await h.getFile()).lastModified >= g.lastModified - 2000) return true;
+  return false;
+}
 async function sentDraw(ret) {
   let s = null, g = null; try { s = JSON.parse(await readText(ret, "sent_to_lms.json")); } catch (e) {} try { g = await (await ret.getFileHandle("grades.csv")).getFile(); } catch (e) {}
   const ok = !!(s && g && Date.parse(s.at) >= g.lastModified - 2000);
@@ -258,6 +266,9 @@ async function sentDraw(ret) {
   else $("retNext").innerHTML = "";
   $("sentMsg").textContent = ok ? `ticked ${new Date(s.at).toLocaleString()}` : s ? "the returns were made again after the last tick: send the new grades, then tick again" : "";
   $("sentTick").onchange = async () => {
+    if ($("sentTick").checked && !ASKED && !(await fileMade())) {      // a warning, not a stop: grades can be typed in by hand (30 December 2026)
+      ASKED = true; $("sentTick").checked = false; paintRet({ f_sentTick: false });
+      $("sentMsg").innerHTML = '<span class="warn">The file for your learning system is not made yet. Make it above, or tick again if you entered the grades another way.</span>'; return; }
     if ($("sentTick").checked) { let lms = ""; try { lms = JSON.parse(localStorage.getItem("glt:" + exam.code) || "{}").tr || ""; } catch (e) {}
       try { const w = await (await ret.getFileHandle("sent_to_lms.json", { create: true })).createWritable();
       await w.write(JSON.stringify({ gradeloop_sent: 1, at: new Date().toISOString(), lms: lms.replace(/\.py$/, "") }, null, 1)); await w.close(); log("ticked: grades and graded exams with the students"); GLW.saveFailed($("sentBox")); await recordNow(); }
@@ -269,18 +280,26 @@ async function sentDraw(ret) {
 // Where the graded PDFs and the file for the learning system are (1.5.2). The browser tells a page no path above the folder it was given.
 const pathIn = (at, atName) => GLW.shownPath(root, ...atName.split("\\").filter(Boolean));
 async function whereSaved(at, atName) {
-  let n = 0, imp = ""; for await (const [k, h] of at.entries()) if (h.kind === "file") { if (/\.pdf$/i.test(k)) n++; else if (/_grades_import\.csv$/.test(k)) imp = k; }
+  let n = 0, imp = "", impH = null; for await (const [k, h] of at.entries()) if (h.kind === "file") { if (/\.pdf$/i.test(k)) n++; else if (/_grades_import\.csv$/.test(k)) { imp = k; impH = h; } }
+  await pointsCheck(impH);
   $("savedLine").innerHTML = `<b>${n} graded PDF${n === 1 ? "" : "s"} saved in</b> <code>${esc(await pathIn(at, atName))}</code><br><span class="muted">Open this folder in File Explorer (Finder on a Mac) to attach the PDFs in your learning management system.</span>`;
   $("gradesLine").classList.toggle("hide", !imp); $("gradesLine").innerHTML = imp ? `<b>Canvas grades file:</b> <code>${esc(imp)}</code>, in <code>${esc(await pathIn(at, atName))}</code>` : "";
+}
+// The scores go into the learning system's column as they are. When that column is out of other points than GradeLoop's total, it is said, never stopped (30 December 2026)
+async function pointsCheck(h) {
+  let out = null; if (h) try { const r = parseCSV(await (await h.getFile()).text()).find(r => (r[0] || "").trim() === "Points Possible"), t = r ? String(r[r.length - 1]).trim() : ""; if (t !== "" && isFinite(t)) out = +t; } catch (e) { /* no such line */ }
+  const mine = exam.boxes.reduce((s, b) => s + b.points, 0), off = out !== null && Math.abs(out - mine) > 1e-6, w = $("pointsWarn"); w.classList.toggle("hide", !off);
+  w.innerHTML = off ? `<b>Check the points:</b> this ${isWork() ? "assignment" : "exam"} is out of ${+mine.toFixed(4)} in GradeLoop and out of ${out} in Canvas. GradeLoop does not change the scores. Correct the points in Canvas, then export and make the file again, or go on if this is what you want.` : "";
 }
 async function lmsOut(ret, again = null) {      // again: the folder of the students who handed in again, when the last returns were theirs
   const at = again || ret, atName = again ? "return\\" + again.name + "\\" : "return\\";
   CKR = GLS.prefill("ret", await GLW.checkin(root));     // the check-in's answers (design phase 2, Return row)
-  sentDraw(ret); whereSaved(at, atName);
+  AT = at; MADE = ASKED = false; sentDraw(ret); whereSaved(at, atName);
   GLT.panel($("lmsOut"), { kind: "grades", work: isWork(), key: exam.code, prefer: CKR.transformer,
+    made: fileMade, where: () => pathIn(at, atName),
     files: async () => ({ "grades.csv": await readText(at, "grades.csv") }),
     pdfNames: async () => { const n = []; for await (const [k, h] of at.entries()) if (h.kind === "file" && /\.pdf$/i.test(k)) n.push(k); return n; },
-    write: async (name, bytes) => { await GLW.writeFile(at, name, bytes); log("written by the transformer: " + atName + name); if (/_grades_import\.csv$/.test(name)) whereSaved(at, atName); } });
+    write: async (name, bytes) => { await GLW.writeFile(at, name, bytes); MADE = true; log("written by the transformer: " + atName + name); if (/_grades_import\.csv$/.test(name)) whereSaved(at, atName); } });
 }
 
 // One solid button at a time (W11): Choose the export is solid only once the returns are made and none is out of date

@@ -81,7 +81,7 @@ def _glt_run(path, argv, work):
   const MINE = `<button type="button" class="glt-mine quiet">Use my own transformer (.py)…</button>`;
   function panel(el, o) {
     const id = "glt" + Math.random().toString(36).slice(2, 7), $ = s => el.querySelector(s);
-    let chosen = null, mine = null, exportFile = null, M = null;
+    let chosen = null, mine = null, exportFile = null, M = null, was = false;      // was: the file is there from before
     el.innerHTML = `<div class="glt">
       <p class="glt-row"><label>Your learning system: <select class="glt-sel" data-req="transformer"><option value="">loading…</option></select></label>
 ${o.kind === "grades" ? "" : MINE}</p>
@@ -119,7 +119,7 @@ ${o.kind === "grades" ? `      <details class="glt-other"><summary>Another learn
         M = await meta(py, chosen.file, chosen.text);
         const C = M[o.kind];
         if (!C) { $(".glt-in").innerHTML = `<span class="err">${esc(chosen.file)} has no ${o.kind} command in its GRADELOOP settings.</span>`; return; }
-        await inputBox(C);
+        await inputBox(C); was = !!(o.made && await o.made());
         const saved = remember(o.key || "any");
         $(".glt-opts").innerHTML = (C.options || []).map((op, k) => `<p class="glt-opt"><label>${esc(op.label)}${op.required ? "" : " (optional)"}<br>
           <input type="text" data-k="${k}" value="${esc((saved.opts || {})[chosen.file + op.flag] || "")}" style="width:100%;font:inherit;padding:6px"></label></p>`).join("");
@@ -148,11 +148,13 @@ ${o.kind === "grades" ? `      <details class="glt-other"><summary>Another learn
 
     function ready() {
       const C = M && M[o.kind]; if (!C) return;
+      if (!exportFile && was) return goState("isdone");      // made before this page was opened again (30 December 2026)
       const ok = !!exportFile && (C.options || []).every((op, k) => !op.required || el.querySelector(`[data-k="${k}"]`).value.trim());
       goState(ok ? "need" : "grey", !exportFile ? "First choose the export from your learning system." : "First fill in the boxes above that are not marked optional.");
     }
 
     $(".glt-go").onclick = async () => {
+      if (!exportFile) { was = false; return ready(); }      // to make it again, the export is chosen again: the line says so
       const C = M[o.kind], go = $(".glt-go"), out = $(".glt-out");
       goState("grey", "Running the transformer: wait a moment."); out.classList.remove("hide", "bad"); out.textContent = "Running " + chosen.file + "…"; $(".glt-next").innerHTML = "";
       try {
@@ -172,7 +174,7 @@ ${o.kind === "grades" ? `      <details class="glt-other"><summary>Another learn
         const names = Object.keys(r.outputs);
         if (o.kind === "classlist" && r.code === 0 && !names.includes("classlist.csv")) { r.code = 1; r.out += "\nThe transformer wrote no classlist.csv."; }
         if (r.code === 0 || o.kind === "grades") for (const n of names) await o.write(n, r.outputs[n]);
-        out.textContent = (r.out.trim() || "(no messages)") + (names.length ? "\n\nWritten: " + names.join(", ") : "\n\nNothing written.");
+        out.textContent = (r.out.trim() || "(no messages)") + (names.length ? `\n\nWritten${o.where ? " in " + await o.where() : ""}: ` + names.join(", ") : "\n\nNothing written.");
         out.classList.toggle("bad", r.code !== 0);
         if (o.kind === "grades" && r.code === 0 && (C.next || []).length) $(".glt-next").innerHTML = `<div class="glt-howto"><b>Then, in ${esc(M.lms || "your learning system")}:</b><ol style="margin:4px 0 0">${C.next.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>`;
         if (r.code === 0 && o.done) o.done(r);

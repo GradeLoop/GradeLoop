@@ -1556,29 +1556,32 @@
     if (busyN > 0) document.body.setAttribute("data-gl-busy", "1"); else document.body.removeAttribute("data-gl-busy");
   }
   async function whileBusy(fn) { pageBusy(true); try { return await fn(); } finally { pageBusy(false); } }
+  // Every step done (30 December 2026): that is a line, and the button is plain, since nothing is left to press; there is no second link
+  const allDone = S => `<span class="ok" data-gl-alldone>Done: this ${S && S.work ? "assignment" : "exam"} is finished.</span><br><button type="button" id="stepNext" class="quiet" style="margin-top:8px">Back to your board</button>`;
+  const goesOn = n => `<button type="button" id="stepNext">Continue: ${esc(n.name)}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
   async function continueAfter(el, dir, id) {
     if (!el) return null;
     let S = null; if (dir) { try { S = await examStatus(dir); } catch (e) { S = null; } }
     const path = (S && S.path) || STEPS.map(x => x.id), k = path.indexOf(id), next = k >= 0 ? path[k + 1] : null;
     if (k < 0) return continueBar(el, dir);      // a step off the path has none after it: the board's answer, never "is done" (E167)
     const t = next ? stepTarget(S || {}, next) : null, n = t ? { id: next, name: t.name, href: t.page || BOARD, screen: t.screen } : null;
-    el.innerHTML = `<button type="button" id="stepNext">${n ? "Continue: " + esc(n.name) : `Your board: this ${S && S.work ? "assignment" : "exam"} is done`}</button> <a href="${BOARD}" class="boardlink">Your board</a>`;
+    el.innerHTML = n ? goesOn(n) : allDone(S);
     const sn = el.querySelector("#stepNext"); if (n) sn.setAttribute("data-gl-continue", n.screen || n.id);
     sn.onclick = () => { location.href = n ? n.href : BOARD; };
     // W24 (E95 (3), amended 23 December 2026, 09:00; walk finding 19): AI assistance is optional, so where the red button goes
     // to it (Check for names), a second one goes past it. Not on AI assistance itself: Continue goes to Grade from there already.
     if (n && n.id === "reader") { sn.insertAdjacentHTML("afterend", ' <button type="button" class="quiet" id="toGradeNoAI">Go straight to Grade (no AI)</button>');
       el.querySelector("#toGradeNoAI").onclick = () => { location.href = PAGES.grade; }; }
-    need(sn, "need"); return n;
+    need(sn, n ? "need" : ""); return n;
   }
   async function continueBar(el, dir) {
     if (!el || !dir) return null;
     let S = null, n = null; try { S = await examStatus(dir); n = targetOf(S); } catch (e) { /* unreadable: the board only */ }
-    const board = BOARD;     // every exam has a board, one made before the check-in too (addendum 5, C2)
-    el.innerHTML = `<button type="button" id="stepNext">${n && n.id !== "done" ? "Continue: " + esc(n.name) : `Your board: this ${S && S.work ? "assignment" : "exam"} is done`}</button> <a href="${board}" class="boardlink">Your board</a>`;
+    const on = !!n && n.id !== "done";     // every exam has a board, one made before the check-in too (addendum 5, C2)
+    el.innerHTML = on ? goesOn(n) : n ? allDone(S) : `<button type="button" id="stepNext">Back to your board</button>`;      // unreadable: the board only, and nothing said to be done
     const sn = el.querySelector("#stepNext"); if (n && n.id !== "done") sn.setAttribute("data-gl-continue", n.screen || n.id);
-    sn.onclick = () => { location.href = n && n.id !== "done" ? n.href : board; };
-    need(el.querySelector("#stepNext"), "need"); return n;
+    sn.onclick = () => { location.href = n && n.id !== "done" ? n.href : BOARD; };
+    need(sn, on || !n ? "need" : ""); return n;
   }
   // The due date of an assignment, in words only (ruling of 26 December 2026, item 9): Canvas stays the record of the due date
   // and of who was late. GradeLoop never decides anything by it. "" when it is not set yet.

@@ -219,6 +219,8 @@ function csvRows(text) { const rows = []; let row = [], cell = "", q = false;
   await p.fill('#lmsOut [data-k="0"]', "Demo Final"); await p.fill('#lmsOut [data-k="1"]', "https://canvas.example.edu/courses/12345"); await p.dispatchEvent('#lmsOut [data-k="1"]', "input");
   await p.click("#lmsOut .glt-go"); await p.waitForFunction(() => /Written|Nothing written/.test(document.querySelector("#lmsOut .glt-out").textContent), null, { timeout: 120000 });
   await p.check("#sentTick"); await p.waitForTimeout(1000);
+  { const end = await p.evaluate(() => { const e = document.getElementById("retNext"), b = e.querySelector("button"); return JSON.stringify([(e.querySelector("[data-gl-alldone]") || {}).textContent, b && b.textContent, e.querySelectorAll("a").length, [...document.querySelectorAll("button.need")].filter(x => x.getClientRects().length).length]); });      // 30 December 2026: done is a line, never a red button
+    if (end !== '["Done: this exam is finished.","Back to your board",0,0]') throw new Error("every step is done, and Return does not say so with a line and one plain button: " + end); }
   const finished = await p.evaluate(async () => { const r = await (await navigator.storage.getDirectory()).getDirectoryHandle("GradeLoop exams", { create: true }), ex = await r.getDirectoryHandle("DEMO101_exam");
     try { await (await ex.getDirectoryHandle("return")).getFileHandle("grades.csv"); return true; } catch (e) { return false; } });
 

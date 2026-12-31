@@ -210,7 +210,7 @@ const LATER = new Set();
   const at = GLW.hereStep(S, ["checkin", "author", "examday", "scan"]);
   check("W3 a finished Print ends with Continue: Submission, and Your board beside it (A4); Continue opens the next step's page on this exam",
     at === "examday" && GLW.STEP[at].name === "Submission" && GLW.continueStep(at) === "scan" && /await GLW\.continueBar\(\$\("printNext"\), root\)/.test(p)
-    && /Continue: " \+ esc\(n\.name\)/.test(read("gl_workspace.js")) && /class="boardlink">Your board<\/a>/.test(read("gl_workspace.js")));
+    && /Continue: \$\{esc\(n\.name\)\}/.test(read("gl_workspace.js")) && /class="boardlink">Your board<\/a>/.test(read("gl_workspace.js")));
   const hdr = Object.entries(pages).filter(([pg, h]) => !h.includes(`<span class="net" id="glNet" role="status" aria-live="polite">Working on this computer: nothing sent</span><a href="help.html`)
     || !h.includes('<nav class="glsteps" aria-label="GradeLoop steps"><a href="GradeLoop_checkin.html#board" title="This exam\'s board">Your board</a>')).map(([pg]) => pg);
   check("W4 every step page's header says that nothing is sent (E186), and its top bar opens Your board, not Home", !hdr.length, hdr.join(", "));
@@ -399,7 +399,7 @@ check("A9 after a check-in, the bar above the steps names the exam by its title 
     && /GLW\.drawLoop\(\$\("boardPath"\), \{ mode: "board", S: \{ items: S\.items \|\| \[\], name: dir\.name \} \}\);/.test(LB) && /`Continue: \$\{GLW\.STEP\[go\]\.name\}`/.test(LB)
     && /for \(const id of \["contract", "bToChange"\]\) \$\(id\)\.classList\.toggle\("hide", mode === "legacy"\);/.test(ck) && /await rememberExamFolder\(dir\); location\.href = boardB\.page;/.test(ck));
   check("C2b what About did that the board did not: What is in it? (the assessment folder's contents) is on the board, once; every step page's Your board and Continue lead to the board, for every exam",
-    (ck.match(/<details id="folderInfo"><summary>What is in it\?<\/summary>/g) || []).length === 1 && /const board = BOARD;/.test(read("gl_workspace.js"))
+    (ck.match(/<details id="folderInfo"><summary>What is in it\?<\/summary>/g) || []).length === 1 && /location\.href = n && n\.id !== "done" \? n\.href : BOARD;/.test(read("gl_workspace.js"))
     && /if \(at === "done"\) return \{ id: "done", name: "", href: BOARD,/.test(read("gl_workspace.js")) && !/The whole list, on the About page/.test(read("gl_workspace.js")));
   const linked = fs.readdirSync(ROOT).filter(f => /\.(html|js|css)$/.test(f) && f !== "about.html").filter(f => /about\.html/.test(read(f).replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*\/\/.*$/gm, "")));
   const about = read("about.html");
