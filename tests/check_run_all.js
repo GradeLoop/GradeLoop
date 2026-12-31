@@ -2,6 +2,8 @@
 //   node tests/check_run_all.js      no browser, about 15 seconds
 "use strict";
 const fs = require("fs"), os = require("os"), path = require("path"), { spawnSync } = require("child_process");
+// running: a process that has ended and was not yet collected by the system (state Z) is not
+const running = pid => { try { process.kill(pid, 0); } catch (e) { return false; } return process.platform === "win32" || !/^\s*(Z|$)/.test(spawnSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" }).stdout); };
 let n = 0, bad = 0; const check = (what, ok, more = "") => { n++; if (!ok) bad++; console.log(`${ok ? "PASS" : "FAIL"}  ${what}${ok ? "" : "\n      " + String(more).slice(0, 1500)}`); };
 const D = fs.mkdtempSync(path.join(os.tmpdir(), "gl_run_all_")); fs.mkdirSync(path.join(D, "tests")); const put = (f, t) => fs.writeFileSync(path.join(D, "tests", f), t);
 const run = (...a) => { const t = Date.now(), r = spawnSync(process.execPath, [path.join(__dirname, "run_all.js"), "--tree", D, ...a], { encoding: "utf8", timeout: 60000, env: { ...process.env, TMPDIR: D, TEMP: D, TMP: D } }); return { code: r.status, out: r.stdout + r.stderr, s: (Date.now() - t) / 1000 }; };
@@ -16,7 +18,7 @@ try {
   const h = run("--limit", "3", "check_hang", "check_good");
   check("R3 a test that hangs is stopped at its limit; the run fails and names it", h.code === 1 && h.s < 12 && /check_hang STOPPED at its limit of 3 s/.test(h.out) && /FAIL: 1 of 2 files: check_hang/.test(h.out), h.s + "\n" + h.out);
   check("R4 it says the last line the test wrote and what it was waiting on", /last line it wrote: PASS  H1 the page opened/.test(h.out) && /waiting on: waiting for locator\('#never'\)/.test(h.out), h.out);
-  let alive = true; const pid = +fs.readFileSync(path.join(D, "child.pid"), "utf8"); for (let k = 0; k < 40 && alive; k++) { try { process.kill(pid, 0); } catch (e) { alive = false; } if (alive) spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 100)"]); }
+  let alive = true; const pid = +fs.readFileSync(path.join(D, "child.pid"), "utf8"); for (let k = 0; k < 40 && alive; k++) { alive = running(pid); if (alive) spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 100)"]); }
   check("R5 what the hanging test had started is stopped with it", !alive, "still running: " + pid);
   const up = run("--limit", "9999", "check_good"); check("R6 --limit cannot raise a limit", /limit 60 s/.test(up.out), up.out);
   // the whole run's limit is never below a file's own (CERTIFIER, 31 December 2026, 08:31): one file by name, normal 100 s, has 200 s of its own
@@ -24,7 +26,7 @@ try {
   check("R10 one file run by name: the whole run's limit is above the file's own, so a hang stops at the file's own limit", own === 200 && w > own && /check_hang STOPPED at its limit of 3 s/.test(h1.out) && !/whole run is over/.test(h1.out), `${own} ${w}\n${h1.out}`);
   if (process.platform !== "win32") {      // stopped by the person (Ctrl+C) in the middle: nothing goes on running, and nothing is left. On Windows Ctrl+C reaches every process of the window
     fs.rmSync(path.join(D, "child.pid")); const sh = `"${process.execPath}" "${path.join(__dirname, "run_all.js")}" --tree "${D}" check_hang & P=$!; while [ ! -s "${D}/child.pid" ]; do sleep 0.1; done; kill -INT $P; wait $P; echo "code $?"`, i = spawnSync("bash", ["-c", "set -m; " + sh], { encoding: "utf8", timeout: 20000, env: { ...process.env, TMPDIR: D } }), p = +fs.readFileSync(path.join(D, "child.pid"), "utf8"); spawnSync("sleep", ["1"]);
-    let on = true; try { process.kill(p, 0); } catch (e) { on = false; } if (on) process.kill(p); check("R11 a run stopped by the person stops its tests too, and says so", !on && /code 130/.test(i.stdout) && /Stopped by you/.test(i.stdout), `${on} ${i.stdout}${i.stderr}`);
+    const on = running(p); if (on) process.kill(p); check("R11 a run stopped by the person stops its tests too, and says so", !on && /code 130/.test(i.stdout) && /Stopped by you/.test(i.stdout) && !/STOPPED at its limit/.test(i.stdout), `${on} ${i.stdout}${i.stderr}`);
   }
   check("R7 a name that is no test is refused", run("check_nothing").code === 2);
   check("R8 nothing is left in the temporary folder", !fs.readdirSync(D).some(x => x.startsWith("gradeloop_tests_")), fs.readdirSync(D).join(", "));

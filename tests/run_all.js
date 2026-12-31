@@ -23,8 +23,8 @@ function stop(c) {
   if (WIN) return void spawnSync("taskkill", ["/pid", String(c.pid), "/T", "/F"], { stdio: "ignore" });
   const send = s => { try { process.kill(-c.pid, s); } catch (e) {} }; send("SIGTERM"); setTimeout(() => send("SIGKILL"), 5000).unref();      // SIGTERM first: Playwright then closes its browser
 }
-let n = 0, whole = false;
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { say("Stopped by you. Still running: " + [...live.keys()].join(", ")); for (const s of live.values()) s(); setTimeout(() => { fs.rmSync(out, { recursive: true, force: true }); process.exit(130); }, 500); });
+let n = 0, whole = false, you = false;
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { you = true; say("Stopped by you. Still running: " + [...live.keys()].join(", ")); for (const s of live.values()) s(); setTimeout(() => { fs.rmSync(out, { recursive: true, force: true }); process.exit(130); }, 500); });
 const one = f => new Promise(done => {
   const k = key(f), no = `${++n}/${files.length}`, t = Date.now(), lim = limit(k), py = f.endsWith(".py"), txt = path.join(out, k + ".txt"), err = path.join(out, k + ".err");
   say(`START ${no} ${k} (normal ${NORMAL[k] ? NORMAL[k] + " s" : "not known"}, limit ${lim} s)`);
@@ -34,7 +34,7 @@ const one = f => new Promise(done => {
   const timer = setTimeout(() => live.get(k)(), lim * 1000);
   const end = (code, why) => { if (ended) return; ended = true; clearTimeout(timer); live.delete(k); fs.closeSync(o); fs.closeSync(e);
     const s = Math.round((Date.now() - t) / 1000), ok = !stood && code === 0; if (!ok) failed.push(k);
-    say(`END   ${no} ${k} ${ok ? "pass" : stood ? whole ? "STOPPED: the whole run is over its limit" : `STOPPED at its limit of ${lim} s` : `FAIL (${why || "exit " + code})`}, ${s} s`);
+    say(`END   ${no} ${k} ${ok ? "pass" : stood ? you ? "stopped by you" : whole ? "STOPPED: the whole run is over its limit" : `STOPPED at its limit of ${lim} s` : `FAIL (${why || "exit " + code})`}, ${s} s`);
     if (stood) { say(`      last line it wrote: ${stood[0] || "none"}`); say(`      waiting on: ${stood[1] ? stood[1].replace(/^.*?pw:api\s*/, "") : "not a browser step"}`); }
     else if (!ok) for (const x of [...lines(txt).filter(x => /FAIL/.test(x)), ...lines(err).filter(x => !x.includes("pw:api")).slice(-8)].slice(0, 20)) console.log("         " + x.slice(0, 400));
     else if (NORMAL[k] && s > 30 && s > 1.5 * NORMAL[k]) say(`      SLOW: normal ${NORMAL[k]} s. A slow test is a finding`);
