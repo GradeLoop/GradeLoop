@@ -1503,6 +1503,14 @@
     const red = pageRed("input.need, select.need, textarea.need, label.need, [role=group].need") || pageRed("button.need"), first = red && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(red.tagName) ? red.querySelector("input:not(:disabled), select:not(:disabled), button:not(:disabled)") || red : red;
     if (first) { if (isField(first) && !red.matches("[role=group]")) missingSay(first); first.scrollIntoView({ block: "center" }); first.focus({ preventScroll: true }); } else whyOf(b).scrollIntoView({ block: "nearest" });
   }, true);
+  // A double press on a button that changes the screen (30 December 2026): its second half lands on whatever the new screen has under the
+  // mouse, on "Choose a zip" after "Continue: Your exam's zip". It is no press there, and it does not move the cursor either. A button
+  // still on the screen, or drawn again with the same words, is pressed as often as the person presses it. The keyboard is not concerned.
+  if (BROWSER) { let first = null; const ACT = "button, a[href], input, select, textarea, summary, label, [role=button]", of = e => e.target && e.target.closest ? e.target.closest(ACT) : null, words = b => (b.textContent || "").trim();
+    const second = e => { if (e.detail < 2) { if (e.type === "mousedown") first = { b: of(e), t: of(e) ? words(of(e)) : "" }; return; }
+      const b = of(e); if (!b || (first && (!first.b || first.b === b || (first.b.isConnected && first.b.getClientRects().length) || first.t === words(b)))) return;
+      e.preventDefault(); e.stopImmediatePropagation(); };
+    for (const t of ["mousedown", "click"]) document.addEventListener(t, second, true); }
   // Exactly one red button on a page: the next step (G8, W12, W14, W34). A page's facts can make several buttons possible at
   // once; the first one on the screen stays red and the others wait, drawn plain (.notnow). Kept true as the page changes.
   function oneRed() {

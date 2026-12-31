@@ -858,6 +858,7 @@ async function saveZip() { let given = "";
 // choosing a zip GradeLoop gave (section 5.4): its own list first, then this assessment folder; a changed zip is never resumed
 let zipNow = null;
 document.querySelectorAll("[data-zip-pick]").forEach(b => b.onclick = () => $("zipPick").click());
+$("zipPick").addEventListener("cancel", () => { if (onScreen("zip") && !zipping && zipDue) $("zipSaid").textContent = `No zip was chosen. To save your ${isWork() ? "assignment" : "exam"}'s zip, press ${$("zipSave").textContent}.`; });
 $("zipPick").onchange = async () => {
   const f = $("zipPick").files[0]; $("zipPick").value = ""; if (f) await inTurn(() => takeZip(f)); };
 async function takeZip(f) {

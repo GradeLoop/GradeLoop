@@ -235,7 +235,7 @@ ${f.signoffs.length ? `<table><thead><tr><th>What</th><th>By</th><th>When</th><t
           <ol id="glReportWhat"><li>Sign in. A free GitHub account is needed.</li><li>Paste the summary with Ctrl+V (Cmd+V on a Mac), and say in words what you did, what you expected and what you saw.</li><li>Name no student, and attach nothing from a real exam.</li></ol>
           <p id="glReportSafe">A security or privacy problem? Do not post it. Use <a href="https://github.com/GradeLoop/GradeLoop/security/advisories/new" target="_blank" rel="noopener noreferrer">Report a vulnerability</a> on GradeLoop's GitHub Security tab, which only the maintainer sees.</p>
           <p><button type="button" id="glReportGo">Copy the summary and open GitHub</button> <button type="button" class="quiet" id="glReportNo">Cancel</button></p>`;
-        box.querySelector("#glReportNo").onclick = close; box.querySelector("#glReportGo").onclick = e => { if (e.detail < 2) go(); };      // the second half of a double press on Yes is not a press here
+        box.querySelector("#glReportNo").onclick = close; box.querySelector("#glReportGo").onclick = e => { if (e.detail < 2) go(); };      // the second half of a double press on Yes is not a press here, and gl_workspace.js keeps the cursor where it is
         box.focus();      // on the steps, not on the button: they are read out, and Enter pressed twice opens nothing
       };
       const go = async () => {
