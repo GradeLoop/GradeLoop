@@ -561,7 +561,7 @@ The record of use is the instructor's record of how GradeLoop was used on one as
 
 **The record stays with the instructor.** GradeLoop sends the record nowhere. The record lists booklet numbers, so keep the record with the assessment folder, under the same rules.
 
-**To report a problem.** Press **Report a problem**, at the bottom right of every page, then **Yes, make a bug report**. GradeLoop copies a short summary and opens GradeLoop's issue page in a new tab, where you paste the summary. GradeLoop sends nothing itself. The summary holds GradeLoop's version, the browser, and for each run the step, the settings, the counts, the timings and any error messages, with numbers and email addresses masked. The summary holds no answers, no AI replies, no names and no booklet numbers.
+**To report a problem.** Press **Report a problem**, at the bottom right of every page, then **Yes, report a problem**. Reports go on GradeLoop's public GitHub page, where anyone can read them, and need a free GitHub account. Press **Copy the summary and open GitHub**: GradeLoop copies a short summary and opens GradeLoop's issue page in a new tab, where you paste the summary. GradeLoop sends nothing itself. Do not post a security or privacy problem there: use **Report a vulnerability**, on GradeLoop's GitHub Security tab, which only the maintainer sees. The summary holds GradeLoop's version, the browser, and for each run the step, the settings, the counts, the timings and any error messages, with numbers and email addresses masked. The summary holds no answers, no AI replies, no names and no booklet numbers.
 
 ## Security reports and institutional approval
 
