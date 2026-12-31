@@ -161,7 +161,7 @@ ${f.runs.length ? `<table><thead><tr><th>Run</th><th>Started</th><th>Step</th><t
   : "<p>Nothing: AI assistance has not sent anything from this assessment folder.</p>"}
 ${f.bedrock ? `<p id="bedrockLine">${esc(f.bedrock)}</p>` : ""}
 ${f.graderView ? `<p id="graderViewLine">${esc(f.graderView)}</p>` : ""}
-<p class="m">Each call carried the prompt, the question as printed, and one cut-out answer with no name, ID or booklet number on it or sent with it. The booklet numbers above are from GradeLoop's own log on this computer.</p>
+<p class="m">Each call carried the prompt, the question as printed, and one answer (for a handwritten homework or lab, the writing area of each of its pages) with no name, ID or booklet number on it or sent with it. The booklet numbers above are from GradeLoop's own log on this computer.</p>
 ${f.checkin ? `<h2>Check-in</h2>
 <table><tbody><tr><td>Check-in saved</td><td>${esc(humanDate(f.checkin.checkin_saved_at))}${f.checkin.checkin_saved_by ? ", by " + esc(f.checkin.checkin_saved_by) : ""}</td></tr>
 <tr><td>Privacy level</td><td>${esc(f.checkin.privacy_level || "not set (format only)")}</td></tr>

@@ -587,7 +587,7 @@ async function listExams() {
 }
 // An exam made before the check-in opens on its board too (addendum 5, C2): no path, every step lit, as 1.1
 $("examList").addEventListener("click", async e => { const b = e.target.dataset.before; if (b != null) return openLegacy(before[+b]); const i = e.target.dataset.exam; if (i == null) return; await openExam(exams[+i]); });
-async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: GLC.load(text), sha: await GLC.sha256(text) }; }
+async function readCheckin(h) { const text = await (await (await h.getFileHandle("checkin.json")).getFile()).text(); return { text, c: await GLC.loadSigned(text, GLC.sha256), sha: await GLC.sha256(text) }; }
 // c) back to an exam already started: its board, "you are here" from the assessment folder's own state (GLW.examStatus)
 // N34: which check-in this page is on. Every change to another one takes the next number. Work that waited for a file (a save, a signature,
 // an exam being opened) looks at it before it touches C, dir or the screen: when the person has gone on to another check-in, what it
@@ -815,14 +815,14 @@ async function drawAgreement() {
   // signing again: each line that changed since the last signature is marked "changed" (finding 9)
   let signedHTML = null;
   if (C.agreement && dir) { try { signedHTML = await (await (await dir.getFileHandle("agreement.html")).getFile()).text(); } catch (e) { /* none on disk */ } }
-  const changed = GLC.changedLines(signedHTML, L);
+  const stands = !!C.agreement && await GLC.agreementCurrent(C, GLC.sha256), changed = stands ? new Set() : GLC.changedLines(signedHTML, L);      // a signature that stands: no line is marked for a word of GradeLoop's (E221)
   let nLine = 0;
   const li = x => `<li id="agreeLine-${++nLine}"${changed.has(x.text) ? ' class="changed"' : ""}>${changed.has(x.text) ? '<span class="chg">changed</span> ' : ""}${esc(x.text)}${x.page ? ` <button class="quiet small" data-goto="${x.page}">${esc(opens(x.page))} ›</button>` : ""}${x.step ? stepLink(x.step) : ""}</li>`;
   $("agWill").innerHTML = L.will.map(li).join(""); $("agYou").innerHTML = L.you.map(li).join("");
   $("agName").textContent = C.persona.name; $("agree").checked = false;
   const miss = GLC.route(C).flatMap(pg => GLC.reds(C, pg, { ...ui, scans: true }));
   $("agMissing").textContent = miss.length ? "Still to do: " + [...new Set(miss.map(m => m.text))].join("; ") : ""; signHold();
-  $("agStale").textContent = C.agreement && !(await GLC.agreementCurrent(C, GLC.sha256)) ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
+  $("agStale").textContent = C.agreement && !stands ? `Your answers changed since you signed on ${GLC.humanDate(C.agreement.signed_at)}: sign again. The old agreement is kept.` : "";
 }
 const signHold = () => { const miss = $("agMissing").textContent || (dir ? "" : "Register the exam first (Your exam)."); GLW.hold($("bSign"), miss || ($("agree").checked ? "" : "Still to do: I agree")); };      // said once, beside the button (S1)
 $("agree").onchange = signHold;
@@ -840,7 +840,7 @@ $("bSign").onclick = async () => {
     const when = String(c.agreement && c.agreement.signed_at || new Date(oldFile.lastModified).toISOString()).replace(/[:+]/g, "-");
     await GLW.writeFile(at, `agreement_${when}.html`, oldText);
   }
-  let text; try { text = GLC.serialize({ ...c, agreement: { ...sig, sha256: await GLC.sha256(html) } }, { classNames: await classNames(at) }); } catch (e) { say(e.message, true); c.agreement = null; return; }
+  let text; try { text = GLC.serialize({ ...c, agreement: { ...sig, sha256: await GLC.sha256(html), answers_sha256: await GLC.sha256(GLC.agreementAnswers(c, sig)) } }, { classNames: await classNames(at) }); } catch (e) { say(e.message, true); c.agreement = null; return; }
   // signed only once both are saved: until then the page's own answers say nothing of it, and the earlier agreement is put back
   try { await GLW.writeFile(at, "agreement.html", html); await GLW.writeFile(at, "checkin.json", text); }
   catch (e) { try { if (oldText !== null) await GLW.writeFile(at, "agreement.html", oldText); else await at.removeEntry("agreement.html"); } catch (x) { /* the check-in does not name this one, so it does not count */ } throw e; }

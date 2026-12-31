@@ -121,7 +121,7 @@ Eight short narrated videos, with captions (CC), play in your browser at **[grad
 
 - **The front page, and any page with a name, ID or signature, never goes to an AI provider.** Only cut-out answers are sent, and only from the answer pages ([VERIFYING.md, claims 6 and 13](VERIFYING.md#the-claims)).
 - **Matching scans to students happens on your computer, with no AI provider.** Sort and match reads the booklet number and the student ID bubbles itself; the page cannot connect anywhere else ([claim 1](VERIFYING.md#the-claims)).
-- **Only cut-out answers are sent, one at a time, with no name, ID or booklet number** ([claim 6](VERIFYING.md#the-claims)).
+- **Only cut-out answers are sent, one at a time, with no name, ID or booklet number** ([claim 6](VERIFYING.md#the-claims)). For a handwritten homework or lab, a cut-out answer is the writing area of each of its pages, with the work of any other part that shares the page; a typed answer is sent as text.
 - **Each answer is first checked on your computer for a name, student ID or email written inside,** and held back if one is found. The check is on unless you switch it off, and switching it off is recorded ([claim 7](VERIFYING.md#the-claims)). For a homework or a lab the check cannot be switched off (from 1.5), and each typed answer is also compared with the class list on the instructor's computer.
 - **GradeLoop itself keeps nothing online.** It has no online server, no account and no cloud storage; student data stays in your assessment folder ([claims 4 and 9](VERIFYING.md#the-claims)).
 

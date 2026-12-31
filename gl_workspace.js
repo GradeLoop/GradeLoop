@@ -839,7 +839,7 @@
       try { S.title = GLCx().examName(GLCx().load(ck)); } catch (e) { S.title = ""; }   // the one exam name (addendum 17, D1)
       const G = typeof window !== "undefined" && window.GLC;
       let signed = false;
-      if (ck.agreement && ck.agreement.sha256 && ag != null) signed = G ? await G.agreementCurrent(G.load(ck), G.sha256) : (await sha256Text(ag)) === ck.agreement.sha256;
+      if (ck.agreement && ck.agreement.sha256 && ag != null) signed = G ? await G.agreementCurrent(ck, G.sha256) : (await sha256Text(ag)) === ck.agreement.sha256;
       if (ck.services && ck.services.format_only) signed = true;     // Only format an exam: one page, no agreement to sign
       add({ id: "checkin", step: "", title: "Agreement signed", href: "GradeLoop_checkin.html#board", done: signed,
         detail: signed ? "your answers and your signature" : ck.agreement ? "your answers changed since you signed: sign again" : "your answers, then your signature" });

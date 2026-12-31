@@ -462,7 +462,7 @@
   // formats above and by a field named as a key (KEY_NAMES).
   const KEY_NAMES = /^(api_?key|key|secret|token|password|aws_secret_access_key|authorization)$/i;
   const PATH_FIELDS = new Set(["exam.file", "exam.folder_name", "grading.gradescope.upload_folder", "started_from.exam_folder"]);
-  const HASH_FIELDS = new Set(["started_from.sha256", "agreement.sha256"]);
+  const HASH_FIELDS = new Set(["started_from.sha256", "agreement.sha256", "agreement.answers_sha256"]);
   // classNames: names and IDs read from the class list in the page's memory, when the assessment folder holds one (never written)
   function forbidden(c, { classNames = [] } = {}) {
     const out = [], seen = new Set();
@@ -810,10 +810,102 @@ ${aiOff(c) ? "" : `<p><span class="badge" style="background:${L.shade}">${esc(L.
     const old = new Set([...String(signedHTML).matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => un(m[1].replace(/ <span class="m">[\s\S]*?<\/span>/, "")).trim()));
     return new Set([...L.will, ...L.you].map(x => x.text).filter(t => !old.has(t)));
   }
-  // The agreement still matches the answers: the agreement made now, with the same signature, has the saved sha256.
+  // ---- does a signature still stand? (E221, 30 December 2026)
+  // It stands while the person's answers are the ones signed. The answers are compared, never GradeLoop's words: before 1.6.0 the
+  // fingerprint of the whole agreement was compared, so a new word in it told everybody that their answers had changed.
+  // agreementAnswers: every answer an agreement is made from, and nothing else, so an answer it does not state (a due date) asks for
+  // no signature. A signature keeps their fingerprint, answers_sha256. A new line in agreementLines that states an answer needs it here too.
+  function agreementAnswers(c0, { signed_by, signed_at }) {
+    const c = load(c0), g = c.grading, s = c.services, ps = privacyState(c), hw = GLW.isOnline(c), off = aiOff(c), loop = !!s.grade && g.grade_in === "gradeloop", u = g.ai_use, ai = loop && aiRows(c) && g.ai.service !== "none";
+    const on = ai && isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on).map(([k]) => [k, u[k].service, u[k].region || "", u[k].model]) : [], one = on.every(x => J(x.slice(1)) === J(on[0].slice(1))) && !(on.length && !aiCanUse(on[0][1]));
+    const solve = !!s.grade && show.solutionsBy(c), draft = !!s.grade && show.rubricItemsBy(c), by = (asked, x, not) => asked && x && !not.includes(x) ? x : "";
+    return J({ answers: 1, signed_by, signed_at, work: isWork(c), online: hw, course: String(c.exam.course || "").trim(), title: String(c.exam.title || "").trim(), term: String(c.exam.term || "").trim(), folder: c.exam.folder_name,
+      print: !hw && !!s.print, booklets: !hw && s.print ? c.exam.printing.booklets : null, scan_in: !!s.scan_in, student_work: studentWork(c), ai_off: off, protections_off: ps.off.map(o => o.key).filter(k => !(k === "names_check" && off)),
+      grade_in: s.grade ? g.grade_in : "", ai: !ai ? [] : !on.length || one ? [g.ai.service, g.ai.region || "", g.ai.model, ...(on.length ? on[0].slice(1, 3) : [])] : on, scoring: !loop ? "" : c.exam.source === "prepared_folder" ? "prepared_folder" : g.scoring === "subtract" ? "subtract" : "add",
+      returns: s.return && g.grade_in !== "paper" ? [c.persona.learning_system, c.persona.learning_system === "other" ? c.persona.learning_system_other || "" : ""] : null,
+      solutions: solve, rubrics: draft, solutions_by: by(solve && show.solutionsAsk(c), g.solutions_by, [ME]), rubric_items_by: by(draft && show.rubricItemsAsk(c), g.rubric_items_by, [ME, EARLIER]) });
+  }
+  const J = JSON.stringify;
+  // Signed before 1.6.0: only the agreement's own fingerprint was kept. The agreement is made again in the words of each release that
+  // could have made it, from checkin.json as it stands on disk (raw: a later release leaves out answers it no longer asks), and one that
+  // gives the kept fingerprint shows that no answer changed. Frozen: these are old releases' words, never to be edited. Proven
+  // against the releases' own files: tests/signed_before.json.
+  const EARLIER_RELEASES = ["1.5.1", "1.5", "1.4.1", "1.4", "1.3", "1.2"];      // 1.4.2's are 1.4.1's
+  function earlierHTML(raw0, { signed_by, signed_at }, release) {
+    const at = (...v) => v.includes(release), raw = upgrade(clone(raw0)), c = load(raw), R = p => get(raw, p), s = c.services, g = c.grading, will = [], you = [];
+    const v5 = at("1.5", "1.5.1"), hw = v5 && GLW.isOnline(c), off = v5 && aiOff(c), prep = !at("1.2", "1.3", "1.4") && (v5 ? c.exam.source : R("exam.source")) === "prepared_folder", provider = at("1.2", "1.3", "1.4") ? "service" : "provider";
+    const P = [["check_questions", "Check the questions"], ["names_check", "Look for names in answers"], ...(at("1.2") ? [["hold_unsure", "Hold back unsure pages"]] : []), ...(at("1.2", "1.3", "1.4") ? [["ai_keeps_nothing", "Only an AI service that keeps nothing"]] : []), ["one_class_list", "One copy of the class list"], ["keep_scans", "Keep full scans safe for grade challenges"]];
+    const p = R("privacy") || {}, on = {}; for (const [k] of P) on[k] = p.level === "maximum" || !studentWork(c) || (hw && ["check_questions", "names_check"].includes(k)) || p[k] !== false; if (at("1.2") && !on.names_check) on.hold_unsure = false;
+    const gone = P.filter(([k]) => !on[k]), n = gone.length, shades = { 4: ["#266041", "#8a8a1e", "#c96a12", "#c8461d", "#C10230"], 5: ["#266041", "#5a7d2a", "#8a8a1e", "#c96a12", "#c8461d", "#C10230"], 6: ["#266041", "#5a7d2a", "#8a8a1e", "#b8860b", "#c96a12", "#c8461d", "#C10230"] }[P.length];
+    const badge = n === 0 ? "Maximum student privacy, every protection is on" : n === P.length ? "Danger zone: every protection is off. Student information can leave this computer unchecked." : `Custom: ${n} of ${P.length} protections off, noted in your record of use`;
+    const NAME = { bedrock: "Amazon Bedrock", anthropic: "the Anthropic API", none: `no AI ${provider}` }, nB = c.exam.printing.booklets, size = v5 ? "Legal" : { legal: "Legal", letter: "Letter" }[R("exam.printing.paper") ?? "legal"] || "";
+    will.push([hw ? "Format the assignment." : s.print ? `Format the exam and print ${nB != null ? nB + " booklets" : "one booklet per student"}${size ? ` on ${size} paper` : ""}, with QR codes.` : "Format the exam.", "exam"]);
+    if (on.check_questions) will.push([`Check every question for personal information before the ${hw ? "assignment can be published" : "exam can be printed"}.`, studentWork(c) ? "privacy" : null]);
+    if (s.scan_in) will.push([hw ? "Check each student file handed in, keep names apart, and lay out the answers by number, on this computer." : "Put every scanned page back in its booklet and match each booklet to its student, on this computer.", "services"]);
+    if (studentWork(c) && on.names_check && !off) will.push([`Look for names in answers on this computer${on.hold_unsure ? " and hold back unsure pages" : ""}.`, "privacy"]);
+    if (s.grade && g.grade_in === "gradescope") will.push(["Make one PDF per student for Gradescope.", "grading"]);
+    if (s.grade && g.grade_in === "paper") will.push(["Leave the grading to the graders, on the booklets themselves.", "grading"]);
+    const ai = aiRows(c) && g.ai.service !== "none", u = g.ai_use, kinds = !at("1.2") && isObj(u) ? AI_KINDS.filter(([k]) => isObj(u[k]) && u[k].on) : [], first = kinds.length ? u[kinds[0][0]] : null;
+    if (s.grade && g.grade_in === "gradeloop") {
+      const one = kinds.every(([k]) => u[k].service === first.service && u[k].model === first.model && (u[k].region || "") === (first.region || "")), where = x => x.service === "bedrock" ? ` (${x.region})` : "";
+      const split = first && !at("1.2", "1.3") && (at("1.5.1") ? !aiCanUse(first.service) : first.service === "ollama");
+      if (ai && (!kinds.length || one) && !split) will.push([`Use ${NAME[g.ai.service]}${where(g.ai)}, model ${g.ai.model}, for AI-assisted grading${at("1.2") && on.ai_keeps_nothing ? ", only with retention set to none" : ""}.`, "grading"]);
+      else if (ai) for (const [k, label] of kinds) will.push([`${label}: use ${u[k].service === "ollama" ? "Ollama on this computer" : at("1.5.1") && !aiCanUse(u[k].service) ? providerName(u[k].service) : NAME[u[k].service]}${where(u[k])}, model ${u[k].model}.`, "grading"]);
+      else will.push([v5 ? "People grade every answer." : `Use no AI ${provider}: people grade every answer.`, "grading"]);
+      if (ai && !at("1.2", "1.3")) for (const x of new Set((kinds.length ? kinds.map(([k]) => u[k]) : [g.ai]).filter(x => x.service && (at("1.5.1") ? aiCanUse(x.service) : !["ollama", "none"].includes(x.service))).map(x => NAME[x.service] + where(x)))) will.push([`Send answers, with no names, to ${x}.`, "grading"]);
+      will.push([prep ? `Score with the rubrics of your prepared folder, as you approve them on Bring in your ${hw ? "assignment" : "exam"}.` : `Score with rubrics that ${R("grading.scoring") === "subtract" ? "start at full marks, items taking off points" : "start at 0, items adding points"}.`, "grading"]);
+    }
+    if (s.return && g.grade_in !== "paper") will.push([`Return one graded PDF per student${c.persona.learning_system !== "paper" ? `, and the grades file for ${LS_NAME(c)}` : ""}.`, "persona"]);
+    if (!off) will.push([`Never send cover pages, answers marked never send, or student names to an AI ${provider}.`, null]);
+    if (!off) will.push([at("1.2", "1.3") ? "Keep a record of use." : `Keep a record of use: record_of_use.html in the ${hw ? "assignment" : "exam"} folder, listing what was sent, to which ${at("1.4") ? "service" : "AI provider"}, and when.`, null]);
+    if (s.scan_in && hw) you.push([`After the due date, download the submissions and the gradebook export from Canvas. Put the gradebook export in the classlist folder,${on.one_class_list ? "" : " and"} take the submissions in on Take in student files${on.one_class_list ? ", and delete every other copy of the gradebook export" : ""}.`, null]);
+    else if (s.scan_in) you.push([`Put the scans and the class list in their folders before Scan in${on.one_class_list ? ", and delete every other copy of the class list" : ""}.`, "before"]);
+    if (studentWork(c) && on.names_check && !off) you.push(["Install Ollama and qwen2.5vl:7b before Check for names.", "privacy"]);
+    const solve = s.grade && show.solutionsBy(c), draft = s.grade && show.rubricItemsBy(c), S = prep ? "" : R("grading.solutions_by"), D = prep ? "" : R("grading.rubric_items_by");
+    if (solve || draft) you.push([`Approve the ${solve && draft ? "solutions and rubrics" : solve ? "solutions" : "rubrics"} before grading${solve && S && S !== ME ? `; ${S} solves` : ""}${draft && D && D !== ME && D !== EARLIER ? `, ${D} drafts the items` : ""}.`, "grading"]);
+    if (at("1.2", "1.3", "1.4") && s.grade && g.grade_in === "gradeloop") { const q = R("grading.graders") || {}, count = Math.max(1, Number.isFinite(+q.count) ? Math.floor(+q.count) : 1), too = q.instructor_grades !== false, o = Math.max(0, count - (too ? 1 : 0));
+      you.push([too ? (o ? `You and ${o} other grader${o === 1 ? "" : "s"} grade; send each their package and add the file they send back.` : "You grade.") : `${count} grader${count === 1 ? " grades" : "s grade"}; you do not. Send each their package and add the file they send back.`, "grading"]);
+      if (!at("1.2") && studentWork(c) && on.ai_keeps_nothing && ai) you.push([`${at("1.3") ? "Use" : "I will use"} AI-assisted grading only with a service set to keep nothing (Amazon Bedrock with retention set to none).`, "privacy"]); }
+    const said = gone.filter(([k]) => k !== "names_check" || !off); if (studentWork(c) && said.length) you.push([`Know that you turned off: ${said.map(([, l]) => l).join(", ")}. Your record of use notes it.`, "privacy"]);
+    // the exam's name, as it was made before E170: the course is left out of the title word by word
+    const words = t => String(t || "").trim().split(/\s+/).filter(Boolean), bare = t => t.toLowerCase().replace(/[^a-z0-9]/g, ""), cw = words(c.exam.course), tw = words(c.exam.title), whole = String(c.exam.title || "").trim();
+    const twice = cw.length && tw.length > cw.length && cw.every((w, i) => bare(w) === bare(tw[i])) && tw.slice(cw.length).join(" ") !== whole, name = [(twice ? whole : [c.exam.course, c.exam.title].filter(Boolean).join(" ")).trim(), String(c.exam.term || "").trim()].filter(Boolean).join(", ") || c.exam.folder_name;
+    const page = x => x === "before" ? "Before Scan in" : x === "exam" && v5 && isWork(c) ? "Assignment details" : PAGE[x], li = ([t, x]) => `<li>${esc(t)}${x ? ` <span class="m">(${esc(page(x))})</span>` : ""}</li>`;
+    return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>GradeLoop agreement: ${esc(name)}</title>
+<style>body{font:15px/1.5 Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1d1d1f}h1{font-size:21px;color:#022851}h2{font-size:17px;margin-top:22px}
+.badge{display:inline-block;padding:4px 10px;border-radius:12px;color:#fff;font-weight:700}.m{color:#555}.sig{margin-top:26px;border-top:1px solid #ccc;padding-top:10px}</style></head><body>
+<h1>Your ${hw ? "assignment" : "exam"}'s agreement: ${esc(name)}</h1>
+${off ? "" : `<p><span class="badge" style="background:${shades[n]}">${esc(badge)}</span></p>
+`}<h2>GradeLoop will</h2>
+<ul>${will.map(li).join("\n")}</ul>
+<h2>You will</h2>
+<ul>${you.map(li).join("\n")}</ul>
+<p class="sig">Signed by <b>${esc(signed_by)}</b>, ${esc(humanDate(signed_at))}. ${v5 && isWork(c) ? "Assignment" : "Exam"} folder: ${esc(c.exam.folder_name)}.</p>
+<p class="m">Made by GradeLoop from the answers in checkin.json. Each line names the check-in page that set it.</p>
+</body></html>
+`;
+  }
+  // c: the check-in, as read from the file (a check-in signed before 1.6.0 is judged on the file's own answers)
   async function agreementCurrent(c, sha) {
-    if (!c.agreement || !c.agreement.sha256) return false;
-    return (await sha(agreementHTML(c, c.agreement))) === c.agreement.sha256;
+    const a = c && c.agreement; if (!a || !a.sha256) return false;
+    if (a.answers_sha256) return (await sha(agreementAnswers(c, a))) === a.answers_sha256;
+    if ((await sha(agreementHTML(c, a))) === a.sha256) return true;
+    // A homework or a lab has had an agreement of its own since 1.5 (28 December 2026). In a file that 1.5 or later wrote (it has
+    // exam.due) and that was signed since, the words of an earlier release, the same for an exam and a homework, would hide that the
+    // kind of work was changed
+    const own = GLW.isOnline(load(c)) && isObj(c.exam) && "due" in c.exam && String(a.signed_at) >= "2026-12-28";
+    for (const r of EARLIER_RELEASES) if ((r >= "1.5" || !own) && (await sha(earlierHTML(c, a, r))) === a.sha256) return true;
+    return false;
+  }
+  // The check-in page reads a check-in: a signature that stands gets the fingerprint of its answers, before any of them can be changed
+  // or saved again, so that it goes on standing for these answers and no others.
+  async function loadSigned(text, sha) {
+    const raw = JSON.parse(text), c = load(raw);
+    if (c.agreement && !c.agreement.answers_sha256 && await agreementCurrent(raw, sha)) c.agreement.answers_sha256 = await sha(agreementAnswers(c, c.agreement));
+    return c;
   }
   async function sha256(text) {
     const bytes = new TextEncoder().encode(text);
@@ -883,6 +975,6 @@ ${aiOff(c) ? "" : `<p><span class="badge" style="background:${L.shade}">${esc(L.
     blank, load, upgrade, merge, settle, aiOff, preparedBy, PREPARED_BY, BY_HAND, privacySwitch, AI_KINDS, AI_SERVICES, aiCanUse, providerName, aiRefusal, aiSettle, aiChange, aiFollow, aiToOne, route, studentWork, fillDefaults, booklets, show, aiRows, missing, problems, PROVIDER_FACTS, providerFacts, reds, nextAvailable,
     folderConfirmed, pageState, booklet, printStyle, twoChatClash, privacyState, forbidden, classListNames, stamp, serialize, AUTHOR, EXAM_FILE_TYPES, FILE_INFO, authorName, authorPath, createExam, startFrom, startFresh, termCode, titleWithoutCourse,
     folderName, freeFolderName, filledBanner, examName, examTitle, examDetails, diff, applyChanges, changePrompt, parseReply, agreementLines, agreementHTML,
-    agreementCurrent, changedLines, sha256, humanDate, recordFields, board, get, set, esc };
+    agreementCurrent, agreementAnswers, earlierHTML, EARLIER_RELEASES, loadSigned, changedLines, sha256, humanDate, recordFields, board, get, set, esc };
   if (typeof module !== "undefined" && module.exports) module.exports = GLC; else root.GLC = GLC;
 })(typeof window !== "undefined" ? window : globalThis);

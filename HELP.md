@@ -27,7 +27,7 @@ GradeLoop is a local app: it runs on your own computer. It has no website, no on
 
 ### What leaves your computer
 
-GradeLoop **never** sends a student's name, ID, booklet number, whole page or grade anywhere. Assistant graders see answers by booklet number only.
+GradeLoop **never** sends a student's name, ID, booklet number, the front page or a grade anywhere. Assistant graders see answers by booklet number only.
 
 While you work, GradeLoop goes online for one thing only: **AI assistance, if you choose it.** GradeLoop sends answers to the one AI provider you chose, one at a time, with no name, ID or booklet number. Setting up the provider also sends one line of text, with no student work, to test the connection, and asks the provider for its list of models.
 
@@ -366,7 +366,7 @@ You pick the AI provider in the check-in, under **AI provider**. The main differ
 
 **Zero retention** means the AI provider holds an answer only while the model works on the request, and once the reply is returned writes nothing of the request or the reply to storage. There is no period after use. Each AI provider names narrow exceptions: Amazon Bedrock, content Amazon's automated systems flag as child sexual abuse material; Anthropic, what is needed to comply with the law or combat misuse. See [Anthropic's API and data retention page](https://platform.claude.com/docs/en/build-with-claude/api-and-data-retention) (checked 23 December 2026) and Amazon's page, below.
 
-Whichever you choose, AI assistance sends answers with no names: one cut-out answer at a time, with the answer's question, the prompt and, to suggest rubric items, the typed reading and the rubric. Nothing is sent until you have seen the request in full.
+Whichever you choose, AI assistance sends answers with no names: one answer at a time, with the answer's question, the prompt and, to suggest rubric items, the typed reading and the rubric. Nothing is sent until you have seen the request in full.
 
 - **Amazon Bedrock** is Amazon's service for AI models from many companies, run inside an AWS account; that account pays for each call. GradeLoop uses Bedrock for Anthropic's Claude models. Bedrock has three advantages and one cost:
   - **Bedrock keeps nothing.** With the account's data retention set to none, AWS writes nothing of the request or the reply to storage, and Anthropic never receives either: see [Amazon Bedrock data retention](https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html) (checked 23 December 2026). The work stays in the United States: AWS may run a call in the Region you choose or in another US Region (see **Setting up Amazon Bedrock**). On Bedrock, Amazon's setting is what counts: an agreement with Anthropic, such as zero retention, covers only Anthropic's own API, not Claude reached through Bedrock. A few of Anthropic's newest models need retention on; with retention set to none, Bedrock refuses them, so nothing is kept.

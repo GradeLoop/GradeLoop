@@ -36,6 +36,8 @@
 - **One line says what a page is for,** and what is not needed to act stands closed under Details. One solid button at a time, and at most one red line.
 - **Report a problem (E209, E219)** stands at the bottom right of every page. It says first that reports are public, then gives the steps on GitHub. Only its last button copies a summary, with no names, answers or booklet numbers, and opens GradeLoop's issue page.
 - **A step you skipped says so on the loop.** To a screen reader the loop is one picture that says where you are; the steps are links in Where am I?
+- **Your signature stands (E221).** An agreement signed with an earlier version stays valid when only GradeLoop's own words changed. GradeLoop asks you to sign again only when your answers changed.
+- **PRIVACY.md and Help say exactly what is sent for a handwritten homework or lab:** the writing area of each page of the answer, with the work of any other part on the same page.
 - **The first screen lists what to have ready.**
 - **Two prompts for the questions file,** one for an exam and one for an assignment.
 - **American spelling throughout.** The copyright holder is written "The Regents of the University of California, Davis" (E210).
