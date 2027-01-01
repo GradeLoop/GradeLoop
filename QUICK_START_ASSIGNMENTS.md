@@ -1,6 +1,6 @@
 # GradeLoop Assignments: Quick Start
 
-Version 0.1, 31 December 2026. For GradeLoop 1.6.0.
+Version 0.2, 31 December 2026. For GradeLoop 1.6.0.
 
 You have a homework or lab assignment to use in GradeLoop. These are your next steps:
 
@@ -56,7 +56,7 @@ You now have a folder named `GradeLoop-main`, usually in Documents. **Do not sav
 - Start a new chat. Attach your questions and the [Question prompt](https://github.com/GradeLoop/GradeLoop/blob/v1.6.0/prompts/stage1/GRADELOOP_PROMPT_A_ASSIGNMENT_v0.18.md), and type: "Follow the attached instructions."
 - Answer what the chat assistant asks, such as an unclear word in your handwriting or missing points.
 - Keep to the questions. Lab instructions, deadlines and how to hand in stay on your course page. If your document has them, tell the chat assistant to leave them out.
-- For each part, choose how students answer: typed, an image, or both. An image can be a photo of handwritten work, a plot or a screenshot.
+- For each part, choose how students answer: typed, an image, both, or written by hand on the answer page. An image can be a photo, a plot or a screenshot. For a part written by hand, choose how many pages a student may use.
 
 **Step 2. Figures.** The goal: each figure as an image, saved in `ENGR101_Lab1\prepared` under the name used in the questions file, such as `Q1_1.png`. This is how:
 
@@ -99,13 +99,14 @@ You now have a folder named `GradeLoop-main`, usually in Documents. **Do not sav
 1. Create the assignment, and allow "File Uploads". Tick "Restrict Upload File Types" and type `bsz`, so that students cannot hand in another kind of file by mistake.
 2. If you see anonymous grading, leave anonymous grading off. Otherwise, GradeLoop cannot tell which student handed in which file.
 3. Upload the student file to the assignment.
-4. Paste the message below into the assignment's description, where students see the message each time they open the assignment.
+4. If any part is written by hand, give your students [the answer page](https://gradeloop.github.io/GradeLoop-Student-Submission/answer-page/GradeLoop_answer_page_GBGEN2.pdf) to print, for example as a second file in the assignment. Only work on this page can be handed in for a part written by hand.
+5. Paste the message below into the assignment's description, where students see the message each time they open the assignment.
 
 > **Hand in the `.bsz` file. Nothing else can be graded.**
 >
 > 1. Download this file: `[name]_OPEN_IN_APP.json`
 > 2. Open the file in the app: [https://gradeloop.github.io/GradeLoop-Student-Submission/](https://gradeloop.github.io/GradeLoop-Student-Submission/)
-> 3. Answer the questions, then press "Download submission".
+> 3. Answer the questions, then press "Download submission". For a part you write by hand: print [the answer page](https://gradeloop.github.io/GradeLoop-Student-Submission/answer-page/GradeLoop_answer_page_GBGEN2.pdf), write inside the box, and photograph the page in the app.
 > 4. Upload the `.bsz` file here.
 
 After the due date, open the assignment in GradeLoop and press "Continue: Take in".

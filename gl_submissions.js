@@ -255,6 +255,11 @@
     // let in: for this student, the parts on such a page share it (H2). Which parts, in the assignment's order, by unit
     if (both.length) { r.holds = {}; for (const u of asg.units) { const on = new Set(cropsOf(u).map(c => c.page)), ids = new Set(good.filter(c => on.has(c.page)).map(c => c.unit)); if (u.group) for (const x of asg.units) if (x.group === u.group) ids.add(x.id); if (ids.size > 1 && on.size) r.holds[u.id] = asg.units.filter(x => ids.has(x.id)).map(x => x.name); } }
 
+    // a photo the student kept though the app could not read the page (E236): it was not cut to the writing area, so no answer on it
+    // goes to an AI provider (E237). The app says so (kept_by_student); a page it could not place (registration "failed") is the same photo
+    const uncut = new Set(sheets.filter(s => (s.kept_by_student !== undefined && s.kept_by_student !== null && s.kept_by_student !== false) || s.registration === "failed").map(s => s.file));
+    r.photo = asg.units.filter(u => pagesOf(u).some(f => uncut.has(f))).map(u => u.id);
+
     // 6c the most pages: a unit's crops; a group's pages, each counted once, and the same pages under each of its parts
     const over = [];
     for (const u of asg.units.filter(u => u.pages)) { const n = cropsOf(u).length; if (n > u.pages) over.push({ unit: u.id, what: "too_many_pages", images: n, takes: u.pages }); }
@@ -275,7 +280,7 @@
     for (const [k, t] of [["personal_info_confirmed", "boolean"], ["personal_info_wording", "string"], ["app_version", "string"], ["last_saved", "string"]])
       if (typeof payload[k] === t) r.stated[k] = t === "string" ? payload[k].slice(0, 60) : payload[k];
     const num = x => typeof x === "number" && isFinite(x) ? x : null;
-    if (sheets.length) r.stated.pages = sheets.map(s => ({ file: String(s.file || "").slice(0, 60), template: String(s.template || "").slice(0, 20), residual_mm: num(s.residual_mm) }));
+    if (sheets.length) r.stated.pages = sheets.map(s => ({ file: String(s.file || "").slice(0, 60), template: String(s.template || "").slice(0, 20), residual_mm: num(s.residual_mm), ...(uncut.has(s.file) ? { kept_by_student: true } : {}) }));
     if (good.length) r.stated.crops = Object.fromEntries(good.map(c => [c.file.slice(0, 60), { ink: ["present", "none", "uncertain"].includes(c.said.ink) ? c.said.ink : null, ink_bbox: isObj(c.said.ink_bbox) ? ["x0", "y0", "x1", "y1"].map(k => num(c.said.ink_bbox[k])) : null }]));
     r.answers = answers; return r;
   }

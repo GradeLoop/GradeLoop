@@ -38,6 +38,7 @@
  "check_intake_print": 62,
  "check_key_memory": 103,
  "check_layout": 7,
+ "check_kept_photo": 25,
  "check_let_in_pages": 33,
  "check_lib_cleanup.py": 1,
  "check_local_times": 3,

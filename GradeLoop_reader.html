@@ -405,7 +405,7 @@ const rubWord = i => { const r = RUB[i]; if (!r) return '<span class="muted">non
 const rubStamp = r => r ? (r.edited_at || r.approved_at || "") : "";
 // what this question needs next, in words: red while something is to do, green when done
 function nextStep(i, nr, ns, old) {
-  const A = AI[i].answers, live = exams.filter(ex => !GLW.keptOut(A[ex]) && !BLANK.has(`${ex}/${Q[i].name}`)), n = live.length;   // an answer kept out, or a blank box, is not counted
+  const A = AI[i].answers, live = exams.filter(ex => !GLW.keptOut(A[ex]) && !GLW.keptPhoto(Q[i], ex) && !BLANK.has(`${ex}/${Q[i].name}`)), n = live.length;   // an answer kept out, a photo the student kept, or a blank box, is not counted
   nr = live.filter(ex => hasWords(i, ex)).length; ns = live.filter(ex => isSugg(A[ex])).length;
   const todo = t => `<span class="nexttodo">${t}</span>`;
   if (GATE && !COUNT().done) return "Check for names";      // nothing is read before every answer is checked (N13)
@@ -531,6 +531,7 @@ function planWork(step, qs, again) {
     for (const ex of exams) {
       const a = A[ex];
       if (a && a.kept_out) continue;
+      if (GLW.keptPhoto(Q[i], ex)) continue;      // E237: the whole photo, never sent
       if (BLANK.has(`${ex}/${Q[i].name}`)) continue;   // G1: a box confirmed blank is never sent
       if (GLW.mateOut(Q, k => AI[k].answers, i, ex)) { mates++; continue; }      // its page is another part's too, and that answer stays here
       if (a && a.held && !a.cleared) continue;   // held for a possible name: nothing about it is sent again, to Read or Suggest, until a person decides
@@ -541,10 +542,11 @@ function planWork(step, qs, again) {
       }
       work.push({ i, ex });
     }
+    { const np = exams.filter(ex => GLW.keptPhoto(Q[i], ex)).length; if (np) skipped.push(`${Q[i].name}: ${GLW.count(np, "answer")} not sent, because the student kept a photo the app could not read; people grade ${np === 1 ? "it" : "them"} from the photo`); }
     if (mates) skipped.push(`${Q[i].name}: ${GLW.count(mates, "answer")} not sent, because another part on the same page is held back, kept out or graded by people only`);
     { const nh = exams.filter(ex => A[ex] && A[ex].held && !A[ex].cleared).length; heldN += nh;
       if (nh) skipped.push(`${Q[i].name}: ${GLW.count(nh, "answer")} held back for a possible name; clear them on the page before this one to include them`); }
-    if (step === "suggest") { const nu = exams.filter(ex => !hasWords(i, ex)).length;
+    if (step === "suggest") { const nu = exams.filter(ex => !hasWords(i, ex) && !GLW.keptPhoto(Q[i], ex)).length;
       if (nu && isTyped(i)) skipped.push(`${Q[i].name}: the typed text of ${GLW.count(nu, "answer")} is not here. Open Take in student files once, then come back`);
       else if (nu) skipped.push(`${Q[i].name}: ${GLW.count(nu, "answer")} not read yet`); }
   }
@@ -598,6 +600,7 @@ async function prepare(step) {
   plan.skipped = skipped; plan.cost = null; plan.back = [
     ...qs.map(i => [i, exams.filter(ex => { const a = AI[i].answers[ex]; return a && a.held && !a.cleared && !a.kept_out; })]).filter(([, l]) => l.length).map(([i, l]) => `held back for a possible name: ${Q[i].name}, ${noun()} ${l.join(", ")}`),
     ...qs.map(i => [i, exams.filter(ex => (AI[i].answers[ex] || {}).kept_out)]).filter(([, l]) => l.length).map(([i, l]) => `kept out by you: ${Q[i].name}, ${noun()} ${l.join(", ")}`),
+    ...qs.map(i => [i, exams.filter(ex => GLW.keptPhoto(Q[i], ex))]).filter(([, l]) => l.length).map(([i, l]) => `a photo the app could not read: ${Q[i].name}, ${noun()} ${l.join(", ")}`),
     ...Q.filter(b => b.people_only).map(b => `graded by people only: ${b.name}`)];
   $("looks").innerHTML = ""; $("lookBox").open = false; looked = false;
   drawWhat(); { const pl = plan; costOf(pl).then(c => { pl.cost = c; if (plan === pl) drawWhat(); }, e => log("no estimate: " + (e.message || e))); }
@@ -689,11 +692,11 @@ $("send").onclick = async () => {
   try { for (const i of plan.qs) await saveAI(i); }
   catch (e) { log("NOT SAVED: " + e.message); GLW.saveFailed($("send").parentElement, "Nothing was sent", e, "press Send again"); return; }
   paintReader({ sent: true });
-  const work = plan.work.filter(w => !(AI[w.i].answers[w.ex] || {}).kept_out && !GLW.mateOut(Q, k => AI[k].answers, w.i, w.ex)), { step, svc, runs } = plan;
+  const work = plan.work.filter(w => !(AI[w.i].answers[w.ex] || {}).kept_out && !GLW.keptPhoto(Q[w.i], w.ex) && !GLW.mateOut(Q, k => AI[k].answers, w.i, w.ex)), { step, svc, runs } = plan;
   logName = new Date().toISOString().replace(/[:.]/g, "-") + "_" + step + ".jsonl"; logLines = [];
   // the run's own line, for the record of use: what was planned, and what stayed on this computer
   await callLog({ type: "run", time: new Date().toISOString(), step, kind: step === "read" ? "reading" : "categorize_suggest", service: svc.prov, endpoint: svc.url, model: svc.model, answers: work.length, runs, calls: work.length * runs,
-    held_back: plan.held, kept_out: plan.ticked.reduce((n, i) => n + exams.filter(ex => (AI[i].answers[ex] || {}).kept_out).length, 0), name_check: GATE ? "on" : "off" });
+    held_back: plan.held, kept_out: plan.ticked.reduce((n, i) => n + exams.filter(ex => (AI[i].answers[ex] || {}).kept_out).length, 0), kept_photos: plan.ticked.reduce((n, i) => n + exams.filter(ex => GLW.keptPhoto(Q[i], ex)).length, 0), name_check: GATE ? "on" : "off" });
   show(4); stopping = false; $("rDone").classList.add("hide"); $("readerNext").innerHTML = ""; $("stop").classList.remove("hide"); GLW.need($("stop"), ""); $("rErr").textContent = "";
   $("rTitle").textContent = `${step === "read" ? "Reading" : "Suggesting"}: ${GLW.count(work.length, "answer")}, ${svc.label}`;
   const run0 = { model: svc.model, service: svc.prov, prompt: PROMPT[step].file, prompt_sha256: PROMPT[step].sha, at: new Date().toISOString(),
@@ -712,6 +715,7 @@ $("send").onclick = async () => {
     if (!u8.length) throw new Error(`${ex}: no answer image for ${b.name}`);
     const a = AI[i].answers[ex] || {};
     if (GATE && !GLW.checkedForNames(b, a)) throw new Error(`${ex}: not checked for names, so not sent`);      // the last look before a request, whatever let it into the plan
+    if (GLW.keptPhoto(b, ex)) throw new Error(`${ex}: a photo the app could not read, so not sent`);
     if (GLW.mateOut(Q, k => AI[k].answers, i, ex)) throw new Error(`${ex}: another part on the same page is held back, kept out or graded by people only, so not sent`);
     const text = userText(step, b, wordsOf(i, ex), !!qimg, u8.length, ex), content = [{ type: "text", text }];
     if (qimg) content.push(imgPart(qimg)); content.push(...u8.map(imgPart));

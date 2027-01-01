@@ -80,6 +80,7 @@ Planned:
 | 1.5 | Monday 28 December 2026 | Homework and labs |
 | 1.5.1 | Monday 28 December 2026 | Fix: AI assistance refuses a provider it cannot use |
 | 1.6.0 | Wednesday 30 December 2026 | Homework and labs answered by hand; grading made easier to follow; accessibility (WCAG 2.1 A and AA rules). It holds the changes of 1.5.2, which was not released |
+| 1.6.1 | Friday 1 January 2027 | A photo the student kept although the app could not read it never goes to an AI provider; the README brought up to date; two Quick Starts |
 
 ## Before any release goes out
 

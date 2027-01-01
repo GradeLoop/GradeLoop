@@ -980,9 +980,9 @@ async function makePackage(who, qs, btn) {
   try {
     const wslug = who.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "grader", id = `${exam.code}_${wslug}_${stamp()}`;
     // the answers in doubt, in every question (the package carries every question's cut-out answers)
-    const AIQ = {}, doubt = [];
+    const AIQ = {}, doubt = []; await GLW.loadPages(await root.getDirectoryHandle("exam"));
     for (const b of Q) { const q = qid(b.i); AIQ[q] = null; try { AIQ[q] = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(q + ".json")).getFile()).text()); } catch (e) {}
-      for (const ex of exams) if (AIQ[q] && inDoubt((AIQ[q].answers || {})[ex])) doubt.push({ q, ex }); }
+      for (const ex of exams) if (AIQ[q] && inDoubt((AIQ[q].answers || {})[ex])) doubt.push({ q, ex }); else if (GLW.keptPhoto(b, ex)) doubt.push({ q, ex, photo: true }); }      // photo: the whole photo a student kept (E237), which may show more than the answer
     // The package carries the cut-out answers to this grader's questions only, never whole booklets: no other question's answers,
     // and none of the answers in doubt, which stay with the instructor.
     // a page goes whole: an answer on the same page as one in doubt is left out with it, as in what goes to the AI (R7; GLW.pageMates)
@@ -1058,7 +1058,7 @@ async function makePackage(who, qs, btn) {
     await plan();
     const wl = withheld.map(w => `${qName(w.q)} ${esc(w.ex)}`).join(", ");
     msg(`<span class="ok">Made <code>handoff\\${esc(id)}.zip</code> in the assessment folder</span> (${(r.bytes / 1048576).toFixed(1)} MB, ${GLW.count(qs.length, "question")}, no names).` +
-      (withheld.length ? `<div class="youdo"><b>You grade ${GLW.count(withheld.length, "answer")} yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one)${withheld.some(w => w.mate) ? ", or on the same page as an answer that is" : ""}, so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Put <code>handoff\\${esc(id)}.zip</code> in a folder shared with ${esc(who)} only, in your institution's secure storage (such as Box); a package never goes by email. ${esc(who)} downloads and unzips the package and follows <code>START_HERE.txt</code> inside; the package carries ${esc(who)}'s name.</div>`);
+      (withheld.length ? `<div class="youdo"><b>You grade ${GLW.count(withheld.length, "answer")} yourself:</b> ${wl}. They are in doubt (held back for a possible name, or kept out because they show one)${withheld.some(w => w.photo) ? ", or a photo the student kept that the app could not read" : ""}${withheld.some(w => w.mate) ? ", or on the same page as an answer that is" : ""}, so they are not in ${esc(who)}'s package.</div>` : "") + ` <div class="youdo">Put <code>handoff\\${esc(id)}.zip</code> in a folder shared with ${esc(who)} only, in your institution's secure storage (such as Box); a package never goes by email. ${esc(who)} downloads and unzips the package and follows <code>START_HERE.txt</code> inside; the package carries ${esc(who)}'s name.</div>`);
   } catch (e) { msg(`<span class="err">The package was not made: ${esc(e.message || e)}</span>`); log("package failed: " + (e.stack || e)); }
   finally { if (btn) GLW.need(btn, ""); }
 }

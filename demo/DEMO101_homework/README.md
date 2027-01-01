@@ -32,11 +32,11 @@ The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30
    ```
 
    Below, **the copy** is `Documents\DEMO101_homework`. GradeLoop writes in `Documents\GradeLoop demo`.
-3. Open the GradeLoop Student Submission app in its own tab, `https://bridgesuite.github.io/GradeBridge-Student-Submission/`, and leave the tab open. You can now switch the network off, and leave it off to the end.
+3. Open the GradeLoop Student Submission app in its own tab, `https://gradeloop.github.io/GradeLoop-Student-Submission/`, and leave the tab open. You can now switch the network off, and leave it off to the end.
 
 ## 1. Set up the homework and publish it (B9)
 
-1. On GradeLoop's first screen press **Yes: open it** and choose `Documents\GradeLoop demo`. Press **A new exam**.
+1. On GradeLoop's first screen press **Yes: open it** and choose `Documents\GradeLoop demo`. Press **Check in an assessment**.
 2. At **What is it?** choose **Homework**. **Untick AI help with solutions and rubrics**: this homework comes with both. Leave **with AI suggestions**, under **Grade**, ticked. You need no key and nothing is sent, but with it off no answer is meant for the AI, and Check for names has nothing to check.
 3. Fill in **About you**; an invented name will do. Leave **Student privacy** as it is.
 4. On **Your assignment** press **Choose your prepared folder** and choose the copy's `prepared`. The folder is chosen here, once. At **Who solved the solutions?** and at **Who drafted the rubric?** choose **I did**. GradeLoop reads the course, the term and the title from the folder: `DEMO 101`, `Winter 2027`, `Demo Homework 1`. Leave **Due date in Canvas** empty. Press **Register the assignment**. The new folder is `DEMO101_DemoHomework1_WQ2027`: **the assignment folder**.
@@ -54,7 +54,7 @@ The homework has four parts, 10 points each: 1(a) typed; 1(b) typed, at least 30
 
 **Student 2.** Make a copy of the student file under another name, for example `student2.json`, and open that copy in the same tab: the app may do nothing when the same file is chosen twice. If it asks, press **Replace my answers**. The answers are empty. Answer again, and in 1(b) include the words **My name is Pat Example99**. Confirm and download as before; the name is there to test GradeLoop's own check. Move the file into `handed_in\student2`.
 
-Pictures from an iPhone (HEIC) open in the app too, with the network off. In the browser's network list, the app's only requests are to `bridgesuite.github.io` for its own files. With the network off they fail, and the app goes on.
+Pictures from an iPhone (HEIC) open in the app too, with the network off. In the browser's network list, the app's only requests are to `gradeloop.github.io` for its own files. With the network off they fail, and the app goes on.
 
 ## 3. Three files that are not as they should be (B11, B12)
 

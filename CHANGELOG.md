@@ -4,6 +4,15 @@
 
 **What changed in each release.**
 
+## 1.6.1, Friday 1 January 2027
+
+**A photo that could not be read is graded by people only, and the README is up to date.** Every exam and assignment folder opens as before.
+
+- **A photo the student kept never goes to an AI provider.** The GradeLoop Student Submission app refuses a page it cannot read, and lets the student keep the photo all the same. Such a photo is not cut to the writing area, so AI assistance does not send it, to read or to suggest, and says so before sending. The photo is checked for names on the instructor's computer, and the instructor grades it; it is not put in an assistant grader's package.
+- **Two Quick Starts:** [GradeLoop Exams](QUICK_START_EXAMS.md) and [GradeLoop Assignments](QUICK_START_ASSIGNMENTS.md), each from your questions to what students get.
+- **The README says what GradeLoop does now:** exams, homework and labs, with one wording of what is sent to an AI provider that is true of all three.
+- **One command runs all of GradeLoop's tests:** `node tests/run_all.js`, with a time limit for each ([VERIFYING.md](VERIFYING.md), check H).
+
 ## 1.6.0, Wednesday 30 December 2026
 
 **A homework or a lab can be answered by hand, and grading is easier to follow.** Every exam and assignment folder opens as before. 1.5.2 was never released: its changes, listed below under its own heading, are in 1.6.0.

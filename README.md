@@ -2,11 +2,11 @@
 
 # GradeLoop
 
-**Exams, homework and labs, with AI help at every step: from your questions to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The AI provider gets only answers, one at a time, with no name, ID or booklet number, each screened first on your computer for names written inside: from a paper exam, the answer cut out of the scanned page; from a homework or lab, the answer's text, or the writing area of its photographed page. Assistant graders see answers by booklet number only.
+**Exams, homework and labs, with AI help at every step: from your questions to your gradebook.** Built to respect student privacy. Names and IDs stay on your computer. The AI provider gets only answers, one at a time, with no name, ID or booklet number, each screened first on your computer for names written inside, unless, for an exam, you switch that off: from a paper exam, the answer cut out of the scanned page; from a homework or lab, the answer's text, or the writing area of its photographed page. Assistant graders see answers by booklet number only.
 
-GradeLoop is open-source software from the University of California, developed at UC Davis, for instructors who give exams on paper, and homework or labs online. The software itself costs nothing. GradeLoop is a local app: it runs on your own computer and uses your browser as its screen. There is no website, no online server and no account, and no student file leaves your computer unless you send it. Students hand in homework and labs through a separate web page, the GradeLoop Student Submission app: it makes a file on the student's own device, which the student hands in through the course's learning management system; the app sends no answer anywhere.
+GradeLoop is open-source software from the University of California, developed at UC Davis, for instructors who give exams on paper, and homework or labs online. The software itself costs nothing. GradeLoop is a local app: it runs on your own computer and uses your browser as its screen. There is no website, no online server and no account, and no student file leaves your computer unless you send it. Students prepare homework and labs in a separate web page, the GradeLoop Student Submission app: it makes a file on the student's own device, which the student hands in through the course's learning management system; the app sends no answer anywhere.
 
-**[Watch the videos](https://gradeloop.github.io/)**: what GradeLoop is in two minutes, then in three, then a full introduction and each step.
+**[Watch the videos](https://gradeloop.github.io/)**: what GradeLoop is in three minutes, then a full introduction, then each step.
 
 **Start here:**
 
@@ -117,9 +117,8 @@ Short narrated videos, with captions (CC). Start with the first two; go further 
 
 | Video | For | Length |
 |---|---|---|
-| [GradeLoop in Two Minutes]([LINK: two]) | Anyone: the loop from your questions to graded work back with your students, and why a person decides every score | 1:44 |
 | [GradeLoop in Three Minutes]([LINK: three]) | Instructors: the whole loop, the busy work GradeLoop takes on, and what happens to student information | 3:08 |
-| [An Introduction for Instructors]([LINK: intro]) | Instructors deciding whether GradeLoop fits their course: how it works, step by step, and what you can trust. Follows "GradeLoop in Three Minutes" | [?] |
+| [An Introduction for Instructors]([LINK: intro]) | Instructors deciding whether GradeLoop fits their course: how it works, step by step, and what you can trust. Follows "GradeLoop in Three Minutes" | 11:59 |
 
 **Using GradeLoop**
 
@@ -129,7 +128,7 @@ Short narrated videos, with captions (CC). Start with the first two; go further 
 | [Example: Preparing One Real Exam]([LINK: exam]) | A real exam, from the instructor's own material to printed booklets | 7:22 |
 | [With an AI Helper]([LINK: helper]) | Writing solutions and rubrics with your own chat assistant, guided by GradeLoop's prompts | 6:07 |
 | [Your Own Solutions and Rubrics]([LINK: own]) | Bringing in solutions and rubrics you already have, in your own words | 3:41 |
-| [For Assistant Graders]([LINK: graders]) | For the graders an instructor shares the work with: grading on screen, by booklet number | 6:17 |
+| [For Assistant Graders]([LINK: graders]) | For the graders an instructor shares the work with: grading on screen, by booklet number | 6:15 |
 
 The videos are narrated by "Anna", a synthetic voice, and were made with the help of AI.
 
@@ -137,7 +136,7 @@ The videos are narrated by "Anna", a synthetic voice, and were made with the hel
 
 **Why it matters.** Frontier AI models, such as Gemini, ChatGPT and Claude, can now read handwriting, mathematics included, and can help prepare and grade exams. But graded exams are student records, protected in the United States by FERPA: a student's name, ID and graded work may go only where the institution allows. Sending scanned exams to an AI provider sends student records outside the university.
 
-**How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The AI provider gets only answers, one at a time, with no name, ID or booklet number, each screened first on your computer for names written inside: from a paper exam, the answer cut out of the scanned page; from a homework or lab, the answer's text, or the writing area of its photographed page. Assistant graders see answers by booklet number only. In more detail:
+**How GradeLoop deals with it.** GradeLoop uses frontier models where they help, and is built for student privacy. Names and IDs stay on your computer. The AI provider gets only answers, one at a time, with no name, ID or booklet number, each screened first on your computer for names written inside, unless, for an exam, you switch that off: from a paper exam, the answer cut out of the scanned page; from a homework or lab, the answer's text, or the writing area of its photographed page. Assistant graders see answers by booklet number only. In more detail:
 
 - **Frontier models see the exam, not the students.** The chat assistant that helps prepare the exam is given the exam, its solutions and its rubric, never student work.
 - **No online server holds student data.** Scans, class lists and grades stay in folders on the instructor's computer. No file leaves it unless a person sends it.
@@ -173,7 +172,7 @@ For handwriting no check is perfect, which is why the first two layers matter.
 
 ## What is in this release
 
-GradeLoop 1.6.0, 30 December 2026. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
+GradeLoop 1.6.1, 1 January 2027. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
 
 | Step | Status |
 |---|---|

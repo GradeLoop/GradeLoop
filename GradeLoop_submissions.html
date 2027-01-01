@@ -358,7 +358,7 @@ async function checkAndPlace(f, blob, added) {
   if (r.held) { f.outcome = "held"; return; }
   const before = REC.files.find(x => x !== f && GLU.isIn(x) && x.student_id === f.student_id), had = before || REC.files.find(x => x !== f && x.number && x.student_id === f.student_id);
   f.number = had ? had.number : GLU.drawNumber(new Set(REC.files.map(x => x.number).filter(Boolean)), roster.size);
-  const b = await DRAW.body(exam, f.number, r.answers); if (b.cut.length) f.cut = b.cut; f.pages = Object.fromEntries(Object.entries(b.pages).map(([u, at]) => [u, { at, ...((r.holds || {})[u] ? { holds: r.holds[u] } : {}) }]));
+  const b = await DRAW.body(exam, f.number, r.answers); if (b.cut.length) f.cut = b.cut; f.pages = Object.fromEntries(Object.entries(b.pages).map(([u, at]) => [u, { at, ...((r.holds || {})[u] ? { holds: r.holds[u] } : {}), ...((r.photo || []).includes(u) ? { photo: true } : {}) }]));
   await GLW.writeFile(await sub(root, "output", "bodies"), f.number + ".pdf", b.bytes);
   await GLW.writeFile(await sub(root, "submissions", "typed"), f.number + ".json", JSON.stringify(GLU.typedOf(ASG, f.number, r.answers), null, 1) + "\n");
   if (before) { before.outcome = "not_used"; before.why = "replaced"; }

@@ -621,6 +621,9 @@
   function aiPages(b, ex) { const p = (b.pieces || []).map((x, k) => ({ ...x, at: k + 1 })).filter(x => x.kind === "page"); if (!p.length) return [{ page: b.page, rect_mm: b.rect_mm, at: 1 }];
     const own = ownPages(b, ex); return own ? own.at.map((pdf, k) => ({ kind: "page", k: k + 1, at: k + 1, pdf, page: (p[k] || p[0]).page, rect_mm: b.rect_mm })) : p; }
   // the parts on this student's pages of this answer: as labeled on a page let in, otherwise the page group's
+  // an answer with a photo the student kept (E236): the whole photo, not the writing area, so people grade it and no AI provider gets it (E237).
+  // own: the booklets of another folder's pages.json (the board reads many); otherwise the exam this page has open
+  const keptPhoto = (b, ex, own = OWNP) => !!((own[ex] || {})[b.unit_id] || {}).photo;
   const holdsOf = (b, ex) => (ownPages(b, ex) || {}).holds || b.page_holds || [];
   // A page not handed in is a page with nothing on it at all, every point of it white: it is not looked at and not sent. A page
   // with the faintest mark is. When all are so, the first stands for the answer, as an empty box does.
@@ -917,6 +920,7 @@
     let exams = [];
     if (g) { const b = await dirOf(g, exam && exam.crops ? exam.crops : "bodies"); if (b) exams = (await names(b)).filter(([n, k]) => exam && exam.crops ? k === "directory" : /\.pdf$/i.test(n)).map(([n]) => n.replace(/\.pdf$/i, "")); }
     const plan = await whoGrades(ex), asg = plan.graders, made = (await jsonOf(ex, "handoff", "packages.json")) || [];
+    const own = (g && (await jsonOf(g, "exam", "pages.json")) || {}).booklets || {};
     let lastResult = 0; const Qs = [], answers = [], heldAll = [];   // heldAll: every answer ever held or kept out (heldInfo)
     // G1, G13: Check for names covers neither a unit graded by people only nor a box confirmed blank
     const bj = g ? await jsonOf(g, "ai", "blank.json") : null, blank = blankOf(bj);
@@ -928,7 +932,7 @@
       // F11 (23:00): the AI assistance step's counts are of the answers it may send: not people only, not blank, not kept out, not held.
       // Root cause of F11: they were counted against every exam, so a question with any blank, held or people-only answer
       // could never be read in full, AI assistance was never done, and every Continue named it again after a full reading.
-      const send = boxes[i].people_only ? [] : exams.filter(e => !keptOut(A[e]) && !blank.has(`${e}/${boxes[i].name}`)), nSend = send.length,
+      const send = boxes[i].people_only ? [] : exams.filter(e => !keptOut(A[e]) && !keptPhoto(boxes[i], e, own) && !blank.has(`${e}/${boxes[i].name}`)), nSend = send.length,
         nRead = typedBox(boxes[i]) ? nSend : send.filter(e => A[e] && typeof A[e].reading === "string").length,      // a typed answer is not read (E47 (4))
          nSugg = send.filter(e => A[e] && Array.isArray(A[e].met)).length;
       const rf = await fileOf(g, "results", q + ".csv"); let nGraded = 0;
@@ -1668,7 +1672,7 @@
     const it = S && (S.items || []).find(x => x.id === "grade"), q = it ? (it.sub || []).filter(x => x.of > 0) : [];
     return q.length ? `<div class="qprog" data-gl-progress>${q.map(x => `<span class="${x.n === x.of ? "done" : x.n ? "part" : ""}">${esc(x.name)}: ${x.n}/${x.of} graded${x.n === x.of ? " \u2713" : ""}</span>`).join("")}</div>` : "";
   }
-  const API = { openFolder, openPdf, closePdf, pdfjs, pdfWorkerFailed, loadPages, holdsOf, pageMates, mateOut, aiPages, handedIn, stacked, sharedPage, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewSaid, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
+  const API = { openFolder, openPdf, closePdf, pdfjs, pdfWorkerFailed, loadPages, keptPhoto, holdsOf, pageMates, mateOut, aiPages, handedIn, stacked, sharedPage, shownPath, pressable, saveWhy, saveFailed, saveSaid, unsaved, layoutInUse, LAYOUT_IN_USE, hold, sayWork, workText, dueText, publishedLine, gradeProgress, pick, csvRows, VIEWS, viewSaid, viewFlags, isOnline, aiOff, uncheckedLine, blankOf, whoGrades, saveWhoGrades, assistants, packagesAffected, count, sawWords, checkLocked, typedBox, checkedForNames, heldInfo, heldNote, heldBand, heldWords, keptOut, namesCount, namesLive, heldTable, heldRows, decideHeld, sessionKey, solutionsState, solutionsGate, SOLUTIONS_NEEDED, firstOpen, solutionsNext, tasksOf, taskLine, LOCKED, REFUSED, lockExam, lockName, otherTabLine, examTitle, busy, whileWriting, isWriting, loopSVG, drawLoop, LOOP_AT, offLine, PAGE_STEP, need, checkin, fromCheckin, nameFromCheckin, fill, notOnRoute, keepPasted, pastedOf, nextStep, continueBar, continueAfter, pageBusy, whileBusy, BOARD, loopName, loopMidHTML, NO_PROJECT, DOOR, examsFolderRefusal, openExamsFolder, setExamsFolder, insideFolder, doorRemembers, hereLine, rubricReady, trimBlank, inkBlank, inkMarks, writeFile, done, DB, kind, wrongFolder, permit, bar, sub, isEmptyDir, clear, writeZip, crc32, esc, examStatus, renderStatus, where, project, setProject, dataBand, STEPS, STEP, stepOf, stepPath, itemStep, hereStep, continueStep, stepTarget, panelStages, stageName, hereStage, PAGES };
   if (BROWSER) window.GLW = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })();

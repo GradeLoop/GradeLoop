@@ -9,7 +9,7 @@ The instructor is fully responsible for the exam questions, the answers and rubr
 *Why:* students and institutions must be able to hold a person to account for every question and every grade.
 
 **2. Student identity never leaves the computer.**
-Names and IDs stay on your computer. The AI provider gets only answers, one at a time, with no name, ID or booklet number, each screened first on your computer for names written inside: from a paper exam, the answer cut out of the scanned page; from a homework or lab, the answer's text, or the writing area of its photographed page. Assistant graders see answers by booklet number only.
+Names and IDs stay on your computer. The AI provider gets only answers, one at a time, with no name, ID or booklet number, each screened first on your computer for names written inside, unless, for an exam, you switch that off: from a paper exam, the answer cut out of the scanned page; from a homework or lab, the answer's text, or the writing area of its photographed page. Assistant graders see answers by booklet number only.
 *Why:* keeping identity on the computer is what makes AI on student work acceptable to an institution, and every other privacy claim in GradeLoop depends on principle 2.
 
 **3. Open source, under the MIT license, from the University of California.**
