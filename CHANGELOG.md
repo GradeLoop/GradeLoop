@@ -8,7 +8,7 @@
 
 **A photo that could not be read is graded by people only, and the README is up to date.** Every exam and assignment folder opens as before.
 
-- **A photo the student kept never goes to an AI provider.** The GradeLoop Student Submission app refuses a page it cannot read, and lets the student keep the photo all the same. Such a photo is not cut to the writing area, so AI assistance does not send it, to read or to suggest, and says so before sending. The photo is checked for names on the instructor's computer, and the instructor grades it; it is not put in an assistant grader's package.
+- **A photo the student kept never goes to an AI provider.** The GradeLoop Student Submission app refuses a page it cannot read, and lets the student keep the photo all the same. Such a photo is not cut to the writing area, so AI assistance does not send it, to read or to suggest, and says so before sending. The photo is checked for names on the instructor's computer, and the instructor grades it; it is not put in an assistant grader's package. This holds also for a class whose files were taken in with an earlier version.
 - **Two Quick Starts:** [GradeLoop Exams](QUICK_START_EXAMS.md) and [GradeLoop Assignments](QUICK_START_ASSIGNMENTS.md), each from your questions to what students get.
 - **The README says what GradeLoop does now:** exams, homework and labs, with one wording of what is sent to an AI provider that is true of all three.
 - **One command runs all of GradeLoop's tests:** `node tests/run_all.js`, with a time limit for each ([VERIFYING.md](VERIFYING.md), check H).

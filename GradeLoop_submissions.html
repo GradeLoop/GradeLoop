@@ -358,7 +358,7 @@ async function checkAndPlace(f, blob, added) {
   if (r.held) { f.outcome = "held"; return; }
   const before = REC.files.find(x => x !== f && GLU.isIn(x) && x.student_id === f.student_id), had = before || REC.files.find(x => x !== f && x.number && x.student_id === f.student_id);
   f.number = had ? had.number : GLU.drawNumber(new Set(REC.files.map(x => x.number).filter(Boolean)), roster.size);
-  const b = await DRAW.body(exam, f.number, r.answers); if (b.cut.length) f.cut = b.cut; f.pages = Object.fromEntries(Object.entries(b.pages).map(([u, at]) => [u, { at, ...((r.holds || {})[u] ? { holds: r.holds[u] } : {}), ...((r.photo || []).includes(u) ? { photo: true } : {}) }]));
+  const b = await DRAW.body(exam, f.number, r.answers); if (b.cut.length) f.cut = b.cut; f.pages = Object.fromEntries(Object.entries(b.pages).map(([u, at]) => [u, { at, ...((r.holds || {})[u] ? { holds: r.holds[u] } : {}), ...((r.photo || []).includes(u) ? { photo: true } : {}) }])); f.photos = 1;
   await GLW.writeFile(await sub(root, "output", "bodies"), f.number + ".pdf", b.bytes);
   await GLW.writeFile(await sub(root, "submissions", "typed"), f.number + ".json", JSON.stringify(GLU.typedOf(ASG, f.number, r.answers), null, 1) + "\n");
   if (before) { before.outcome = "not_used"; before.why = "replaced"; }
@@ -369,6 +369,8 @@ async function checkAndPlace(f, blob, added) {
 // The record and the name map first: no answer page is in grading before the page that says whose it is.
 async function writeAll(added, by) {
   progress(1, W("24 writing"));
+  // a file taken in before 1.6.1 has no mark for a photo the student kept: made now, from the student's own file (E237)
+  { const old = REC.files.filter(f => GLU.isIn(f) && f.pages && !f.photos); if (old.length) { await GLW.markPhotos(root, Object.fromEntries(old.map(f => [f.number, f.pages])), GLW.handUnits(exam)); for (const f of old) f.photos = 1; } }
   const id = await sub(root, "identity"), out = await sub(root, "output"), g = await sub(root, "grading"), inn = REC.files.filter(GLU.isIn).sort((a, b) => a.number < b.number ? -1 : 1);
   await GLW.writeFile(id, "submissions.json", JSON.stringify(REC, null, 1) + "\n");
   await GLW.writeFile(id, "matches.csv", GLU.matchesCsv(REC.files, s => roster.get(s) || ""));
@@ -388,7 +390,7 @@ async function writeAll(added, by) {
   const begun = await gradingBegun(), bytes = async (d, n) => new Uint8Array(await (await (await d.getFileHandle(n)).getFile()).arrayBuffer()), same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
   for (const f of inn) { const n = f.number + ".pdf", has = there.has(n); if (has && begun && !added.includes(f.number)) continue; const b = await bytes(from, n); if (!has || added.includes(f.number) || !same(b, await bytes(to, n))) await GLW.writeFile(to, n, b); }
   // which pages of each answer PDF are whose answer: numbers of booklets, parts and pages, never who
-  { const own = JSON.stringify({ gradeloop_pages: 1, booklets: Object.fromEntries(inn.filter(f => f.pages).map(f => [f.number, f.pages])) }, null, 1) + "\n"; await GLW.writeFile(out, "pages.json", own); await GLW.writeFile(await sub(g, "exam"), "pages.json", own); }
+  { const own = JSON.stringify({ gradeloop_pages: 1, photos: 1, booklets: Object.fromEntries(inn.filter(f => f.pages).map(f => [f.number, f.pages])) }, null, 1) + "\n"; await GLW.writeFile(out, "pages.json", own); await GLW.writeFile(await sub(g, "exam"), "pages.json", own); }
   await sub(g, "checkout"); await sub(g, "results");
   const rec = await sub(root, "record"), old = await readJSON(rec, "steps.json"), steps = old && Array.isArray(old.steps) ? old.steps : [];
   steps.push({ step: "submissions_taken_in", at: new Date().toISOString(), by, version: exam.exam_record.version, made_by: await madeBy(), result: `${added.length} answer-page files written; ${inn.length} in, ${of("held")} held` });

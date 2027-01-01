@@ -119,6 +119,16 @@
     return dropped.sort((a, b) => a.key < b.key ? -1 : 1);
   }
 
+  // the pages of a payload that are whole photos, not cut to the writing area (E236, E237); the one reading of it
+  const uncutPages = payload => new Set((Array.isArray(payload.pages) ? payload.pages.filter(isObj) : []).filter(s => (s.kept_by_student !== undefined && s.kept_by_student !== null && s.kept_by_student !== false) || s.registration === "failed").map(s => s.file));
+  // the same, from a student's file as it was handed in: the units with such a photo. For a class taken in before GradeLoop 1.6.1, which
+  // made no mark. Throws when the file cannot be read
+  async function photoUnits(blob) {
+    const zip = await openZip(blob), js = zip.entries.filter(e => !e.dir && /\.json$/i.test(e.name)); if (js.length !== 1) throw new Error("payload");
+    const payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await zip.read(js[0]))), uncut = uncutPages(payload);
+    return [...new Set((isObj(payload.crops) ? Object.values(payload.crops) : []).filter(c => isObj(c) && uncut.has(c.page_file)).map(c => c.unit_id))];
+  }
+
   // ---------------------------------------------------------------- one file, in the format's order
   // file: { name, size, blob: async () => Blob }; asg: assignmentOf(); o.letIn: the codes the instructor let in;
   // o.image(bytes): resolves when the image can be read; o.fits(text, unit): whether typed text fits its page (E140).
@@ -257,7 +267,7 @@
 
     // a photo the student kept though the app could not read the page (E236): it was not cut to the writing area, so no answer on it
     // goes to an AI provider (E237). The app says so (kept_by_student); a page it could not place (registration "failed") is the same photo
-    const uncut = new Set(sheets.filter(s => (s.kept_by_student !== undefined && s.kept_by_student !== null && s.kept_by_student !== false) || s.registration === "failed").map(s => s.file));
+    const uncut = uncutPages(payload);
     r.photo = asg.units.filter(u => pagesOf(u).some(f => uncut.has(f))).map(u => u.id);
 
     // 6c the most pages: a unit's crops; a group's pages, each counted once, and the same pages under each of its parts
@@ -401,6 +411,6 @@ ${v.course}
   // type a name in an answer, and nothing in those two folders may say who.
   const typedOf = (asg, number, answers) => ({ gradeloop_answers: 1, number, text: Object.fromEntries(asg.units.filter(u => u.typed).map(u => [u.id, (answers[u.id] && answers[u.id].text) || ""])) });
 
-  const GLU = { againEmail, REASONS, AGAIN, handAgain, typedOf, FORMAT, LIMIT, ANSWER_PAGES, STEPS, CANNOT_LET_IN, openZip, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
+  const GLU = { againEmail, REASONS, AGAIN, handAgain, typedOf, FORMAT, LIMIT, ANSWER_PAGES, STEPS, CANNOT_LET_IN, openZip, photoUnits, checkFile, assignmentOf, isIdentityKey, characters, words, sortOut, isIn, drawNumber, shuffle, matchesCsv, splitMath, sha256Hex };
   if (typeof module !== "undefined" && module.exports) module.exports = GLU; else root.GLU = GLU;
 })(typeof window !== "undefined" ? window : globalThis);

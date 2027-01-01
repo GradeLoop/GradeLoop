@@ -980,7 +980,7 @@ async function makePackage(who, qs, btn) {
   try {
     const wslug = who.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "grader", id = `${exam.code}_${wslug}_${stamp()}`;
     // the answers in doubt, in every question (the package carries every question's cut-out answers)
-    const AIQ = {}, doubt = []; await GLW.loadPages(await root.getDirectoryHandle("exam"));
+    const AIQ = {}, doubt = []; await GLW.loadPages(await root.getDirectoryHandle("exam"), examRoot);
     for (const b of Q) { const q = qid(b.i); AIQ[q] = null; try { AIQ[q] = JSON.parse(await (await (await (await root.getDirectoryHandle("ai")).getFileHandle(q + ".json")).getFile()).text()); } catch (e) {}
       for (const ex of exams) if (AIQ[q] && inDoubt((AIQ[q].answers || {})[ex])) doubt.push({ q, ex }); else if (GLW.keptPhoto(b, ex)) doubt.push({ q, ex, photo: true }); }      // photo: the whole photo a student kept (E237), which may show more than the answer
     // The package carries the cut-out answers to this grader's questions only, never whole booklets: no other question's answers,
@@ -1003,9 +1003,9 @@ async function makePackage(who, qs, btn) {
     const pexam = JSON.parse(JSON.stringify(exam)); pexam.crops = "crops"; pexam.boxes.forEach((b, i) => { b.region_id = region(i); });
     entries.push({ name: "exam/exam.json", data: new TextEncoder().encode(JSON.stringify(pexam, null, 1)) });
     const qi = qs.map(q => +q.slice(1));
-    { const P = await GLW.loadPages(await root.getDirectoryHandle("exam")), mine = {}, ids = qi.map(i => Q[i].unit_id);      // which pages are whose, for this grader's questions and booklets only
+    { const P = await GLW.loadPages(await root.getDirectoryHandle("exam"), examRoot), mine = {}, ids = qi.map(i => Q[i].unit_id);      // which pages are whose, for this grader's questions and booklets only
       for (const ex of exams) { const u = Object.fromEntries(Object.entries(P[ex] || {}).filter(([k]) => ids.includes(k))); if (Object.keys(u).length) mine[ex] = u; }
-      if (Object.keys(mine).length) entries.push({ name: "exam/pages.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_pages: 1, booklets: mine }, null, 1)) }); }
+      if (Object.keys(mine).length) entries.push({ name: "exam/pages.json", data: new TextEncoder().encode(JSON.stringify({ gradeloop_pages: 1, photos: 1, booklets: mine }, null, 1)) }); }
     if (exam.crops) {
       const cd = await root.getDirectoryHandle(exam.crops);
       for (const ex of exams) for (const i of qi) { if (isDoubt.has(qid(i) + "|" + ex)) continue;
