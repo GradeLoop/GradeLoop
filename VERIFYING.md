@@ -164,7 +164,7 @@ Two things in the test stand in for real ones:
 
 **This document describes GradeLoop 1.6.** The results below are those of the releases named in them.
 
-**GradeLoop 1.6.2 changes no code of 1.6.1 except the version number:** only the prompts, the input specification, the documents and the tests. Check H was not run again for it; the result below holds.
+**GradeLoop 1.6.2 changes no code of 1.6.1 except the version number and the names of the new files:** only the prompts, the input specification, the documents and the tests. Check H was not run again for it; the result below holds.
 
 **GradeLoop 1.6.1 is commit `3c14e49` with its release commit,** which changes only the README (its video links) and this document. Result of check H for `3c14e49`, 31 December 2026 (in Chrome for Testing 159 on Linux):
 - Requests: 382 made by GradeLoop, all to the test machine: 332 to the test's GET-only server and 50 to the local model's address (1 to list its models and 49 checks of answers), answered by the staged replies. No request to any other address was attempted.
