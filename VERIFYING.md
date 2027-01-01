@@ -37,7 +37,7 @@ GradeLoop is a local app: a set of pages and their libraries that run on the ins
 
 **Where student data goes.** Student data leaves the instructor's computer only when the instructor sends it, in four ways:
 
-1. **To a frontier model, through the AI provider the instructor chooses, if the instructor uses AI assistance:** cut-out answers, one per call, with no name, student ID or booklet number (claim 6 lists everything a call carries).
+1. **To a frontier model, through the AI provider the instructor chooses, if the instructor uses AI assistance:** answers, one per call, with no name, student ID or booklet number (claim 6 lists everything a call carries).
 2. **To an assistant grader, if the instructor shares the grading:** a package with the cut-out answers to that assistant grader's questions by booklet number, their typed readings and suggestions if the instructor lets assistant graders see them (a setting for each exam, kept in the assessment folder), the rubrics, the final answers and the grades so far, and no student names. The instructor puts the package in a folder shared with that assistant grader only, in the institution's secure storage, never by email, and the assistant grader works on the assistant grader's own computer.
 3. **To Gradescope, only if the instructor chooses to grade there instead:** one PDF per student, the whole booklet with a cover page naming the student, uploaded by the instructor.
 4. **To the students and the learning system, after Return:** one graded PDF per student and the grades import file, with names, uploaded by the instructor.
