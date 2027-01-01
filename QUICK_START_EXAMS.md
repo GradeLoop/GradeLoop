@@ -1,6 +1,6 @@
 # GradeLoop Exams: Quick Start
 
-Version 0.1, 1 January 2027. For GradeLoop 1.6.0.
+Version 0.1, 1 January 2027. For GradeLoop 1.6.2.
 
 You have an exam to give on paper, and to grade in GradeLoop. These are your next steps:
 

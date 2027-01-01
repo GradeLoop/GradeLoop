@@ -1,6 +1,6 @@
 # GradeLoop Assignments: Quick Start
 
-Version 0.3, 1 January 2027. For GradeLoop 1.6.0.
+Version 0.3, 1 January 2027. For GradeLoop 1.6.2.
 
 You have a homework or lab assignment to use in GradeLoop. These are your next steps:
 
@@ -119,8 +119,8 @@ After the due date, open the assignment in GradeLoop and press "Continue: Take i
 
 - Part 1: what to do when your questions are only in your LMS, or only in your head.
 - Part 2, Step 1: every part needs points, even for practice.
-- Part 2, Step 1: what the finished questions file looks like. *(For André Knoesen's yes)*
-- Part 2, Step 3: solutions for a question with no single right answer. *(For André Knoesen's yes)*
-- Part 2, Step 4: credit for any answer at all. *(For André Knoesen's yes)*
+- Part 2, Step 1: what the finished questions file looks like.
+- Part 2, Step 3: solutions for a question with no single right answer.
+- Part 2, Step 4: credit for any answer at all.
 - Part 3, Step 7: what students call the file in the app.
 - Part 4: the message to students uses the words of the student app's January 2027 update.
