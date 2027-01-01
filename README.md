@@ -172,10 +172,11 @@ For handwriting no check is perfect, which is why the first two layers matter.
 
 | Video | Link |
 |---|---|
-| No internet connection: GradeLoop with AI assistance off (recorded with 1.5.1) | [Watch](https://video.ucdavis.edu/media/GradeLoop+1.5.1%2C+Part+1+of+3%3A+no+internet+connection/1_krhxb506) |
-| What leaves the computer with AI assistance on (recorded with 1.5.1) | [Watch](https://video.ucdavis.edu/media/GradeLoop+1.5.1%2C+Part+3+of+3%3A+What+leaves+the+computer/1_07xf9kk3) |
+| Part 1 of 3: no internet connection, AI assistance off (recorded with 1.5.1) | [Watch](https://video.ucdavis.edu/media/GradeLoop+1.5.1%2C+Part+1+of+3%3A+no+internet+connection/1_krhxb506) |
+| Part 2 of 3: grading a lab assignment, with no internet connection (recorded with 1.5.1) | [Watch](https://video.ucdavis.edu/media/GradeLoop+1.5.1%2C+Part+2+of+3%3A+grading+a+lab+assignment/1_69yt7ss0) |
+| Part 3 of 3: what leaves the computer with AI assistance on (recorded with 1.5.1) | [Watch](https://video.ucdavis.edu/media/GradeLoop+1.5.1%2C+Part+3+of+3%3A+What+leaves+the+computer/1_07xf9kk3) |
 
-Both were recorded with GradeLoop 1.5.1 and invented students. GradeLoop still sends answers only to the AI provider, only during AI assistance, and adds no name or student ID to them. For a paper exam, what is sent has not changed. For homework and labs, two things changed in 1.6: a handwritten answer sends the writing area of each of its pages, and a typed answer is sent as its text with a picture, only for a suggested score. To see it with the current version, follow checks C and D in [VERIFYING.md](VERIFYING.md#how-to-check).
+All three were recorded with GradeLoop 1.5.1 and invented students. GradeLoop still sends answers only to the AI provider, only during AI assistance, and adds no name or student ID to them. For a paper exam, what is sent has not changed. For homework and labs, two things changed in 1.6: a handwritten answer sends the writing area of each of its pages, and a typed answer is sent as its text with a picture, only for a suggested score. To see it with the current version, follow checks C and D in [VERIFYING.md](VERIFYING.md#how-to-check).
 
 [More on privacy and the design](#privacy-in-detail) is below. This describes the design and is not legal advice: whether a use meets an institution's rules is for that institution to decide.
 
