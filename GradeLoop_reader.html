@@ -198,7 +198,7 @@ async function openFolderNow(h, kind) {
   try {
     examDirH = await root.getDirectoryHandle("exam");
     exam = await readJSON(examDirH, "exam.json"); if (!exam) throw new Error("no exam.json"); await GLW.loadPages(examDirH, examFolder); GLW.sayWork(exam.kind && exam.kind !== "exam");
-    if (GLW.photosUnknown()) { $("err1").textContent = "This assignment was taken in with an earlier version of GradeLoop. Choose its assessment folder, not the grading folder inside it: GradeLoop first looks in the students' files for a photo that may not be sent."; return; }
+    if (GLW.photosUnknown()) { $("err1").textContent = "This class was taken in with an earlier version of GradeLoop. Choose its assessment folder, not the grading folder inside it, so GradeLoop can check the students' files for photos that are never sent to an AI provider."; return; }
     exams = []; bodyFiles = {}; cropDir = null;
     if (exam.crops) { cropDir = await root.getDirectoryHandle(exam.crops); for await (const [n, h] of cropDir.entries()) if (h.kind === "directory") exams.push(n); }
     else { const bodies = await root.getDirectoryHandle("bodies"); for await (const [n, h] of bodies.entries()) if (h.kind === "file" && /\.pdf$/i.test(n)) { const ex = n.replace(/\.pdf$/i, ""); bodyFiles[ex] = h; exams.push(ex); } }

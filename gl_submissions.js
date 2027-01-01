@@ -119,14 +119,17 @@
     return dropped.sort((a, b) => a.key < b.key ? -1 : 1);
   }
 
-  // the pages of a payload that are whole photos, not cut to the writing area (E236, E237); the one reading of it
-  const uncutPages = payload => new Set((Array.isArray(payload.pages) ? payload.pages.filter(isObj) : []).filter(s => (s.kept_by_student !== undefined && s.kept_by_student !== null && s.kept_by_student !== false) || s.registration === "failed").map(s => s.file));
+  // the units of a payload with a whole photo, not cut to the writing area (E236, E237); the one reading of it. The app says so of the page
+  // (kept_by_student, or registration "failed"), or of the picture (crop_source "direct_capture"); a picture whose page is not in the file is
+  // one nobody can say was cut, so it counts too
+  const marked = v => v !== undefined && v !== null && v !== false;
+  function photoOf(payload) { const pages = new Map((Array.isArray(payload.pages) ? payload.pages.filter(isObj) : []).map(s => [s.file, s]));
+    return new Set((isObj(payload.crops) ? Object.values(payload.crops) : []).filter(c => { if (!isObj(c)) return false; const s = pages.get(c.page_file); return !s || marked(s.kept_by_student) || s.registration === "failed" || c.crop_source === "direct_capture"; }).map(c => c.unit_id)); }
   // the same, from a student's file as it was handed in: the units with such a photo. For a class taken in before GradeLoop 1.6.1, which
   // made no mark. Throws when the file cannot be read
   async function photoUnits(blob) {
     const zip = await openZip(blob), js = zip.entries.filter(e => !e.dir && /\.json$/i.test(e.name)); if (js.length !== 1) throw new Error("payload");
-    const payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await zip.read(js[0]))), uncut = uncutPages(payload);
-    return [...new Set((isObj(payload.crops) ? Object.values(payload.crops) : []).filter(c => isObj(c) && uncut.has(c.page_file)).map(c => c.unit_id))];
+    return [...photoOf(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await zip.read(js[0]))))];
   }
 
   // ---------------------------------------------------------------- one file, in the format's order
@@ -267,8 +270,7 @@
 
     // a photo the student kept though the app could not read the page (E236): it was not cut to the writing area, so no answer on it
     // goes to an AI provider (E237). The app says so (kept_by_student); a page it could not place (registration "failed") is the same photo
-    const uncut = uncutPages(payload);
-    r.photo = asg.units.filter(u => pagesOf(u).some(f => uncut.has(f))).map(u => u.id);
+    { const whole = photoOf(payload); r.photo = asg.units.filter(u => whole.has(u.id) && cropsOf(u).length).map(u => u.id); }
 
     // 6c the most pages: a unit's crops; a group's pages, each counted once, and the same pages under each of its parts
     const over = [];
@@ -290,7 +292,7 @@
     for (const [k, t] of [["personal_info_confirmed", "boolean"], ["personal_info_wording", "string"], ["app_version", "string"], ["last_saved", "string"]])
       if (typeof payload[k] === t) r.stated[k] = t === "string" ? payload[k].slice(0, 60) : payload[k];
     const num = x => typeof x === "number" && isFinite(x) ? x : null;
-    if (sheets.length) r.stated.pages = sheets.map(s => ({ file: String(s.file || "").slice(0, 60), template: String(s.template || "").slice(0, 20), residual_mm: num(s.residual_mm), ...(uncut.has(s.file) ? { kept_by_student: true } : {}) }));
+    if (sheets.length) r.stated.pages = sheets.map(s => ({ file: String(s.file || "").slice(0, 60), template: String(s.template || "").slice(0, 20), residual_mm: num(s.residual_mm), ...(marked(s.kept_by_student) ? { kept_by_student: true } : {}) }));
     if (good.length) r.stated.crops = Object.fromEntries(good.map(c => [c.file.slice(0, 60), { ink: ["present", "none", "uncertain"].includes(c.said.ink) ? c.said.ink : null, ink_bbox: isObj(c.said.ink_bbox) ? ["x0", "y0", "x1", "y1"].map(k => num(c.said.ink_bbox[k])) : null }]));
     r.answers = answers; return r;
   }
