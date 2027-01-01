@@ -1,6 +1,6 @@
 # Preparing an assignment for GradeLoop
 
-GradeLoop publishes an assignment to students, takes in what they hand in through the GradeLoop Student Submission app, and grades it. It does not write the assignment. It needs the assignment as one folder of plain files, the same form as an exam, described in `prompts\stage1\GRADELOOP_INPUT_SPEC_v0.7.md`. How you make the folder is up to you. If you already have your own way, keep it.
+GradeLoop publishes an assignment to students, takes in what they hand in through the GradeLoop Student Submission app, and grades it. It does not write the assignment. It needs the assignment as one folder of plain files, the same form as an exam, described in `prompts\stage1\GRADELOOP_INPUT_SPEC_v0.8.md`. How you make the folder is up to you. If you already have your own way, keep it.
 
 The route below is the exam route in [The AI helper route: preparing an exam for GradeLoop](PREPARING_AN_EXAM_FOR_GRADELOOP.md), with the same prompts. Read that guide for the steps; this page says only what is different for an assignment.
 
@@ -18,7 +18,7 @@ One folder holding:
 ## What is different from an exam
 
 1. **Nothing is printed.** There is no booklet, no front page and no answer space on paper. Students open the assignment in the GradeLoop Student Submission app and hand in through your learning system.
-2. **One prompt differs: the first.** At step 2, attach the assignment prompt, `prompts\stage1\GRADELOOP_PROMPT_A_ASSIGNMENT_v0.18.md`, in place of the exam prompt. All the other prompts serve both. At every step, type: "Follow the attached instructions."
+2. **One prompt differs: the first.** At step 2, attach the assignment prompt, `prompts\stage1\GRADELOOP_PROMPT_A_ASSIGNMENT_v0.19.md`, in place of the exam prompt. All the other prompts serve both. At every step, type: "Follow the attached instructions."
 3. **Each answer can say how it arrives.** At the end of a part's heading you may add a tag: `[typed]`, `[typed, at least 50 words]`, `[image]`, `[image, up to 3]`, `[typed and image]`, `[handwritten]`, or `[handwritten, up to 3 pages]`. For a handwritten part, students write by hand on the answer page and photograph the page in the GradeLoop Student Submission app. With no tag, GradeLoop takes the part as typed and shows you which parts it filled in, so you can change any of them on the answer-unit screen. You do not have to add tags in the chat.
 4. **The limits for an assignment.** A typed answer holds at most about 800 words; a part takes at most 5 images, and the whole assignment at most 8; no code, file uploads or MATLAB Grader answers. GradeLoop's check names any part beyond these and says why.
 5. **Every part needs points.** Many assignments give none. Add them to each part before the solutions and rubric are made; GradeLoop stops a folder without them. Label parts (a), (b), and sub-parts (i), (ii), not (1), (2).

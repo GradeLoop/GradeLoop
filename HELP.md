@@ -47,7 +47,7 @@ Create a folder for this assessment only. This Help calls it your "prepared" fol
 - **Your rubric,** in one file
 - **Your reference material** (optional): a table or formula sheet at the end of the questions file, or a formula sheet you already have as a PDF; the input format says how
 
-All of them are written to GradeLoop's input format, `GRADELOOP_INPUT_SPEC_v0.7.md` (in the `prompts\stage1` folder of GradeLoop, the folder you installed it in, or on GradeLoop's GitHub page). When you bring the folder in, GradeLoop checks every file against the input format and lists anything that does not meet it.
+All of them are written to GradeLoop's input format, `GRADELOOP_INPUT_SPEC_v0.8.md` (in the `prompts\stage1` folder of GradeLoop, the folder you installed it in, or on GradeLoop's GitHub page). When you bring the folder in, GradeLoop checks every file against the input format and lists anything that does not meet it.
 
 ### Step 2: Write the questions
 
@@ -71,7 +71,7 @@ Both ways end in the same place: a solutions file and a rubric file in GradeLoop
 
 ### Way 1: Your own solutions and rubrics
 
-1. Open your chat assistant and attach two things: your questions, solutions and rubric, and GradeLoop's input format, the file [`GRADELOOP_INPUT_SPEC_v0.7.md`](prompts/stage1/GRADELOOP_INPUT_SPEC_v0.7.md) (in `prompts\stage1`, in the GradeLoop folder).
+1. Open your chat assistant and attach two things: your questions, solutions and rubric, and GradeLoop's input format, the file [`GRADELOOP_INPUT_SPEC_v0.8.md`](prompts/stage1/GRADELOOP_INPUT_SPEC_v0.8.md) (in `prompts\stage1`, in the GradeLoop folder).
 2. Paste this line. It is also in [`PASTE_THIS_MESSAGE.md`](prompts/stage1/PASTE_THIS_MESSAGE.md), in `prompts\stage1`, beside the input format, to copy from:
 
 > Put my exam or assignment, solutions and rubric into the attached GradeLoop format. Change only the form: keep my words, numbers and points exactly as I wrote them, and list anything you could not place.
@@ -84,7 +84,7 @@ You can also write the files yourself: the input format is a text document that 
 
 This way is a good one if you have not used a chat assistant much, or would just like a hand. The prompts are in `prompts\stage1`, in the GradeLoop folder; the full route, with what to attach to each chat, is in [The AI helper route](prompts/stage1/PREPARING_AN_EXAM_FOR_GRADELOOP.md), and an assignment follows the same route.
 
-1. **The file with your questions.** Give **the exam prompt** ([`GRADELOOP_PROMPT_A_EXAM`](prompts/stage1/GRADELOOP_PROMPT_A_EXAM_v0.17.md)) and your questions as a PDF to a chat assistant, which copies them word for word into one file. For an assignment, give **the assignment prompt** ([`GRADELOOP_PROMPT_A_ASSIGNMENT`](prompts/stage1/GRADELOOP_PROMPT_A_ASSIGNMENT_v0.18.md)) in place of the exam prompt. All the other prompts serve both. A figure that is handwritten, faint or marked up can be redrawn with **the figure prompt** ([`GRADELOOP_PROMPT_B_FIGURE`](prompts/stage1/GRADELOOP_PROMPT_B_FIGURE_v0.17.md)).
+1. **The file with your questions.** Give **the exam prompt** ([`GRADELOOP_PROMPT_A_EXAM`](prompts/stage1/GRADELOOP_PROMPT_A_EXAM_v0.18.md)) and your questions as a PDF to a chat assistant, which copies them word for word into one file. For an assignment, give **the assignment prompt** ([`GRADELOOP_PROMPT_A_ASSIGNMENT`](prompts/stage1/GRADELOOP_PROMPT_A_ASSIGNMENT_v0.19.md)) in place of the exam prompt. All the other prompts serve both. A figure that is handwritten, faint or marked up can be redrawn with **the figure prompt** ([`GRADELOOP_PROMPT_B_FIGURE`](prompts/stage1/GRADELOOP_PROMPT_B_FIGURE_v0.17.md)).
 2. **The solutions file.** Give **the solve prompt** ([`GRADELOOP_PROMPT_D_SOLUTIONS`](prompts/stage1/GRADELOOP_PROMPT_D_SOLUTIONS_v0.17.md)) and that file to one chat assistant, which solves every question. Then give **the check prompt** ([`GRADELOOP_PROMPT_F_CHECK`](prompts/stage1/GRADELOOP_PROMPT_F_CHECK_v0.17.md)) and those solutions to a different chat assistant, which checks every solution. You settle any disagreement. If your PDF already holds the solutions, **the solutions-from-PDF prompt** ([`GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF`](prompts/stage1/GRADELOOP_PROMPT_C_SOLUTIONS_FROM_PDF_v0.17.md)) copies them instead.
 3. **The rubric file.** Once every solution is settled, give **the rubric prompt** ([`GRADELOOP_PROMPT_E_RUBRIC`](prompts/stage1/GRADELOOP_PROMPT_E_RUBRIC_v0.17.md)) and the checked solutions to a chat assistant, which drafts a rubric for each question. You read every rubric.
 

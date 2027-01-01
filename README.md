@@ -28,7 +28,7 @@ The principles GradeLoop is built on: [PRINCIPLES.md](PRINCIPLES.md). Who GradeL
 
 ## From your questions to the printed exam
 
-**You start with your own questions, in any form:** written by hand, in Word or in LaTeX. With GradeLoop's published prompts, the chat assistant you already use turns the questions, solutions and rubric into files in GradeLoop's input format ([the input specification](prompts/stage1/GRADELOOP_INPUT_SPEC_v0.7.md)), with each figure as an image, in one folder: the "prepared" folder. You read and correct everything ([Help: Prepare to use GradeLoop](HELP.md#prepare-to-use-gradeloop)).
+**You start with your own questions, in any form:** written by hand, in Word or in LaTeX. With GradeLoop's published prompts, the chat assistant you already use turns the questions, solutions and rubric into files in GradeLoop's input format ([the input specification](prompts/stage1/GRADELOOP_INPUT_SPEC_v0.8.md)), with each figure as an image, in one folder: the "prepared" folder. You read and correct everything ([Help: Prepare to use GradeLoop](HELP.md#prepare-to-use-gradeloop)).
 
 **Bring in your exam.** GradeLoop copies the prepared folder and checks every file. It then shows every place a student answers for you to confirm, and takes one approval of the solutions and rubrics. Print shows a proof of the first booklet, exactly as it will print, and makes one numbered booklet for each student. Each change after the approval is a new, checked version. You get the exam back as a zip that holds the exam and GradeLoop's records about it, never anything about a student.
 
@@ -182,7 +182,7 @@ All three were recorded with GradeLoop 1.5.1 and invented students. GradeLoop st
 
 ## What is in this release
 
-GradeLoop 1.6.1, 1 January 2027. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
+GradeLoop 1.6.2, 1 January 2027. What changed, release by release: [CHANGELOG.md](CHANGELOG.md).
 
 | Step | Status |
 |---|---|

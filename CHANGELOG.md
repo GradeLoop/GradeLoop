@@ -4,6 +4,14 @@
 
 **What changed in each release.**
 
+## 1.6.2, Friday 1 January 2027
+
+**The check-in fills in the title, course and term by itself.** Only the prompts and the input specification changed, not how GradeLoop works. Every exam and assignment folder opens as before.
+
+- **The two prompts that turn your questions into a file** (the assignment prompt, [version 0.19](prompts/stage1/GRADELOOP_PROMPT_A_ASSIGNMENT_v0.19.md), and the exam prompt, [version 0.18](prompts/stage1/GRADELOOP_PROMPT_A_EXAM_v0.18.md)) now ask for the details with their labels: `Title:`, `Course:`, `Term:`, `Instructor:`, and for an assignment `Due:`. The versions before did not ask for the labels, and GradeLoop does not read a line without one.
+- **The input specification says the same** ([version 0.8](prompts/stage1/GRADELOOP_INPUT_SPEC_v0.8.md), section 2).
+- **A questions file you already have** needs no new chat: add the labels to the lines under "Assignment details" or "Exam details", or type the title, course and term at the check-in.
+
 ## 1.6.1, Friday 1 January 2027
 
 **A photo that could not be read is graded by people only, and the README is up to date.** Every exam and assignment folder opens as before.
