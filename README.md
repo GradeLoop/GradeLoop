@@ -6,13 +6,13 @@
 
 GradeLoop is open-source software from the University of California, developed at UC Davis, for instructors who give exams on paper, and homework or labs online. The software itself costs nothing. GradeLoop is a local app: it runs on your own computer and uses your browser as its screen. There is no website, no online server and no account, and no student file leaves your computer unless you send it. Students prepare homework and labs in a separate web page, the GradeLoop Student Submission app: it makes a file on the student's own device, which the student hands in through the course's learning management system; the app sends no answer anywhere.
 
-**[Watch the videos](https://gradeloop.github.io/)**: what GradeLoop is in three minutes, then a full introduction, then each step.
+**[Watch the videos](#videos)**: what GradeLoop is in three minutes, then a full introduction, then each step.
 
 **Start here:**
 
 | You are | Start with |
 |---|---|
-| An instructor | [Watch the videos](https://gradeloop.github.io/), then [INSTALL.md](INSTALL.md) and the demo exam |
+| An instructor | [Watch the videos](#videos), then [INSTALL.md](INSTALL.md) and the demo exam |
 | Preparing a homework or lab | [GradeLoop Assignments: Quick Start](QUICK_START_ASSIGNMENTS.md) |
 | Preparing an exam | [GradeLoop Exams: Quick Start](QUICK_START_EXAMS.md) |
 | A student handing in work | [The GradeLoop Student Submission app](https://gradeloop.github.io/GradeLoop-Student-Submission/) |
@@ -117,18 +117,18 @@ Short narrated videos, with captions (CC). Start with the first two; go further 
 
 | Video | For | Length |
 |---|---|---|
-| [GradeLoop in Three Minutes]([LINK: three]) | Instructors: the whole loop, the busy work GradeLoop takes on, and what happens to student information | 3:08 |
-| [An Introduction for Instructors]([LINK: intro]) | Instructors deciding whether GradeLoop fits their course: how it works, step by step, and what you can trust. Follows "GradeLoop in Three Minutes" | 11:59 |
+| [GradeLoop in Three Minutes](https://video.ucdavis.edu/media/GradeLoop+in+Three+Minutes/1_3112yuvh) | Instructors: the whole loop, the busy work GradeLoop takes on, and what happens to student information | 3:08 |
+| [An Introduction for Instructors](https://video.ucdavis.edu/media/GradeLoop%3A+An+Introduction+for+Instructors/1_ad9uog07) | Instructors deciding whether GradeLoop fits their course: how it works, step by step, and what you can trust. Follows "GradeLoop in Three Minutes" | 11:59 |
 
 **Using GradeLoop**
 
 | Video | What it shows | Length |
 |---|---|---|
-| [Preparing an Assignment]([LINK: assignment]) | A homework or lab, from your material to the file your students open in the GradeLoop Student Submission app | 7:25 |
-| [Example: Preparing One Real Exam]([LINK: exam]) | A real exam, from the instructor's own material to printed booklets | 7:22 |
-| [With an AI Helper]([LINK: helper]) | Writing solutions and rubrics with your own chat assistant, guided by GradeLoop's prompts | 6:07 |
-| [Your Own Solutions and Rubrics]([LINK: own]) | Bringing in solutions and rubrics you already have, in your own words | 3:41 |
-| [For Assistant Graders]([LINK: graders]) | For the graders an instructor shares the work with: grading on screen, by booklet number | 6:15 |
+| [Preparing an Assignment](https://video.ucdavis.edu/media/GradeLoop%3A+Preparing+an+Assignment/1_i6wx0dca) | A homework or lab, from your material to the file your students open in the GradeLoop Student Submission app | 7:25 |
+| [Example: Preparing One Real Exam](https://video.ucdavis.edu/media/GradeLoop%3A+Example%2C+Preparing+One+Real+Exam/1_706znagl) | A real exam, from the instructor's own material to printed booklets | 7:22 |
+| [With an AI Helper](https://video.ucdavis.edu/media/GradeLoop%3A+With+an+AI+Helper/1_sbpuchd5) | Writing solutions and rubrics with your own chat assistant, guided by GradeLoop's prompts | 6:07 |
+| [Your Own Solutions and Rubrics](https://video.ucdavis.edu/media/GradeLoop%3A+Your+Own+Solutions+and+Rubrics/1_8xfgoqjp) | Bringing in solutions and rubrics you already have, in your own words | 3:41 |
+| [For Assistant Graders](https://video.ucdavis.edu/media/GradeLoop%3A+For+Assistant+Graders/1_6d7ys09y) | For the graders an instructor shares the work with: grading on screen, by booklet number | 6:15 |
 
 The videos are narrated by "Anna", a synthetic voice, and were made with the help of AI.
 
@@ -167,6 +167,15 @@ Taking the front page off is not enough. Students sometimes write their name, st
 For handwriting no check is perfect, which is why the first two layers matter.
 
 **Check it yourself.** [VERIFYING.md](VERIFYING.md) shows where data goes, states each privacy claim, why it holds, answers the questions IT reviewers ask, and says how to check each claim: `python tools/check_privacy.py` reads the source and prints where every page may connect and everything the browser keeps, and the demo exam runs with the network switched off, except AI assistance.
+
+### See it for yourself
+
+| Video | Link |
+|---|---|
+| No internet connection: GradeLoop with AI assistance off (recorded with 1.5.1) | [Watch](https://video.ucdavis.edu/media/GradeLoop+1.5.1%2C+Part+1+of+3%3A+no+internet+connection/1_krhxb506) |
+| What leaves the computer with AI assistance on (recorded with 1.5.1) | [Watch](https://video.ucdavis.edu/media/GradeLoop+1.5.1%2C+Part+3+of+3%3A+What+leaves+the+computer/1_07xf9kk3) |
+
+Both were recorded with GradeLoop 1.5.1 and invented students. GradeLoop still sends answers only to the AI provider, only during AI assistance, and adds no name or student ID to them. For a paper exam, what is sent has not changed. For homework and labs, two things changed in 1.6: a handwritten answer sends the writing area of each of its pages, and a typed answer is sent as its text with a picture, only for a suggested score. To see it with the current version, follow checks C and D in [VERIFYING.md](VERIFYING.md#how-to-check).
 
 [More on privacy and the design](#privacy-in-detail) is below. This describes the design and is not legal advice: whether a use meets an institution's rules is for that institution to decide.
 

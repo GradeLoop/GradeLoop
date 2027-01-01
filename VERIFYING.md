@@ -164,6 +164,14 @@ Two things in the test stand in for real ones:
 
 **This document describes GradeLoop 1.6.** The results below are those of the releases named in them.
 
+**GradeLoop 1.6.1 is commit `3c14e49` with its release commit,** which changes only the README (its video links) and this document. Result of check H for `3c14e49`, 31 December 2026 (in Chrome for Testing 159 on Linux):
+- Requests: 382 made by GradeLoop, all to the test machine: 332 to the test's GET-only server and 50 to the local model's address (1 to list its models and 49 checks of answers), answered by the staged replies. No request to any other address was attempted.
+- What the browser kept: the same as for 1.6.0, below.
+- Search of the browser profile (99 files, 13 MB) for the 61 names, IDs, SIS IDs and logins of the 12 demo students, and for the made-up key: no match. The stand-in assessment folder is left out of the search, as the record says.
+- PDFs: 158 opened, in all six pages that read PDFs, every one with pdf.js's building of code from fonts turned off.
+- With `--plant`, the same checks found the planted value in local storage, in cache storage and in the browser profile, and the run failed, as it should.
+- Every test we run, with `node tests/run_all.js`: 88 of 88 test files pass.
+
 **GradeLoop 1.6.0 is commit `6b689b4` with its release commit,** which changes this document only. Result of check H for `6b689b4`, 30 December 2026 (in Chrome for Testing 159 on Linux):
 - Requests: 381 made by GradeLoop, all to the test machine: 331 to the test's GET-only server and 50 to the local model's address (1 to list its models and 49 checks of answers), answered by the staged replies. No request to any other address was attempted. The test's own setup made 61 more, to copy the demo exam in.
 - What the browser kept: in local storage, the grader's own name (`gl-grader`), that "How to grade" was shown (`gl-howto`), the AI assistance step's AI provider, model ID and region (`gl-reader`), and the Canvas assignment name and course address (`glt:DEMO101FN`). In IndexedDB, folder handles and one empty key, never a folder's files: `exams-parent`, `exam-folder` and `print-root`, the empty `grade-package`, and the tab's copy of each except `exams-parent`. Session storage, read from a fresh page: empty. No cookies, no cache storage and no service workers.
